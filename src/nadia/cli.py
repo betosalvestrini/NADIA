@@ -30,6 +30,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from nadia import __version__
+from nadia.bench.quality import run_quality_suite, save_quality_report
 from nadia.bench.runner import run_server_benchmark
 from nadia.catalog.recommender import (
     add_custom_model,
@@ -1172,6 +1173,60 @@ def bench(
     for note in result.notes:
         console.print(f"[yellow]NOTE:[/yellow] {note}")
     if not result.overall_pass:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def quality(
+    model_id: str,
+    url: str = typer.Option("http://127.0.0.1:8080", "--url"),
+    min_pass_rate: float = typer.Option(0.65, "--min-pass-rate"),
+    max_tokens: int = typer.Option(256, "--max-tokens"),
+    config_label: str = typer.Option("default", "--label"),
+    json_out: str | None = typer.Option(None, "--json-out"),
+) -> None:
+    """Run the 12-prompt, 7-category quality & loop-detection suite against a live server."""
+    result = run_quality_suite(
+        base_url=url,
+        model_id=model_id,
+        max_tokens=max_tokens,
+        min_pass_rate=min_pass_rate,
+        config_label=config_label,
+    )
+    table = Table(title=f"Quality Suite: {model_id} ({config_label})")
+    table.add_column("ID", style="bold")
+    table.add_column("Category")
+    table.add_column("Status")
+    table.add_column("tok/s", justify="right")
+    table.add_column("Detail")
+    for item in result.items:
+        if item.degenerate_loop:
+            badge = "[bold red]LOOP[/bold red]"
+        elif item.passed:
+            badge = "[green]PASS[/green]"
+        else:
+            badge = "[yellow]FAIL[/yellow]"
+        table.add_row(item.id, item.category, badge, f"{item.tg_tok_s:.1f}", item.detail)
+    console.print(table)
+
+    overall = "[bold green]PASS[/bold green]" if result.passed else "[bold red]FAIL[/bold red]"
+    tg_txt = f"{result.tg_tok_s_median:.2f} tok/s" if result.tg_tok_s_median else "n/a"
+    rss_txt = f"{result.rss_gib:.3f} GiB" if result.rss_gib is not None else "n/a"
+    console.print(
+        Panel(
+            f"[bold]Overall:[/bold] {overall}\n"
+            f"[bold]Score:[/bold] {result.score}/{result.total} ({result.pass_rate * 100:.1f}%)\n"
+            f"[bold]Degenerate Loops:[/bold] {result.degenerate_count}\n"
+            f"[bold]Median Speed / RSS:[/bold] {tg_txt} / {rss_txt}",
+            title=f"Quality Scorecard: {model_id}",
+            border_style="green" if result.passed else "red",
+        )
+    )
+    if json_out is not None:
+        out_path = Path(json_out)
+        save_quality_report(result, out_path)
+        console.print(f"[dim]Saved JSON report to {out_path}[/dim]")
+    if not result.passed:
         raise typer.Exit(code=1)
 
 

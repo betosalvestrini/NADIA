@@ -38,6 +38,7 @@ nadia serve qwen3-30b-a3b-q2 --offload moe-hybrid --host 127.0.0.1 --port 8080
 nadia sessions list
 nadia sessions delete <session-id>
 nadia bench llama-3.2-3b-q4 --url http://127.0.0.1:8080 --duration-min 1
+nadia quality llama-3.2-3b-q4 --url http://127.0.0.1:8080 --min-pass-rate 0.65
 ```
 
 ## Critical Engineering Invariants & Pitfalls
