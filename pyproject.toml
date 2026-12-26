@@ -37,6 +37,12 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "huggingface-hub>=0.24",
+    "nadia-profiler @ git+https://github.com/betosalvestrini/nadia-profiler.git",
+    "nadia-router @ git+https://github.com/betosalvestrini/nadia-router.git",
+    "nadia-memory @ git+https://github.com/betosalvestrini/nadia-memory.git",
+    "nadia-compute @ git+https://github.com/betosalvestrini/nadia-compute.git",
+    "nadia-vision @ git+https://github.com/betosalvestrini/nadia-vision.git",
+    "nadia-voice @ git+https://github.com/betosalvestrini/nadia-voice.git",
 ]
 
 [project.optional-dependencies]

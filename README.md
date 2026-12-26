@@ -4,6 +4,20 @@
 
 N.A.D.I.A. is a hardware-aware local AI inference orchestrator and CLI engineered to turn discarded, legacy, and edge hardware with **4 GB to 16 GB of system RAM** into self-sufficient, privacy-preserving, voice-capable intelligence nodes with expansive cross-conversation memory. It translates the [N.A.D.I.A. Hypothesis](docs/NADIA_HYPOTHESIS.md) and [Engineering Implementation Specification](docs/IMPLEMENTATION_SPEC.md) into a single Python orchestrator that profiles host hardware, recommends LLMs **and multimodal OCR/voice sidecars** tailored to actual RAM/bandwidth/storage limits, composes proven native C++/Rust inference runtimes, and exposes an OpenAI-compatible local API gateway.
 
+## Modular Six-Layer Repository Architecture
+
+Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHITECTURE_REVIEW.md), each N.A.D.I.A. layer is maintained as an independent Python package orchestrated by this repository in **embedded mode** by default (zero extra daemon overhead on 4-8 GB machines):
+
+| Layer / Service | Repository | Responsibility |
+| :--- | :--- | :--- |
+| **Layer 1 / Service 0** | [nadia-profiler](https://github.com/betosalvestrini/nadia-profiler) | Host hardware probe (Linux/Windows), memory governor, opt-in OS tuning |
+| **Layer 2 / Service 2** | [nadia-router](https://github.com/betosalvestrini/nadia-router) | Capability-aware execution scheduler & honest CPU/GPU/NPU dispatcher |
+| **Layer 3 / Services 1 & 3** | [nadia-compute](https://github.com/betosalvestrini/nadia-compute) | Backend adapters (`ik_llama`/`llama.cpp`, `bitnet`, `openset`, `beebit`), prebuilt installer, backend-local speculation contracts |
+| **Layer 4 / Service 4** | [nadia-memory](https://github.com/betosalvestrini/nadia-memory) | Storage-aware residency (`mmap`/`mlock`), MoE cache admission, memory reservations |
+| **Layer 5 / Service 5** | [nadia-vision](https://github.com/betosalvestrini/nadia-vision) | Zero-residency `OpticalMemoryIndex`, OCR tool schema, Gate 5 evaluator |
+| **Layer 6 / Service 6** | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | On-demand VAD/STT/TTS voice contracts & Gate 6 evaluator |
+| **Orchestrator / Services 7-9** | [NADIA](https://github.com/betosalvestrini/NADIA) | LLM & sidecar catalogs, CLI, SSE-streaming OpenAI gateway, benchmark harness |
+
 ## Platform Support
 
 - **Linux**: Supported (primary target for legacy/discarded hardware with `vm.swappiness=10` and `memlock unlimited` governance).
@@ -61,12 +75,15 @@ nadia sidecars stack --simulate-ram 4
 nadia sidecars stack --simulate-ram 16 --json
 ```
 
-### 3. Plan, deploy, chat, or serve (OpenAI-compatible API)
+### 3. Install a backend, plan, deploy, chat, or serve (OpenAI-compatible API)
 
 ```bash
-nadia deploy bitnet-b1.58-2b4t --dry-run
-nadia deploy qwen3-30b-a3b --simulate-ram 16 --dry-run
-nadia run llama-3.2-3b-q4
+# Download latest matching prebuilt ggml-org/llama.cpp release (Win ARM64/x64, Linux x64)
+nadia backend install ik_llama --prebuilt
+nadia backend list
+
+nadia deploy llama-3.2-3b-q4 --dry-run
+nadia run llama-3.2-3b-q4 --prompt "Explain memory bandwidth in two sentences." --max-tokens 64
 nadia serve llama-3.2-3b-q4 --host 127.0.0.1 --port 8080
 ```
 

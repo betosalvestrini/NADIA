@@ -194,9 +194,9 @@ models:
 
   - id: gemma-4-e4b
     name: Gemma 4 E4B
-    arch: sparse_moe
+    arch: dense
     quant_tier: B
-    quant_format: Q4_K_M (mmap)
+    quant_format: Q4_K_M (PLE dense)
     min_tier: 8gb
     disk_gb: 6.60
     active_ram_gb: 4.60
@@ -211,7 +211,7 @@ models:
     hf_repo: null
     hf_filename: gemma-4-e4b-Q4_K_M.gguf
     tasks: [chat, coding, reasoning, rag]
-    notes: "8B total / 4.5B effective parameters; relies on mmap residency on 8 GB hosts."
+    notes: "Dense architecture with Per-Layer Embeddings (8B total / 4.5B effective); mmap residency."
 
   - id: deepseek-r1-7b-q4
     name: DeepSeek-R1 Distill 7B Q4_K_M

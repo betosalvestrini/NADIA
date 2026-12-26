@@ -1,4 +1,4 @@
-"""Unified N.A.D.I.A. command-line interface."""
+"""Unified N.A.D.I.A. command-line interface (orchestrator over 6 layer packages)."""
 
 from __future__ import annotations
 
@@ -8,14 +8,25 @@ import subprocess
 import time
 from pathlib import Path
 
+import httpx
 import typer
 import uvicorn
+from nadia_compute import BackendManager
+from nadia_profiler import (
+    HardwareProfile,
+    RamTier,
+    StorageClass,
+    apply_linux_tuning,
+    audit_os_tuning,
+    compute_memory_budget,
+    probe_hardware,
+    simulate_profile,
+)
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
 from nadia import __version__
-from nadia.backends.manager import BackendManager
 from nadia.bench.runner import run_server_benchmark
 from nadia.catalog.recommender import (
     add_custom_model,
@@ -37,13 +48,6 @@ from nadia.catalog.sidecars import (
 )
 from nadia.deploy.downloader import ensure_model_downloaded
 from nadia.deploy.planner import create_deployment_plan
-from nadia.hardware.governor import (
-    apply_linux_tuning,
-    audit_os_tuning,
-    compute_memory_budget,
-)
-from nadia.hardware.models import HardwareProfile, RamTier, StorageClass
-from nadia.hardware.probe import probe_hardware, simulate_profile
 from nadia.server.app import create_app
 
 app = typer.Typer(
@@ -100,14 +104,11 @@ def _resolve_profile(
 
 def _print_profile(profile: HardwareProfile) -> None:
     budget = compute_memory_budget(profile)
-    title = "N.A.D.I.A. Hardware Profile"
-    if profile.is_simulated:
-        title += " (SIMULATED)"
+    title = "N.A.D.I.A. Hardware Profile" + (" (SIMULATED)" if profile.is_simulated else "")
 
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_column("Field", style="bold cyan")
     table.add_column("Value")
-
     table.add_row("OS / Arch", f"{profile.os_name} / {profile.arch}")
     table.add_row("CPU", profile.cpu_model)
     table.add_row("Cores", f"{profile.physical_cores} physical / {profile.logical_cores} logical")
@@ -124,14 +125,8 @@ def _print_profile(profile: HardwareProfile) -> None:
         f"~{profile.est_bandwidth_gbps:.1f} GB/s est ({ch_label}{spd_label})",
     )
     if profile.measured_bandwidth_gbps is not None:
-        table.add_row(
-            "Py Micro-Bench",
-            f"{profile.measured_bandwidth_gbps:.2f} GB/s (Python sequential copy baseline)",
-        )
-    table.add_row(
-        "Storage",
-        f"{profile.storage_class.value} ({profile.free_disk_gb:.1f} GB free)",
-    )
+        table.add_row("Py Micro-Bench", f"{profile.measured_bandwidth_gbps:.2f} GB/s")
+    table.add_row("Storage", f"{profile.storage_class.value} ({profile.free_disk_gb:.1f} GB free)")
     accel_text = (
         ", ".join(f"{a.name} [{a.kind.value}]" for a in profile.accelerators)
         if profile.accelerators
@@ -148,10 +143,181 @@ def _print_profile(profile: HardwareProfile) -> None:
         "Default Context / KV",
         f"{budget.default_ctx_tokens} tokens / {budget.kv_quant_default}",
     )
-
     console.print(Panel(table, title=title, border_style="cyan"))
     for warn in budget.warnings:
         console.print(f"[yellow]WARN:[/yellow] {warn}")
+
+
+def _wait_for_backend(url: str, timeout_s: float = 45.0) -> bool:
+    deadline = time.monotonic() + timeout_s
+    health_url = f"{url.rstrip('/')}/health"
+    while time.monotonic() < deadline:
+        try:
+            r = httpx.get(health_url, timeout=2.0)
+            if r.status_code == 200:
+                return True
+        except httpx.HTTPError:
+            pass
+        time.sleep(0.5)
+    return False
+
+
+def _execute_serve(
+    model_id: str,
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    backend_port: int = 8081,
+    backend: str = "auto",
+    ctx: int | None = None,
+    offload: str = "auto",
+    no_think: bool = True,
+    dry_run: bool = False,
+) -> None:
+    spec = find_model(model_id)
+    if spec is None:
+        console.print(f"[red]Model '{model_id}' not found.[/red]")
+        raise typer.Exit(code=1)
+
+    profile = probe_hardware()
+    budget = compute_memory_budget(profile)
+    model_path = ensure_model_downloaded(spec, dry_run=dry_run)
+    plan = create_deployment_plan(
+        model=spec,
+        profile=profile,
+        budget=budget,
+        backend_override=backend,
+        ctx_override=ctx,
+        offload=offload,
+        no_think=no_think,
+        host="127.0.0.1",
+        port=backend_port,
+        mode="serve",
+        model_path=model_path,
+    )
+
+    if dry_run:
+        console.print(f"[green]Gateway:[/green] http://{host}:{port}")
+        console.print(f"[green]Upstream backend cmd:[/green] {' '.join(plan.command)}")
+        for warn in plan.warnings:
+            console.print(f"[yellow]WARN:[/yellow] {warn}")
+        return
+
+    if plan.binary_path is None:
+        console.print(
+            f"[red]Backend '{plan.backend}' server binary not found.[/red] "
+            f"Install via 'nadia backend install {plan.backend} --prebuilt' or register a binary."
+        )
+        raise typer.Exit(code=1)
+
+    env = dict(os.environ)
+    env.update(plan.env)
+    proc = subprocess.Popen(plan.command, env=env)
+    upstream = f"http://127.0.0.1:{backend_port}"
+    try:
+        console.print(f"[cyan]Waiting for {plan.backend} backend on {upstream}...[/cyan]")
+        _wait_for_backend(upstream, timeout_s=90.0)
+        fastapi_app = create_app(
+            plan=plan,
+            profile=profile,
+            upstream_url=upstream,
+            backend_pid=proc.pid,
+        )
+        uvicorn.run(fastapi_app, host=host, port=port)
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+def _execute_deploy(
+    model_id: str,
+    backend: str = "auto",
+    ctx: int | None = None,
+    offload: str = "auto",
+    no_think: bool = True,
+    dry_run: bool = False,
+    serve_mode: bool = False,
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    backend_port: int = 8081,
+    simulate_ram: float | None = None,
+    simulate_storage: str | None = None,
+    prompt: str | None = None,
+    max_tokens: int | None = None,
+) -> None:
+    spec = find_model(model_id)
+    if spec is None:
+        console.print(f"[red]Model '{model_id}' not found. Run 'nadia models list --all'.[/red]")
+        raise typer.Exit(code=1)
+
+    profile = _resolve_profile(simulate_ram=simulate_ram, simulate_storage=simulate_storage)
+    budget = compute_memory_budget(profile)
+    model_path = ensure_model_downloaded(spec, dry_run=dry_run)
+    run_mode = "serve" if serve_mode else "chat"
+    plan = create_deployment_plan(
+        model=spec,
+        profile=profile,
+        budget=budget,
+        backend_override=backend,
+        ctx_override=ctx,
+        offload=offload,
+        no_think=no_think,
+        host="127.0.0.1",
+        port=backend_port if serve_mode else port,
+        mode=run_mode,
+        model_path=model_path,
+        prompt=prompt,
+        max_tokens=max_tokens,
+    )
+
+    console.print(
+        Panel(
+            f"[bold]Model:[/bold] {plan.model.name} ({plan.model.id})\n"
+            f"[bold]Backend:[/bold] {plan.backend} ({plan.binary_path or 'not installed'})\n"
+            f"[bold]Model Path:[/bold] {plan.model_path}\n"
+            f"[bold]Context / KV:[/bold] {plan.ctx_tokens} / {plan.kv_quant}\n"
+            f"[bold]Offload / gpu_layers / mlock:[/bold] "
+            f"{plan.offload_mode} / {plan.gpu_layers} / {plan.allow_mlock}\n"
+            f"[bold]Est RAM / Formula tok/s*:[/bold] "
+            f"{plan.est_ram_gb:.2f} GB / ~{plan.est_tok_s:.1f} tok/s\n"
+            f"[bold]Env:[/bold] {plan.env}\n"
+            f"[bold]Command:[/bold] {' '.join(plan.command)}",
+            title="N.A.D.I.A. Deployment Plan" + (" (DRY RUN)" if dry_run else ""),
+            border_style="green",
+        )
+    )
+    console.print("[dim]* Formula estimate (bandwidth / active weights), not measured.[/dim]")
+    for warn in plan.warnings:
+        console.print(f"[yellow]WARN:[/yellow] {warn}")
+
+    if dry_run:
+        return
+
+    if plan.binary_path is None:
+        console.print(
+            f"[red]Cannot launch:[/red] backend '{plan.backend}' ({run_mode}) binary missing."
+        )
+        raise typer.Exit(code=1)
+
+    if serve_mode:
+        _execute_serve(
+            model_id=model_id,
+            host=host,
+            port=port,
+            backend_port=backend_port,
+            backend=backend,
+            ctx=ctx,
+            offload=offload,
+            no_think=no_think,
+            dry_run=False,
+        )
+        return
+
+    env = dict(os.environ)
+    env.update(plan.env)
+    raise typer.Exit(code=subprocess.call(plan.command, env=env))
 
 
 @app.command()
@@ -162,9 +328,7 @@ def version() -> None:
 
 @app.command()
 def probe(
-    bench_bw: bool = typer.Option(
-        False, "--bench-bw", help="Run a short sequential memory copy micro-benchmark."
-    ),
+    bench_bw: bool = typer.Option(False, "--bench-bw", help="Run copy micro-benchmark."),
     json_output: bool = typer.Option(False, "--json", help="Emit JSON output."),
 ) -> None:
     """Probe host hardware capabilities and deterministic memory budget."""
@@ -185,27 +349,19 @@ def probe(
 
 @models_app.command("list")
 def models_list(
-    task: str | None = typer.Option(None, "--task", help="Filter by task (chat, coding, ...)."),
-    tier: str | None = typer.Option(None, "--tier", help="Filter by quantization tier (A, B, C)."),
+    task: str | None = typer.Option(None, "--task", help="Filter by task."),
+    tier: str | None = typer.Option(None, "--tier", help="Filter by quant tier (A, B, C)."),
     arch: str | None = typer.Option(
-        None, "--arch", help="Filter by architecture (ternary, dense, sparse_moe)."
+        None, "--arch", help="Filter by arch (ternary, dense, sparse_moe)."
     ),
     show_all: bool = typer.Option(False, "--all", help="Include incompatible models."),
     json_output: bool = typer.Option(False, "--json", help="Emit JSON output."),
-    simulate_ram: float | None = typer.Option(
-        None, "--simulate-ram", help="Simulate host total RAM in GB (e.g. 4, 8, 16)."
-    ),
-    simulate_storage: str | None = typer.Option(
-        None, "--simulate-storage", help="Simulate storage class (nvme, sata_ssd, hdd)."
-    ),
-    simulate_channels: int | None = typer.Option(
-        None, "--simulate-channels", help="Simulate RAM channel count (1 or 2)."
-    ),
-    simulate_simd: str | None = typer.Option(
-        None, "--simulate-simd", help="Simulate SIMD level (avx512, avx2, neon)."
-    ),
+    simulate_ram: float | None = typer.Option(None, "--simulate-ram"),
+    simulate_storage: str | None = typer.Option(None, "--simulate-storage"),
+    simulate_channels: int | None = typer.Option(None, "--simulate-channels"),
+    simulate_simd: str | None = typer.Option(None, "--simulate-simd"),
 ) -> None:
-    """List deployable models ranked for this machine (or a simulated hardware profile)."""
+    """List deployable models ranked for this machine (or a simulated profile)."""
     profile = _resolve_profile(
         simulate_ram=simulate_ram,
         simulate_storage=simulate_storage,
@@ -216,19 +372,15 @@ def models_list(
     tier_enum = QuantTier(tier.strip().upper()) if tier else None
     arch_enum = ModelArch(arch.strip().lower()) if arch else None
     recs = recommend_models(
-        profile,
-        task=task,
-        tier=tier_enum,
-        arch=arch_enum,
-        include_incompatible=show_all,
+        profile, task=task, tier=tier_enum, arch=arch_enum, include_incompatible=show_all
     )
-
     if json_output:
         console.print_json(
             json.dumps(
                 {
                     "hardware": profile.model_dump(mode="json"),
                     "memory_budget": budget.model_dump(mode="json"),
+                    "estimate_note": "est_tok_s values are formula estimates, not measurements.",
                     "recommendations": [r.model_dump(mode="json") for r in recs],
                 }
             )
@@ -242,52 +394,43 @@ def models_list(
         f"~{profile.est_bandwidth_gbps:.1f} GB/s | {profile.storage_class.value} | "
         f"{profile.simd.best_label()}{sim_note}"
     )
-
     table = Table(title="Deployable Models for Hardware Profile", show_lines=False, pad_edge=False)
     table.add_column("Status", no_wrap=True)
     table.add_column("Model ID", style="bold", no_wrap=True)
-    table.add_column("Arch")
-    table.add_column("Tier", justify="center")
+    table.add_column("Src", no_wrap=True)
     table.add_column("Disk", justify="right", no_wrap=True)
     table.add_column("RAM*", justify="right", no_wrap=True)
-    table.add_column("tok/s", justify="right", no_wrap=True)
+    table.add_column("Est tok/s**", justify="right", no_wrap=True)
     table.add_column("Backend")
-    table.add_column("Dev")
     table.add_column("Ctx", justify="right", no_wrap=True)
-
     for rec in recs:
         m = rec.model
+        src_label = (
+            "HF" if (m.hf_repo and m.hf_filename) else ("local" if m.local_path else "manual")
+        )
         table.add_row(
             _STATUS_STYLE[rec.status],
             m.id,
-            m.arch.value,
-            m.quant_tier.value,
+            src_label,
             f"{m.disk_gb:.2f}G",
             f"{m.active_ram_gb:.2f}G",
             f"{rec.est_tok_s:.1f}",
             rec.recommended_backend,
-            rec.recommended_offload,
             str(rec.recommended_ctx),
         )
-
     console.print(table)
-    console.print("[dim]* RAM column shows estimated active working set before KV cache.[/dim]")
-    if not recs:
-        console.print("[yellow]No models match the current filter. Try --all.[/yellow]")
+    console.print(
+        "[dim]* Active RAM before KV cache. ** Formula estimate (bandwidth / active size), "
+        "not a measured benchmark.[/dim]"
+    )
 
 
 @models_app.command("info")
 def models_info(
     model_id: str,
-    simulate_ram: float | None = typer.Option(
-        None, "--simulate-ram", help="Simulate host total RAM in GB."
-    ),
-    simulate_storage: str | None = typer.Option(
-        None, "--simulate-storage", help="Simulate storage class (nvme, sata_ssd, hdd)."
-    ),
-    simulate_channels: int | None = typer.Option(
-        None, "--simulate-channels", help="Simulate RAM channel count (1 or 2)."
-    ),
+    simulate_ram: float | None = typer.Option(None, "--simulate-ram"),
+    simulate_storage: str | None = typer.Option(None, "--simulate-storage"),
+    simulate_channels: int | None = typer.Option(None, "--simulate-channels"),
 ) -> None:
     """Show detailed specs and deployment recommendation for a model."""
     spec = find_model(model_id)
@@ -315,15 +458,15 @@ def models_info(
     body.add_row(
         "Footprint", f"{spec.disk_gb:.2f} GB disk / {spec.active_ram_gb:.2f} GB active RAM"
     )
-    body.add_row("Estimated Speed", f"~{rec.est_tok_s:.1f} tok/s")
+    body.add_row("Formula Est. Speed", f"~{rec.est_tok_s:.1f} tok/s (not measured)")
     body.add_row("Recommended Backend", f"{plan.backend} (offload={plan.offload_mode})")
     body.add_row("Context / KV", f"{plan.ctx_tokens} tokens / {plan.kv_quant}")
-    body.add_row("Tasks", ", ".join(spec.tasks) or "-")
-    if spec.hf_repo:
-        body.add_row("Hugging Face", f"{spec.hf_repo} :: {spec.hf_filename}")
+    body.add_row(
+        "Source",
+        f"{spec.hf_repo} :: {spec.hf_filename}" if spec.hf_repo else "manual/local",
+    )
     body.add_row("Notes", spec.notes or "-")
     body.add_row("Planned Command", " ".join(plan.command))
-
     console.print(Panel(body, title=spec.id, border_style="cyan"))
     for reason in rec.reasons:
         console.print(f"[green]NOTE:[/green] {reason}")
@@ -334,24 +477,16 @@ def models_info(
 @models_app.command("add")
 def models_add(
     model_id: str,
-    name: str = typer.Option(..., "--name", help="Human-readable display name."),
-    path: str = typer.Option(..., "--path", help="Local GGUF file path."),
-    disk_gb: float = typer.Option(..., "--disk-gb", help="Model file size on disk in GB."),
-    active_ram_gb: float = typer.Option(
-        ..., "--active-ram-gb", help="Estimated active RAM footprint in GB."
-    ),
-    params: float = typer.Option(..., "--params", help="Total parameters (billions)."),
-    active_params: float | None = typer.Option(
-        None, "--active-params", help="Active parameters per token (for MoE)."
-    ),
-    arch: str = typer.Option(
-        ModelArch.DENSE.value,
-        "--arch",
-        help="Model architecture (ternary, dense, sparse_moe).",
-    ),
-    quant_format: str = typer.Option("Q4_K_M", "--quant", help="Quantization label."),
-    backend: str = typer.Option("ik_llama", "--backend", help="Preferred backend."),
-    tasks: str = typer.Option("chat", "--tasks", help="Comma-separated task labels."),
+    name: str = typer.Option(..., "--name"),
+    path: str = typer.Option(..., "--path"),
+    disk_gb: float = typer.Option(..., "--disk-gb"),
+    active_ram_gb: float = typer.Option(..., "--active-ram-gb"),
+    params: float = typer.Option(..., "--params"),
+    active_params: float | None = typer.Option(None, "--active-params"),
+    arch: str = typer.Option(ModelArch.DENSE.value, "--arch"),
+    quant_format: str = typer.Option("Q4_K_M", "--quant"),
+    backend: str = typer.Option("ik_llama", "--backend"),
+    tasks: str = typer.Option("chat", "--tasks"),
 ) -> None:
     """Register a custom local GGUF model in ~/.nadia/custom_models.yaml."""
     min_tier = (
@@ -387,20 +522,12 @@ def models_add(
 
 @sidecars_app.command("list")
 def sidecars_list(
-    kind: str | None = typer.Option(
-        None, "--kind", help="Filter by kind (ocr, vad, stt, tts, voice_suite)."
-    ),
-    show_all: bool = typer.Option(False, "--all", help="Include incompatible sidecars."),
-    json_output: bool = typer.Option(False, "--json", help="Emit JSON output."),
-    simulate_ram: float | None = typer.Option(
-        None, "--simulate-ram", help="Simulate host total RAM in GB (e.g. 4, 8, 16)."
-    ),
-    simulate_storage: str | None = typer.Option(
-        None, "--simulate-storage", help="Simulate storage class (nvme, sata_ssd, hdd)."
-    ),
-    simulate_channels: int | None = typer.Option(
-        None, "--simulate-channels", help="Simulate RAM channel count (1 or 2)."
-    ),
+    kind: str | None = typer.Option(None, "--kind"),
+    show_all: bool = typer.Option(False, "--all"),
+    json_output: bool = typer.Option(False, "--json"),
+    simulate_ram: float | None = typer.Option(None, "--simulate-ram"),
+    simulate_storage: str | None = typer.Option(None, "--simulate-storage"),
+    simulate_channels: int | None = typer.Option(None, "--simulate-channels"),
 ) -> None:
     """List hardware-matched OCR and Voice (VAD/STT/TTS) sidecars."""
     profile = _resolve_profile(
@@ -410,7 +537,6 @@ def sidecars_list(
     )
     kind_enum = SidecarKind(kind.strip().lower()) if kind else None
     recs = recommend_sidecars(profile, kind=kind_enum, include_incompatible=show_all)
-
     if json_output:
         console.print_json(
             json.dumps(
@@ -440,30 +566,19 @@ def sidecars_list(
         disk_label = f"{sc.disk_gb * 1024:.0f}M" if sc.disk_gb < 1.0 else f"{sc.disk_gb:.2f}G"
         ram_label = f"{sc.ram_gb * 1024:.0f}M" if sc.ram_gb < 1.0 else f"{sc.ram_gb:.2f}G"
         table.add_row(
-            _STATUS_STYLE[rec.status],
-            sc.id,
-            sc.kind.value,
-            disk_label,
-            ram_label,
-            rec.execution_policy,
-            sc.runtime,
+            _STATUS_STYLE[rec.status], sc.id, sc.kind.value,
+            disk_label, ram_label, rec.execution_policy, sc.runtime,
         )
     console.print(table)
 
 
 @sidecars_app.command("stack")
 def sidecars_stack(
-    task: str | None = typer.Option(None, "--task", help="Optional LLM task filter."),
-    json_output: bool = typer.Option(False, "--json", help="Emit JSON output."),
-    simulate_ram: float | None = typer.Option(
-        None, "--simulate-ram", help="Simulate host total RAM in GB (e.g. 4, 8, 16)."
-    ),
-    simulate_storage: str | None = typer.Option(
-        None, "--simulate-storage", help="Simulate storage class (nvme, sata_ssd, hdd)."
-    ),
-    simulate_channels: int | None = typer.Option(
-        None, "--simulate-channels", help="Simulate RAM channel count (1 or 2)."
-    ),
+    task: str | None = typer.Option(None, "--task"),
+    json_output: bool = typer.Option(False, "--json"),
+    simulate_ram: float | None = typer.Option(None, "--simulate-ram"),
+    simulate_storage: str | None = typer.Option(None, "--simulate-storage"),
+    simulate_channels: int | None = typer.Option(None, "--simulate-channels"),
 ) -> None:
     """Recommend a complete 6-layer local stack (LLM + OCR + VAD + STT + TTS)."""
     profile = _resolve_profile(
@@ -481,7 +596,7 @@ def sidecars_stack(
     body.add_column("Selection")
     body.add_row(
         "LLM Core",
-        f"{stack.llm.model.id} (~{stack.llm.est_tok_s:.1f} tok/s)" if stack.llm else "none",
+        f"{stack.llm.model.id} (~{stack.llm.est_tok_s:.1f} tok/s est)" if stack.llm else "none",
     )
     body.add_row(
         "OCR Recall (L5)",
@@ -519,187 +634,94 @@ def sidecars_stack(
 @app.command()
 def deploy(
     model_id: str,
-    backend: str = typer.Option("auto", "--backend", help="Backend override."),
-    ctx: int | None = typer.Option(None, "--ctx", help="Context window cap."),
-    offload: str = typer.Option("auto", "--offload", help="Offload mode: auto|cpu|igpu|npu."),
-    no_think: bool = typer.Option(
-        True, "--no-think/--think", help="Disable verbose reasoning traces in interactive mode."
-    ),
-    dry_run: bool = typer.Option(
-        False, "--dry-run", help="Print plan without downloading or launching."
-    ),
-    serve_mode: bool = typer.Option(False, "--serve", help="Launch OpenAI-compatible server."),
-    host: str = typer.Option("127.0.0.1", "--host", help="Bind host for --serve."),
-    port: int = typer.Option(8080, "--port", help="Bind port for --serve."),
-    simulate_ram: float | None = typer.Option(
-        None, "--simulate-ram", help="Simulate host total RAM in GB."
-    ),
-    simulate_storage: str | None = typer.Option(
-        None, "--simulate-storage", help="Simulate storage class (nvme, sata_ssd, hdd)."
-    ),
+    backend: str = typer.Option("auto", "--backend"),
+    ctx: int | None = typer.Option(None, "--ctx"),
+    offload: str = typer.Option("auto", "--offload"),
+    no_think: bool = typer.Option(True, "--no-think/--think"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    serve_mode: bool = typer.Option(False, "--serve"),
+    host: str = typer.Option("127.0.0.1", "--host"),
+    port: int = typer.Option(8080, "--port"),
+    backend_port: int = typer.Option(8081, "--backend-port"),
+    simulate_ram: float | None = typer.Option(None, "--simulate-ram"),
+    simulate_storage: str | None = typer.Option(None, "--simulate-storage"),
 ) -> None:
     """Resolve, download (optional), and plan/launch a model for this host."""
-    spec = find_model(model_id)
-    if spec is None:
-        console.print(f"[red]Model '{model_id}' not found. Run 'nadia models list --all'.[/red]")
-        raise typer.Exit(code=1)
-
-    profile = _resolve_profile(simulate_ram=simulate_ram, simulate_storage=simulate_storage)
-    budget = compute_memory_budget(profile)
-    model_path = ensure_model_downloaded(spec, dry_run=dry_run)
-    plan = create_deployment_plan(
-        model=spec,
-        profile=profile,
-        budget=budget,
-        backend_override=backend,
-        ctx_override=ctx,
+    _execute_deploy(
+        model_id=model_id,
+        backend=backend,
+        ctx=ctx,
         offload=offload,
         no_think=no_think,
+        dry_run=dry_run,
+        serve_mode=serve_mode,
         host=host,
         port=port,
-        mode="serve" if serve_mode else "chat",
-        model_path=model_path,
+        backend_port=backend_port,
+        simulate_ram=simulate_ram,
+        simulate_storage=simulate_storage,
     )
-
-    console.print(
-        Panel(
-            f"[bold]Model:[/bold] {plan.model.name} ({plan.model.id})\n"
-            f"[bold]Backend:[/bold] {plan.backend} ({plan.binary_path or 'not installed'})\n"
-            f"[bold]Model Path:[/bold] {plan.model_path}\n"
-            f"[bold]Context / KV:[/bold] {plan.ctx_tokens} / {plan.kv_quant}\n"
-            f"[bold]Offload / mlock:[/bold] {plan.offload_mode} / {plan.allow_mlock}\n"
-            f"[bold]Est RAM / Speed:[/bold] "
-            f"{plan.est_ram_gb:.2f} GB / ~{plan.est_tok_s:.1f} tok/s\n"
-            f"[bold]Env:[/bold] {plan.env}\n"
-            f"[bold]Command:[/bold] {' '.join(plan.command)}",
-            title="N.A.D.I.A. Deployment Plan" + (" (DRY RUN)" if dry_run else ""),
-            border_style="green",
-        )
-    )
-    for warn in plan.warnings:
-        console.print(f"[yellow]WARN:[/yellow] {warn}")
-
-    if dry_run:
-        return
-
-    if plan.binary_path is None:
-        console.print(
-            f"[red]Cannot launch:[/red] backend '{plan.backend}' binary is not installed."
-        )
-        raise typer.Exit(code=1)
-
-    if serve_mode:
-        serve(
-            model_id=model_id,
-            host=host,
-            port=port,
-            backend=backend,
-            ctx=ctx,
-            offload=offload,
-            no_think=no_think,
-            dry_run=False,
-        )
-        return
-
-    env = dict(os.environ)
-    env.update(plan.env)
-    raise typer.Exit(code=subprocess.call(plan.command, env=env))
 
 
 @app.command()
 def run(
     model_id: str,
-    backend: str = typer.Option("auto", "--backend", help="Backend override."),
-    ctx: int | None = typer.Option(None, "--ctx", help="Context window cap."),
+    backend: str = typer.Option("auto", "--backend"),
+    ctx: int | None = typer.Option(None, "--ctx"),
+    offload: str = typer.Option("auto", "--offload"),
     no_think: bool = typer.Option(True, "--no-think/--think"),
+    prompt: str | None = typer.Option(
+        None, "--prompt", help="Single-shot prompt (non-interactive)."
+    ),
+    max_tokens: int | None = typer.Option(None, "--max-tokens", help="Max tokens for --prompt."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
-    """Launch an interactive local terminal chat session."""
-    deploy(
+    """Launch an interactive chat session or single-shot prompt."""
+    _execute_deploy(
         model_id=model_id,
         backend=backend,
         ctx=ctx,
-        offload="auto",
+        offload=offload,
         no_think=no_think,
         dry_run=dry_run,
         serve_mode=False,
+        prompt=prompt,
+        max_tokens=max_tokens,
     )
 
 
 @app.command()
 def serve(
     model_id: str,
-    host: str = typer.Option("127.0.0.1", "--host", help="Gateway bind host."),
-    port: int = typer.Option(8080, "--port", help="Gateway bind port."),
-    backend_port: int = typer.Option(8081, "--backend-port", help="Internal backend port."),
-    backend: str = typer.Option("auto", "--backend", help="Backend override."),
-    ctx: int | None = typer.Option(None, "--ctx", help="Context window cap."),
-    offload: str = typer.Option("auto", "--offload", help="Offload mode: auto|cpu|igpu|npu."),
+    host: str = typer.Option("127.0.0.1", "--host"),
+    port: int = typer.Option(8080, "--port"),
+    backend_port: int = typer.Option(8081, "--backend-port"),
+    backend: str = typer.Option("auto", "--backend"),
+    ctx: int | None = typer.Option(None, "--ctx"),
+    offload: str = typer.Option("auto", "--offload"),
     no_think: bool = typer.Option(True, "--no-think/--think"),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Start the OpenAI-compatible N.A.D.I.A. gateway supervising a native backend."""
-    spec = find_model(model_id)
-    if spec is None:
-        console.print(f"[red]Model '{model_id}' not found.[/red]")
-        raise typer.Exit(code=1)
-
-    profile = probe_hardware()
-    budget = compute_memory_budget(profile)
-    model_path = ensure_model_downloaded(spec, dry_run=dry_run)
-    plan = create_deployment_plan(
-        model=spec,
-        profile=profile,
-        budget=budget,
-        backend_override=backend,
-        ctx_override=ctx,
+    _execute_serve(
+        model_id=model_id,
+        host=host,
+        port=port,
+        backend_port=backend_port,
+        backend=backend,
+        ctx=ctx,
         offload=offload,
         no_think=no_think,
-        host="127.0.0.1",
-        port=backend_port,
-        mode="serve",
-        model_path=model_path,
+        dry_run=dry_run,
     )
-
-    if dry_run:
-        console.print(f"[green]Gateway:[/green] http://{host}:{port}")
-        console.print(f"[green]Upstream backend cmd:[/green] {' '.join(plan.command)}")
-        for warn in plan.warnings:
-            console.print(f"[yellow]WARN:[/yellow] {warn}")
-        return
-
-    if plan.binary_path is None:
-        console.print(
-            f"[red]Backend '{plan.backend}' binary not found.[/red] "
-            f"Install via 'nadia backend install {plan.backend}' or register a binary."
-        )
-        raise typer.Exit(code=1)
-
-    env = dict(os.environ)
-    env.update(plan.env)
-    proc = subprocess.Popen(plan.command, env=env)
-    try:
-        time.sleep(0.5)
-        fastapi_app = create_app(
-            plan=plan,
-            profile=profile,
-            upstream_url=f"http://127.0.0.1:{backend_port}",
-        )
-        uvicorn.run(fastapi_app, host=host, port=port)
-    finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
 
 
 @app.command()
 def tune(
-    check: bool = typer.Option(True, "--check", help="Audit OS memory/swap settings."),
-    apply: bool = typer.Option(False, "--apply", help="Apply safe Linux tuning (requires root)."),
+    check: bool = typer.Option(True, "--check"),
+    apply: bool = typer.Option(False, "--apply"),
 ) -> None:
-    """Audit or apply OS-level memory governance settings (swappiness/memlock/pagefile)."""
+    """Audit or apply OS-level memory governance settings."""
     profile = probe_hardware()
     if check:
         report = audit_os_tuning(profile)
@@ -715,16 +737,11 @@ def tune(
             )
             table.add_row(item.name, style, item.current, item.recommended, item.action or "-")
         console.print(table)
-
     if apply:
         if profile.os_name != "linux":
-            console.print(
-                "[yellow]Automated --apply is currently Linux-only. "
-                "Follow the recommendations above on Windows.[/yellow]"
-            )
+            console.print("[yellow]Automated --apply is currently Linux-only.[/yellow]")
             return
-        results = apply_linux_tuning(dry_run=False)
-        for line in results:
+        for line in apply_linux_tuning(dry_run=False):
             console.print(line)
 
 
@@ -733,18 +750,18 @@ def backend_list() -> None:
     """List supported native backend adapters and local availability."""
     manager = BackendManager()
     table = Table(title="N.A.D.I.A. Native Backends")
-    table.add_column("Name", style="bold cyan")
-    table.add_column("Status")
-    table.add_column("Binary Path")
-    table.add_column("Build Requires")
+    table.add_column("Name", style="bold cyan", no_wrap=True)
+    table.add_column("Status", no_wrap=True)
+    table.add_column("Server Binary")
+    table.add_column("CLI Binary")
     table.add_column("Upstream Repo")
     for st in manager.status_all():
         badge = "[green]READY[/green]" if st.available else "[yellow]MISSING[/yellow]"
         table.add_row(
             st.name,
             badge,
-            st.binary_path or "-",
-            ", ".join(st.build_requires),
+            st.server_binary_path or "-",
+            st.cli_binary_path or "-",
             st.upstream_repo,
         )
     console.print(table)
@@ -752,40 +769,45 @@ def backend_list() -> None:
 
 @backend_app.command("register")
 def backend_register(name: str, binary_path: Path) -> None:
-    """Register an existing local backend binary path."""
+    """Register an existing local backend binary path or directory."""
     manager = BackendManager()
     try:
         st = manager.register_binary(name, str(binary_path))
     except (KeyError, FileNotFoundError) as exc:
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
-    console.print(f"[green]Registered {st.name}:[/green] {st.binary_path}")
+    console.print(
+        f"[green]Registered {st.name}:[/green] "
+        f"server={st.server_binary_path} cli={st.cli_binary_path}"
+    )
 
 
 @backend_app.command("install")
 def backend_install(
     name: str,
-    from_source: bool = typer.Option(
-        True, "--from-source/--no-from-source", help="Compile natively with -DGGML_NATIVE=ON."
+    prebuilt: bool = typer.Option(
+        True, "--prebuilt/--from-source", help="Install prebuilt release when supported."
     ),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Print build commands only."),
+    prefer_vulkan: bool = typer.Option(False, "--vulkan", help="Prefer Vulkan build if available."),
+    dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
-    """Clone and compile a native backend tuned for this CPU's SIMD ISA."""
-    if not from_source:
-        console.print(
-            "[yellow]Automated prebuilt download is not yet enabled. "
-            "Use --from-source or 'nadia backend register <name> <path>'.[/yellow]"
-        )
-        raise typer.Exit(code=1)
-
+    """Install a native backend via prebuilt release or source compilation."""
     manager = BackendManager()
     profile = probe_hardware()
     try:
+        if prebuilt and name.strip().lower() == "ik_llama":
+            info = manager.install_prebuilt_llama_cpp(
+                profile, prefer_vulkan=prefer_vulkan, dry_run=dry_run
+            )
+            console.print(f"[green]llama.cpp {info['tag']} ({info['asset']})[/green]")
+            for k, v in info.items():
+                if k not in {"tag", "asset"}:
+                    console.print(f"  {k}: {v}")
+            return
         cmds = manager.install_from_source(name, profile, dry_run=dry_run)
-    except (KeyError, RuntimeError) as exc:
+    except (KeyError, RuntimeError, httpx.HTTPError) as exc:
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
-
     for cmd in cmds:
         console.print(f"[cyan]>[/cyan] {cmd}")
 
@@ -793,10 +815,9 @@ def backend_install(
 @app.command()
 def bench(
     model_id: str,
-    url: str = typer.Option("http://127.0.0.1:8080", "--url", help="Running N.A.D.I.A. URL."),
-    duration_min: float = typer.Option(
-        0.0, "--duration-min", help="Soak duration in minutes (e.g. 30 for thermal check)."
-    ),
+    url: str = typer.Option("http://127.0.0.1:8080", "--url"),
+    duration_min: float = typer.Option(0.0, "--duration-min"),
+    max_tokens: int = typer.Option(64, "--max-tokens"),
 ) -> None:
     """Run falsifiability gate benchmark against a live N.A.D.I.A. server."""
     profile = probe_hardware()
@@ -806,6 +827,7 @@ def bench(
         model_id=model_id,
         budget_gb=budget.total_model_budget_gb,
         duration_min=duration_min,
+        max_tokens=max_tokens,
     )
     badge = "[bold green]PASS[/bold green]" if result.overall_pass else "[bold red]FAIL[/bold red]"
     console.print(
@@ -813,7 +835,7 @@ def bench(
             f"[bold]Overall:[/bold] {badge}\n"
             f"[bold]Throughput:[/bold] {result.tok_per_sec:.2f} tok/s "
             f"(floor >= 6.0 -> {'PASS' if result.passed_speed_floor else 'FAIL'})\n"
-            f"[bold]Peak Delta RAM:[/bold] {result.peak_rss_gb:.2f} GB "
+            f"[bold]Peak RSS ({result.rss_source}):[/bold] {result.peak_rss_gb:.2f} GB "
             f"(budget <= {result.budget_gb:.2f} GB -> "
             f"{'PASS' if result.passed_memory_budget else 'FAIL'})\n"
             f"[bold]Swap Delta:[/bold] {result.swap_delta_mb:.1f} MB "
@@ -829,5 +851,4 @@ def bench(
         raise typer.Exit(code=1)
 
 
-# Export load_catalog for convenience
 __all__ = ["app", "load_catalog"]

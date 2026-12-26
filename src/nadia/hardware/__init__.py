@@ -1,11 +1,6 @@
-"""Layer 1: Hardware Probe & Deterministic Memory Governor."""
+"""Layer 1 re-exports delegated to the standalone nadia-profiler package."""
 
-from nadia.hardware.governor import (
-    apply_linux_tuning,
-    audit_os_tuning,
-    compute_memory_budget,
-)
-from nadia.hardware.models import (
+from nadia_profiler import (
     AcceleratorInfo,
     AcceleratorKind,
     HardwareProfile,
@@ -15,12 +10,14 @@ from nadia.hardware.models import (
     StorageClass,
     TuningCheckItem,
     TuningReport,
-)
-from nadia.hardware.probe import (
+    apply_linux_tuning,
+    audit_os_tuning,
     benchmark_memory_bandwidth_gbps,
     classify_ram_tier,
+    compute_memory_budget,
     estimate_bandwidth_gbps,
     parse_linux_storage,
+    parse_linux_vulkan_summary,
     parse_proc_cpuinfo,
     parse_win_physical_disk_json,
     parse_win_physical_memory_json,
@@ -45,6 +42,7 @@ __all__ = [
     "compute_memory_budget",
     "estimate_bandwidth_gbps",
     "parse_linux_storage",
+    "parse_linux_vulkan_summary",
     "parse_proc_cpuinfo",
     "parse_win_physical_disk_json",
     "parse_win_physical_memory_json",

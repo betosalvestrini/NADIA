@@ -59,6 +59,21 @@ def test_cli_models_info_and_dry_run_deploy() -> None:
     assert dry.exit_code == 0, dry.output
     assert "DRY RUN" in dry.output
 
+    # Regression tests for P0 launch bugs reported in FINDINGS_AND_SUGGESTIONS.md:
+    run_dry = runner.invoke(
+        app,
+        ["run", "llama-3.2-3b-q4", "--prompt", "hello", "--max-tokens", "16", "--dry-run"],
+    )
+    assert run_dry.exit_code == 0, run_dry.output
+    assert "DRY RUN" in run_dry.output
+
+    deploy_srv_dry = runner.invoke(
+        app,
+        ["deploy", "llama-3.2-3b-q4", "--serve", "--backend-port", "18082", "--dry-run"],
+    )
+    assert deploy_srv_dry.exit_code == 0, deploy_srv_dry.output
+    assert "18082" in deploy_srv_dry.output
+
 
 def test_cli_tune_and_backend_list() -> None:
     tune_res = runner.invoke(app, ["tune", "--check"])

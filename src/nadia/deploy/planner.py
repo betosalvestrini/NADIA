@@ -1,18 +1,19 @@
-"""Deterministic deployment planner linking hardware profile, model, and backend."""
+"""Deterministic deployment planner composing router, memory, and compute layers."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Literal
 
+from nadia_compute import BackendLaunchSpec, BackendManager
+from nadia_memory import plan_residency
+from nadia_profiler import HardwareProfile, MemoryBudget, compute_memory_budget
+from nadia_router import plan_dispatch
 from pydantic import BaseModel, Field
 
-from nadia.backends.manager import BackendManager
 from nadia.catalog.recommender import evaluate_model
-from nadia.catalog.schema import ModelSpec
+from nadia.catalog.schema import ModelArch, ModelSpec
 from nadia.deploy.downloader import resolve_model_path
-from nadia.hardware.governor import compute_memory_budget
-from nadia.hardware.models import HardwareProfile, MemoryBudget
 
 
 class DeploymentPlan(BaseModel):
@@ -27,6 +28,7 @@ class DeploymentPlan(BaseModel):
     ctx_tokens: int
     kv_quant: str
     offload_mode: str
+    gpu_layers: int = 0
     allow_mlock: bool = False
     thinking_disabled: bool = True
     est_ram_gb: float
@@ -48,6 +50,8 @@ def create_deployment_plan(
     port: int = 8080,
     mode: Literal["serve", "chat"] = "serve",
     model_path: Path | None = None,
+    prompt: str | None = None,
+    max_tokens: int | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
@@ -58,44 +62,78 @@ def create_deployment_plan(
         preferred=model.preferred_backend,
         fallbacks=model.fallback_backends,
         override=backend_override,
+        mode=mode,
     )
 
-    offload_mode = rec.recommended_offload if offload == "auto" else offload.lower()
+    dispatch = plan_dispatch(
+        profile=profile,
+        backend_name=adapter.name,
+        is_ternary=(model.arch == ModelArch.TERNARY),
+        is_moe=model.requires_moe_streaming,
+        requested_offload=offload,
+    )
+    residency = plan_residency(
+        profile=profile,
+        budget=mem_budget,
+        disk_gb=model.disk_gb,
+        active_ram_gb=model.active_ram_gb,
+        is_moe=model.requires_moe_streaming,
+        gpu_layers=dispatch.gpu_layers,
+    )
+
     ctx_tokens = ctx_override if ctx_override is not None else rec.recommended_ctx
     kv_quant = model.kv_quant_default if adapter.name == "openset" else mem_budget.kv_quant_default
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
-    warnings = list(rec.warnings)
+    disable_repack = model.disk_gb * 2.0 > profile.available_ram_gb
+    warnings = [*rec.warnings, *dispatch.warnings, *residency.warnings]
+    if disable_repack:
+        warnings.append(
+            "Tight free RAM detected: passing --no-repack to prevent weight repacking from "
+            "doubling RAM usage."
+        )
     if binary_path is None:
         warnings.append(
-            f"Backend binary for '{adapter.name}' was not found on PATH or in ~/.nadia/bin. "
-            f"Install via 'nadia backend install {adapter.name}' or register a binary with "
-            f"'nadia backend register {adapter.name} <path>'."
+            f"Backend binary for '{adapter.name}' ({mode} mode) was not found. "
+            f"Install via 'nadia backend install {adapter.name} --prebuilt' or register a binary."
         )
 
-    plan = DeploymentPlan(
+    launch_spec = BackendLaunchSpec(
+        model_id=model.id,
+        model_path=resolved_model_path,
+        binary_path=binary_path,
+        ctx_tokens=ctx_tokens,
+        kv_quant=kv_quant,
+        supports_thinking_toggle=model.supports_thinking_toggle,
+        thinking_disabled=no_think,
+        is_moe=model.requires_moe_streaming,
+        disable_repack=disable_repack,
+        prompt=prompt,
+        max_tokens=max_tokens,
+    )
+
+    if mode == "serve":
+        cmd, env = adapter.build_server_cmd(
+            launch_spec, profile, dispatch, residency, host=host, port=port
+        )
+    else:
+        cmd, env = adapter.build_chat_cmd(launch_spec, profile, dispatch, residency)
+
+    return DeploymentPlan(
         model=model,
         backend=adapter.name,
         binary_path=binary_path,
         model_path=resolved_model_path,
-        command=[],
-        env={},
+        command=cmd,
+        env=env,
         ctx_tokens=ctx_tokens,
         kv_quant=kv_quant,
-        offload_mode=offload_mode,
-        allow_mlock=mem_budget.allow_mlock,
+        offload_mode=dispatch.device,
+        gpu_layers=dispatch.gpu_layers,
+        allow_mlock=residency.use_mlock,
         thinking_disabled=no_think,
         est_ram_gb=rec.est_total_ram_gb,
         est_tok_s=rec.est_tok_s,
         mode=mode,
         warnings=warnings,
     )
-
-    if mode == "serve":
-        cmd, env = adapter.build_server_cmd(plan, profile, host=host, port=port)
-    else:
-        cmd, env = adapter.build_chat_cmd(plan, profile)
-
-    plan.command = cmd
-    plan.env = env
-    return plan

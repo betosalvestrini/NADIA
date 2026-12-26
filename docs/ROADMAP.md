@@ -19,9 +19,10 @@ This document tracks the **five phased implementation milestones** from the upda
 
 See [reviews/README.md](reviews/README.md) for the full prioritized tracker linking [reviews/FINDINGS_AND_SUGGESTIONS.md](reviews/FINDINGS_AND_SUGGESTIONS.md) and [reviews/SERVICE_ARCHITECTURE_REVIEW.md](reviews/SERVICE_ARCHITECTURE_REVIEW.md):
 
-- [ ] Fix P0 launch blockers (`nadia run` option defaults, `deploy --serve` `backend_port`, `ik_llama.cpp` `-fa` value, chat vs. server binary selection, built backend binary lookup, BitNet submodule/`setup_env.py`, `openset-llm` alignment, and `llama-server` adapter collision).
-- [ ] Fix P1 runtime/gateway/catalog issues (MoE `--moe-cache-mib`, `--mlock` vs. streaming, BeeBit flags, NPU offload reporting, Linux Vulkan device check, SSE streaming gateway, pre-load benchmark RSS baseline, `Gemma 4 E4B` check, and formula-estimate labels).
-- [ ] Adopt service-oriented contracts & ADRs (`docs/decisions/`) with embedded deployment as the default for 4–8 GB hardware.
+- [x] Fix P0 launch blockers (`nadia run` option defaults, `deploy --serve` `backend_port`, `ik_llama.cpp` `-fa on` value, chat vs. server binary selection, built backend binary lookup, BitNet `--recursive`/`setup_env.py`, `openset-llm` alignment, and `llama-server` adapter collision).
+- [x] Fix P1 runtime/gateway/catalog issues (MoE `--moe-cache-mib`, `--mlock` vs. streaming, BeeBit flags, NPU offload reporting, Linux Vulkan device check, SSE streaming gateway, `backend_rss_gb` benchmark gate, `Gemma 4 E4B` -> dense PLE, and formula-estimate labels).
+- [x] Split all 6 layers into standalone public GitHub repositories orchestrated by `NADIA` in embedded mode by default.
+- [ ] Populate remaining HF download sources for manual-only catalog entries and add formal ADRs under `docs/decisions/`.
 
 ## Phase 2: Unified Speculation & KV Budget
 

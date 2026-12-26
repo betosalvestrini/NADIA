@@ -13,37 +13,41 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 
 ### P0 — Blocks Launching a Real Model (from `FINDINGS_AND_SUGGESTIONS.md`)
 
-- [ ] **`cli.py`**: Fix `nadia run <model>` crashing (even with `--dry-run`) because unfilled Typer `OptionInfo` objects are passed directly to `deploy`.
-- [ ] **`cli.py`**: Pass explicit `backend_port` when calling `serve` from `deploy --serve`.
-- [ ] **`backends/ik_llama.py`**: Pass an explicit value to `-fa` (e.g., `-fa on`) or match the exact target `ik_llama.cpp` / `llama.cpp` CLI version.
-- [ ] **`backends/ik_llama.py` & `manager.py`**: Ensure chat mode selects `llama-cli` rather than `llama-server`.
-- [ ] **`backends/manager.py`**: Resolve built backend binaries from `~/.nadia/backends/<name>/build/...` (or copy/symlink into `~/.nadia/bin`).
-- [ ] **`backends/manager.py` & `backends/bitnet.py`**: Clone BitNet with `--recursive` submodules and invoke `setup_env.py` instead of plain CMake.
-- [ ] **`backends/openset.py`**: Reconcile with upstream `openset-llm` layout (no root CMake project; model IDs instead of file paths; no `--ram-floor-gb`).
-- [ ] **`backends/`**: Remove shared `llama-server` ambiguity between `bitnet` and `ik_llama` adapters.
+- [x] **`cli.py`**: Fixed `nadia run <model>` crashing (extracted `_execute_deploy` helper; added `--prompt` & `--max-tokens`).
+- [x] **`cli.py`**: Fixed `deploy --serve` passing explicit `backend_port` via `_execute_serve`.
+- [x] **`nadia-compute` (`ik_llama.py`)**: Emits `-fa on` (verified against `llama-cli.exe b13721 --help`).
+- [x] **`nadia-compute` (`ik_llama.py` & `manager.py`)**: Separated `server_binary_names` (`llama-server`) from `cli_binary_names` (`llama-cli`).
+- [x] **`nadia-compute` (`manager.py`)**: Searches `~/.nadia/bin/<name>/`, `~/.nadia/bin/`, and `~/.nadia/backends/<name>/build/bin[/Release]` before `PATH`; added `--prebuilt` `ggml-org/llama.cpp` installer.
+- [x] **`nadia-compute` (`bitnet.py`)**: Clones BitNet with `--recursive` and builds via `setup_env.py`.
+- [x] **`nadia-compute` (`openset.py`)**: Removed fake root CMake build and `--ram-floor-gb`; uses model IDs per upstream pattern.
+- [x] **`nadia-compute` (`bitnet.py`)**: Isolated BitNet binary names (`bitnet-server`, `llama-bitnet-cli`) from `ik_llama`.
 
 ### P1 — Runtime Accuracy, Gateway & Catalog
 
-- [ ] **`backends/ik_llama.py`**: Clarify/fix `--moe-cache-cpu-share` (requires `--moe-cache-mib` and is a GPU expert cache, not SSD streaming).
-- [ ] **`hardware/governor.py` & `backends/ik_llama.py`**: Disable `--mlock` on disk-streamed MoE models larger than physical RAM.
-- [ ] **`backends/openset.py`**: Verify/remove unsupported `--stream-experts` flag for `BeeBit`.
-- [ ] **`backends/ik_llama.py`**: Avoid emitting `-ngl 0` when reporting `offload=npu`.
-- [ ] **`hardware/probe.py`**: Check for an actual usable Vulkan device on Linux, not only the presence of `libvulkan.so.1`.
-- [ ] **`server/app.py`**: Add SSE streaming (`stream: true`) pass-through to `POST /v1/chat/completions`.
-- [ ] **`bench/runner.py`**: Capture pre-load RAM baseline (or measure backend child RSS) before model load.
-- [ ] **`catalog/models.yaml`**: Add download sources for the remaining 8/14 models or mark them clearly as manual/local-only.
-- [ ] **`catalog/models.yaml`**: Verify `gemma-4-e4b` architecture classification (`sparse_moe` vs. dense/effective-4B).
-- [ ] **UX / Docs**: Clearly label all calculated `tok/s` figures as formula estimates rather than measured benchmarks.
+- [x] **`nadia-memory` & `nadia-compute`**: `--moe-cache-cpu-share` only emitted alongside `--moe-cache-mib` when `gpu_layers > 0`.
+- [x] **`nadia-memory`**: Disabled `--mlock` for MoE models and models larger than available RAM.
+- [x] **`nadia-compute` (`openset.py`)**: Removed unsupported `--stream-experts` flag for `BeeBit`.
+- [x] **`nadia-router`**: Never reports `offload=npu` with `-ngl 0` on `ik_llama`; falls back honestly to `cpu`.
+- [x] **`nadia-profiler`**: Linux Vulkan detection checks `vulkaninfo --summary` (filtering `llvmpipe`) or `/dev/dri/renderD128`.
+- [x] **`server/app.py`**: Added SSE streaming (`stream: true`) pass-through to `POST /v1/chat/completions` and live `backend_rss_gb` telemetry.
+- [x] **`bench/runner.py`**: Reads live `backend_rss_gb` from `/nadia/telemetry` so already-loaded over-budget models cannot falsely pass.
+- [x] **`catalog/models.yaml`**: Fixed `gemma-4-e4b` to `arch: dense` (Per-Layer Embeddings, 8B total / 4.5B effective).
+- [x] **UX / Docs**: Labeled calculated `tok/s` values as formula estimates (`Est tok/s**`), distinct from measured benchmarks, and added `Src` column (`HF`/`local`/`manual`).
+- [ ] **`catalog/models.yaml`**: Populate remaining Hugging Face download repos for the 8 manual-only catalog entries once verified ungated GGUF repos exist.
 
 ### P2 — Service-Oriented Architecture Evolution (from `SERVICE_ARCHITECTURE_REVIEW.md`)
 
-- [ ] Publish one canonical service map and ADRs under `docs/decisions/` distinguishing conceptual **layers** from addressable **services**.
-- [ ] Keep logical service boundaries deployable in **embedded mode** (default on 4–8 GB), **local multi-process mode**, and opt-in **distributed mode**.
-- [ ] Separate the **Inference Platform** (Services 0–4) from the **Assistant Orchestrator** (Service 7) and **Persistence Store** (Service 9).
-- [ ] Keep **Speculative Execution & KV State** (Service 3) backend-local initially (no remote KV tensor copying).
-- [ ] Expand backend adapter contract with `probe_capabilities()`, `validate_model()`, `estimate_resources()`, `load_model()`, `generate()`, `unload_model()`, and `health()`.
-- [ ] Separate durable conversation history/semantic memory from backend-specific compressed KV snapshots.
-- [ ] Codify security & privacy contracts: loopback default, opt-in LAN auth, explicit tool permissions, retention/deletion controls, and treating documents/tool output as untrusted input.
+- [x] Split all 6 layers into standalone public repositories orchestrated by `NADIA` in embedded mode by default:
+  - [`nadia-profiler`](https://github.com/betosalvestrini/nadia-profiler), [`nadia-router`](https://github.com/betosalvestrini/nadia-router), [`nadia-compute`](https://github.com/betosalvestrini/nadia-compute), [`nadia-memory`](https://github.com/betosalvestrini/nadia-memory), [`nadia-vision`](https://github.com/betosalvestrini/nadia-vision), [`nadia-voice`](https://github.com/betosalvestrini/nadia-voice).
+- [x] Kept speculative decoding & KV checkpoint contracts backend-local inside `nadia-compute`.
+- [x] Added capability flags (`BackendCapabilities`) and explicit dispatch/residency planning.
+- [ ] Add formal ADRs under `docs/decisions/` and LAN authentication policy before enabling non-loopback binds.
+
+### Real-Engine Findings (Windows ARM64, `llama.cpp b13721`, `Llama-3.2-3B-Instruct-Q4_K_M.gguf`)
+
+- **Fixed**: Added `-np 1` (single-slot edge default instead of auto 4 slots) and `--no-repack` on tight free RAM (`disk_gb * 2.0 > available_ram_gb`). Model load time dropped from `>45s` to **`14.2s`**.
+- **Verified**: `nadia serve` -> `/health` -> `/v1/models` -> `/nadia/telemetry` -> `/v1/chat/completions` returned a real answer: *"RAM bandwidth refers to the rate at which data can be transferred between the CPU and RAM, measured in gigabytes per second (GB/s)."*
+- **Measured reality**: On a Qualcomm Snapdragon ARM64 laptop with **92.7% RAM used (`1.14 GB` free after load, `backend_rss_gb: 3.90 GB`)**, prompt eval measured **15.60 tok/s** and decode measured **0.31-0.66 tok/s**. `nadia bench` correctly returned **FAIL** on the `>= 6.0 tok/s` and RSS budget gates instead of falsely passing!
 
 ### Already Addressed Since Commit `1f22410` (in `28ba0bf`)
 

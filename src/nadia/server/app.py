@@ -1,15 +1,17 @@
-"""OpenAI-compatible local API gateway with N.A.D.I.A. telemetry endpoints."""
+"""OpenAI-compatible local API gateway with SSE streaming and backend RSS telemetry."""
 
 from __future__ import annotations
 
 import os
 import time
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 import psutil
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
 
 from nadia import __version__
 from nadia.catalog.recommender import load_catalog, recommend_models
@@ -19,24 +21,28 @@ from nadia.catalog.sidecars import (
     recommend_sidecars,
 )
 from nadia.deploy.planner import DeploymentPlan
-from nadia.hardware.governor import compute_memory_budget
-from nadia.hardware.models import HardwareProfile
-from nadia.hardware.probe import probe_hardware
+
+
+def _read_rss_gb(pid: int | None) -> float | None:
+    if pid is None:
+        return None
+    try:
+        return round(psutil.Process(pid).memory_info().rss / (1024**3), 3)
+    except (psutil.Error, OSError):
+        return None
 
 
 def create_app(
     plan: DeploymentPlan | None = None,
     profile: HardwareProfile | None = None,
     upstream_url: str | None = None,
+    backend_pid: int | None = None,
 ) -> FastAPI:
     """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend process."""
     host_profile = profile if profile is not None else probe_hardware()
     mem_budget = compute_memory_budget(host_profile)
     catalog = load_catalog()
-    metrics: dict[str, float | int] = {
-        "requests": 0,
-        "last_tok_s": 0.0,
-    }
+    metrics: dict[str, float | int] = {"requests": 0, "last_tok_s": 0.0}
 
     app = FastAPI(
         title="N.A.D.I.A. Local Inference Gateway",
@@ -54,6 +60,7 @@ def create_app(
             "ram_tier": host_profile.ram_tier.value,
             "active_model": plan.model.id if plan else None,
             "upstream_configured": upstream_url is not None,
+            "backend_pid": backend_pid,
         }
 
     @app.get("/v1/models")
@@ -83,7 +90,7 @@ def create_app(
                     "owned_by": "nadia-catalog",
                     "meta": {
                         "status": rec.status.value,
-                        "est_tok_s": rec.est_tok_s,
+                        "est_tok_s_formula": rec.est_tok_s,
                         "backend": rec.recommended_backend,
                     },
                 }
@@ -92,7 +99,7 @@ def create_app(
         return {"object": "list", "data": data}
 
     @app.post("/v1/chat/completions")
-    async def chat_completions(request: Request) -> JSONResponse:
+    async def chat_completions(request: Request) -> Any:
         if not upstream_url:
             raise HTTPException(
                 status_code=503,
@@ -103,7 +110,6 @@ def create_app(
             )
 
         payload: dict[str, Any] = await request.json()
-        # Enforce interactive --no-think default on thinking models unless overridden.
         if (
             plan is not None
             and plan.model.supports_thinking_toggle
@@ -113,6 +119,18 @@ def create_app(
             payload["think"] = False
 
         target = f"{upstream_url.rstrip('/')}/v1/chat/completions"
+
+        # Support SSE streaming pass-through when caller requests stream: true.
+        if payload.get("stream") is True:
+            async def _stream_proxy() -> AsyncIterator[bytes]:
+                metrics["requests"] = int(metrics["requests"]) + 1
+                async with httpx.AsyncClient(timeout=300.0) as client:
+                    async with client.stream("POST", target, json=payload) as resp:
+                        async for chunk in resp.aiter_bytes():
+                            yield chunk
+
+            return StreamingResponse(_stream_proxy(), media_type="text/event-stream")
+
         start = time.perf_counter()
         try:
             async with httpx.AsyncClient(timeout=300.0) as client:
@@ -161,6 +179,7 @@ def create_app(
         return {
             "ram_tier": host_profile.ram_tier.value,
             "count": len(recs),
+            "estimate_note": "est_tok_s values are formula estimates, not measured benchmarks.",
             "recommendations": [r.model_dump(mode="json") for r in recs],
         }
 
@@ -183,14 +202,14 @@ def create_app(
 
     @app.get("/nadia/stack")
     async def nadia_stack(task: str | None = None) -> dict[str, Any]:
-        stack = recommend_full_stack(host_profile, task=task)
-        return stack.model_dump(mode="json")
+        return recommend_full_stack(host_profile, task=task).model_dump(mode="json")
 
     @app.get("/nadia/telemetry")
     async def nadia_telemetry() -> dict[str, Any]:
         vm = psutil.virtual_memory()
-        proc = psutil.Process(os.getpid())
-        rss_mb = round(proc.memory_info().rss / (1024**2), 2)
+        gw_rss_gb = round(psutil.Process(os.getpid()).memory_info().rss / (1024**3), 3)
+        backend_rss_gb = _read_rss_gb(backend_pid)
+        total_rss_gb = round(gw_rss_gb + (backend_rss_gb or 0.0), 3)
         avail_gb = round(vm.available / (1024**3), 2)
         try:
             swap = psutil.swap_memory()
@@ -203,7 +222,9 @@ def create_app(
             swap_pressure_warning = avail_gb < 0.75
 
         return {
-            "gateway_rss_mb": rss_mb,
+            "gateway_rss_mb": round(gw_rss_gb * 1024, 2),
+            "backend_rss_gb": backend_rss_gb,
+            "total_rss_gb": total_rss_gb,
             "system_available_ram_gb": avail_gb,
             "system_ram_percent": vm.percent,
             "swap_used_mb": swap_used_mb,

@@ -4,15 +4,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from nadia.backends.bitnet import BitNetAdapter
-from nadia.backends.ik_llama import IkLlamaAdapter
-from nadia.backends.manager import BackendManager
-from nadia.backends.openset import OpensetAdapter
+from nadia.backends import BackendManager, BitNetAdapter, IkLlamaAdapter, OpensetAdapter
 from nadia.bench.runner import evaluate_falsifiability_gates
 from nadia.catalog.recommender import find_model
+from nadia.catalog.schema import ModelArch
 from nadia.deploy.planner import create_deployment_plan
-from nadia.hardware.models import AcceleratorInfo, AcceleratorKind, StorageClass
-from nadia.hardware.probe import simulate_profile
+from nadia.hardware import AcceleratorInfo, AcceleratorKind, StorageClass, simulate_profile
+
+
+def test_gemma_4_e4b_is_dense_ple() -> None:
+    g4 = find_model("gemma-4-e4b")
+    assert g4 is not None
+    assert g4.arch == ModelArch.DENSE
+    assert g4.requires_moe_streaming is False
 
 
 def test_ik_llama_cmake_flags_avx512_and_vulkan() -> None:
@@ -24,7 +28,7 @@ def test_ik_llama_cmake_flags_avx512_and_vulkan() -> None:
         accelerators=[AcceleratorInfo(kind=AcceleratorKind.VULKAN_IGPU, name="Intel Iris Xe")],
     )
     adapter = IkLlamaAdapter()
-    configure, build = adapter.cmake_build_commands(profile, Path("/src/ik_llama"))
+    configure, build = adapter.build_commands(profile, Path("/src/ik_llama"))
     assert "-DGGML_NATIVE=ON" in configure
     assert "-DHAVE_FANCY_SIMD=ON" in configure
     assert "-DGGML_VULKAN=ON" in configure
@@ -32,13 +36,13 @@ def test_ik_llama_cmake_flags_avx512_and_vulkan() -> None:
 
 
 def test_ik_llama_dense_and_moe_server_commands(tmp_path: Path) -> None:
-    profile = simulate_profile(ram_gb=16, storage=StorageClass.NVME, channels=2)
+    profile = simulate_profile(ram_gb=16, storage=StorageClass.NVME, channels=2, os_name="linux")
     manager = BackendManager(nadia_home=tmp_path)
 
     qwen = find_model("qwen3-8b-q4")
     assert qwen is not None
     dense_plan = create_deployment_plan(qwen, profile, backend_manager=manager, mode="serve")
-    assert "-fa" in dense_plan.command
+    assert dense_plan.command[dense_plan.command.index("-fa") + 1] == "on"
     assert "-ctk" in dense_plan.command and "q8_0" in dense_plan.command
     assert "--reasoning-budget" in dense_plan.command and "0" in dense_plan.command
     assert dense_plan.env.get("OMP_PROC_BIND") == "spread"
@@ -46,8 +50,9 @@ def test_ik_llama_dense_and_moe_server_commands(tmp_path: Path) -> None:
     moe = find_model("qwen3-30b-a3b")
     assert moe is not None
     moe_plan = create_deployment_plan(moe, profile, backend_manager=manager, mode="serve")
-    assert "--moe-cache-cpu-share" in moe_plan.command
-    assert "--mlock" in moe_plan.command
+    # CPU-only MoE must NOT enable --mlock or emit GPU-only --moe-cache-cpu-share.
+    assert "--mlock" not in moe_plan.command
+    assert "--moe-cache-cpu-share" not in moe_plan.command
 
 
 def test_bitnet_and_openset_adapters(tmp_path: Path) -> None:
@@ -58,14 +63,15 @@ def test_bitnet_and_openset_adapters(tmp_path: Path) -> None:
     assert bitnet_model is not None
     bplan = create_deployment_plan(bitnet_model, profile, backend_manager=manager, mode="serve")
     assert bplan.backend == "bitnet"
-    assert BitNetAdapter.binary_names[0] in bplan.command[0]
+    assert BitNetAdapter.server_binary_names[0] in bplan.command[0]
 
     bonsai = find_model("bonsai-2-9b")
     assert bonsai is not None
     oplan = create_deployment_plan(bonsai, profile, backend_manager=manager, mode="serve")
     assert oplan.backend == "openset"
     assert "--kv6" in oplan.command
-    assert OpensetAdapter.binary_names[0] in oplan.command[0]
+    assert "--ram-floor-gb" not in oplan.command
+    assert OpensetAdapter.server_binary_names[0] in oplan.command[0]
 
 
 def test_falsifiability_gate_scoring() -> None:
