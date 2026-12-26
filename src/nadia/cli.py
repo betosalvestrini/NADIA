@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 import typer
 import uvicorn
-from nadia_compute import BackendManager
+from nadia_compute import BackendManager, run_qnn_prompt
 from nadia_profiler import (
     HardwareProfile,
     RamTier,
@@ -49,6 +49,7 @@ from nadia.catalog.sidecars import (
 from nadia.deploy.downloader import ensure_model_downloaded
 from nadia.deploy.planner import create_deployment_plan
 from nadia.server.app import create_app
+from nadia.tools.web_search import format_search_context, search_web_live
 
 app = typer.Typer(
     name="nadia",
@@ -172,6 +173,8 @@ def _execute_serve(
     offload: str = "auto",
     no_think: bool = True,
     dry_run: bool = False,
+    web_search: bool = False,
+    threads: int | None = None,
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -193,6 +196,7 @@ def _execute_serve(
         port=backend_port,
         mode="serve",
         model_path=model_path,
+        threads=threads,
     )
 
     if dry_run:
@@ -209,6 +213,17 @@ def _execute_serve(
         )
         raise typer.Exit(code=1)
 
+    if plan.backend == "qnn":
+        fastapi_app = create_app(
+            plan=plan,
+            profile=profile,
+            upstream_url=None,
+            backend_pid=os.getpid(),
+            web_search_enabled=web_search,
+        )
+        uvicorn.run(fastapi_app, host=host, port=port)
+        return
+
     env = dict(os.environ)
     env.update(plan.env)
     proc = subprocess.Popen(plan.command, env=env)
@@ -221,6 +236,7 @@ def _execute_serve(
             profile=profile,
             upstream_url=upstream,
             backend_pid=proc.pid,
+            web_search_enabled=web_search,
         )
         uvicorn.run(fastapi_app, host=host, port=port)
     finally:
@@ -246,11 +262,24 @@ def _execute_deploy(
     simulate_storage: str | None = None,
     prompt: str | None = None,
     max_tokens: int | None = None,
+    web_search: bool = False,
+    threads: int | None = None,
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
         console.print(f"[red]Model '{model_id}' not found. Run 'nadia models list --all'.[/red]")
         raise typer.Exit(code=1)
+
+    search_ctx: str | None = None
+    search_hits = []
+    effective_prompt = prompt
+    if web_search and prompt:
+        search_hits = search_web_live(prompt, max_results=4)
+        search_ctx = format_search_context(prompt, search_hits)
+        if spec.preferred_backend != "qnn":
+            effective_prompt = (
+                f"{search_ctx}\n\nQuestion: {prompt}\nAnswer concisely with [n] citations:"
+            )
 
     profile = _resolve_profile(simulate_ram=simulate_ram, simulate_storage=simulate_storage)
     budget = compute_memory_budget(profile)
@@ -268,8 +297,9 @@ def _execute_deploy(
         port=backend_port if serve_mode else port,
         mode=run_mode,
         model_path=model_path,
-        prompt=prompt,
+        prompt=effective_prompt,
         max_tokens=max_tokens,
+        threads=threads,
     )
 
     console.print(
@@ -312,7 +342,28 @@ def _execute_deploy(
             offload=offload,
             no_think=no_think,
             dry_run=False,
+            web_search=web_search,
+            threads=threads,
         )
+        return
+
+    if plan.backend == "qnn":
+        res = run_qnn_prompt(
+            model_dir=plan.model_path,
+            prompt=prompt or "Hello! Briefly introduce yourself.",
+            max_tokens=max_tokens or 128,
+            system_prompt=search_ctx,
+        )
+        console.print(
+            Panel(res["text"], title=f"{plan.model.id} [NPU QNN HTP]", border_style="cyan")
+        )
+        console.print(
+            f"[dim]Device: {res['device']} | Load: {res['load_s']}s | "
+            f"Prompt: {res['prompt_tok_s']} tok/s | Decode: {res['decode_tok_s']} tok/s | "
+            f"RSS: {res['rss_gb']} GB[/dim]"
+        )
+        for idx, hit in enumerate(search_hits, start=1):
+            console.print(f"[dim][{idx}] {hit.title} - {hit.url}[/dim]")
         return
 
     env = dict(os.environ)
@@ -664,6 +715,27 @@ def deploy(
 
 
 @app.command()
+def search(
+    query: str,
+    max_results: int = typer.Option(4, "--max-results"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run live internet search used by --web-search augmented model turns."""
+    results = search_web_live(query, max_results=max_results)
+    if json_output:
+        console.print_json(json.dumps([r.model_dump() for r in results]))
+        return
+    if not results:
+        console.print("[yellow]No results found.[/yellow]")
+        return
+    for idx, res in enumerate(results, start=1):
+        console.print(f"[bold cyan][{idx}] {res.title}[/bold cyan] ({res.source})")
+        console.print(f"    {res.url}")
+        if res.snippet:
+            console.print(f"    [dim]{res.snippet}[/dim]")
+
+
+@app.command()
 def run(
     model_id: str,
     backend: str = typer.Option("auto", "--backend"),
@@ -674,6 +746,10 @@ def run(
         None, "--prompt", help="Single-shot prompt (non-interactive)."
     ),
     max_tokens: int | None = typer.Option(None, "--max-tokens", help="Max tokens for --prompt."),
+    web_search: bool = typer.Option(
+        False, "--web-search", help="Augment prompt with live web search."
+    ),
+    threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Launch an interactive chat session or single-shot prompt."""
@@ -687,6 +763,8 @@ def run(
         serve_mode=False,
         prompt=prompt,
         max_tokens=max_tokens,
+        web_search=web_search,
+        threads=threads,
     )
 
 
@@ -700,6 +778,8 @@ def serve(
     ctx: int | None = typer.Option(None, "--ctx"),
     offload: str = typer.Option("auto", "--offload"),
     no_think: bool = typer.Option(True, "--no-think/--think"),
+    web_search: bool = typer.Option(False, "--web-search", help="Enable web search by default."),
+    threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Start the OpenAI-compatible N.A.D.I.A. gateway supervising a native backend."""
@@ -713,6 +793,8 @@ def serve(
         offload=offload,
         no_think=no_think,
         dry_run=dry_run,
+        web_search=web_search,
+        threads=threads,
     )
 
 
@@ -789,6 +871,9 @@ def backend_install(
         True, "--prebuilt/--from-source", help="Install prebuilt release when supported."
     ),
     prefer_vulkan: bool = typer.Option(False, "--vulkan", help="Prefer Vulkan build if available."),
+    gpu_backend: str = typer.Option(
+        "cpu", "--gpu-backend", help="Prebuilt variant: cpu|vulkan|opencl-adreno."
+    ),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Install a native backend via prebuilt release or source compilation."""
@@ -797,7 +882,10 @@ def backend_install(
     try:
         if prebuilt and name.strip().lower() == "ik_llama":
             info = manager.install_prebuilt_llama_cpp(
-                profile, prefer_vulkan=prefer_vulkan, dry_run=dry_run
+                profile,
+                prefer_vulkan=prefer_vulkan,
+                gpu_variant=gpu_backend,
+                dry_run=dry_run,
             )
             console.print(f"[green]llama.cpp {info['tag']} ({info['asset']})[/green]")
             for k, v in info.items():

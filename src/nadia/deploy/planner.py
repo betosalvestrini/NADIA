@@ -52,6 +52,7 @@ def create_deployment_plan(
     model_path: Path | None = None,
     prompt: str | None = None,
     max_tokens: int | None = None,
+    threads: int | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
@@ -85,7 +86,9 @@ def create_deployment_plan(
     kv_quant = model.kv_quant_default if adapter.name == "openset" else mem_budget.kv_quant_default
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
-    disable_repack = model.disk_gb * 2.0 > profile.available_ram_gb
+    # Keep fast ARM64/AVX2 repacked kernels on compact models (<1.25 GB); disable repack on
+    # larger models when free RAM is too tight to hold both mmap and repacked copies.
+    disable_repack = model.disk_gb > 1.25 and (model.disk_gb * 2.0 > profile.available_ram_gb)
     warnings = [*rec.warnings, *dispatch.warnings, *residency.warnings]
     if disable_repack:
         warnings.append(
@@ -108,6 +111,7 @@ def create_deployment_plan(
         thinking_disabled=no_think,
         is_moe=model.requires_moe_streaming,
         disable_repack=disable_repack,
+        threads=threads,
         prompt=prompt,
         max_tokens=max_tokens,
     )

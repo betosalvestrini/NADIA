@@ -3,6 +3,90 @@
 # Values reflect approximate disk footprints and active RAM working sets.
 
 models:
+  - id: qwen2.5-1.5b-qnn
+    name: Qwen2.5 1.5B Instruct (Qualcomm NPU QNN)
+    arch: dense
+    quant_tier: C
+    quant_format: ONNX INT4 (QNN HTP)
+    min_tier: 4gb
+    disk_gb: 1.40
+    active_ram_gb: 1.60
+    total_params_b: 1.5
+    active_params_b: 1.5
+    preferred_backend: qnn
+    fallback_backends: [ik_llama]
+    requires_mmap: false
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: llmware/qwen2.5-1.5b-instruct-onnx-qnn
+    hf_filename: "*"
+    tasks: [chat, coding, reasoning, rag]
+    notes: "Pre-compiled Qualcomm Hexagon NPU package via onnxruntime-genai + QNN HTP."
+
+  - id: llama-3.2-3b-qnn
+    name: Llama 3.2 3B Instruct (Qualcomm NPU QNN)
+    arch: dense
+    quant_tier: C
+    quant_format: ONNX INT4 (QNN HTP)
+    min_tier: 8gb
+    disk_gb: 2.30
+    active_ram_gb: 2.60
+    total_params_b: 3.2
+    active_params_b: 3.2
+    preferred_backend: qnn
+    fallback_backends: [ik_llama]
+    requires_mmap: false
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: llmware/llama-3.2-3b-onnx-qnn
+    hf_filename: "*"
+    tasks: [chat, reasoning, rag]
+    notes: "Pre-compiled Qualcomm Hexagon NPU package via onnxruntime-genai + QNN HTP."
+
+  - id: llama-3.2-1b-q4
+    name: Llama 3.2 1B Instruct Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 0.75
+    active_ram_gb: 1.05
+    total_params_b: 1.2
+    active_params_b: 1.2
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: bartowski/Llama-3.2-1B-Instruct-GGUF
+    hf_filename: Llama-3.2-1B-Instruct-Q4_K_M.gguf
+    tasks: [chat, summarization]
+    notes: "Compact 0.75 GB GGUF fitting easily in tight 2-4 GB free RAM windows."
+
+  - id: qwen2.5-1.5b-q4
+    name: Qwen2.5 1.5B Instruct Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 1.04
+    active_ram_gb: 1.40
+    total_params_b: 1.5
+    active_params_b: 1.5
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: Qwen/Qwen2.5-1.5B-Instruct-GGUF
+    hf_filename: qwen2.5-1.5b-instruct-q4_k_m.gguf
+    tasks: [chat, coding, rag]
+    notes: "Strong 1.04 GB compact GGUF balancing speed and instruction quality."
+
   - id: bitnet-b1.58-2b4t
     name: BitNet b1.58 2B4T
     arch: ternary

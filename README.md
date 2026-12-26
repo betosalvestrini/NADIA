@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.jpg" alt="N.A.D.I.A. Pixel-Art Shiba Inu Logo" width="180" />
+</p>
+
 # N.A.D.I.A.
 
 **Nano Assistant for Decentralized Intelligence and Autonomy**
@@ -75,17 +79,36 @@ nadia sidecars stack --simulate-ram 4
 nadia sidecars stack --simulate-ram 16 --json
 ```
 
-### 3. Install a backend, plan, deploy, chat, or serve (OpenAI-compatible API)
+### 3. Install a backend, search the web, deploy, or serve (OpenAI-compatible API)
 
 ```bash
-# Download latest matching prebuilt ggml-org/llama.cpp release (Win ARM64/x64, Linux x64)
-nadia backend install ik_llama --prebuilt
+# Download latest matching prebuilt ggml-org/llama.cpp release (cpu|vulkan|opencl-adreno)
+nadia backend install ik_llama --prebuilt --gpu-backend opencl-adreno
 nadia backend list
 
-nadia deploy llama-3.2-3b-q4 --dry-run
-nadia run llama-3.2-3b-q4 --prompt "Explain memory bandwidth in two sentences." --max-tokens 64
-nadia serve llama-3.2-3b-q4 --host 127.0.0.1 --port 8080
+# Run on Qualcomm Hexagon NPU (onnxruntime-qnn + onnxruntime-genai)
+nadia run qwen2.5-1.5b-qnn --prompt "Explain memory bandwidth." --max-tokens 64
+
+# Run with live internet search citations (--web-search)
+nadia search "Snapdragon X Plus NPU TOPS"
+nadia run qwen2.5-1.5b-qnn --web-search --prompt "What is the Snapdragon X Plus NPU rated in TOPS?"
+
+nadia deploy llama-3.2-1b-q4 --dry-run
+nadia serve llama-3.2-1b-q4 --web-search --host 127.0.0.1 --port 8080
 ```
+
+## Measured Benchmarks (Snapdragon X Plus X1P42100, 15.6 GB RAM, ~4 GB Free)
+
+| Model | Backend / Silicon | Disk / RSS | Prompt Eval | Decode |
+| :--- | :--- | ---: | ---: | ---: |
+| `llama-3.2-3b-q4` | `llama.cpp` CPU (`-t 8`, `-np 1 --no-repack`) | 1.88 GB / 3.90 GB | 15.60 tok/s | 0.66 tok/s |
+| `llama-3.2-1b-q4` | `llama.cpp` CPU (`-t 4`) | 0.75 GB | 54.03 tok/s | 11.37 tok/s |
+| `qwen2.5-1.5b-q4` | `llama.cpp` CPU (`-t 4`) | 1.04 GB | 62.56 tok/s | 12.64 tok/s |
+| `qwen2.5-1.5b-q4` | `llama.cpp` OpenCL Adreno X1-45 GPU (`-ngl 99`) | 1.04 GB | **233.21 tok/s** | **12.78 tok/s** |
+| `qwen2.5-1.5b-qnn` | Qualcomm Hexagon NPU (`QNN HTP`, `onnxruntime-genai`) | 1.40 GB / 1.92 GB | **107.19-212.55 tok/s** | **13.94-24.64 tok/s** |
+| `llama-3.2-1b-q4` | `llama.cpp` OpenCL Adreno X1-45 GPU (`-ngl 99`) | 0.75 GB | **331.71 tok/s** | **30.40 tok/s** |
+
+*Note: On Qualcomm Adreno X1-45 Windows drivers, `llama-bench` OpenCL succeeded cleanly while Vulkan hung during shader init.*
 
 ### 4. Audit OS memory tuning, manage backends, and benchmark
 

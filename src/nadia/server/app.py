@@ -1,4 +1,4 @@
-"""OpenAI-compatible local API gateway with SSE streaming and backend RSS telemetry."""
+"""OpenAI-compatible local API gateway with SSE streaming, web search, and QNN NPU."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import httpx
 import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from nadia_compute import run_qnn_prompt
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
 
 from nadia import __version__
@@ -21,6 +22,7 @@ from nadia.catalog.sidecars import (
     recommend_sidecars,
 )
 from nadia.deploy.planner import DeploymentPlan
+from nadia.tools.web_search import format_search_context, search_web_live
 
 
 def _read_rss_gb(pid: int | None) -> float | None:
@@ -32,17 +34,26 @@ def _read_rss_gb(pid: int | None) -> float | None:
         return None
 
 
+def _last_user_text(messages: list[dict[str, Any]]) -> str:
+    for msg in reversed(messages):
+        if msg.get("role") == "user":
+            return str(msg.get("content") or "").strip()
+    return ""
+
+
 def create_app(
     plan: DeploymentPlan | None = None,
     profile: HardwareProfile | None = None,
     upstream_url: str | None = None,
     backend_pid: int | None = None,
+    web_search_enabled: bool = False,
 ) -> FastAPI:
-    """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend process."""
+    """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend or in-process QNN NPU."""
     host_profile = profile if profile is not None else probe_hardware()
     mem_budget = compute_memory_budget(host_profile)
     catalog = load_catalog()
     metrics: dict[str, float | int] = {"requests": 0, "last_tok_s": 0.0}
+    in_process_qnn = plan is not None and plan.backend == "qnn"
 
     app = FastAPI(
         title="N.A.D.I.A. Local Inference Gateway",
@@ -59,7 +70,9 @@ def create_app(
             "version": __version__,
             "ram_tier": host_profile.ram_tier.value,
             "active_model": plan.model.id if plan else None,
-            "upstream_configured": upstream_url is not None,
+            "active_backend": plan.backend if plan else None,
+            "upstream_configured": upstream_url is not None or in_process_qnn,
+            "web_search_enabled": web_search_enabled,
             "backend_pid": backend_pid,
         }
 
@@ -98,9 +111,18 @@ def create_app(
             ]
         return {"object": "list", "data": data}
 
+    @app.get("/nadia/search")
+    async def nadia_search(q: str, max_results: int = 4) -> dict[str, Any]:
+        results = search_web_live(q, max_results=max(1, min(max_results, 8)))
+        return {
+            "query": q,
+            "count": len(results),
+            "results": [r.model_dump() for r in results],
+        }
+
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Any:
-        if not upstream_url:
+        if not upstream_url and not in_process_qnn:
             raise HTTPException(
                 status_code=503,
                 detail=(
@@ -110,6 +132,56 @@ def create_app(
             )
 
         payload: dict[str, Any] = await request.json()
+        use_search = bool(payload.pop("web_search", web_search_enabled))
+        search_hits = []
+        if use_search:
+            messages = list(payload.get("messages") or [])
+            query = _last_user_text(messages)
+            if query:
+                search_hits = search_web_live(query, max_results=4)
+                if search_hits:
+                    ctx_msg = {
+                        "role": "system",
+                        "content": format_search_context(query, search_hits),
+                    }
+                    payload["messages"] = [ctx_msg, *messages]
+
+        if in_process_qnn and plan is not None:
+            messages = list(payload.get("messages") or [])
+            sys_parts = [str(m.get("content", "")) for m in messages if m.get("role") == "system"]
+            user_text = _last_user_text(messages)
+            max_toks = int(payload.get("max_tokens", 128))
+            result = run_qnn_prompt(
+                model_dir=plan.model_path,
+                prompt=user_text,
+                max_tokens=max_toks,
+                system_prompt="\n".join(sys_parts) if sys_parts else None,
+            )
+            metrics["requests"] = int(metrics["requests"]) + 1
+            metrics["last_tok_s"] = result["decode_tok_s"]
+            body: dict[str, Any] = {
+                "id": f"chatcmpl-qnn-{int(time.time())}",
+                "object": "chat.completion",
+                "created": int(time.time()),
+                "model": plan.model.id,
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": result["text"]},
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {
+                    "prompt_tokens": result["prompt_tokens"],
+                    "completion_tokens": result["completion_tokens"],
+                    "total_tokens": result["prompt_tokens"] + result["completion_tokens"],
+                },
+                "nadia_timings": result,
+            }
+            if search_hits:
+                body["nadia_sources"] = [r.model_dump() for r in search_hits]
+            return JSONResponse(status_code=200, content=body)
+
         if (
             plan is not None
             and plan.model.supports_thinking_toggle
@@ -118,9 +190,9 @@ def create_app(
         ):
             payload["think"] = False
 
+        assert upstream_url is not None
         target = f"{upstream_url.rstrip('/')}/v1/chat/completions"
 
-        # Support SSE streaming pass-through when caller requests stream: true.
         if payload.get("stream") is True:
             async def _stream_proxy() -> AsyncIterator[bytes]:
                 metrics["requests"] = int(metrics["requests"]) + 1
@@ -152,9 +224,12 @@ def create_app(
                 detail="Upstream backend returned non-JSON response.",
             ) from exc
 
-        usage = body.get("usage") if isinstance(body, dict) else None
-        if isinstance(usage, dict) and isinstance(usage.get("completion_tokens"), (int, float)):
-            metrics["last_tok_s"] = round(float(usage["completion_tokens"]) / elapsed, 2)
+        if isinstance(body, dict):
+            usage = body.get("usage")
+            if isinstance(usage, dict) and isinstance(usage.get("completion_tokens"), (int, float)):
+                metrics["last_tok_s"] = round(float(usage["completion_tokens"]) / elapsed, 2)
+            if search_hits:
+                body["nadia_sources"] = [r.model_dump() for r in search_hits]
 
         return JSONResponse(status_code=resp.status_code, content=body)
 
