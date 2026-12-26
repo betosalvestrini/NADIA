@@ -115,6 +115,21 @@ def create_deployment_plan(
         disable_repack = model.disk_gb > 1.25 and (
             model.disk_gb * 2.5 > profile.available_ram_gb
         )
+    is_opencl_binary = bool(
+        binary_path and "opencl" in Path(binary_path).as_posix().lower()
+    )
+    opencl_moe_warning: str | None = None
+    if is_opencl_binary and model.requires_moe_streaming and dispatch.gpu_layers > 0:
+        if gpu_layers is None and model.disk_gb > 6.0:
+            dispatch = dispatch.model_copy(update={"gpu_layers": 8})
+        if kv_quant is None and model.disk_gb <= 6.0:
+            resolved_kv_quant = "f16"
+        opencl_moe_warning = (
+            "OpenCL Adreno MoE detected: omitting --moe-cache-mib to prevent ggml-opencl "
+            "repack assertion (repack.cpp:190/2092); note that CPU-only mmap (--offload cpu) "
+            "remains faster on unified-RAM Snapdragon X Plus."
+        )
+
     cache_ram_mib = {
         RamTier.TIER_4GB: 256,
         RamTier.TIER_8GB: 512,
@@ -122,6 +137,8 @@ def create_deployment_plan(
         RamTier.TIER_16GB_PLUS: 1024,
     }.get(profile.ram_tier, 512)
     warnings = [*rec.warnings, *dispatch.warnings, *residency.warnings]
+    if opencl_moe_warning is not None:
+        warnings.append(opencl_moe_warning)
     if disable_repack:
         warnings.append(
             "Passing --no-repack to prevent weight repacking from exceeding free RAM headroom."

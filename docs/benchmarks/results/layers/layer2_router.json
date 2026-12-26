@@ -173,6 +173,13 @@
         "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama_opencl_adreno\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf --host 127.0.0.1 --port 18813 -t 6 -c 2048 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 -ngl 99 --cpu-moe --moe-cache-mib 1024 --moe-cache-cpu-share 0.75",
         "stderr_tail": "0.00.039.285 I srv  llama_server: initializing ...\r\n0.00.039.298 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\r\n0.00.039.904 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\r\n0.00.052.599 I srv    load_model: loading model 'C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf'\r\n0.00.346.660 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden\r\nD:/a/llama.cpp/llama.cpp/ggml/src/ggml-opencl/repack.cpp:190: GGML_ASSERT(offset == 0 && size == ggml_nbytes(tensor)) failed\r\n"
       }
-    ]
+    ],
+    "phase3_opencl_moe_fix": {
+      "status": "FIXED",
+      "root_cause": "ggml-opencl/repack.cpp:190/2092 GGML_ASSERT triggered by --moe-cache-mib / --moe-cache-cpu-share on llama.cpp b13721",
+      "resolution": "IkLlamaAdapter omits --moe-cache-mib/--moe-cache-cpu-share on OpenCL binaries; planner defaults >6 GiB OpenCL MoEs to -ngl 8 and <=6 GiB to f16 KV; offload='auto' remains on CPU.",
+      "measured_runs_passed": 15,
+      "crashes": 0
+    }
   }
 }

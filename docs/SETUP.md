@@ -60,8 +60,10 @@ pip install git+https://github.com/betosalvestrini/nadia-compute.git
 # With Qualcomm Hexagon NPU support (Windows ARM64):
 pip install "nadia-compute[qnn] @ git+https://github.com/betosalvestrini/nadia-compute.git"
 
-# Layer 4: Storage-aware mmap/mlock/MoE residency & reservation manager
+# Layer 4: Storage-aware mmap/mlock/MoE residency, ClassLruTracker & KV session store
 pip install git+https://github.com/betosalvestrini/nadia-memory.git
+# With optional fast zstandard lossless (.nkv NKV3) compression:
+pip install "nadia-memory[zstd] @ git+https://github.com/betosalvestrini/nadia-memory.git"
 
 # Layer 5: Zero-residency OpticalMemoryIndex & OpenAI OCR tool schema (pydantic only)
 pip install git+https://github.com/betosalvestrini/nadia-vision.git
@@ -123,6 +125,22 @@ Download & run examples:
 # Compact CPU or OpenCL Adreno GPU model (~0.75 GB)
 nadia run llama-3.2-1b-q4 --prompt "Explain memory bandwidth." --max-tokens 64
 
+# Tier A Ternary 2B+ CPU model (~1.12 GiB, fastest 2B+ CPU model measured)
+nadia run bitnet-b1.58-2b4t-tq2 --prompt "Explain memory bandwidth." --max-tokens 64
+
+# Code-editing speculative decoding + 4-bit KV cache (~2.23 GiB RSS)
+nadia run llama-3.2-3b-q4 --spec-type ngram-mod --kv-quant q4_0 --prompt "Refactor this function..."
+
+# Sparse MoE streaming (3.92 GiB OLMoE / 10.49 GiB Qwen3-30B-A3B via OS mmap)
+nadia serve olmoe-1b-7b-q4 --repack off --host 127.0.0.1 --port 8080
+nadia serve qwen3-30b-a3b-q2 --offload cpu --repack off --host 127.0.0.1 --port 8080
+# Opt-in OpenCL Adreno MoE hybrid (--moe-cache-mib automatically omitted to avoid repack assert)
+nadia serve olmoe-1b-7b-q4 --offload moe-hybrid --host 127.0.0.1 --port 8080
+
+# Persisted KV-cache sessions (Phase 2+)
+nadia sessions list
+nadia sessions delete <session-id>
+
 # Qualcomm Hexagon NPU model (~1.40 GB, ~1.95 GB RSS)
 nadia run qwen2.5-1.5b-qnn --prompt "Explain memory bandwidth." --max-tokens 64
 ```
@@ -145,7 +163,12 @@ nadia serve qwen2.5-1.5b-qnn --web-search --host 127.0.0.1 --port 8080
 ```
 
 Gateway endpoints:
-- `GET /nadia/telemetry` — Live gateway RSS, backend RSS, system RAM headroom
+- `GET /nadia/telemetry` — Live gateway RSS, backend RSS, system RAM headroom, and `moe_telemetry`
+- `GET /nadia/moe-telemetry` — Phase 3 `ClassLruTracker` disk-read throughput, storage pressure, and RSS
+- `GET /nadia/sessions` — List saved KV-cache sessions (`.nkv` `NKV1` `zlib`, `NKV2` `KVT2`, `NKV3` `zstd`)
+- `POST /nadia/sessions/{id}/save?codec=lossless|kvtc&compression=auto|zstd|zlib&level=1` — Persist active slot
+- `POST /nadia/sessions/{id}/restore` — Restore persisted slot into active `llama-server`
+- `DELETE /nadia/sessions/{id}` — Remove saved session `.nkv` + metadata
 - `GET /nadia/search?q=...&limit=4` — Live search snippets & citations
 - `POST /v1/chat/completions` — OpenAI-compatible chat (supports `"web_search": true` and SSE `"stream": true`)
 

@@ -584,6 +584,184 @@
           "notes": []
         }
       }
-    }
+    },
+    "phase3_kv_slot_lossless_codecs": [
+      {
+        "kv_quant": "q8_0",
+        "status": "PASS",
+        "raw_bytes": 191547716,
+        "raw_mib": 182.67,
+        "configs": [
+          {
+            "config": "zlib_L1_s1",
+            "method": "byte_shuffle(1)+zlib(L1)",
+            "raw_mib": 182.67,
+            "compressed_mib": 177.13,
+            "compression_ratio": 1.031,
+            "save_ms_median": 5580.1,
+            "save_ms_runs": [
+              5580.05,
+              5543.35,
+              5665.58
+            ],
+            "restore_ms_median": 963.4,
+            "restore_ms_runs": [
+              963.37,
+              993.59,
+              963.04
+            ],
+            "sha256_match": true
+          },
+          {
+            "config": "zstd_L1_s1",
+            "method": "byte_shuffle(1)+zstd(L1)",
+            "raw_mib": 182.67,
+            "compressed_mib": 173.57,
+            "compression_ratio": 1.052,
+            "save_ms_median": 312.7,
+            "save_ms_runs": [
+              318.09,
+              311.58,
+              312.68
+            ],
+            "restore_ms_median": 209.3,
+            "restore_ms_runs": [
+              214.45,
+              209.33,
+              208.84
+            ],
+            "sha256_match": true
+          },
+          {
+            "config": "zstd_L1_s2",
+            "method": "byte_shuffle(2)+zstd(L1)",
+            "raw_mib": 182.67,
+            "compressed_mib": 173.35,
+            "compression_ratio": 1.054,
+            "save_ms_median": 580.6,
+            "save_ms_runs": [
+              701.28,
+              537.2,
+              580.6
+            ],
+            "restore_ms_median": 629.3,
+            "restore_ms_runs": [
+              629.32,
+              619.84,
+              635.3
+            ],
+            "sha256_match": true
+          },
+          {
+            "config": "zstd_L3_s1",
+            "method": "byte_shuffle(1)+zstd(L3)",
+            "raw_mib": 182.67,
+            "compressed_mib": 173.89,
+            "compression_ratio": 1.051,
+            "save_ms_median": 465.4,
+            "save_ms_runs": [
+              465.57,
+              451.3,
+              465.4
+            ],
+            "restore_ms_median": 205.1,
+            "restore_ms_runs": [
+              207.62,
+              205.08,
+              203.49
+            ],
+            "sha256_match": true
+          }
+        ]
+      },
+      {
+        "kv_quant": "q4_0",
+        "status": "PASS",
+        "raw_bytes": 101431620,
+        "raw_mib": 96.73,
+        "configs": [
+          {
+            "config": "zlib_L1_s1",
+            "method": "byte_shuffle(1)+zlib(L1)",
+            "raw_mib": 96.73,
+            "compressed_mib": 90.52,
+            "compression_ratio": 1.069,
+            "save_ms_median": 3269.4,
+            "save_ms_runs": [
+              3228.09,
+              3743.44,
+              3269.37
+            ],
+            "restore_ms_median": 555.2,
+            "restore_ms_runs": [
+              555.19,
+              622.66,
+              512.36
+            ],
+            "sha256_match": true
+          },
+          {
+            "config": "zstd_L1_s1",
+            "method": "byte_shuffle(1)+zstd(L1)",
+            "raw_mib": 96.73,
+            "compressed_mib": 89.72,
+            "compression_ratio": 1.078,
+            "save_ms_median": 193.7,
+            "save_ms_runs": [
+              193.29,
+              242.28,
+              193.66
+            ],
+            "restore_ms_median": 118.2,
+            "restore_ms_runs": [
+              118.15,
+              120.79,
+              117.57
+            ],
+            "sha256_match": true
+          },
+          {
+            "config": "zstd_L1_s2",
+            "method": "byte_shuffle(2)+zstd(L1)",
+            "raw_mib": 96.73,
+            "compressed_mib": 89.26,
+            "compression_ratio": 1.084,
+            "save_ms_median": 312.6,
+            "save_ms_runs": [
+              312.63,
+              312.32,
+              312.61
+            ],
+            "restore_ms_median": 332.4,
+            "restore_ms_runs": [
+              332.42,
+              333.68,
+              331.68
+            ],
+            "sha256_match": true
+          },
+          {
+            "config": "zstd_L3_s1",
+            "method": "byte_shuffle(1)+zstd(L3)",
+            "raw_mib": 96.73,
+            "compressed_mib": 88.97,
+            "compression_ratio": 1.087,
+            "save_ms_median": 303.6,
+            "save_ms_runs": [
+              297.29,
+              308.57,
+              303.62
+            ],
+            "restore_ms_median": 117.5,
+            "restore_ms_runs": [
+              114.19,
+              117.84,
+              117.47
+            ],
+            "sha256_match": true
+          }
+        ]
+      }
+    ]
   }
 }

@@ -25,6 +25,7 @@ Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a co
 | [snapdragon_x_plus_phase1_2_final.json](snapdragon_x_plus_phase1_2_final.json) | [run_phase1_2_final.py](../../../benchmarks/run_phase1_2_final.py) | **`BitNet b1.58 2B4T TQ2_0` (`59.0 tok/s`, `1.41 GiB`)**, **asymmetric sink-protected `NKV2` (`7.28×` at `3/3` recall!)**, `Qwen3-8B` `EAGLE-3`/`ngram-mod`/`ngram-map-k` |
 | [snapdragon_x_plus_phase3.json](snapdragon_x_plus_phase3.json) | [run_phase3.py](../../../benchmarks/run_phase3.py) | Phase 3 MoE streaming: `OLMoE-1B-7B` (`89.97 tok/s`), `Qwen3-30B-A3B-Q2_K` (`31.99 tok/s`, `8.21 GiB`), OpenCL assertions, live `/nadia/moe-telemetry` E2E |
 | [snapdragon_x_plus_phase3_compare.json](snapdragon_x_plus_phase3_compare.json) | [run_phase3_compare.py](../../../benchmarks/run_phase3_compare.py) | **Apples-to-apples MoE comparison**: N.A.D.I.A. Phase 3 vs Raw `llama.cpp` default vs Ollama `v0.40.26` on identical `OLMoE` & `Qwen3-30B-A3B` GGUFs |
+| [snapdragon_x_plus_phase3_polish.json](snapdragon_x_plus_phase3_polish.json) | [run_phase3_polish.py](../../../benchmarks/run_phase3_polish.py) | **Fixed OpenCL Adreno MoE hybrid** (`OLMoE` `39.86 tok/s`, `30B-A3B` `13.71 tok/s` / `7.68 GiB`, `0` crashes) + **`NKV3` `zstd` vs `zlib` lossless KV slots** (`16.9–17.8×` faster save) |
 
 ## Per-Layer Raw Data Snapshots (`layers/`)
 

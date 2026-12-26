@@ -11,6 +11,6 @@
 | :--- | :--- | :--- | ---: | :--- |
 | `plan_dispatch()` median latency | *(not timed)* | *(not timed)* | **`0.00 ms`** (`0.00–0.02`) | `< 1 ms` |
 | Honest QNN HTP verification | DLL-only bug | Fixed (`verify_qnn_htp_ep()`) | `htp_ready = true`, `providers = ['qnn']` | Maintain zero false positives |
-| Simulated host dispatch (`4/8/16 GB`) | Safe CPU fallback | Safe CPU fallback | `12/12` decisions accurate (`moe-hybrid` added in Phase 3; OpenCL MoE crashed in `ggml-opencl/repack.cpp`, validating safe CPU default) | Automated `ToRc` / NPU prefill offload |
+| Simulated host dispatch (`4/8/16 GB`) | Safe CPU fallback | Safe CPU fallback | `12/12` decisions accurate (`moe-hybrid` added in Phase 3; OpenCL MoE crash **fixed** by omitting `--moe-cache-mib`, safe CPU `auto` default kept) | Automated `ToRc` / NPU prefill offload |
 
 *Back to [Six-Layer Baselines](../LAYER_BASELINES.md) · [Raw Data Catalog](../results/README.md).*

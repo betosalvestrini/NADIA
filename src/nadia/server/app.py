@@ -181,6 +181,7 @@ def create_app(
         session_id: str,
         level: int = 1,
         codec: str = "lossless",
+        compression: str = "auto",
         rank_ratio: float = 0.25,
         bits: int = 4,
         k_rank_ratio: float | None = None,
@@ -237,9 +238,17 @@ def create_app(
                 raw_slot.unlink(missing_ok=True)
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         else:
-            stats = kv_store.save_slot_file(
-                session_id, raw_slot, level=clamped_level, remove_raw=True
-            )
+            try:
+                stats = kv_store.save_slot_file(
+                    session_id,
+                    raw_slot,
+                    level=clamped_level,
+                    remove_raw=True,
+                    compression=compression,
+                )
+            except (ValueError, ImportError) as exc:
+                raw_slot.unlink(missing_ok=True)
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"status": "saved", "stats": stats.model_dump(mode="json")}
 
     @app.delete("/nadia/sessions/{session_id}")

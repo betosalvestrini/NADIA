@@ -21,6 +21,13 @@ def _get_endpoint(fastapi_app, path: str, method: str = "GET"):
 
 
 def test_phase3_moe_catalog_entries_and_hybrid_plan(tmp_path: Path) -> None:
+    from nadia_compute import BackendManager
+
+    generic_dir = tmp_path / "generic_home" / "bin" / "ik_llama_vulkan"
+    generic_dir.mkdir(parents=True)
+    (generic_dir / "llama-server.exe").write_bytes(b"")
+    mgr = BackendManager(nadia_home=tmp_path / "generic_home")
+
     olmoe = find_model("olmoe-1b-7b-q4")
     qwen30 = find_model("qwen3-30b-a3b-q2")
     assert olmoe is not None and olmoe.requires_moe_streaming is True
@@ -36,6 +43,7 @@ def test_phase3_moe_catalog_entries_and_hybrid_plan(tmp_path: Path) -> None:
     plan = create_deployment_plan(
         model=qwen30,
         profile=profile,
+        backend_manager=mgr,
         offload="moe-hybrid",
         model_path=tmp_path / "qwen3-30b.gguf",
     )
@@ -68,3 +76,49 @@ def test_gateway_moe_telemetry_endpoint() -> None:
         assert tel["moe_telemetry"]["storage_class"] == "sata_ssd"
 
     asyncio.run(_run())
+
+
+def test_phase3_opencl_adreno_moe_guard_and_tuning(tmp_path: Path) -> None:
+    from nadia_compute import BackendManager
+
+    ocl_dir = tmp_path / "nadia_home" / "bin" / "ik_llama_opencl_adreno"
+    ocl_dir.mkdir(parents=True)
+    (ocl_dir / "llama-server.exe").write_bytes(b"")
+    mgr = BackendManager(nadia_home=tmp_path / "nadia_home")
+
+    profile = simulate_profile(
+        ram_gb=16.0,
+        storage=StorageClass.SATA_SSD,
+        channels=2,
+        accelerators=[AcceleratorInfo(kind=AcceleratorKind.VULKAN_IGPU, name="Adreno X1-45")],
+    )
+
+    qwen30 = find_model("qwen3-30b-a3b-q2")
+    olmoe = find_model("olmoe-1b-7b-q4")
+    assert qwen30 is not None and olmoe is not None
+
+    plan_q30 = create_deployment_plan(
+        model=qwen30,
+        profile=profile,
+        backend_manager=mgr,
+        offload="moe-hybrid",
+        model_path=tmp_path / "qwen3-30b.gguf",
+    )
+    assert plan_q30.gpu_layers == 8
+    assert "--cpu-moe" in plan_q30.command
+    assert "--moe-cache-mib" not in plan_q30.command
+    assert "--moe-cache-cpu-share" not in plan_q30.command
+    assert any("repack.cpp:190/2092" in w for w in plan_q30.warnings)
+
+    plan_olmoe = create_deployment_plan(
+        model=olmoe,
+        profile=profile,
+        backend_manager=mgr,
+        offload="moe-hybrid",
+        model_path=tmp_path / "olmoe.gguf",
+    )
+    assert plan_olmoe.kv_quant == "f16"
+    assert "-ctk" in plan_olmoe.command and "f16" in plan_olmoe.command
+    assert "--cpu-moe" in plan_olmoe.command
+    assert "--moe-cache-mib" not in plan_olmoe.command
+    assert any("repack.cpp:190/2092" in w for w in plan_olmoe.warnings)

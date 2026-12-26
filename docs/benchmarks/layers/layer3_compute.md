@@ -16,7 +16,7 @@
 | **Native MTP (`Qwen3.5-2B-MTP`, `1.24 GiB`)** | — | — | `spec=none`: **`46.58` fresh / `46.16` code** (`1.58 GiB`) | `draft-mtp n=2`: `30.59` / `34.85` (`~61%` acc); `n=4`: `23.21` / `27.65` | Larger MTP/EAGLE3 model or GPU/NPU host |
 | **Tier A Ternary (`BitNet b1.58 2B4T TQ2_0`)** | — | — | **`59.00` fresh (`148 pp`) / `57.34` code (`152 pp`)** | **`1.413–1.429 GiB` RSS** (fastest 2B+ CPU model tested!) | 30-min physical 4 GB Linux soak |
 | **`Qwen3-8B` Speculation (`EAGLE-3` / `ngram-mod`)** | — | — | `none`: `18.51` / `18.20` (`4.8 GiB`); **`ngram-mod` code: `22.20` (`31.81` peak)** | `EAGLE-3 F16`: `13.40` / `11.19` (`+1.1 GiB`); `ngram-map-k`: `17.36` / `16.19` | Fused `SubTernary` C++ or dGPU host |
-| **Phase 3 MoE (`OLMoE-1B-7B` & `Qwen3-30B-A3B-Q2_K`)** | — | — | **`OLMoE`: `89.97 tok/s`** (`-ub 256`, `4.16 GiB`) · **`30B-A3B`: `31.99 tok/s`** (`-ub 256`, `8.21 GiB`, `2.95 s` load) | **Phase 3 gate (`8–15 tok/s`) PASSED by `> 2.1×`** (OpenCL hit `ggml-opencl/repack.cpp` assert) | Re-test OpenCL when upstream fixes MoE repack |
+| **Phase 3 MoE (`OLMoE-1B-7B` & `Qwen3-30B-A3B-Q2_K`)** | — | — | **`OLMoE`: `89.97 tok/s`** (`-ub 256`, `4.16 GiB`) · **`30B-A3B`: `31.99 tok/s`** (`-ub 256`, `8.21 GiB`, `2.95 s` load) | **Fixed OpenCL hybrid**: `OLMoE` **`39.86 tok/s`** (`f16` KV), `30B-A3B` **`13.71 tok/s`** (`-ngl 8`, `7.68 GiB`) | Re-test OpenCL when upstream speeds up Adreno MoE |
 
 **Vs. Other Tools (Same `Llama 3.2 3B` GGUF)**: Ollama `v0.40.26` fresh `23.31` / code `23.24 tok/s`; raw `llama.cpp` default fresh `30.27` / code `35.48 tok/s` at **`4.40–4.44 GiB` RSS**.
 

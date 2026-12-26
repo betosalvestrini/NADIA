@@ -1,0 +1,438 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T21:29:07.805303+00:00",
+  "git_commit": "cb443e5",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 10.098,
+    "temperature_c": null
+  },
+  "models": {
+    "olmoe_1b_7b_q4": "4ddc0e53159ed512b8dd67914a66e27bc618f694672ba43a9a0454eabd9c684f",
+    "qwen3_30b_a3b_q2": "db3ce897ccc9e7d9dbf17fe083cae7880a2092aa473b45eba8b77715aa9ca170",
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "opencl_moe_fixed": [
+    {
+      "case": "olmoe_opencl_hybrid_f16",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama_opencl_adreno\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18821 -t 6 -c 4096 -fa on -ctk f16 -ctv f16 -np 1 --no-repack -ub 256 -ngl 99 --cpu-moe",
+      "status": "PASS",
+      "load_ms": 5952.9,
+      "rss_peak_gib": 4.785,
+      "ttft_ms": {
+        "median": 521.6,
+        "min": 517.6,
+        "max": 547.6,
+        "stdev": 12.2
+      },
+      "pp_tok_s": {
+        "median": 178.11,
+        "min": 175.67,
+        "max": 180.05,
+        "stdev": 1.61
+      },
+      "tg_tok_s": {
+        "median": 39.86,
+        "min": 38.4,
+        "max": 40.25,
+        "stdev": 0.78
+      },
+      "disk_read_mb_s": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "stdev": 0.0
+      },
+      "sample_text": "Memory bandwidth limitations can significantly impact the performance of autoregressive token generation on local CPUs, especially in scenarios involving large datasets or complex models. Autoregressive models, such as those used in natural language processing",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 521.8,
+          "pp_tok_s": 178.9,
+          "tg_tok_s": 38.4,
+          "rss_gib": 4.693,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 547.6,
+          "pp_tok_s": 175.67,
+          "tg_tok_s": 40.17,
+          "rss_gib": 4.716,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 521.6,
+          "pp_tok_s": 177.97,
+          "tg_tok_s": 39.15,
+          "rss_gib": 4.739,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 517.6,
+          "pp_tok_s": 180.05,
+          "tg_tok_s": 39.86,
+          "rss_gib": 4.762,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 521.4,
+          "pp_tok_s": 178.11,
+          "tg_tok_s": 40.25,
+          "rss_gib": 4.785,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "olmoe_opencl_hybrid_q8",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama_opencl_adreno\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18822 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack -ub 256 -ngl 99 --cpu-moe",
+      "status": "PASS",
+      "load_ms": 2290.5,
+      "rss_peak_gib": 4.491,
+      "ttft_ms": {
+        "median": 527.4,
+        "min": 526.2,
+        "max": 529.4,
+        "stdev": 1.25
+      },
+      "pp_tok_s": {
+        "median": 173.9,
+        "min": 173.47,
+        "max": 174.14,
+        "stdev": 0.26
+      },
+      "tg_tok_s": {
+        "median": 17.99,
+        "min": 17.97,
+        "max": 18.13,
+        "stdev": 0.08
+      },
+      "disk_read_mb_s": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "stdev": 0.0
+      },
+      "sample_text": "Memory bandwidth limitations can significantly impact the performance of autoregressive token generation on local CPUs, especially in scenarios involving large datasets or complex models. Autoregressive models, such as those used in natural language processing",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 526.2,
+          "pp_tok_s": 173.9,
+          "tg_tok_s": 17.99,
+          "rss_gib": 4.442,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 527.4,
+          "pp_tok_s": 174.08,
+          "tg_tok_s": 17.98,
+          "rss_gib": 4.454,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 527.8,
+          "pp_tok_s": 173.47,
+          "tg_tok_s": 18.11,
+          "rss_gib": 4.466,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 526.6,
+          "pp_tok_s": 173.82,
+          "tg_tok_s": 17.97,
+          "rss_gib": 4.478,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 529.4,
+          "pp_tok_s": 174.14,
+          "tg_tok_s": 18.13,
+          "rss_gib": 4.491,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "qwen30b_opencl_hybrid_ngl8",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama_opencl_adreno\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf --host 127.0.0.1 --port 18823 -t 6 -c 2048 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 -ub 256 -ngl 8 --cpu-moe",
+      "status": "PASS",
+      "load_ms": 13989.8,
+      "rss_peak_gib": 7.68,
+      "ttft_ms": {
+        "median": 1900.1,
+        "min": 1848.4,
+        "max": 1985.5,
+        "stdev": 62.61
+      },
+      "pp_tok_s": {
+        "median": 38.31,
+        "min": 36.61,
+        "max": 40.34,
+        "stdev": 1.61
+      },
+      "tg_tok_s": {
+        "median": 13.71,
+        "min": 13.08,
+        "max": 14.2,
+        "stdev": 0.51
+      },
+      "disk_read_mb_s": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "stdev": 0.0
+      },
+      "sample_text": "Autoregressive token generation on local CPUs is limited by memory bandwidth because the process requires frequent data transfers between the CPU and memory. As the model generates tokens one at a time, it must load weights and intermediate states into memory ",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 1985.5,
+          "pp_tok_s": 36.61,
+          "tg_tok_s": 14.1,
+          "rss_gib": 7.265,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 1848.4,
+          "pp_tok_s": 39.73,
+          "tg_tok_s": 13.08,
+          "rss_gib": 7.299,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 1961.2,
+          "pp_tok_s": 37.11,
+          "tg_tok_s": 14.2,
+          "rss_gib": 7.321,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 1851.1,
+          "pp_tok_s": 40.34,
+          "tg_tok_s": 13.19,
+          "rss_gib": 7.552,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 1900.1,
+          "pp_tok_s": 38.31,
+          "tg_tok_s": 13.71,
+          "rss_gib": 7.68,
+          "disk_read_mb_s": 0.0,
+          "storage_pressure": "ok"
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "kv_slot_lossless_codecs": [
+    {
+      "kv_quant": "q8_0",
+      "status": "PASS",
+      "raw_bytes": 191547716,
+      "raw_mib": 182.67,
+      "configs": [
+        {
+          "config": "zlib_L1_s1",
+          "method": "byte_shuffle(1)+zlib(L1)",
+          "raw_mib": 182.67,
+          "compressed_mib": 177.13,
+          "compression_ratio": 1.031,
+          "save_ms_median": 5580.1,
+          "save_ms_runs": [
+            5580.05,
+            5543.35,
+            5665.58
+          ],
+          "restore_ms_median": 963.4,
+          "restore_ms_runs": [
+            963.37,
+            993.59,
+            963.04
+          ],
+          "sha256_match": true
+        },
+        {
+          "config": "zstd_L1_s1",
+          "method": "byte_shuffle(1)+zstd(L1)",
+          "raw_mib": 182.67,
+          "compressed_mib": 173.57,
+          "compression_ratio": 1.052,
+          "save_ms_median": 312.7,
+          "save_ms_runs": [
+            318.09,
+            311.58,
+            312.68
+          ],
+          "restore_ms_median": 209.3,
+          "restore_ms_runs": [
+            214.45,
+            209.33,
+            208.84
+          ],
+          "sha256_match": true
+        },
+        {
+          "config": "zstd_L1_s2",
+          "method": "byte_shuffle(2)+zstd(L1)",
+          "raw_mib": 182.67,
+          "compressed_mib": 173.35,
+          "compression_ratio": 1.054,
+          "save_ms_median": 580.6,
+          "save_ms_runs": [
+            701.28,
+            537.2,
+            580.6
+          ],
+          "restore_ms_median": 629.3,
+          "restore_ms_runs": [
+            629.32,
+            619.84,
+            635.3
+          ],
+          "sha256_match": true
+        },
+        {
+          "config": "zstd_L3_s1",
+          "method": "byte_shuffle(1)+zstd(L3)",
+          "raw_mib": 182.67,
+          "compressed_mib": 173.89,
+          "compression_ratio": 1.051,
+          "save_ms_median": 465.4,
+          "save_ms_runs": [
+            465.57,
+            451.3,
+            465.4
+          ],
+          "restore_ms_median": 205.1,
+          "restore_ms_runs": [
+            207.62,
+            205.08,
+            203.49
+          ],
+          "sha256_match": true
+        }
+      ]
+    },
+    {
+      "kv_quant": "q4_0",
+      "status": "PASS",
+      "raw_bytes": 101431620,
+      "raw_mib": 96.73,
+      "configs": [
+        {
+          "config": "zlib_L1_s1",
+          "method": "byte_shuffle(1)+zlib(L1)",
+          "raw_mib": 96.73,
+          "compressed_mib": 90.52,
+          "compression_ratio": 1.069,
+          "save_ms_median": 3269.4,
+          "save_ms_runs": [
+            3228.09,
+            3743.44,
+            3269.37
+          ],
+          "restore_ms_median": 555.2,
+          "restore_ms_runs": [
+            555.19,
+            622.66,
+            512.36
+          ],
+          "sha256_match": true
+        },
+        {
+          "config": "zstd_L1_s1",
+          "method": "byte_shuffle(1)+zstd(L1)",
+          "raw_mib": 96.73,
+          "compressed_mib": 89.72,
+          "compression_ratio": 1.078,
+          "save_ms_median": 193.7,
+          "save_ms_runs": [
+            193.29,
+            242.28,
+            193.66
+          ],
+          "restore_ms_median": 118.2,
+          "restore_ms_runs": [
+            118.15,
+            120.79,
+            117.57
+          ],
+          "sha256_match": true
+        },
+        {
+          "config": "zstd_L1_s2",
+          "method": "byte_shuffle(2)+zstd(L1)",
+          "raw_mib": 96.73,
+          "compressed_mib": 89.26,
+          "compression_ratio": 1.084,
+          "save_ms_median": 312.6,
+          "save_ms_runs": [
+            312.63,
+            312.32,
+            312.61
+          ],
+          "restore_ms_median": 332.4,
+          "restore_ms_runs": [
+            332.42,
+            333.68,
+            331.68
+          ],
+          "sha256_match": true
+        },
+        {
+          "config": "zstd_L3_s1",
+          "method": "byte_shuffle(1)+zstd(L3)",
+          "raw_mib": 96.73,
+          "compressed_mib": 88.97,
+          "compression_ratio": 1.087,
+          "save_ms_median": 303.6,
+          "save_ms_runs": [
+            297.29,
+            308.57,
+            303.62
+          ],
+          "restore_ms_median": 117.5,
+          "restore_ms_runs": [
+            114.19,
+            117.84,
+            117.47
+          ],
+          "sha256_match": true
+        }
+      ]
+    }
+  ]
+}

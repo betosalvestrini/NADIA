@@ -1,9 +1,9 @@
 # N.A.D.I.A. — Phase 3 Report & Full Tool Comparison
 
 **Date:** 2026-12-26  
-**Phase 3 Verdict:** **`PASSED` (Core CPU `mmap` MoE Streaming Gate on Windows 11 ARM64 `15.60 GiB` Snapdragon X Plus)**  
-**OpenCL Adreno Hybrid Status:** Blocked by upstream `ggml-opencl/repack.cpp` assertion in `llama.cpp b13721` (auto-routing stays safely on CPU)  
-**Test Suite Across All 7 Repos:** `0` lint errors, **`76/76` tests passing**  
+**Phase 3 Verdict:** **`PASSED` (Core CPU `mmap` MoE Streaming Gate + OpenCL Adreno MoE Bug Fixed + Fast `zstd` `NKV3` Polish)**  
+**OpenCL Adreno Hybrid Status:** **`FIXED`** (omitting `--moe-cache-mib` resolves `ggml-opencl/repack.cpp:190/2092` assertions; `OLMoE` `39.86 tok/s`, `30B-A3B` `13.71 tok/s` / `7.68 GiB`; `auto` stays safely on faster CPU `mmap`)  
+**Release Tag:** **`v0.2.0`** · **Test Suite Across All 7 Repos:** `0` lint errors, **`79/79` tests passing**  
 **GitHub Actions Workflows:** **Zero** (removed across all 7 repos to avoid CI costs)
 
 ---
@@ -80,17 +80,31 @@ Full tables & raw JSON snapshots: [docs/benchmarks/LAYER_BASELINES.md](benchmark
 | Layer / Repo | Phase 1.5 | Phase 2 | Phase 3 |
 | :--- | :--- | :--- | :--- |
 | **Layer 1** (`nadia-profiler`) | `16gb` tier | `probe` `3.95 s` / `budget` `0.01 ms` | *(unchanged)* |
-| **Layer 2** (`nadia-router`) | Honest QNN check | `plan_dispatch` **`0.00 ms`** | **`moe-hybrid` policy added**; OpenCL MoE crash logged honestly |
-| **Layer 3** (`nadia-compute`) | `3B`: `33.22` / `8B`: `16.9` | **`BitNet` `59.0`** · **`3B` code `50.79`** · `8B` code `22.2` (`31.8` pk) | **`OLMoE` `75–90 tok/s`** · **`30B-A3B` `29.7–32.0 tok/s`** (`-ub 256`) |
-| **Layer 4** (`nadia-memory`) | No persistence | **`KVT2` `7.28×` (`3/3`)**, `q4_0` `-48.9%` | **`ClassLruTracker` + `/nadia/moe-telemetry`** (`PASS`, `4.22 GB` IO tracked) |
+| **Layer 2** (`nadia-router`) | Honest QNN check | `plan_dispatch` **`0.00 ms`** | **`moe-hybrid` + OpenCL MoE guard** (`0` crashes across 15 runs) |
+| **Layer 3** (`nadia-compute`) | `3B`: `33.22` / `8B`: `16.9` | **`BitNet` `59.0`** · **`3B` code `50.79`** · `8B` code `22.2` (`31.8` pk) | **`OLMoE` `75–90` (OCL `39.9`)** · **`30B-A3B` `29.7–32.0` (OCL `13.7`, `7.68 GiB`)** |
+| **Layer 4** (`nadia-memory`) | No persistence | **`KVT2` `7.28×` (`3/3`)**, `q4_0` `-48.9%` | **`ClassLruTracker` + `/nadia/moe-telemetry`** (`PASS`) · **`zstd` `NKV3` `16.9–17.8×` faster save** |
 | **Layer 5** (`nadia-vision`) | 20Q `recall@3=1.0`, `0.12 ms` | `recall@3=1.0`, `prec@3=0.714`, `0.11 ms` | *(Phase 4 OCR next)* |
 | **Layer 6** (`nadia-voice`) | Sidecar catalog | `recommend_full_stack` `22.59 ms` | *(Phase 4 live audio next)* |
 
 ---
 
-## 5. Honest Limitations & Next Phase
+## 5. Phase 3 Polish: OpenCL Adreno MoE Fix & Fast `zstd` (`NKV3`) Saves
 
-- **Upstream OpenCL Adreno MoE bug**: Both `OLMoE` (`repack.cpp:2092`) and `Qwen3-30B-A3B` (`repack.cpp:190`) hit `GGML_ASSERT` failures in `llama.cpp b13721`; `auto` routing safely keeps shared-RAM iGPUs on CPU.
+Source: [snapdragon_x_plus_phase3_polish.json](benchmarks/results/snapdragon_x_plus_phase3_polish.json).
+
+- **OpenCL Adreno MoE crash solved**: Root cause was `--moe-cache-mib` / `--moe-cache-cpu-share` triggering `ggml-opencl/repack.cpp:190/2092` assertions in `llama.cpp b13721`. `IkLlamaAdapter` now omits those two flags on OpenCL binaries while keeping `--cpu-moe` and `-ngl`; `planner.py` defaults large (`> 6 GiB`) OpenCL MoEs to `-ngl 8` and smaller (`<= 6 GiB`) OpenCL MoEs to `-ctk f16 -ctv f16`:
+  - `OLMoE-1B-7B` (`f16` KV, `-ngl 99 --cpu-moe`): **`39.86 tok/s` tg** (`178.11` pp, `4.785 GiB` RSS, `2.22×` faster than `q8_0` at `17.99 tok/s`).
+  - `Qwen3-30B-A3B-Q2_K` (`q8_0` KV, `-ngl 8 --cpu-moe`): **`13.71 tok/s` tg** (`38.31` pp, **`7.680 GiB` RSS** — lower than Ollama's `7.725 GiB`).
+  - CPU `mmap` still leads by `2.2×–2.3×` on unified-RAM Snapdragon X Plus (`75.1–90.0` / `29.7–32.0 tok/s`), so `offload="auto"` stays safely on CPU.
+- **Fast lossless `zstandard` (`NKV3`, optional `nadia-memory[zstd]`)**:
+  - `q8_0` (`182.67 MiB`): `zlib L1` `5,580.1 ms` save / `963.4 ms` restore (`177.13 MiB`) → **`zstd L1` `312.7 ms` save (`17.8×` faster) / `209.3 ms` restore (`4.6×` faster, `173.57 MiB`)** · SHA-256 `PASS`.
+  - `q4_0` (`96.73 MiB`): `zlib L1` `3,269.4 ms` save / `555.2 ms` restore (`90.52 MiB`) → **`zstd L1` `193.7 ms` save (`16.9×` faster) / `118.2 ms` restore (`4.7×` faster, `89.72 MiB`)** · SHA-256 `PASS`.
+
+---
+
+## 6. Honest Limitations & Next Phase
+
 - **Page-cache steady state**: `disk_read_bytes_total` captured the initial `4.22 GB` `OLMoE` load read; steady-state decode ran at `0.0 MB/s` cold disk reads once Windows cached active pages (`storage_pressure: "ok"`).
 - **Still pending outside Phase 3**: Physical **4 GB Linux 30-min soak** (Phase 1) and native C++ **`SubTernary`** (`>= 2.5–4.24×` general-prose CPU speedup, Phase 2).
 - **Next**: **Phase 4** (Live Optical OCR Recall `<= 200 MB` spike + `silero-vad` / STT / streaming TTS `< 1 s` first audio).
+- **ADR Added**: [0006 — MoE Streaming, SATA Micro-Batch Throttling, OpenCL Adreno Guard & `NKV3` `zstd`](decisions/0006-moe-streaming-and-sata-microbatch-throttling.md).
