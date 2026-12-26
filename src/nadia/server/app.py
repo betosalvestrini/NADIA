@@ -176,13 +176,25 @@ def create_app(
         }
 
     @app.post("/nadia/sessions/{session_id}/save")
-    async def nadia_session_save(session_id: str, level: int = 1) -> dict[str, Any]:
+    async def nadia_session_save(
+        session_id: str,
+        level: int = 1,
+        codec: str = "lossless",
+        rank_ratio: float = 0.25,
+        bits: int = 4,
+    ) -> dict[str, Any]:
         if not upstream_url:
             raise HTTPException(
                 status_code=503,
                 detail="KV slot persistence requires an upstream llama-server backend.",
             )
         clamped_level = max(1, min(int(level), 9))
+        codec_mode = codec.strip().lower()
+        if codec_mode not in {"lossless", "kvtc"}:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported codec '{codec}'. Use 'lossless' or 'kvtc'.",
+            )
         filename = f"{session_id}.bin"
         target = f"{upstream_url.rstrip('/')}/slots/0?action=save"
         async with httpx.AsyncClient(timeout=60.0) as client:
@@ -198,9 +210,23 @@ def create_app(
                 status_code=500,
                 detail=f"Expected slot file not found after save: {raw_slot}",
             )
-        stats = kv_store.save_slot_file(
-            session_id, raw_slot, level=clamped_level, remove_raw=True
-        )
+        if codec_mode == "kvtc":
+            try:
+                stats = kv_store.save_kvtc_slot_file(
+                    session_id,
+                    raw_slot,
+                    rank_ratio=rank_ratio,
+                    bits=bits,
+                    level=clamped_level,
+                    remove_raw=True,
+                )
+            except ValueError as exc:
+                raw_slot.unlink(missing_ok=True)
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+        else:
+            stats = kv_store.save_slot_file(
+                session_id, raw_slot, level=clamped_level, remove_raw=True
+            )
         return {"status": "saved", "stats": stats.model_dump(mode="json")}
 
     @app.delete("/nadia/sessions/{session_id}")

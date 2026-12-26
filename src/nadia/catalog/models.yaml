@@ -87,6 +87,27 @@ models:
     tasks: [chat, coding, rag]
     notes: "Strong 1.04 GB compact GGUF balancing speed and instruction quality."
 
+  - id: qwen3.5-2b-mtp-q4
+    name: Qwen3.5 2B MTP Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M (with MTP head)
+    min_tier: 4gb
+    disk_gb: 1.24
+    active_ram_gb: 1.65
+    total_params_b: 2.0
+    active_params_b: 2.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    hf_repo: unsloth/Qwen3.5-2B-MTP-GGUF
+    hf_filename: Qwen3.5-2B-Q4_K_M.gguf
+    tasks: [chat, coding, reasoning]
+    notes: "Built-in Multi-Token Prediction head for --spec-type draft-mtp in llama.cpp b13721+."
+
   - id: bitnet-b1.58-2b4t
     name: BitNet b1.58 2B4T
     arch: ternary

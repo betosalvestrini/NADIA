@@ -313,6 +313,142 @@
       "raw_ratio_q8_over_q4": 1.888,
       "nkv_reduction_q4_vs_q8_pct": 48.91,
       "nkv_ratio_q8_over_q4": 1.957
+    },
+    "phase2_real_f16_kvtc_slots": {
+      "raw_f16_slot_mib": 432.2,
+      "cold_prefill_wall_ms": 54529.0,
+      "nkv1_lossless_s1_l1": {
+        "session_id": "lossless_s1",
+        "method": "byte_shuffle(1)+zlib(L1)",
+        "raw_bytes": 453196228,
+        "compressed_bytes": 421406763,
+        "compression_ratio": 1.075,
+        "compress_ms": 21284.78,
+        "sha256_raw": "ee6d083ce1e16f113c3fd43435cc2d140b9b4ebcfb1698c6cd2acac50d625c60",
+        "shuffle_stride": 1
+      },
+      "nkv1_lossless_s2_vec_l1": {
+        "session_id": "lossless_s2",
+        "method": "byte_shuffle(2)+zlib(L1)",
+        "raw_bytes": 453196228,
+        "compressed_bytes": 396031487,
+        "compression_ratio": 1.144,
+        "compress_ms": 20308.5,
+        "sha256_raw": "ee6d083ce1e16f113c3fd43435cc2d140b9b4ebcfb1698c6cd2acac50d625c60",
+        "shuffle_stride": 2
+      },
+      "nkv2_kvtc_real_slots": [
+        {
+          "session_id": "kvtc_r0.5_b8",
+          "status": "PASS",
+          "rank_ratio": 0.5,
+          "bits": 8,
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 113.45,
+          "compression_ratio": 3.81,
+          "compress_ms": 205699.39,
+          "decompress_ms": 2090.96,
+          "restore_api_ms": 311.2,
+          "cold_prefill_wall_ms": 54529.0,
+          "warm_restored_wall_ms": 6686.9,
+          "speedup_ratio": 8.15,
+          "recall_score": 3,
+          "recall_hits": {
+            "BUILD_CODE": true,
+            "TELEMETRY_PORT": true,
+            "LATENCY_TARGET": true
+          },
+          "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+        },
+        {
+          "session_id": "kvtc_r0.25_b8",
+          "status": "PASS",
+          "rank_ratio": 0.25,
+          "bits": 8,
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 61.98,
+          "compression_ratio": 6.973,
+          "compress_ms": 70728.88,
+          "decompress_ms": 1378.22,
+          "restore_api_ms": 357.8,
+          "cold_prefill_wall_ms": 54529.0,
+          "warm_restored_wall_ms": 3571.0,
+          "speedup_ratio": 15.27,
+          "recall_score": 0,
+          "recall_hits": {
+            "BUILD_CODE": false,
+            "TELEMETRY_PORT": false,
+            "LATENCY_TARGET": false
+          },
+          "answer": "The information is the following:"
+        },
+        {
+          "session_id": "kvtc_r0.25_b4",
+          "status": "PASS",
+          "rank_ratio": 0.25,
+          "bits": 4,
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 35.94,
+          "compression_ratio": 12.025,
+          "compress_ms": 65957.24,
+          "decompress_ms": 1299.17,
+          "restore_api_ms": 306.0,
+          "cold_prefill_wall_ms": 54529.0,
+          "warm_restored_wall_ms": 3192.3,
+          "speedup_ratio": 17.08,
+          "recall_score": 0,
+          "recall_hits": {
+            "BUILD_CODE": false,
+            "TELEMETRY_PORT": false,
+            "LATENCY_TARGET": false
+          },
+          "answer": ""
+        },
+        {
+          "session_id": "kvtc_r0.125_b4",
+          "status": "PASS",
+          "rank_ratio": 0.125,
+          "bits": 4,
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 19.61,
+          "compression_ratio": 22.038,
+          "compress_ms": 358926.54,
+          "decompress_ms": 961.74,
+          "restore_api_ms": 311.0,
+          "cold_prefill_wall_ms": 54529.0,
+          "warm_restored_wall_ms": 10492.2,
+          "speedup_ratio": 5.2,
+          "recall_score": 0,
+          "recall_hits": {
+            "BUILD_CODE": false,
+            "TELEMETRY_PORT": false,
+            "LATENCY_TARGET": false
+          },
+          "answer": "is\n\n is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is is"
+        }
+      ]
+    },
+    "phase2_gateway_e2e_kvtc": {
+      "status": "PASS",
+      "command": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Scripts\\nadia.exe serve llama-3.2-3b-q4 --kv-quant f16 --repack off --host 127.0.0.1 --port 18087 --backend-port 18187",
+      "rank_ratio": 0.5,
+      "bits": 8,
+      "raw_slot_mib": 432.2,
+      "nkv_mib": 113.45,
+      "compression_ratio": 3.81,
+      "save_api_wall_ms": 62062.5,
+      "restore_api_wall_ms": 3154.9,
+      "cold_prefill_wall_ms": 46469.3,
+      "warm_restored_wall_ms": 7514.9,
+      "speedup_ratio": 6.18,
+      "recall_score": 3,
+      "recall_hits": {
+        "BUILD_CODE": true,
+        "TELEMETRY_PORT": true,
+        "LATENCY_TARGET": true
+      },
+      "session_deleted": true,
+      "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
     }
   }
 }

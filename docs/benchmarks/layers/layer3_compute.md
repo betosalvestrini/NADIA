@@ -13,6 +13,7 @@
 | **Code editing decode (`tg`)** | *(not run)* | `32.86 tok/s` (`2.300 GiB`) | **`50.79 tok/s`** (**`1.55×`**) | `36.08 tok/s` (`1.10×`, `2.228 GiB`) | `>= 2.5–4.24×` (`SubTernary`/MTP) |
 | **Post-fix n-gram sweep (`3B` code)** | — | `none`: `33.14 tok/s` | **`ngram-mod`: `50.71 tok/s`** (`50.58–51.05`) | `ngram-cache`: `39.84 tok/s` | Expose workload presets |
 | **Hexagon NPU `1.5B` QNN** | `13.9–24.6` (low RAM) | **`61.39 tok/s`** (5-run med) | *(unchanged)* | *(unchanged)* | Verified 3B+ QNN model |
+| **Native MTP (`Qwen3.5-2B-MTP`, `1.24 GiB`)** | — | — | `spec=none`: **`46.58` fresh / `46.16` code** (`1.58 GiB`) | `draft-mtp n=2`: `30.59` / `34.85` (`~61%` acc); `n=4`: `23.21` / `27.65` | Larger MTP/EAGLE3 model or GPU/NPU host |
 
 **Vs. Other Tools (Same `Llama 3.2 3B` GGUF)**: Ollama `v0.40.26` fresh `23.31` / code `23.24 tok/s`; raw `llama.cpp` default fresh `30.27` / code `35.48 tok/s` at **`4.40–4.44 GiB` RSS**.
 

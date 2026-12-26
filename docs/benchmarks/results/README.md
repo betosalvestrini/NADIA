@@ -21,6 +21,7 @@ Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a co
 | [snapdragon_x_plus_phase2.json](snapdragon_x_plus_phase2.json) | [run_phase2.py](../../../benchmarks/run_phase2.py) | Phase 2 speculation (`3B`, `1B→3B`, `8B`), direct slot persistence, synthetic `kvtc` tensor eval |
 | [snapdragon_x_plus_phase2_e2e.json](snapdragon_x_plus_phase2_e2e.json) | [run_phase2_e2e.py](../../../benchmarks/run_phase2_e2e.py) | **Post-fix** live gateway E2E (`q8_0 + ngram-cache` & `q4_0 + ngram-mod`, `DELETE`), n-gram sweep, `q8_0` vs `q4_0` KV slots |
 | [snapdragon_x_plus_layer_baselines.json](snapdragon_x_plus_layer_baselines.json) | [run_layer_baselines.py](../../../benchmarks/run_layer_baselines.py) | All 6 layers + apples-to-apples Phase 1.5 vs Phase 2 vs Raw `llama.cpp` vs Ollama parity |
+| [snapdragon_x_plus_phase2_closure.json](snapdragon_x_plus_phase2_closure.json) | [run_phase2_closure.py](../../../benchmarks/run_phase2_closure.py) | **Native `draft-mtp` (`Qwen3.5-2B-MTP`)**, **real `432.2 MiB` `f16` `NKV2` `kvtc-slot` sweep** (`3.81–22.04×`), live gateway `codec=kvtc` E2E |
 
 ## Per-Layer Raw Data Snapshots (`layers/`)
 

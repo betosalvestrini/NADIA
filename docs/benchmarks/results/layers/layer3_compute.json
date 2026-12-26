@@ -1042,6 +1042,600 @@
         ],
         "errors": []
       }
+    ],
+    "phase2_native_mtp_qwen3_5_2b": [
+      {
+        "case": "2B_mtp_none_fresh",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18621 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0",
+        "status": "PASS",
+        "load_ms": 1685.4,
+        "rss_peak_gib": 1.58,
+        "ttft_ms": {
+          "median": 758.7,
+          "min": 667.1,
+          "max": 835.3,
+          "stdev": 63.34
+        },
+        "pp_tok_s": {
+          "median": 109.43,
+          "min": 97.7,
+          "max": 122.38,
+          "stdev": 10.76
+        },
+        "tg_tok_s": {
+          "median": 46.58,
+          "min": 44.11,
+          "max": 47.46,
+          "stdev": 1.35
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 758.7,
+            "pp_tok_s": 103.8,
+            "tg_tok_s": 45.1,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.425
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 835.3,
+            "pp_tok_s": 97.7,
+            "tg_tok_s": 44.11,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.464
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 708.6,
+            "pp_tok_s": 121.13,
+            "tg_tok_s": 47.46,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.502
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 763.0,
+            "pp_tok_s": 109.43,
+            "tg_tok_s": 46.58,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.541
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 667.1,
+            "pp_tok_s": 122.38,
+            "tg_tok_s": 46.67,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.58
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "2B_mtp_none_code",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18631 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0",
+        "status": "PASS",
+        "load_ms": 1582.5,
+        "rss_peak_gib": 1.588,
+        "ttft_ms": {
+          "median": 980.1,
+          "min": 890.9,
+          "max": 1041.7,
+          "stdev": 58.65
+        },
+        "pp_tok_s": {
+          "median": 158.53,
+          "min": 143.78,
+          "max": 175.66,
+          "stdev": 12.17
+        },
+        "tg_tok_s": {
+          "median": 46.16,
+          "min": 45.67,
+          "max": 47.11,
+          "stdev": 0.58
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 890.9,
+            "pp_tok_s": 175.66,
+            "tg_tok_s": 46.28,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.431
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1041.7,
+            "pp_tok_s": 143.78,
+            "tg_tok_s": 46.16,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.47
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1024.4,
+            "pp_tok_s": 150.81,
+            "tg_tok_s": 45.67,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.509
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 972.2,
+            "pp_tok_s": 158.53,
+            "tg_tok_s": 45.74,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.548
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 980.1,
+            "pp_tok_s": 163.22,
+            "tg_tok_s": 47.11,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 1.588
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "2B_mtp_n2_fresh",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18622 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type draft-mtp --spec-draft-n-max 2",
+        "status": "PASS",
+        "load_ms": 2377.4,
+        "rss_peak_gib": 1.704,
+        "ttft_ms": {
+          "median": 693.5,
+          "min": 633.6,
+          "max": 700.5,
+          "stdev": 28.61
+        },
+        "pp_tok_s": {
+          "median": 131.12,
+          "min": 127.85,
+          "max": 144.77,
+          "stdev": 7.7
+        },
+        "tg_tok_s": {
+          "median": 30.59,
+          "min": 29.67,
+          "max": 32.41,
+          "stdev": 1.05
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 700.5,
+            "pp_tok_s": 129.04,
+            "tg_tok_s": 30.09,
+            "draft_n": 113,
+            "draft_n_accepted": 70,
+            "rss_gib": 1.531
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 693.5,
+            "pp_tok_s": 127.85,
+            "tg_tok_s": 30.7,
+            "draft_n": 114,
+            "draft_n_accepted": 69,
+            "rss_gib": 1.574
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 662.3,
+            "pp_tok_s": 141.36,
+            "tg_tok_s": 30.59,
+            "draft_n": 114,
+            "draft_n_accepted": 69,
+            "rss_gib": 1.617
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 695.7,
+            "pp_tok_s": 131.12,
+            "tg_tok_s": 29.67,
+            "draft_n": 114,
+            "draft_n_accepted": 69,
+            "rss_gib": 1.66
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 633.6,
+            "pp_tok_s": 144.77,
+            "tg_tok_s": 32.41,
+            "draft_n": 108,
+            "draft_n_accepted": 73,
+            "rss_gib": 1.704
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "2B_mtp_n2_code",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18632 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type draft-mtp --spec-draft-n-max 2",
+        "status": "PASS",
+        "load_ms": 2620.8,
+        "rss_peak_gib": 1.72,
+        "ttft_ms": {
+          "median": 1385.6,
+          "min": 1332.1,
+          "max": 1396.8,
+          "stdev": 29.25
+        },
+        "pp_tok_s": {
+          "median": 107.67,
+          "min": 104.44,
+          "max": 111.04,
+          "stdev": 2.69
+        },
+        "tg_tok_s": {
+          "median": 34.85,
+          "min": 32.91,
+          "max": 36.93,
+          "stdev": 1.5
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1332.1,
+            "pp_tok_s": 111.04,
+            "tg_tok_s": 33.86,
+            "draft_n": 103,
+            "draft_n_accepted": 75,
+            "rss_gib": 1.544
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1396.8,
+            "pp_tok_s": 107.37,
+            "tg_tok_s": 36.93,
+            "draft_n": 99,
+            "draft_n_accepted": 77,
+            "rss_gib": 1.588
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1394.6,
+            "pp_tok_s": 110.61,
+            "tg_tok_s": 32.91,
+            "draft_n": 105,
+            "draft_n_accepted": 74,
+            "rss_gib": 1.632
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1349.2,
+            "pp_tok_s": 107.67,
+            "tg_tok_s": 34.85,
+            "draft_n": 102,
+            "draft_n_accepted": 76,
+            "rss_gib": 1.676
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 1385.6,
+            "pp_tok_s": 104.44,
+            "tg_tok_s": 35.06,
+            "draft_n": 99,
+            "draft_n_accepted": 77,
+            "rss_gib": 1.72
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "2B_mtp_n4_fresh",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18623 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type draft-mtp --spec-draft-n-max 4",
+        "status": "PASS",
+        "load_ms": 2379.2,
+        "rss_peak_gib": 1.721,
+        "ttft_ms": {
+          "median": 675.8,
+          "min": 642.0,
+          "max": 731.9,
+          "stdev": 32.81
+        },
+        "pp_tok_s": {
+          "median": 154.58,
+          "min": 136.83,
+          "max": 155.22,
+          "stdev": 8.78
+        },
+        "tg_tok_s": {
+          "median": 23.21,
+          "min": 21.49,
+          "max": 26.53,
+          "stdev": 2.24
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 678.3,
+            "pp_tok_s": 141.47,
+            "tg_tok_s": 26.14,
+            "draft_n": 164,
+            "draft_n_accepted": 85,
+            "rss_gib": 1.537
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 642.0,
+            "pp_tok_s": 155.22,
+            "tg_tok_s": 26.53,
+            "draft_n": 163,
+            "draft_n_accepted": 86,
+            "rss_gib": 1.583
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 731.9,
+            "pp_tok_s": 136.83,
+            "tg_tok_s": 21.49,
+            "draft_n": 197,
+            "draft_n_accepted": 77,
+            "rss_gib": 1.629
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 667.7,
+            "pp_tok_s": 154.9,
+            "tg_tok_s": 23.21,
+            "draft_n": 185,
+            "draft_n_accepted": 79,
+            "rss_gib": 1.675
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 675.8,
+            "pp_tok_s": 154.58,
+            "tg_tok_s": 22.5,
+            "draft_n": 189,
+            "draft_n_accepted": 78,
+            "rss_gib": 1.721
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "2B_mtp_n4_code",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18633 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type draft-mtp --spec-draft-n-max 4",
+        "status": "PASS",
+        "load_ms": 2357.0,
+        "rss_peak_gib": 1.737,
+        "ttft_ms": {
+          "median": 1494.2,
+          "min": 1458.3,
+          "max": 1513.3,
+          "stdev": 24.81
+        },
+        "pp_tok_s": {
+          "median": 101.3,
+          "min": 97.89,
+          "max": 104.4,
+          "stdev": 2.61
+        },
+        "tg_tok_s": {
+          "median": 27.65,
+          "min": 26.7,
+          "max": 30.8,
+          "stdev": 1.89
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1494.2,
+            "pp_tok_s": 102.83,
+            "tg_tok_s": 27.38,
+            "draft_n": 154,
+            "draft_n_accepted": 87,
+            "rss_gib": 1.551
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1459.9,
+            "pp_tok_s": 101.3,
+            "tg_tok_s": 27.65,
+            "draft_n": 155,
+            "draft_n_accepted": 88,
+            "rss_gib": 1.597
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1513.3,
+            "pp_tok_s": 97.89,
+            "tg_tok_s": 30.45,
+            "draft_n": 141,
+            "draft_n_accepted": 91,
+            "rss_gib": 1.644
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1458.3,
+            "pp_tok_s": 104.4,
+            "tg_tok_s": 26.7,
+            "draft_n": 160,
+            "draft_n_accepted": 86,
+            "rss_gib": 1.691
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 1500.3,
+            "pp_tok_s": 99.34,
+            "tg_tok_s": 30.8,
+            "draft_n": 137,
+            "draft_n_accepted": 92,
+            "rss_gib": 1.737
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "2B_mtp_ngram_mod_fresh",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18624 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type ngram-mod",
+        "status": "PASS",
+        "load_ms": 1670.1,
+        "rss_peak_gib": 1.733,
+        "ttft_ms": {
+          "median": 2027.2,
+          "min": 1933.9,
+          "max": 2167.2,
+          "stdev": 84.25
+        },
+        "pp_tok_s": {
+          "median": 111.82,
+          "min": 105.61,
+          "max": 122.28,
+          "stdev": 7.0
+        },
+        "tg_tok_s": {
+          "median": 31.09,
+          "min": 23.37,
+          "max": 40.88,
+          "stdev": 6.36
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1933.9,
+            "pp_tok_s": 115.09,
+            "tg_tok_s": 31.65,
+            "draft_n": 121,
+            "draft_n_accepted": 26,
+            "rss_gib": 1.578
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2037.9,
+            "pp_tok_s": 105.61,
+            "tg_tok_s": 31.09,
+            "draft_n": 128,
+            "draft_n_accepted": 60,
+            "rss_gib": 1.617
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2010.0,
+            "pp_tok_s": 105.69,
+            "tg_tok_s": 40.88,
+            "draft_n": 128,
+            "draft_n_accepted": 88,
+            "rss_gib": 1.656
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2027.2,
+            "pp_tok_s": 111.82,
+            "tg_tok_s": 23.37,
+            "draft_n": 240,
+            "draft_n_accepted": 55,
+            "rss_gib": 1.694
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2167.2,
+            "pp_tok_s": 122.28,
+            "tg_tok_s": 28.67,
+            "draft_n": 128,
+            "draft_n_accepted": 48,
+            "rss_gib": 1.733
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "2B_mtp_ngram_mod_code",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3.5-2b-mtp-q4\\Qwen3.5-2B-Q4_K_M.gguf --host 127.0.0.1 --port 18634 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type ngram-mod",
+        "status": "PASS",
+        "load_ms": 1575.0,
+        "rss_peak_gib": 1.739,
+        "ttft_ms": {
+          "median": 2241.8,
+          "min": 2010.1,
+          "max": 2477.8,
+          "stdev": 179.68
+        },
+        "pp_tok_s": {
+          "median": 153.61,
+          "min": 146.08,
+          "max": 176.78,
+          "stdev": 14.37
+        },
+        "tg_tok_s": {
+          "median": 29.47,
+          "min": 26.95,
+          "max": 48.32,
+          "stdev": 10.86
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2217.8,
+            "pp_tok_s": 153.61,
+            "tg_tok_s": 28.84,
+            "draft_n": 128,
+            "draft_n_accepted": 57,
+            "rss_gib": 1.579
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2010.1,
+            "pp_tok_s": 176.52,
+            "tg_tok_s": 26.95,
+            "draft_n": 128,
+            "draft_n_accepted": 7,
+            "rss_gib": 1.618
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2477.8,
+            "pp_tok_s": 146.08,
+            "tg_tok_s": 48.04,
+            "draft_n": 117,
+            "draft_n_accepted": 95,
+            "rss_gib": 1.66
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2392.1,
+            "pp_tok_s": 153.32,
+            "tg_tok_s": 29.47,
+            "draft_n": 128,
+            "draft_n_accepted": 38,
+            "rss_gib": 1.697
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2241.8,
+            "pp_tok_s": 176.78,
+            "tg_tok_s": 48.32,
+            "draft_n": 125,
+            "draft_n_accepted": 95,
+            "rss_gib": 1.739
+          }
+        ],
+        "errors": []
+      }
     ]
   }
 }

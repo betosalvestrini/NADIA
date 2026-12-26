@@ -128,7 +128,7 @@ def create_deployment_plan(
         )
     effective_spec = spec_type.strip().lower()
     spec_cfg: SpeculationConfig | None = None
-    if effective_spec == "draft-simple":
+    if effective_spec in {"draft-simple", "draft-eagle3"}:
         if draft_model is not None and (
             model.active_ram_gb + draft_model.active_ram_gb > mem_budget.total_model_budget_gb
         ):
@@ -141,19 +141,31 @@ def create_deployment_plan(
             spec_cfg = SpeculationConfig(strategy="ngram-cache")
         elif draft_model_path is not None:
             spec_cfg = SpeculationConfig(
-                strategy="draft-simple",
+                strategy=effective_spec,  # type: ignore[arg-type]
                 draft_model_id=draft_model.id if draft_model else None,
                 draft_model_path=draft_model_path,
                 draft_n_max=draft_max,
             )
         else:
             warnings.append(
-                "draft-simple requested without a resolved draft model path; "
+                f"{effective_spec} requested without a resolved draft model path; "
                 "falling back to zero-RAM ngram-cache."
             )
             effective_spec = "ngram-cache"
             spec_cfg = SpeculationConfig(strategy="ngram-cache")
-    elif effective_spec in {"ngram-cache", "ngram-mod", "ngram-simple", "draft-mtp"}:
+    elif effective_spec == "draft-mtp":
+        spec_cfg = SpeculationConfig(
+            strategy="draft-mtp",
+            draft_n_max=draft_max,
+            use_mtp_head=True,
+        )
+    elif effective_spec in {
+        "ngram-cache",
+        "ngram-mod",
+        "ngram-simple",
+        "ngram-map-k",
+        "ngram-map-k4v",
+    }:
         spec_cfg = SpeculationConfig(strategy=effective_spec)  # type: ignore[arg-type]
     else:
         effective_spec = "none"

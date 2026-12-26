@@ -790,6 +790,10 @@ def export_per_layer_json(record: dict[str, Any]) -> list[Path]:
         REPO_ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_phase2_e2e.json"
     )
     p2_e2e = json.loads(p2_e2e_path.read_text(encoding="utf-8")) if p2_e2e_path.exists() else {}
+    p2_cl_path = (
+        REPO_ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_phase2_closure.json"
+    )
+    p2_cl = json.loads(p2_cl_path.read_text(encoding="utf-8")) if p2_cl_path.exists() else {}
 
     meta = {
         "schema_version": record.get("schema_version", "1.0"),
@@ -819,6 +823,7 @@ def export_per_layer_json(record: dict[str, Any]) -> list[Path]:
             "data": {
                 **(record.get("layer3_compute_parity") or {}),
                 "phase2_ngram_sweep_3b_code": p2_e2e.get("ngram_sweep_3b_code"),
+                "phase2_native_mtp_qwen3_5_2b": p2_cl.get("native_mtp_qwen3_5_2b"),
             },
         },
         "layer4_memory.json": {
@@ -832,6 +837,8 @@ def export_per_layer_json(record: dict[str, Any]) -> list[Path]:
                     "gateway_e2e_kv_session_q4_ngram_mod"
                 ),
                 "phase2_kv_quant_slot_comparison": p2_e2e.get("kv_quant_slot_comparison"),
+                "phase2_real_f16_kvtc_slots": p2_cl.get("real_f16_kvtc_slots"),
+                "phase2_gateway_e2e_kvtc": p2_cl.get("gateway_e2e_kvtc"),
             },
         },
         "layer5_vision.json": {

@@ -162,3 +162,82 @@ def test_gateway_kv_session_save_list_restore(tmp_path: Path) -> None:
             assert exc.value.status_code == 404
 
     asyncio.run(_run())
+
+
+def test_mtp_catalog_entry_and_planner_flags() -> None:
+    spec = find_model("qwen3.5-2b-mtp-q4")
+    assert spec is not None
+    assert spec.hf_repo == "unsloth/Qwen3.5-2B-MTP-GGUF"
+
+    roomy = simulate_profile(16.0, StorageClass.NVME, channels=2).model_copy(
+        update={"available_ram_gb": 8.0}
+    )
+    plan = create_deployment_plan(spec, roomy, spec_type="draft-mtp", draft_max=4)
+    assert plan.spec_type == "draft-mtp"
+    assert "--spec-type" in plan.command and "draft-mtp" in plan.command
+    assert "--spec-draft-n-max" in plan.command and "4" in plan.command
+
+
+def test_gateway_kvtc_slot_save_and_restore(tmp_path: Path) -> None:
+    import struct
+
+    import numpy as np
+
+    slot_dir = tmp_path / "slots"
+    kv_dir = tmp_path / "sessions"
+    slot_dir.mkdir()
+    profile = simulate_profile(16.0, StorageClass.NVME, channels=2)
+    fastapi_app = create_app(
+        profile=profile,
+        upstream_url="http://127.0.0.1:18082",
+        slot_save_dir=slot_dir,
+        kv_store_dir=kv_dir,
+    )
+    save_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}/save", "POST")
+    restore_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}/restore", "POST")
+
+    rng = np.random.default_rng(11)
+    n_cells, dim = 64, 128
+    size_row = dim * 2
+    parts = [b"qsgg" + b"\x00" * 60]
+    for _ in range(2):
+        mat = (
+            rng.normal(0, 1, size=(n_cells, 4)).astype(np.float32)
+            @ rng.normal(0, 1, size=(4, dim)).astype(np.float32)
+        ).astype(np.float16)
+        parts.append(struct.pack("<IQ", 1, size_row))
+        parts.append(mat.tobytes())
+    raw_blob = b"".join(parts)
+
+    async def _fake_post(url: str, json=None):
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.text = "{}"
+        if "action=save" in url:
+            (slot_dir / json["filename"]).write_bytes(raw_blob)
+        elif "action=restore" in url:
+            assert len((slot_dir / json["filename"]).read_bytes()) == len(raw_blob)
+        return resp
+
+    fake_client = MagicMock()
+
+    async def _fake_aenter(*args):
+        return fake_client
+
+    async def _fake_aexit(*args):
+        return False
+
+    fake_client.__aenter__ = _fake_aenter
+    fake_client.__aexit__ = _fake_aexit
+    fake_client.post = _fake_post
+
+    async def _run() -> None:
+        with patch("nadia.server.app.httpx.AsyncClient", return_value=fake_client):
+            saved = await save_ep("kvtc-sess", level=1, codec="kvtc", rank_ratio=0.125, bits=4)
+            assert saved["status"] == "saved"
+            assert saved["stats"]["method"].startswith("kvtc-slot(")
+            assert saved["stats"]["compression_ratio"] >= 5.0
+            restored = await restore_ep("kvtc-sess")
+            assert restored["status"] == "restored"
+
+    asyncio.run(_run())
