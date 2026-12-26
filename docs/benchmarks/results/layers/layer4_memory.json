@@ -539,6 +539,51 @@
           "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector TCP port is 49283, and the thermal soak p95 latency target is 142 ms."
         }
       ]
+    },
+    "phase3_gateway_moe_telemetry_e2e": {
+      "status": "PASS",
+      "command": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Scripts\\nadia.exe serve olmoe-1b-7b-q4 --repack off --host 127.0.0.1 --port 18088 --backend-port 18188",
+      "chat_http_status": 200,
+      "moe_telemetry": {
+        "is_moe": true,
+        "offload_mode": "cpu",
+        "backend_pid": 7880,
+        "rss_gib": 4.297,
+        "disk_read_bytes_total": 4215415467,
+        "disk_read_mb_s": 0.0,
+        "estimated_hit_rate": null,
+        "class_lru_hit_rate": null,
+        "storage_class": "sata_ssd",
+        "storage_pressure": "ok",
+        "recommended_ubatch": null,
+        "notes": []
+      },
+      "telemetry": {
+        "gateway_rss_mb": 71.68,
+        "backend_rss_gb": 4.297,
+        "total_rss_gb": 4.367,
+        "system_available_ram_gb": 5.67,
+        "system_ram_percent": 63.6,
+        "swap_used_mb": 2118.44,
+        "swap_percent": 30.6,
+        "swap_pressure_warning": false,
+        "active_backend": "ik_llama",
+        "active_model": "olmoe-1b-7b-q4",
+        "requests_served": 1,
+        "last_tok_s": 75.75,
+        "moe_telemetry": {
+          "backend_pid": 7880,
+          "rss_gib": 4.297,
+          "disk_read_bytes_total": 4215415467,
+          "disk_read_mb_s": 0.0,
+          "estimated_hit_rate": null,
+          "class_lru_hit_rate": null,
+          "storage_class": "sata_ssd",
+          "storage_pressure": "ok",
+          "recommended_ubatch": null,
+          "notes": []
+        }
+      }
     }
   }
 }

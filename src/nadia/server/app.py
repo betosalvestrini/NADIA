@@ -16,7 +16,7 @@ import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from nadia_compute import run_qnn_prompt, stream_qnn_prompt
-from nadia_memory import KvSessionStore
+from nadia_memory import ClassLruTracker, KvSessionStore
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
 from nadia_vision import OpticalMemoryIndex
 
@@ -71,6 +71,7 @@ def create_app(
         nadia_home / "kv_slots"
     )
     kv_store = KvSessionStore(kv_store_dir or (nadia_home / "kv_sessions"))
+    moe_tracker = ClassLruTracker(storage_class=host_profile.storage_class)
 
     app = FastAPI(
         title="N.A.D.I.A. Local Inference Gateway",
@@ -536,6 +537,15 @@ def create_app(
     async def nadia_stack(task: str | None = None) -> dict[str, Any]:
         return recommend_full_stack(host_profile, task=task).model_dump(mode="json")
 
+    @app.get("/nadia/moe-telemetry")
+    async def nadia_moe_telemetry() -> dict[str, Any]:
+        snap = moe_tracker.sample_process(backend_pid)
+        return {
+            "is_moe": bool(plan and plan.model.requires_moe_streaming),
+            "offload_mode": plan.offload_mode if plan else None,
+            **snap.model_dump(mode="json"),
+        }
+
     @app.get("/nadia/telemetry")
     async def nadia_telemetry() -> dict[str, Any]:
         vm = psutil.virtual_memory()
@@ -558,7 +568,7 @@ def create_app(
             swap_percent = None
             swap_pressure_warning = avail_gb < 0.75
 
-        return {
+        payload_out: dict[str, Any] = {
             "gateway_rss_mb": round(gw_rss_gb * 1024, 2),
             "backend_rss_gb": backend_rss_gb,
             "total_rss_gb": total_rss_gb,
@@ -572,5 +582,10 @@ def create_app(
             "requests_served": metrics["requests"],
             "last_tok_s": metrics["last_tok_s"],
         }
+        if plan is not None and plan.model.requires_moe_streaming:
+            payload_out["moe_telemetry"] = moe_tracker.sample_process(backend_pid).model_dump(
+                mode="json"
+            )
+        return payload_out
 
     return app

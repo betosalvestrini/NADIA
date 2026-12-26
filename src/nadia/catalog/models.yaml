@@ -402,6 +402,48 @@ models:
     tasks: [reasoning, coding, agent, chat]
     notes: "25.2B total / 3.8B active. Streams cold experts from SSD via ClassLRU; NVMe strongly recommended."
 
+  - id: olmoe-1b-7b-q4
+    name: OLMoE 1B-7B Instruct Q4_K_M (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 3.92
+    active_ram_gb: 4.20
+    total_params_b: 6.9
+    active_params_b: 1.3
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: allenai/OLMoE-1B-7B-0125-Instruct-GGUF
+    hf_filename: OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf
+    tasks: [chat, coding, summarization]
+    notes: "Compact 6.9B total / 1.3B active MoE ideal for validating ClassLRU streaming on 8-16 GB systems."
+
+  - id: qwen3-30b-a3b-q2
+    name: Qwen3 30B-A3B Q2_K (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q2_K
+    min_tier: 16gb
+    disk_gb: 10.49
+    active_ram_gb: 6.50
+    total_params_b: 30.5
+    active_params_b: 3.3
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    hf_repo: unsloth/Qwen3-30B-A3B-GGUF
+    hf_filename: Qwen3-30B-A3B-Q2_K.gguf
+    tasks: [reasoning, coding, agent, rag, chat]
+    notes: "Compact 10.49 GiB quant of Qwen3 30B-A3B for 16 GB laptop MoE streaming (Phase 3 gate)."
+
   - id: qwen3-30b-a3b
     name: Qwen3 30B-A3B (MoE)
     arch: sparse_moe

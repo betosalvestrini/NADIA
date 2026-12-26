@@ -69,7 +69,7 @@ def create_deployment_plan(
     manager = backend_manager if backend_manager is not None else BackendManager()
     rec = evaluate_model(model, profile, mem_budget)
 
-    prefer_gpu = offload.strip().lower() in {"igpu", "dgpu", "mixed"}
+    prefer_gpu = offload.strip().lower() in {"igpu", "dgpu", "mixed", "moe-hybrid"}
     adapter, binary_path = manager.select_backend(
         preferred=model.preferred_backend,
         fallbacks=model.fallback_backends,

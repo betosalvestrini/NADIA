@@ -15,6 +15,7 @@
 | **Synthetic `kvtc` tensor codec** | — | `31.17×` (8b) / `64.99×` (4b) | `31.17×` (`cos=0.99992`) / `64.99×` (`cos=0.98019`) | — |
 | **Real `f16` `NKV2` (`kvtc-slot`, `432.2 MiB`)** | — | *(not wired)* | `r=0.5,b=8`: `113.45 MiB` (`3.81×`, `3/3`, `205 s` full SVD); naive `6.97–22.04×`: `0/3` | Replaced by sink-protected asymmetric `KVT2` below |
 | **Asymmetric Sink-Protected `KVT2` + rSVD (`432.2 MiB`)** | — | — | **`K=0.5/4b,V=0.25/4b`: `59.36 MiB` (`7.28×`, `20.6 s`, `3/3` recall!)** · `K=0.35/8b,V=0.2/4b`: **`6.64×` (`15.7 s`, `3/3`)** · `K=0.5/8b,V=0.25/4b`: **`5.09×` (`20.0 s`, `3/3`)** · `K=0.25/8b,V=0.125/4b`: `8.83×` (`10.6 s`, `2/3`) | **Phase 2 `>= 5–20×` gate PASSED at `7.28×` (`3/3` recall)!** |
+| **Phase 3 `ClassLruTracker` + `/nadia/moe-telemetry`** | — | — | **Live `OLMoE` E2E PASS**: `4.297 GiB` RSS, `4.22 GB` load read, `0.0 MB/s` steady, `pressure=ok`, `75.75 tok/s` | Add per-expert ID hook from C++ runtime if exposed |
 | **Ollama `v0.40.26` restart** | — | — | `138.09 s` (`0.95×`, re-reads all 4K tokens), `3/3` | — |
 
 *Back to [Six-Layer Baselines](../LAYER_BASELINES.md) · [Raw Data Catalog](../results/README.md).*

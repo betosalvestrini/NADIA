@@ -23,6 +23,7 @@ Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a co
 | [snapdragon_x_plus_layer_baselines.json](snapdragon_x_plus_layer_baselines.json) | [run_layer_baselines.py](../../../benchmarks/run_layer_baselines.py) | All 6 layers + apples-to-apples Phase 1.5 vs Phase 2 vs Raw `llama.cpp` vs Ollama parity |
 | [snapdragon_x_plus_phase2_closure.json](snapdragon_x_plus_phase2_closure.json) | [run_phase2_closure.py](../../../benchmarks/run_phase2_closure.py) | Native `draft-mtp` (`Qwen3.5-2B-MTP`), real `432.2 MiB` `f16` `NKV2` `kvtc-slot` sweep (`3.81–22.04×`), live gateway `codec=kvtc` E2E |
 | [snapdragon_x_plus_phase1_2_final.json](snapdragon_x_plus_phase1_2_final.json) | [run_phase1_2_final.py](../../../benchmarks/run_phase1_2_final.py) | **`BitNet b1.58 2B4T TQ2_0` (`59.0 tok/s`, `1.41 GiB`)**, **asymmetric sink-protected `NKV2` (`7.28×` at `3/3` recall!)**, `Qwen3-8B` `EAGLE-3`/`ngram-mod`/`ngram-map-k` |
+| [snapdragon_x_plus_phase3.json](snapdragon_x_plus_phase3.json) | [run_phase3.py](../../../benchmarks/run_phase3.py) | **Phase 3 MoE streaming: `OLMoE-1B-7B` (`89.97 tok/s`), `Qwen3-30B-A3B-Q2_K` (`31.99 tok/s`, `8.21 GiB`)**, OpenCL assertions, live `/nadia/moe-telemetry` E2E |
 
 ## Per-Layer Raw Data Snapshots (`layers/`)
 

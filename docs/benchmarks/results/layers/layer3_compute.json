@@ -2380,6 +2380,342 @@
         ],
         "errors": []
       }
+    ],
+    "phase3_olmoe_1b_7b_sweep": [
+      {
+        "case": "olmoe_cpu_mmap",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18801 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack",
+        "status": "PASS",
+        "load_ms": 1982.7,
+        "rss_peak_gib": 4.154,
+        "ttft_ms": {
+          "median": 497.9,
+          "min": 495.9,
+          "max": 517.7,
+          "stdev": 9.15
+        },
+        "pp_tok_s": {
+          "median": 180.5,
+          "min": 171.71,
+          "max": 181.72,
+          "stdev": 4.12
+        },
+        "tg_tok_s": {
+          "median": 86.31,
+          "min": 85.03,
+          "max": 86.78,
+          "stdev": 0.72
+        },
+        "disk_read_mb_s": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "stdev": 0.0
+        },
+        "sample_text": "Memory bandwidth limitations can significantly impact the performance of autoregressive token generation, particularly when done on local CPUs, especially in scenarios involving large datasets or complex models. Autoregressive token generation is a process whe",
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 517.7,
+            "pp_tok_s": 171.71,
+            "tg_tok_s": 85.03,
+            "rss_gib": 4.095,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 495.9,
+            "pp_tok_s": 181.72,
+            "tg_tok_s": 86.78,
+            "rss_gib": 4.11,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 498.1,
+            "pp_tok_s": 180.31,
+            "tg_tok_s": 86.77,
+            "rss_gib": 4.122,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 497.4,
+            "pp_tok_s": 180.84,
+            "tg_tok_s": 85.96,
+            "rss_gib": 4.138,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 497.9,
+            "pp_tok_s": 180.5,
+            "tg_tok_s": 86.31,
+            "rss_gib": 4.154,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "olmoe_cpu_sata_ub256",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18802 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack -ub 256",
+        "status": "PASS",
+        "load_ms": 894.9,
+        "rss_peak_gib": 4.158,
+        "ttft_ms": {
+          "median": 530.6,
+          "min": 529.2,
+          "max": 544.9,
+          "stdev": 6.56
+        },
+        "pp_tok_s": {
+          "median": 172.18,
+          "min": 165.67,
+          "max": 172.97,
+          "stdev": 3.04
+        },
+        "tg_tok_s": {
+          "median": 89.97,
+          "min": 83.35,
+          "max": 90.4,
+          "stdev": 2.98
+        },
+        "disk_read_mb_s": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "stdev": 0.0
+        },
+        "sample_text": "Memory bandwidth limitations can significantly affect the performance of autoregressive token generation on local CPUs, particularly in tasks that require handling large datasets or complex computations. Autoregressive models, such as those used in natural lan",
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 529.2,
+            "pp_tok_s": 172.79,
+            "tg_tok_s": 89.46,
+            "rss_gib": 4.085,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 529.6,
+            "pp_tok_s": 172.97,
+            "tg_tok_s": 90.4,
+            "rss_gib": 4.104,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 533.0,
+            "pp_tok_s": 171.41,
+            "tg_tok_s": 89.97,
+            "rss_gib": 4.116,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 530.6,
+            "pp_tok_s": 172.18,
+            "tg_tok_s": 90.03,
+            "rss_gib": 4.132,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 544.9,
+            "pp_tok_s": 165.67,
+            "tg_tok_s": 83.35,
+            "rss_gib": 4.158,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "olmoe_opencl_hybrid",
+        "status": "TIMEOUT_OR_START_FAIL",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama_opencl_adreno\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18803 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack -ngl 99 --cpu-moe --moe-cache-mib 512 --moe-cache-cpu-share 0.75",
+        "stderr_tail": "329 I srv  llama_server: initializing ...\r\n0.00.037.340 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\r\n0.00.037.936 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\r\n0.00.053.184 I srv    load_model: loading model 'C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf'\r\n0.00.276.862 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect\r\n0.03.753.965 I cmn          init: llama threadpool init, n_threads = 6\r\nD:/a/llama.cpp/llama.cpp/ggml/src/ggml-opencl/repack.cpp:2092: GGML_ASSERT(0) failed\r\n0.03.806.480 E ggml_opencl: err error -38 at D:/a/llama.cpp/llama.cpp/ggml/src/ggml-opencl/repack.cpp:2092\r\n"
+      }
+    ],
+    "phase3_qwen3_30b_a3b_sweep": [
+      {
+        "case": "qwen30b_cpu_mmap",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf --host 127.0.0.1 --port 18811 -t 6 -c 2048 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0",
+        "status": "PASS",
+        "load_ms": 5136.2,
+        "rss_peak_gib": 8.317,
+        "ttft_ms": {
+          "median": 1406.8,
+          "min": 1354.3,
+          "max": 1691.0,
+          "stdev": 137.16
+        },
+        "pp_tok_s": {
+          "median": 48.58,
+          "min": 39.75,
+          "max": 49.83,
+          "stdev": 4.06
+        },
+        "tg_tok_s": {
+          "median": 30.7,
+          "min": 23.98,
+          "max": 32.53,
+          "stdev": 3.52
+        },
+        "disk_read_mb_s": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "stdev": 0.0
+        },
+        "sample_text": "Autoregressive token generation on local CPUs is limited by **memory bandwidth**, which refers to the rate at which data can be read from or written to memory. In autoregressive models like GPT, the model generates one token at a time, maintaining a **contextu",
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1691.0,
+            "pp_tok_s": 39.75,
+            "tg_tok_s": 23.98,
+            "rss_gib": 8.1,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1455.2,
+            "pp_tok_s": 46.56,
+            "tg_tok_s": 30.41,
+            "rss_gib": 8.187,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1406.8,
+            "pp_tok_s": 48.58,
+            "tg_tok_s": 30.7,
+            "rss_gib": 8.244,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1370.8,
+            "pp_tok_s": 48.8,
+            "tg_tok_s": 32.53,
+            "rss_gib": 8.278,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 1354.3,
+            "pp_tok_s": 49.83,
+            "tg_tok_s": 32.51,
+            "rss_gib": 8.317,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "qwen30b_cpu_sata_ub256",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf --host 127.0.0.1 --port 18812 -t 6 -c 2048 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 -ub 256",
+        "status": "PASS",
+        "load_ms": 2950.9,
+        "rss_peak_gib": 8.209,
+        "ttft_ms": {
+          "median": 1455.8,
+          "min": 1422.6,
+          "max": 1498.6,
+          "stdev": 27.65
+        },
+        "pp_tok_s": {
+          "median": 48.85,
+          "min": 47.47,
+          "max": 50.15,
+          "stdev": 0.96
+        },
+        "tg_tok_s": {
+          "median": 31.99,
+          "min": 28.88,
+          "max": 32.73,
+          "stdev": 1.53
+        },
+        "disk_read_mb_s": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0,
+          "stdev": 0.0
+        },
+        "sample_text": "### **Why Memory Bandwidth Limits Autoregressive Token Generation on Local CPUs**\n\nAutoregressive token generation (e.g., in large language models like GPT or LLaMA) involves generating one token at a time, using the previously generated tokens as context. Thi",
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1498.6,
+            "pp_tok_s": 47.47,
+            "tg_tok_s": 32.36,
+            "rss_gib": 7.899,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1458.7,
+            "pp_tok_s": 48.85,
+            "tg_tok_s": 32.73,
+            "rss_gib": 7.938,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1445.0,
+            "pp_tok_s": 49.19,
+            "tg_tok_s": 28.88,
+            "rss_gib": 8.117,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1455.8,
+            "pp_tok_s": 48.8,
+            "tg_tok_s": 31.66,
+            "rss_gib": 8.183,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 1422.6,
+            "pp_tok_s": 50.15,
+            "tg_tok_s": 31.99,
+            "rss_gib": 8.209,
+            "disk_read_mb_s": 0.0,
+            "storage_pressure": "ok"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "qwen30b_opencl_hybrid",
+        "status": "TIMEOUT_OR_START_FAIL",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama_opencl_adreno\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf --host 127.0.0.1 --port 18813 -t 6 -c 2048 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 -ngl 99 --cpu-moe --moe-cache-mib 1024 --moe-cache-cpu-share 0.75",
+        "stderr_tail": "0.00.039.285 I srv  llama_server: initializing ...\r\n0.00.039.298 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)\r\n0.00.039.904 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)\r\n0.00.052.599 I srv    load_model: loading model 'C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf'\r\n0.00.346.660 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden\r\nD:/a/llama.cpp/llama.cpp/ggml/src/ggml-opencl/repack.cpp:190: GGML_ASSERT(offset == 0 && size == ggml_nbytes(tensor)) failed\r\n"
+      }
     ]
   }
 }
