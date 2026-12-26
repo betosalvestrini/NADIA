@@ -8,6 +8,7 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 - [FINDINGS_AND_SUGGESTIONS.md](FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions (dated 2026-12-26; review of commit `1f22410`).
 - [PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md](PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md) — Project Review and Benchmark Methodology (dated 2026-12-26; methodology, maturity ladder, claim discipline, and Phase 1.5 acceptance guidance).
 - [PROJECT_FEEDBACK.md](PROJECT_FEEDBACK.md) — Project and Testing Feedback (dated 2026-12-26; review of commit `9ded11c` with claim corrections and test procedure).
+- [BENCHMARK_FEEDBACK_2026_12_26.md](BENCHMARK_FEEDBACK_2026_12_26.md) — Feedback on the 26 December 2026 Benchmark Update (repeating 1B/8B tests, fair 8B `--no-think` comparison, live gateway reliability, doc reconciliation, and Phase 1.5 closure criteria).
 
 ---
 
@@ -60,6 +61,7 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 - [x] **Claim & status corrections**: Distinguished implementation status vs. validation/acceptance status in `ROADMAP.md`, restored the simulated low-RAM 3B failure, removed cross-model/cross-tool Ollama comparisons, attributed `--no-repack` RAM savings accurately, and labeled `OpticalMemoryIndex` tests as text-index retrieval (no image OCR yet).
 - [ ] **Physical 4 GB Linux acceptance gate**: Sustain `>= 6 tok/s` for 30 minutes on genuine 4 GB Linux hardware with zero OOM kills or swap stalls (required before marking Phase 1 `ACCEPTANCE_PASSED`).
 - [ ] **Real image/OCR & voice end-to-end pipelines**: Phase 4 work beyond current contracts and text-index retrieval.
+- [x] **Version tags / 5-run 1B & fair 8B + live gateway reliability**: Added `benchmarks/run_1b_8b_gateway.py` (5-run 1B CPU vs OpenCL, fair 5-run 8B with `--reasoning-budget 0` on both sides, live SSE/concurrency/cancel/3-of-3 recall verification), reconciled `PHASE1_REPORT.md` / `BENCHMARKS.md`, and published `PHASE1_5_REPORT.md`.
 - [ ] **Version tags (`v0.1.0`)**: Tag all 7 repos for reproducible downstream installs.
 
 ### Already Addressed Since Commit `1f22410` (in `28ba0bf`)

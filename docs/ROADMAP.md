@@ -28,15 +28,15 @@ Every phase and package distinguishes **code existence** from **validated accept
 
 **Validation Gate**: Sustain `>= 6 tok/s` with `BitNet b1.58 2B4T` (0.4 GB) or `Llama 3.2 3B Q4_K_M` on a 4 GB Linux host over a 30-minute thermal window with zero OOM kills or swap stalls.
 
-## Phase 1.5: Polish, Zero-Config Automation & Per-Size Optimization (Current)
+## Phase 1.5: Polish, Zero-Config Automation & Controlled Validation (`CLOSED` — See [PHASE1_5_REPORT.md](PHASE1_5_REPORT.md))
 
-- [x] **Zero-config automatic setup (`nadia setup`)**: probe hardware -> auto-install matching runtime -> auto-select & download best compatible model -> OS tuning audit -> ready to `run`/`serve`.
-- [x] **Prompt prefix caching (`--cache-prompt`, RAM-capped `-cram`) & adaptive `--repack auto|on|off`** policy to stay fast on roomy hosts while saving RAM on tight machines.
-- [x] **True SSE token streaming + async concurrency lock** for in-process Qualcomm Hexagon NPU (`QNN HTP`).
-- [x] **Live CLI & gateway Optical Context Recall** (`--optical-recall`, `POST /nadia/archive`, `GET /nadia/recall`).
-- [x] **Structured web-search grounding snippets** tailored for small 1.5B–8B local models.
-- [x] **Independent per-model-size benchmark files** (`docs/benchmarks/1b.md`, `1.5b.md`, `3b.md`, `8b.md`) to optimize each size class separately.
-- [ ] Run a measured Tier A ternary validation (`BitNet b1.58 2B4T`, `0.40 GB`) and pin `v0.1.0` tags across all 7 repos.
+- [x] **Zero-config automatic setup (`nadia setup`)** with tight-RAM fallback.
+- [x] **Prompt prefix caching (`--cache-prompt`, RAM-capped `-cram`) & adaptive `--repack auto|on|off`** policy (explicit memory-vs-prefill trade-off documented).
+- [x] **Live-verified SSE token streaming, `asyncio.Lock` 2-client concurrency & mid-stream cancellation recovery** for in-process Qualcomm Hexagon NPU (`QNN HTP`).
+- [x] **Honest `htp_ready` & provider inspection** (`verify_qnn_htp_ep()` no longer flags DLL existence alone; `inspect_qnn_model_providers()` inspects `genai_config.json`).
+- [x] **Live CLI & gateway text-index recall** (`--optical-recall`, `POST /nadia/archive`, `GET /nadia/recall`) + 20-question text-index retrieval & abstention evaluation.
+- [x] **Committed reproducible 5-run benchmark suites & raw JSON logs** (`benchmarks/run_suite.py`, `benchmarks/run_1b_8b_gateway.py`, `docs/benchmarks/{1b,1.5b,3b,8b}.md`, schema v1.0).
+- [ ] *Carried forward as separate hardware/release tracks*: **Physical 4 GB Linux 30-min soak (`Phase 1 ACCEPTANCE_PASSED`)**, measured Tier A ternary (`BitNet b1.58 2B4T`), and `v0.1.0` tags across all 7 repos.
 
 ### Phase 1 Stabilization (From External Reviews)
 

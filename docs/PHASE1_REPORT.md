@@ -6,7 +6,7 @@
 
 ---
 
-> **Status note (2026-12-26):** Phase 1 and Phase 1.5 are **`IMPLEMENTED`, `UNIT_TESTED`, and `INTEGRATION_TESTED` (Windows 11 ARM64)**. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a physical 4 GB Linux device. See [docs/reviews/PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md](reviews/PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md) and [docs/reviews/PROJECT_FEEDBACK.md](reviews/PROJECT_FEEDBACK.md).
+> **Status note (2026-12-26):** Phase 1.5 is **`CLOSED`** (`INTEGRATION_TESTED` & `HARDWARE_VALIDATED` on Windows 11 ARM64 `15.60 GiB` Snapdragon X Plus — see [PHASE1_5_REPORT.md](PHASE1_5_REPORT.md)). **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a physical 4 GB Linux device. Units: `GiB` = `1024³` bytes, `GB` = `1000³` bytes. See [docs/reviews/BENCHMARK_FEEDBACK_2026_12_26.md](reviews/BENCHMARK_FEEDBACK_2026_12_26.md).
 
 ## 1. Executive Answer: Where We Stand Today
 
@@ -43,10 +43,10 @@ All throughput and memory figures below are **real measured runs** on the same S
 
 | Dimension | N.A.D.I.A. (`-t 6 q8_0 -fa on -np 1 --no-repack`) | Ollama `v0.40.26` | Verdict |
 | :--- | ---: | ---: | :--- |
-| **Peak RSS (4K Recall)** | **`2.266 GB`** | `2.495 GB` | **NADIA wins (`-229 MB`)** |
-| **Cold Load Time** | **`1.59 s`** | `1.60 s` | Tie |
-| **4K Recall Prefill (`3,992` tok)** | **`74.36 tok/s`** | `31.27 tok/s` | **NADIA wins (`2.38×` faster)** |
-| **4K Recall Decode (`3,992` tok)** | **`12.51 tok/s`** | `8.02 tok/s` | **NADIA wins (`1.56×` faster)** |
+| **Peak RSS (4K / Controlled 3B)** | **`2.275 GiB`** (`--no-repack`, `4.146 GiB` repacked) | `2.588 GiB` | **NADIA `--no-repack` lower in tested config** |
+| **Cold Load Time** | **`1.58 s`** | `2.07 s` | **NADIA faster in tested config** |
+| **Controlled 5-Run Decode (`128` tok)** | **`34.96 tok/s`** (`34.91–35.09`) | `22.01 tok/s` (`21.64–23.30`) | **NADIA faster in tested config** |
+| **Controlled 5-Run Prompt (`128` tok)** | `68.52 tok/s` (`176.06` repacked) | `68.30 tok/s` | Tie (`--no-repack`); repacked faster |
 | **Warm Repeated Prompt Eval** | Not yet cached in `llama-server` flags | **`1,297.45 tok/s`** | **Ollama wins (automatic KV prefix cache)** |
 | **Short-Prompt Decode** | `38.52 tok/s` (`tg32` bench) | `25.85 tok/s` (cold) / `24.78 tok/s` (warm) | **NADIA wins** on `llama-bench`; Ollama solid on API |
 | **Hexagon NPU (`QNN HTP`)** | **`66.7 tok/s`** (`qwen2.5-1.5b-qnn`) | Not used here | **NADIA wins** |
@@ -62,7 +62,7 @@ All throughput and memory figures below are **real measured runs** on the same S
 | **Warm Load Time** | **`0.00 s` (`cached=True`)** | `2.61–2.96 s` (without custom cache) | **NADIA wins** |
 | **Chat Templates & Multi-Turn** | Auto-detects Llama-3/Phi-3/ChatML + `messages` | Manual | **NADIA wins** |
 | **Sliding-Window Handling** | Reads `sliding_window.window_size` | Manual | **NADIA wins** |
-| **Token Streaming & Concurrency** | Non-streaming JSON only; no request lock | Manual generator access | **Gap to close before Phase 2** |
+| **Token Streaming & Concurrency** | **Implemented & live-verified** (SSE `[DONE]`, `asyncio.Lock` 2-client concurrency & cancel recovery **PASS**) | Manual generator access | **Closed in Phase 1.5** |
 
 ### D. N.A.D.I.A. vs. LM Studio / Desktop Apps *(Architectural)*
 - **Gateway footprint**: N.A.D.I.A.'s idle FastAPI gateway uses **`~77 MB` RAM**, vs. heavier Electron desktop apps.

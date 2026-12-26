@@ -1,32 +1,26 @@
-# N.A.D.I.A. Benchmarks — Cross-Size Index & Best Configurations
+# N.A.D.I.A. Benchmarks — Cross-Size Index & Controlled Methodology
 
-All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`X1P42100`, 8 cores, Adreno X1-45 GPU, Hexagon NPU, `15.60 GiB` RAM, Windows 11 ARM64) host — never formula estimates (`Est tok/s*`).
+All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`X1P42100`, 8 cores, Adreno X1-45 GPU, Hexagon NPU, `15.60 GiB` total RAM, Windows 11 ARM64) host — never formula estimates (`Est tok/s*`).
 
-- **Reproducible 5-Run Suite Script**: [benchmarks/run_suite.py](../benchmarks/run_suite.py)
-- **Machine-Readable Controlled Results (schema v1.0)**: [docs/benchmarks/results/snapdragon_x_plus_controlled.json](benchmarks/results/snapdragon_x_plus_controlled.json)
+**Units**: `GiB` = binary gibibytes (`1024³` bytes); `GB` = decimal gigabytes (`1000³` bytes). Memory values are process-tree RSS (peak observed during the case) unless explicitly labeled system-wide RAM. Short `llama-bench` micro-benchmarks, 5-run HTTP API tests, and 4K recall tests are separate experiment classes and are not mixed in a single table.
+
+- **Reproducible 5-Run Suite Scripts**:
+  - [benchmarks/run_suite.py](../benchmarks/run_suite.py) → [snapdragon_x_plus_controlled.json](benchmarks/results/snapdragon_x_plus_controlled.json) (3B ablation, Ollama, 5-run QNN, 20Q text-index eval)
+  - [benchmarks/run_1b_8b_gateway.py](../benchmarks/run_1b_8b_gateway.py) → [snapdragon_x_plus_1b_8b_gateway.json](benchmarks/results/snapdragon_x_plus_1b_8b_gateway.json) (5-run 1B, fair 5-run 8B, live gateway reliability)
 
 ## Per-Model-Size Benchmark Files
 
-| Size Class | Detailed Report | Models Tested | Summary of Measured Results |
+| Size Class | Detailed Report | Models Tested | Key Scoped Finding (Controlled 5-Run HTTP) |
 | :--- | :--- | :--- | :--- |
-| **1B** | [docs/benchmarks/1b.md](benchmarks/1b.md) | `llama-3.2-1b-q4` (`0.75 GB`) | CPU `-t 8` (`445.53 pp / 92.38 tg` in `llama-bench`) beat OpenCL GPU (`31.02 tg`) |
-| **1.5B** | [docs/benchmarks/1.5b.md](benchmarks/1.5b.md) | `qwen2.5-1.5b-q4`, `qwen2.5-1.5b-qnn` | Near-native QNN parity (`61.39` 5-run median `tg`, `61.33–62.09` range, `providers=['qnn']`, `0.00s` warm cache); live SSE works |
-| **3B** | [docs/benchmarks/3b.md](benchmarks/3b.md) | `llama-3.2-3b-q4` (`1.88 GiB`), `llama-3.2-3b-qnn` *(compat issue)* | **5-run ablation** isolates `-np 1`, `q8_0/FA`, `-t 6`, and `--no-repack` (`2.275 GiB` RSS, `34.96` median `tg` vs Ollama `22.01`); **restores simulated low-RAM `FAIL` (`0.31–0.66 tok/s`)** |
-| **8B** *(largest tested)* | [docs/benchmarks/8b.md](benchmarks/8b.md) | `qwen3-8b-q4` (`4.68 GiB`) | `--no-repack --no-think` (`4.825 GB` RSS, `6.65 tg`, `3/3` recall) vs raw default (`8.914 GB`, `0/3`) and Ollama (timed out `>240s`) |
+| **1B** | [docs/benchmarks/1b.md](benchmarks/1b.md) | `llama-3.2-1b-q4` (`0.75 GiB`) | CPU `-t 8` (`71.28` median `tg`, `580.38 pp`) was **`2.59×` faster on decode** than OpenCL Adreno (`27.52 tg`) |
+| **1.5B** | [docs/benchmarks/1.5b.md](benchmarks/1.5b.md) | `qwen2.5-1.5b-q4`, `qwen2.5-1.5b-qnn` | Near-native QNN parity (`61.39` median `tg`, `61.33–62.09` range, `provider_configured=['qnn']`); live SSE, 2-client concurrency & cancel recovery **PASS**; gateway text-index recall **`2/3`** (1.5B missed 1 of 3 injected facts) |
+| **3B** | [docs/benchmarks/3b.md](benchmarks/3b.md) | `llama-3.2-3b-q4` (`1.88 GiB`), `llama-3.2-3b-qnn` *(compat issue)* | **`--no-repack` trade-off**: saves **`1.87 GiB` peak RSS** (`4.146` → `2.275 GiB`) and cuts load (`2.31` → `1.58 s`), keeps decode flat (`34.54` → `34.96 tg`), at **`-61%` prefill** (`176.06` → `68.52 pp`). Beat tested Ollama `v0.40.26` config on decode (`34.96` vs `22.01 tg`) & RSS (`2.275` vs `2.588 GiB`). Simulated low-RAM `FAIL` (`0.31–0.66 tok/s`) restored. |
+| **8B** *(15.6 GiB host only)* | [docs/benchmarks/8b.md](benchmarks/8b.md) | `qwen3-8b-q4` (`4.68 GiB`) | Fair `--reasoning-budget 0` on **both**: raw repacked (`8.123 GiB`, `19.25 tg`) failed 4K recall on `7.83 GiB` free RAM; NADIA `--no-repack` (`4.871 GiB`, `16.86 tg`, `3.05 s` load) passed **`3/3`**. |
 
 ## 20-Question Text-Index Retrieval Evaluation (`OpticalMemoryIndex`, NO Image OCR Yet)
 
-Measured via `benchmarks/run_suite.py` over 15 indexed technical summary/tag pages and 20 queries (15 answerable facts + 5 unanswerable abstention queries):
+Measured via `benchmarks/run_suite.py` over 15 indexed technical summary/tag pages and 20 queries (15 answerable + 5 abstention): `recall@3 = 1.000`, `precision@3 = 0.682`, `abstention_accuracy = 1.000` (`5/5`), median latency **`0.12 ms`**.
 
-| Metric | Result |
-| :--- | ---: |
-| `recall@3` | **`1.000`** (`15/15`) |
-| `precision@3` | **`0.682`** |
-| `abstention_accuracy` | **`1.000`** (`5/5` unanswerable returned `[]`) |
-| Median retrieval latency | **`0.12 ms`** |
-
-*Note: This evaluates summary/tag text-index retrieval only; live image archiving and OCR workers remain Phase 4 work.*
-
-## Phase 1 Acceptance Note
-- **Status**: `IMPLEMENTED`, `UNIT_TESTED`, and `INTEGRATION_TESTED` (Windows 11 ARM64).
-- **Still pending**: Physical **4 GB Linux 30-minute sustained soak** (`>= 6 tok/s`, zero OOM/swap stalls) before marking Phase 1 `ACCEPTANCE_PASSED`.
+## Validation Status
+- **Phase 1.5**: **`CLOSED`** (`INTEGRATION_TESTED` & `HARDWARE_VALIDATED` on Windows 11 ARM64 `15.60 GiB` Snapdragon X Plus). See [PHASE1_5_REPORT.md](PHASE1_5_REPORT.md).
+- **Phase 1 Physical 4 GB Acceptance**: **`PENDING`** (requires 30-minute sustained soak at `>= 6 tok/s` on a genuine 4 GB Linux device).

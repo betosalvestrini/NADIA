@@ -182,10 +182,21 @@ def create_app(
         if use_optical and user_query:
             recalled_pages = optical_index.search(user_query, limit=3)
             if recalled_pages:
-                lines = ["Archived context snippets (cite [page_id] when relevant):"]
-                for p in recalled_pages:
-                    lines.append(f"- [{p.page_id}] {p.summary}")
-                context_blocks.append("\n".join(lines))
+                # Prepend compact facts directly to the user turn so small 1.5B-3B models
+                # read them reliably without early EOS truncation from verbose system prompts.
+                snippet_lines = [f"- {p.summary}" for p in recalled_pages if p.summary]
+                if snippet_lines:
+                    snippet_block = "Archived snippets:\n" + "\n".join(snippet_lines)
+                    updated = list(messages)
+                    for i in range(len(updated) - 1, -1, -1):
+                        if updated[i].get("role") == "user":
+                            orig = str(updated[i].get("content") or "")
+                            updated[i] = {
+                                **updated[i],
+                                "content": f"{snippet_block}\n\n{orig}",
+                            }
+                            messages = updated
+                            break
 
         if use_search and user_query:
             search_hits = search_web_live(user_query, max_results=4)
@@ -195,6 +206,8 @@ def create_app(
         if context_blocks:
             ctx_msg = {"role": "system", "content": "\n\n".join(context_blocks)}
             payload["messages"] = [ctx_msg, *messages]
+        elif recalled_pages:
+            payload["messages"] = messages
 
         if in_process_qnn and plan is not None:
             qnn_messages = list(payload.get("messages") or [])
