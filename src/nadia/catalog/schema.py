@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from enum import Enum
 
+from nadia_profiler import RamTier
 from pydantic import BaseModel, Field
-
-from nadia.hardware.models import RamTier
 
 
 class QuantTier(str, Enum):

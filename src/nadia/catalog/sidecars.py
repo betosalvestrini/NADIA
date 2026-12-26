@@ -7,12 +7,16 @@ from importlib.resources import files
 from typing import Literal
 
 import yaml
+from nadia_profiler import (
+    HardwareProfile,
+    MemoryBudget,
+    RamTier,
+    compute_memory_budget,
+)
 from pydantic import BaseModel, Field
 
 from nadia.catalog.recommender import recommend_models
 from nadia.catalog.schema import CompatibilityStatus, ModelRecommendation
-from nadia.hardware.governor import compute_memory_budget
-from nadia.hardware.models import HardwareProfile, MemoryBudget, RamTier
 
 _TIER_ORDER = {
     RamTier.TIER_4GB: 0,

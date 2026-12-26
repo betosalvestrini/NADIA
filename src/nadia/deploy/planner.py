@@ -53,17 +53,20 @@ def create_deployment_plan(
     prompt: str | None = None,
     max_tokens: int | None = None,
     threads: int | None = None,
+    gpu_layers: int | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
     manager = backend_manager if backend_manager is not None else BackendManager()
     rec = evaluate_model(model, profile, mem_budget)
 
+    prefer_gpu = offload.strip().lower() in {"igpu", "dgpu", "mixed"}
     adapter, binary_path = manager.select_backend(
         preferred=model.preferred_backend,
         fallbacks=model.fallback_backends,
         override=backend_override,
         mode=mode,
+        prefer_gpu=prefer_gpu,
     )
 
     dispatch = plan_dispatch(
@@ -72,6 +75,7 @@ def create_deployment_plan(
         is_ternary=(model.arch == ModelArch.TERNARY),
         is_moe=model.requires_moe_streaming,
         requested_offload=offload,
+        gpu_layers=gpu_layers,
     )
     residency = plan_residency(
         profile=profile,

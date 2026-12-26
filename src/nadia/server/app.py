@@ -148,14 +148,11 @@ def create_app(
 
         if in_process_qnn and plan is not None:
             messages = list(payload.get("messages") or [])
-            sys_parts = [str(m.get("content", "")) for m in messages if m.get("role") == "system"]
-            user_text = _last_user_text(messages)
             max_toks = int(payload.get("max_tokens", 128))
             result = run_qnn_prompt(
                 model_dir=plan.model_path,
-                prompt=user_text,
+                messages=messages,
                 max_tokens=max_toks,
-                system_prompt="\n".join(sys_parts) if sys_parts else None,
             )
             metrics["requests"] = int(metrics["requests"]) + 1
             metrics["last_tok_s"] = result["decode_tok_s"]
@@ -283,8 +280,13 @@ def create_app(
     async def nadia_telemetry() -> dict[str, Any]:
         vm = psutil.virtual_memory()
         gw_rss_gb = round(psutil.Process(os.getpid()).memory_info().rss / (1024**3), 3)
-        backend_rss_gb = _read_rss_gb(backend_pid)
-        total_rss_gb = round(gw_rss_gb + (backend_rss_gb or 0.0), 3)
+        if in_process_qnn:
+            # In-process QNN shares the gateway PID; avoid double-counting RSS.
+            backend_rss_gb: float | None = gw_rss_gb
+            total_rss_gb = gw_rss_gb
+        else:
+            backend_rss_gb = _read_rss_gb(backend_pid)
+            total_rss_gb = round(gw_rss_gb + (backend_rss_gb or 0.0), 3)
         avail_gb = round(vm.available / (1024**3), 2)
         try:
             swap = psutil.swap_memory()

@@ -175,6 +175,7 @@ def _execute_serve(
     dry_run: bool = False,
     web_search: bool = False,
     threads: int | None = None,
+    gpu_layers: int | None = None,
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -197,6 +198,7 @@ def _execute_serve(
         mode="serve",
         model_path=model_path,
         threads=threads,
+        gpu_layers=gpu_layers,
     )
 
     if dry_run:
@@ -264,6 +266,7 @@ def _execute_deploy(
     max_tokens: int | None = None,
     web_search: bool = False,
     threads: int | None = None,
+    gpu_layers: int | None = None,
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -300,6 +303,7 @@ def _execute_deploy(
         prompt=effective_prompt,
         max_tokens=max_tokens,
         threads=threads,
+        gpu_layers=gpu_layers,
     )
 
     console.print(
@@ -696,6 +700,7 @@ def deploy(
     backend_port: int = typer.Option(8081, "--backend-port"),
     simulate_ram: float | None = typer.Option(None, "--simulate-ram"),
     simulate_storage: str | None = typer.Option(None, "--simulate-storage"),
+    gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
 ) -> None:
     """Resolve, download (optional), and plan/launch a model for this host."""
     _execute_deploy(
@@ -711,6 +716,7 @@ def deploy(
         backend_port=backend_port,
         simulate_ram=simulate_ram,
         simulate_storage=simulate_storage,
+        gpu_layers=gpu_layers,
     )
 
 
@@ -750,6 +756,7 @@ def run(
         False, "--web-search", help="Augment prompt with live web search."
     ),
     threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
+    gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Launch an interactive chat session or single-shot prompt."""
@@ -765,6 +772,7 @@ def run(
         max_tokens=max_tokens,
         web_search=web_search,
         threads=threads,
+        gpu_layers=gpu_layers,
     )
 
 
@@ -780,6 +788,7 @@ def serve(
     no_think: bool = typer.Option(True, "--no-think/--think"),
     web_search: bool = typer.Option(False, "--web-search", help="Enable web search by default."),
     threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
+    gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Start the OpenAI-compatible N.A.D.I.A. gateway supervising a native backend."""
@@ -795,6 +804,7 @@ def serve(
         dry_run=dry_run,
         web_search=web_search,
         threads=threads,
+        gpu_layers=gpu_layers,
     )
 
 

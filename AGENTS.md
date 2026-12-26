@@ -39,13 +39,15 @@ nadia bench llama-3.2-3b-q4 --url http://127.0.0.1:8080 --duration-min 1
 1. **Honest Metrics Only**: Always label formula projections as `Est tok/s*` (bandwidth / active weights). Never present estimates as measured benchmarks.
 2. **Qualcomm Hexagon NPU (`qnn`) Plugin EP**: `onnxruntime-qnn >= 2.9` + `onnxruntime-genai >= 0.20` require calling `og.register_execution_provider_library("QNNExecutionProvider", path_to_onnxruntime_providers_qnn_dll)` (NOT `QnnHtp.dll`).
 3. **Windows Adreno GPU**: Use `--gpu-backend opencl-adreno` (`ggml-org/llama.cpp b13721`). Keep Vulkan opt-in on Windows Adreno drivers because `llama-bench` Vulkan hung during shader init.
-4. **Tight-RAM Defaults**: `llama-server` uses `-np 1` (single slot instead of 4), `-fa on`, `-ctk q8_0 -ctv q8_0`, default CPU threads capped to `<= 4`, and `--no-repack` when `disk_gb > 1.25 and disk_gb * 2.0 > available_ram_gb`.
-5. **Windows PDH Counters**: `psutil.swap_memory()` can raise `RuntimeError` inside restricted environments. Always guard it with `try/except (RuntimeError, OSError)`.
-6. **Windows Loopback Tests**: `fastapi.testclient.TestClient` can hang on `anyio` `socketpair()` inside sandboxes. Prefer in-process Starlette `Request` coroutine tests.
-7. **Catalog Accuracy**: `gemma-4-e4b` is `dense` with Per-Layer Embeddings (PLE), NOT sparse MoE.
-8. **Never Commit Artifacts**: Do not commit `.gguf`, `.onnx`, `.bin`, `.venv/`, or `~/.nadia/`.
-9. **PowerShell 5.1**: Avoid `&&` and `||`; chain commands with `;` and check `$LASTEXITCODE`.
-10. **Platform Scope**: Linux and Windows are supported first; keep macOS clearly marked as a planned milestone.
+4. **Tight-RAM Defaults**: `llama-server` uses `-np 1` (single slot instead of 4), `-fa on`, `-ctk q8_0 -ctv q8_0`, default CPU threads capped to `<= 6` (measured Snapdragon X Plus sweet spot), and `--no-repack` when `disk_gb > 1.25 and disk_gb * 2.0 > available_ram_gb`.
+5. **Mixed & GPU Binary Selection**: Use `--offload mixed --gpu-layers N` (or `--offload igpu|dgpu`). `BackendManager` automatically selects GPU subdirs (`ik_llama_opencl_adreno`) when `prefer_gpu=True` and CPU subdirs otherwise.
+6. **QNN Model Cache & Sliding Windows**: `qnn.py` caches loaded `(model, tokenizer, max_ctx, window_size)` handles in-process (warm load `0.0s`), auto-detects Llama-3/Phi-3/ChatML templates, supports multi-turn `messages`, and pads `max_length` for sliding-window context binaries.
+7. **Windows PDH Counters**: `psutil.swap_memory()` can raise `RuntimeError` inside restricted environments. Always guard it with `try/except (RuntimeError, OSError)`.
+8. **Windows Loopback Tests**: `fastapi.testclient.TestClient` can hang on `anyio` `socketpair()` inside sandboxes. Prefer in-process Starlette `Request` coroutine tests.
+9. **Catalog Accuracy**: `gemma-4-e4b` is `dense` with Per-Layer Embeddings (PLE), NOT sparse MoE.
+10. **Never Commit Artifacts**: Do not commit `.gguf`, `.onnx`, `.bin`, `.venv/`, or `~/.nadia/`.
+11. **PowerShell 5.1**: Avoid `&&` and `||`; chain commands with `;` and check `$LASTEXITCODE`.
+12. **Platform Scope**: Linux and Windows are supported first; keep macOS clearly marked as a planned milestone.
 
 ## Repository Docs & Skills
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 
-from nadia.hardware.governor import audit_os_tuning, compute_memory_budget
-from nadia.hardware.models import RamTier, StorageClass
-from nadia.hardware.probe import (
+from nadia_profiler import (
+    RamTier,
+    StorageClass,
+    audit_os_tuning,
     classify_ram_tier,
+    compute_memory_budget,
     estimate_bandwidth_gbps,
     parse_linux_storage,
     parse_proc_cpuinfo,

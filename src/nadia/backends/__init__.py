@@ -10,6 +10,10 @@ from nadia_compute import (
     BitNetAdapter,
     IkLlamaAdapter,
     OpensetAdapter,
+    QnnNpuAdapter,
+    is_qnn_runtime_ready,
+    run_qnn_prompt,
+    verify_qnn_htp_ep,
 )
 
 __all__ = [
@@ -22,4 +26,8 @@ __all__ = [
     "BitNetAdapter",
     "IkLlamaAdapter",
     "OpensetAdapter",
+    "QnnNpuAdapter",
+    "is_qnn_runtime_ready",
+    "run_qnn_prompt",
+    "verify_qnn_htp_ep",
 ]

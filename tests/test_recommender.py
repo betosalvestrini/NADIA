@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from nadia_profiler import RamTier, StorageClass, simulate_profile
+
 from nadia.catalog.recommender import (
     add_custom_model,
     evaluate_model,
@@ -13,8 +15,6 @@ from nadia.catalog.recommender import (
     recommend_models,
 )
 from nadia.catalog.schema import CompatibilityStatus, ModelArch, ModelSpec, QuantTier
-from nadia.hardware.models import RamTier, StorageClass
-from nadia.hardware.probe import simulate_profile
 
 
 def test_4gb_single_channel_hdd_recommendations() -> None:

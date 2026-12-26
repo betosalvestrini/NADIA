@@ -7,6 +7,14 @@ from importlib.resources import files
 from pathlib import Path
 
 import yaml
+from nadia_profiler import (
+    AcceleratorKind,
+    HardwareProfile,
+    MemoryBudget,
+    RamTier,
+    StorageClass,
+    compute_memory_budget,
+)
 
 from nadia.catalog.schema import (
     CompatibilityStatus,
@@ -14,14 +22,6 @@ from nadia.catalog.schema import (
     ModelRecommendation,
     ModelSpec,
     QuantTier,
-)
-from nadia.hardware.governor import compute_memory_budget
-from nadia.hardware.models import (
-    AcceleratorKind,
-    HardwareProfile,
-    MemoryBudget,
-    RamTier,
-    StorageClass,
 )
 
 DEFAULT_CUSTOM_CATALOG = (

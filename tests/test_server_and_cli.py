@@ -5,14 +5,13 @@ from __future__ import annotations
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from nadia_profiler import StorageClass, simulate_profile
 from starlette.requests import Request
 from typer.testing import CliRunner
 
 from nadia.catalog.recommender import find_model
 from nadia.cli import app
 from nadia.deploy.planner import create_deployment_plan
-from nadia.hardware.models import StorageClass
-from nadia.hardware.probe import simulate_profile
 from nadia.server.app import create_app
 
 runner = CliRunner()
