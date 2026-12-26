@@ -15,6 +15,14 @@ This document tracks the **five phased implementation milestones** from the upda
 
 **Validation Gate**: Sustain `>= 6 tok/s` with `BitNet b1.58 2B4T` (0.4 GB) or `Llama 3.2 3B Q4_K_M` on a 4 GB Linux host over a 30-minute thermal window with zero OOM kills or swap stalls.
 
+### Phase 1 Stabilization (From External Reviews)
+
+See [reviews/README.md](reviews/README.md) for the full prioritized tracker linking [reviews/FINDINGS_AND_SUGGESTIONS.md](reviews/FINDINGS_AND_SUGGESTIONS.md) and [reviews/SERVICE_ARCHITECTURE_REVIEW.md](reviews/SERVICE_ARCHITECTURE_REVIEW.md):
+
+- [ ] Fix P0 launch blockers (`nadia run` option defaults, `deploy --serve` `backend_port`, `ik_llama.cpp` `-fa` value, chat vs. server binary selection, built backend binary lookup, BitNet submodule/`setup_env.py`, `openset-llm` alignment, and `llama-server` adapter collision).
+- [ ] Fix P1 runtime/gateway/catalog issues (MoE `--moe-cache-mib`, `--mlock` vs. streaming, BeeBit flags, NPU offload reporting, Linux Vulkan device check, SSE streaming gateway, pre-load benchmark RSS baseline, `Gemma 4 E4B` check, and formula-estimate labels).
+- [ ] Adopt service-oriented contracts & ADRs (`docs/decisions/`) with embedded deployment as the default for 4–8 GB hardware.
+
 ## Phase 2: Unified Speculation & KV Budget
 
 - [ ] Integrate `SubTernary` unified memory-arena graph compiler and transactional KV-cache scratchpad isolation (`O(1)` rollback).

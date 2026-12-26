@@ -83,7 +83,7 @@ nadia bench llama-3.2-3b-q4 --url http://127.0.0.1:8080 --duration-min 1
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and six falsifiability gates:
 
-- **Phase 1 (Implemented)**: Hardware probe & memory governor (Linux + Windows), hardware-aware LLM & multimodal sidecar catalogs, `OpticalMemoryIndex` disk index & tool schema, native backend manager (`ik_llama.cpp`, `bitnet.cpp`, `openset-llm`, `beebit`), deployment planner, OpenAI-compatible gateway (`/v1/*`, `/nadia/*`), and 6-gate benchmark evaluators.
+- **Phase 1 (Implemented — Stabilization Open)**: Hardware probe & memory governor (Linux + Windows), hardware-aware LLM & multimodal sidecar catalogs, `OpticalMemoryIndex` disk index & tool schema, native backend manager (`ik_llama.cpp`, `bitnet.cpp`, `openset-llm`, `beebit`), deployment planner, OpenAI-compatible gateway (`/v1/*`, `/nadia/*`), and 6-gate benchmark evaluators. Real-engine launch fixes from the code review are tracked in [docs/reviews/README.md](docs/reviews/README.md).
 - **Phase 2 (Scaffolded)**: `SubTernary` unified-graph speculative decoding & `kvtc-poc` 5-20x KV session compression.
 - **Phase 3 (Scaffolded)**: `ToRc` / `OpenVINO` heterogeneous NPU/iGPU prefill offload and live MoE hot-expert cache telemetry.
 - **Phase 4 (Scaffolded)**: Live image-archived context renderer, zero-residency OCR worker invocation, and `silero-vad` + STT/TTS voice loop.
@@ -94,6 +94,9 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and 
 
 - [docs/NADIA_HYPOTHESIS.md](docs/NADIA_HYPOTHESIS.md) — Updated hypothesis with Optical Recall & Voice I/O
 - [docs/IMPLEMENTATION_SPEC.md](docs/IMPLEMENTATION_SPEC.md) — Engineering implementation specification
+- [docs/reviews/README.md](docs/reviews/README.md) — External reviews & prioritized action tracker
+- [docs/reviews/SERVICE_ARCHITECTURE_REVIEW.md](docs/reviews/SERVICE_ARCHITECTURE_REVIEW.md) — Service-Oriented Architecture Review
+- [docs/reviews/FINDINGS_AND_SUGGESTIONS.md](docs/reviews/FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions
 
 ### Core Inference, Chipset Backends, & MoE Streamers
 
