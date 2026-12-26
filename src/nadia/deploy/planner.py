@@ -1,0 +1,101 @@
+"""Deterministic deployment planner linking hardware profile, model, and backend."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from nadia.backends.manager import BackendManager
+from nadia.catalog.recommender import evaluate_model
+from nadia.catalog.schema import ModelSpec
+from nadia.deploy.downloader import resolve_model_path
+from nadia.hardware.governor import compute_memory_budget
+from nadia.hardware.models import HardwareProfile, MemoryBudget
+
+
+class DeploymentPlan(BaseModel):
+    """Complete execution blueprint emitted before launching any runtime."""
+
+    model: ModelSpec
+    backend: str
+    binary_path: str | None = None
+    model_path: Path
+    command: list[str] = Field(default_factory=list)
+    env: dict[str, str] = Field(default_factory=dict)
+    ctx_tokens: int
+    kv_quant: str
+    offload_mode: str
+    allow_mlock: bool = False
+    thinking_disabled: bool = True
+    est_ram_gb: float
+    est_tok_s: float
+    mode: Literal["serve", "chat"] = "serve"
+    warnings: list[str] = Field(default_factory=list)
+
+
+def create_deployment_plan(
+    model: ModelSpec,
+    profile: HardwareProfile,
+    budget: MemoryBudget | None = None,
+    backend_manager: BackendManager | None = None,
+    backend_override: str = "auto",
+    ctx_override: int | None = None,
+    offload: str = "auto",
+    no_think: bool = True,
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    mode: Literal["serve", "chat"] = "serve",
+    model_path: Path | None = None,
+) -> DeploymentPlan:
+    """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
+    mem_budget = budget if budget is not None else compute_memory_budget(profile)
+    manager = backend_manager if backend_manager is not None else BackendManager()
+    rec = evaluate_model(model, profile, mem_budget)
+
+    adapter, binary_path = manager.select_backend(
+        preferred=model.preferred_backend,
+        fallbacks=model.fallback_backends,
+        override=backend_override,
+    )
+
+    offload_mode = rec.recommended_offload if offload == "auto" else offload.lower()
+    ctx_tokens = ctx_override if ctx_override is not None else rec.recommended_ctx
+    kv_quant = model.kv_quant_default if adapter.name == "openset" else mem_budget.kv_quant_default
+    resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
+
+    warnings = list(rec.warnings)
+    if binary_path is None:
+        warnings.append(
+            f"Backend binary for '{adapter.name}' was not found on PATH or in ~/.nadia/bin. "
+            f"Install via 'nadia backend install {adapter.name}' or register a binary with "
+            f"'nadia backend register {adapter.name} <path>'."
+        )
+
+    plan = DeploymentPlan(
+        model=model,
+        backend=adapter.name,
+        binary_path=binary_path,
+        model_path=resolved_model_path,
+        command=[],
+        env={},
+        ctx_tokens=ctx_tokens,
+        kv_quant=kv_quant,
+        offload_mode=offload_mode,
+        allow_mlock=mem_budget.allow_mlock,
+        thinking_disabled=no_think,
+        est_ram_gb=rec.est_total_ram_gb,
+        est_tok_s=rec.est_tok_s,
+        mode=mode,
+        warnings=warnings,
+    )
+
+    if mode == "serve":
+        cmd, env = adapter.build_server_cmd(plan, profile, host=host, port=port)
+    else:
+        cmd, env = adapter.build_chat_cmd(plan, profile)
+
+    plan.command = cmd
+    plan.env = env
+    return plan

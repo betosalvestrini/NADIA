@@ -1,0 +1,298 @@
+# N.A.D.I.A. Curated Hardware-Aware Model Catalog
+# Aligned with docs/IMPLEMENTATION_SPEC.md and docs/NADIA_HYPOTHESIS.md.
+# Values reflect approximate disk footprints and active RAM working sets.
+
+models:
+  - id: bitnet-b1.58-2b4t
+    name: BitNet b1.58 2B4T
+    arch: ternary
+    quant_tier: A
+    quant_format: i2_s (1.58-bit ternary)
+    min_tier: 4gb
+    disk_gb: 0.40
+    active_ram_gb: 0.65
+    total_params_b: 2.0
+    active_params_b: 2.0
+    preferred_backend: bitnet
+    fallback_backends: [ik_llama, beebit]
+    requires_mmap: false
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: microsoft/bitnet-b1.58-2B-4T-gguf
+    hf_filename: ggml-model-i2_s.gguf
+    tasks: [chat, summarization, translation]
+    notes: "4 GB floor priority. Multiplication-free ternary add/sub kernels; 55-70% lower CPU energy."
+
+  - id: hymt2sharp-1.8b
+    name: HyMT2Sharp 1.8B
+    arch: ternary
+    quant_tier: A
+    quant_format: 1.25-bit GGUF
+    min_tier: 4gb
+    disk_gb: 0.44
+    active_ram_gb: 0.70
+    total_params_b: 1.8
+    active_params_b: 1.8
+    preferred_backend: bitnet
+    fallback_backends: [ik_llama, openset]
+    requires_mmap: false
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: null
+    hf_filename: hymt2sharp-1.8b-1.25bit.gguf
+    tasks: [translation, chat]
+    notes: "Ultra-compact 1.25-bit model (~440 MB) suited for offline translation on 4 GB devices."
+
+  - id: oxibonsai-8b-1bit
+    name: OxiBonsai 8B 1-bit
+    arch: ternary
+    quant_tier: A
+    quant_format: 1-bit (Qwen3 Bonsai)
+    min_tier: 4gb
+    disk_gb: 1.15
+    active_ram_gb: 1.50
+    total_params_b: 8.0
+    active_params_b: 8.0
+    preferred_backend: openset
+    fallback_backends: [beebit]
+    requires_mmap: false
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: kv8
+    hf_repo: null
+    hf_filename: bonsai-8b-1bit.gguf
+    tasks: [chat, summarization, reasoning]
+    notes: "PrismML 1-bit Bonsai (Qwen3 architecture) in 1.15 GB GGUF; strong density on 4 GB RAM."
+
+  - id: llama-3.2-3b-q4
+    name: Llama 3.2 3B Instruct Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 2.00
+    active_ram_gb: 2.15
+    total_params_b: 3.2
+    active_params_b: 3.2
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: bartowski/Llama-3.2-3B-Instruct-GGUF
+    hf_filename: Llama-3.2-3B-Instruct-Q4_K_M.gguf
+    tasks: [chat, summarization, rag]
+    notes: "Generic GGUF 4 GB baseline. Use 2048 ctx + q8_0 KV + swappiness=10 on Linux."
+
+  - id: bonsai-2-4b
+    name: Bonsai 2 4B
+    arch: ternary
+    quant_tier: A
+    quant_format: ternary (Qwen3)
+    min_tier: 4gb
+    disk_gb: 2.20
+    active_ram_gb: 2.30
+    total_params_b: 4.0
+    active_params_b: 4.0
+    preferred_backend: openset
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: kv8
+    hf_repo: null
+    hf_filename: bonsai-2-4b-ternary.gguf
+    tasks: [chat, coding, rag]
+    notes: "4 GB RAM floor via openset-llm AVX2/AVX-512 ternary kernels."
+
+  - id: bonsai-2-9b
+    name: Bonsai 2 9B
+    arch: ternary
+    quant_tier: A
+    quant_format: ternary (Qwen3)
+    min_tier: 4gb
+    disk_gb: 4.70
+    active_ram_gb: 2.50
+    total_params_b: 9.0
+    active_params_b: 9.0
+    preferred_backend: openset
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: kv6
+    hf_repo: null
+    hf_filename: bonsai-2-9b-ternary.gguf
+    tasks: [chat, coding, reasoning, agent]
+    notes: "4.7 GB on disk with 2.5 GiB active RAM floor via openset-llm mmap residency."
+
+  - id: phi-4-mini-3.8b-q4
+    name: Phi-4 Mini 3.8B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 2.50
+    active_ram_gb: 3.10
+    total_params_b: 3.8
+    active_params_b: 3.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: bartowski/microsoft_Phi-4-mini-instruct-GGUF
+    hf_filename: microsoft_Phi-4-mini-instruct-Q4_K_M.gguf
+    tasks: [coding, reasoning, chat, rag]
+    notes: "Fast 8 GB mid-tier assistant with strong coding/math efficiency."
+
+  - id: qwen-3.5-4b-q4
+    name: Qwen 3.5 4B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 3.40
+    active_ram_gb: 4.00
+    total_params_b: 4.0
+    active_params_b: 4.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    hf_repo: null
+    hf_filename: Qwen3.5-4B-Q4_K_M.gguf
+    tasks: [chat, coding, agent, rag]
+    notes: "Interactive mode defaults to --no-think to preserve scarce CPU tokens."
+
+  - id: gemma-4-e2b
+    name: Gemma 4 E2B
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 4.60
+    active_ram_gb: 4.40
+    total_params_b: 4.5
+    active_params_b: 2.3
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: null
+    hf_filename: gemma-4-e2b-Q4_K_M.gguf
+    tasks: [chat, summarization, rag]
+    notes: "Compact edge-friendly Gemma 4 model tuned for 8 GB laptops and mini-PCs."
+
+  - id: gemma-4-e4b
+    name: Gemma 4 E4B
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M (mmap)
+    min_tier: 8gb
+    disk_gb: 6.60
+    active_ram_gb: 4.60
+    total_params_b: 8.0
+    active_params_b: 4.5
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: null
+    hf_filename: gemma-4-e4b-Q4_K_M.gguf
+    tasks: [chat, coding, reasoning, rag]
+    notes: "8B total / 4.5B effective parameters; relies on mmap residency on 8 GB hosts."
+
+  - id: deepseek-r1-7b-q4
+    name: DeepSeek-R1 Distill 7B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 4.70
+    active_ram_gb: 5.50
+    total_params_b: 7.0
+    active_params_b: 7.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    hf_repo: bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF
+    hf_filename: DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat]
+    notes: "Strong local reasoning; use --no-think in interactive chat for lower latency."
+
+  - id: qwen3-8b-q4
+    name: Qwen3 8B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 5.20
+    active_ram_gb: 6.00
+    total_params_b: 8.0
+    active_params_b: 8.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    hf_repo: Qwen/Qwen3-8B-GGUF
+    hf_filename: Qwen3-8B-Q4_K_M.gguf
+    tasks: [coding, reasoning, chat, rag, agent]
+    notes: "All-around 12-16 GB dense workhorse. Disable hidden thinking traces when latency matters."
+
+  - id: gemma-4-26b-a4b
+    name: Gemma 4 26B A4B (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M / IQ_K
+    min_tier: 16gb
+    disk_gb: 16.50
+    active_ram_gb: 8.50
+    total_params_b: 25.2
+    active_params_b: 3.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    hf_repo: null
+    hf_filename: gemma-4-26b-a4b-Q4_K_M.gguf
+    tasks: [reasoning, coding, agent, chat]
+    notes: "25.2B total / 3.8B active. Streams cold experts from SSD via ClassLRU; NVMe strongly recommended."
+
+  - id: qwen3-30b-a3b
+    name: Qwen3 30B-A3B (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M / IQ_K
+    min_tier: 16gb
+    disk_gb: 19.00
+    active_ram_gb: 8.50
+    total_params_b: 30.5
+    active_params_b: 3.3
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    hf_repo: Qwen/Qwen3-30B-A3B-GGUF
+    hf_filename: Qwen3-30B-A3B-Q4_K_M.gguf
+    tasks: [reasoning, coding, agent, rag, chat]
+    notes: "30.5B total / 3.3B active. Bandwidth profile of a 3B dense model; NVMe strongly recommended."
