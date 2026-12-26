@@ -17,6 +17,7 @@
 | **Asymmetric Sink-Protected `KVT2` + rSVD (`432.2 MiB`)** | — | — | **`K=0.5/4b,V=0.25/4b`: `59.36 MiB` (`7.28×`, `20.6 s`, `3/3` recall!)** · `K=0.35/8b,V=0.2/4b`: **`6.64×` (`15.7 s`, `3/3`)** · `K=0.5/8b,V=0.25/4b`: **`5.09×` (`20.0 s`, `3/3`)** · `K=0.25/8b,V=0.125/4b`: `8.83×` (`10.6 s`, `2/3`) | **Phase 2 `>= 5–20×` gate PASSED at `7.28×` (`3/3` recall)!** |
 | **Phase 3 `ClassLruTracker` + `/nadia/moe-telemetry`** | — | — | **Live `OLMoE` E2E PASS**: `4.297 GiB` RSS, `4.22 GB` load read, `0.0 MB/s` steady, `pressure=ok`, `75.75 tok/s` | Add per-expert ID hook from C++ runtime if exposed |
 | **Phase 3 Polish `NKV3` `zstd L1` vs `zlib L1`** | — | — | **`q8_0` (`182.67 MiB`): `312.7 ms` save (`17.8×`) / `209.3 ms` restore (`4.6×`)** · **`q4_0` (`96.73 MiB`): `193.7 ms` save (`16.9×`) / `118.2 ms` restore (`4.7×`)** · SHA-256 `PASS` | Optional `nadia-memory[zstd]` extra (auto-fallback to `zlib`) |
+| **Post-Review `KVT2` Gateway E2E (`async_save=true`) + 10-Fact Quality** | — | — | **`5.92×` live E2E** (`326.2 → 55.1 MiB`, `/health <= 278.7 ms`, `3/3`, `DELETE`); **10-fact/JSON**: `10/10` & `4/4` across `f16`, `KVT2`, and `q4_0 + NKV3 zstd` | Atomic `os.replace()` + cancel + stale-temp cleanup verified |
 | **Ollama `v0.40.26` restart** | — | — | `138.09 s` (`0.95×`, re-reads all 4K tokens), `3/3` | — |
 
 *Back to [Six-Layer Baselines](../LAYER_BASELINES.md) · [Raw Data Catalog](../results/README.md).*

@@ -241,3 +241,108 @@ def test_gateway_kvtc_slot_save_and_restore(tmp_path: Path) -> None:
             assert restored["status"] == "restored"
 
     asyncio.run(_run())
+
+
+def test_gateway_async_kv_save_progress_and_cancel(tmp_path: Path) -> None:
+    import struct
+
+    import numpy as np
+
+    slot_dir = tmp_path / "slots"
+    kv_dir = tmp_path / "sessions"
+    slot_dir.mkdir()
+    profile = simulate_profile(16.0, StorageClass.NVME, channels=2)
+    fastapi_app = create_app(
+        profile=profile,
+        upstream_url="http://127.0.0.1:18083",
+        slot_save_dir=slot_dir,
+        kv_store_dir=kv_dir,
+    )
+    save_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}/save", "POST")
+    job_ep = _get_endpoint(fastapi_app, "/nadia/sessions/jobs/{job_id}", "GET")
+    cancel_ep = _get_endpoint(fastapi_app, "/nadia/sessions/jobs/{job_id}", "DELETE")
+
+    rng = np.random.default_rng(23)
+    n_cells, dim = 64, 128
+    size_row = dim * 2
+    parts = [b"qsgg" + b"\x00" * 60]
+    for _ in range(4):
+        mat = (
+            rng.normal(0, 1, size=(n_cells, 4)).astype(np.float32)
+            @ rng.normal(0, 1, size=(4, dim)).astype(np.float32)
+        ).astype(np.float16)
+        parts.append(struct.pack("<IQ", 1, size_row))
+        parts.append(mat.tobytes())
+    raw_blob = b"".join(parts)
+
+    async def _fake_post(url: str, json=None):
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.text = "{}"
+        if "action=save" in url:
+            (slot_dir / json["filename"]).write_bytes(raw_blob)
+        return resp
+
+    fake_client = MagicMock()
+
+    async def _fake_aenter(*args):
+        return fake_client
+
+    async def _fake_aexit(*args):
+        return False
+
+    fake_client.__aenter__ = _fake_aenter
+    fake_client.__aexit__ = _fake_aexit
+    fake_client.post = _fake_post
+
+    async def _run() -> None:
+        with patch("nadia.server.app.httpx.AsyncClient", return_value=fake_client):
+            queued = await save_ep(
+                "async-ok",
+                level=1,
+                codec="kvtc",
+                async_save=True,
+                k_rank_ratio=0.5,
+                v_rank_ratio=0.25,
+                k_bits=4,
+                v_bits=4,
+                sink_tokens=8,
+                recent_tokens=32,
+            )
+            assert queued["status"] == "queued"
+            job_id = queued["job_id"]
+            for _ in range(100):
+                st = await job_ep(job_id)
+                if st["status"] in {"completed", "failed", "cancelled"}:
+                    break
+                await asyncio.sleep(0.05)
+            assert st["status"] == "completed"
+            assert st["progress"] == 1.0
+            assert st["stats"] is not None
+
+            queued_c = await save_ep(
+                "async-cancel",
+                level=1,
+                codec="kvtc",
+                async_save=True,
+                k_rank_ratio=0.5,
+                v_rank_ratio=0.25,
+                k_bits=4,
+                v_bits=4,
+                sink_tokens=8,
+                recent_tokens=32,
+            )
+            cj = queued_c["job_id"]
+            res_c = await cancel_ep(cj)
+            assert res_c["status"] == "cancelling"
+            for _ in range(100):
+                stc = await job_ep(cj)
+                if stc["status"] in {"completed", "failed", "cancelled"}:
+                    break
+                await asyncio.sleep(0.05)
+            assert stc["status"] in {"cancelled", "completed"}
+            with pytest.raises(HTTPException) as exc:
+                await job_ep("missing-job")
+            assert exc.value.status_code == 404
+
+    asyncio.run(_run())

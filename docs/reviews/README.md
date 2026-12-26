@@ -9,6 +9,7 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 - [PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md](PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md) — Project Review and Benchmark Methodology (dated 2026-12-26; methodology, maturity ladder, claim discipline, and Phase 1.5 acceptance guidance).
 - [PROJECT_FEEDBACK.md](PROJECT_FEEDBACK.md) — Project and Testing Feedback (dated 2026-12-26; review of commit `9ded11c` with claim corrections and test procedure).
 - [BENCHMARK_FEEDBACK_2026_12_26.md](BENCHMARK_FEEDBACK_2026_12_26.md) — Feedback on the 26 December 2026 Benchmark Update (repeating 1B/8B tests, fair 8B `--no-think` comparison, live gateway reliability, doc reconciliation, and Phase 1.5 closure criteria).
+- [UPDATED_REPOSITORY_REVIEW_2026_12_26.md](UPDATED_REPOSITORY_REVIEW_2026_12_26.md) — Updated Repository Review (2026-12-26; KVT2 7.28× direct-slot vs gateway E2E distinction, async/atomic saves, broader KV quality, BitNet task-quality suite, multi-prompt `ngram-mod`, and sustained MoE thermal soak).
 
 ---
 
@@ -44,7 +45,7 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
   - [`nadia-profiler`](https://github.com/betosalvestrini/nadia-profiler), [`nadia-router`](https://github.com/betosalvestrini/nadia-router), [`nadia-compute`](https://github.com/betosalvestrini/nadia-compute), [`nadia-memory`](https://github.com/betosalvestrini/nadia-memory), [`nadia-vision`](https://github.com/betosalvestrini/nadia-vision), [`nadia-voice`](https://github.com/betosalvestrini/nadia-voice).
 - [x] Kept speculative decoding & KV checkpoint contracts backend-local inside `nadia-compute`.
 - [x] Added capability flags (`BackendCapabilities`) and explicit dispatch/residency planning.
-- [ ] Add formal ADRs under `docs/decisions/` and LAN authentication policy before enabling non-loopback binds.
+- [x] Add formal ADRs under `docs/decisions/` (`0001`–`0006` + `README.md`); LAN authentication policy remains before non-loopback binds.
 
 ### Real-Engine Findings (Windows ARM64, `llama.cpp b13721`, `Llama-3.2-3B-Instruct-Q4_K_M.gguf`)
 
@@ -62,7 +63,18 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 - [ ] **Physical 4 GB Linux acceptance gate**: Sustain `>= 6 tok/s` for 30 minutes on genuine 4 GB Linux hardware with zero OOM kills or swap stalls (required before marking Phase 1 `ACCEPTANCE_PASSED`).
 - [ ] **Real image/OCR & voice end-to-end pipelines**: Phase 4 work beyond current contracts and text-index retrieval.
 - [x] **Version tags / 5-run 1B & fair 8B + live gateway reliability**: Added `benchmarks/run_1b_8b_gateway.py` (5-run 1B CPU vs OpenCL, fair 5-run 8B with `--reasoning-budget 0` on both sides, live SSE/concurrency/cancel/3-of-3 recall verification), reconciled `PHASE1_REPORT.md` / `BENCHMARKS.md`, and published `PHASE1_5_REPORT.md`.
-- [ ] **Version tags (`v0.1.0`)**: Tag all 7 repos for reproducible downstream installs.
+- [x] **Version tags (`v0.1.0` & `v0.2.0`)**: Annotated tags pushed across all 7 repos for reproducible downstream installs.
+
+### P4 — 2026-12-26 Updated Repository Review Tracker
+
+- [x] **Clarify Phase 2 opening verdict & Layer 4 scorecard**: Explicitly separated (a) direct real-slot `KVT2` (`7.28×`), (b) Gateway cold-restart E2E (`5.92×` async `KVT2`, `3.81×` `NKV2`), and (c) cold-vs-warm latency.
+- [x] **Full Gateway E2E at `KVT2` `K=0.50/4b, V=0.25/4b`**: Verified live with `async_save=true` (`5.92×` on `326.2 MiB` slot, `/health <= 278.7 ms`, `3/3` recall, `DELETE` verified).
+- [x] **Async & atomic KV session persistence**: Sibling `*.tmp.*` + `os.replace()`, startup `cleanup_stale_tmp_files()`, `GET/DELETE /nadia/sessions/jobs/{job_id}`, cooperative `SessionSaveCancelled`.
+- [x] **Broader KV quality battery (10 facts + JSON + summary vs `f16`)**: `10/10` facts & `4/4` JSON across `f16`, `KVT2 5.1×/7.3×` configs, and recommended default `q4_0 + NKV3 zstd`.
+- [x] **`BitNet b1.58 2B4T TQ2_0` task-quality audit vs `Llama 3.2 3B`**: Honest negative finding recorded — `bitnet-2b4t-tq2_0.gguf` on generic `llama.cpp b13721` looped (`0/10` usable vs `Llama 3B` `8/10`).
+- [x] **Multi-prompt `ngram-mod` sweep (6 prompts)**: Measured `0.88×–1.35×` across 4 editing + 2 prose prompts (plus earlier `1.55×` `CONTEXT_CODE`).
+- [x] **5-min `Qwen3-30B-A3B` sustained soak + ACPI thermal telemetry**: `54` reqs, `30.89 tok/s` med, `+8.9%` drift (no throttling), `78.05 °C` peak, `0` errors.
+- [ ] **Still open (hardware/compiler-blocked)**: Physical 4 GB Linux 30-min soak (`Phase 1 ACCEPTANCE_PASSED`) and native C++ `SubTernary` (`>= 2.5–4.24×` general-prose CPU speedup).
 
 ### Already Addressed Since Commit `1f22410` (in `28ba0bf`)
 

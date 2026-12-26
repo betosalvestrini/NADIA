@@ -762,6 +762,147 @@
           }
         ]
       }
-    ]
+    ],
+    "review_kvt2_7x_gateway_e2e": {
+      "status": "PASS",
+      "codec_params": {
+        "k_rank_ratio": 0.5,
+        "k_bits": 4,
+        "v_rank_ratio": 0.25,
+        "v_bits": 4,
+        "sink_tokens": 8,
+        "recent_tokens": 64
+      },
+      "async_save": true,
+      "raw_slot_mib": 326.2,
+      "nkv_mib": 55.1,
+      "compression_ratio": 5.92,
+      "cold_prefill_wall_ms": 34594.5,
+      "async_save_wall_ms": 22147.7,
+      "health_during_save_probes": 24,
+      "health_during_save_max_ms": 278.7,
+      "restore_api_wall_ms": 2475.5,
+      "decompress_ms": 1464.08,
+      "warm_restored_wall_ms": 4787.2,
+      "warm_tg_tok_s": 14.63,
+      "recall_score": 3,
+      "recall_hits": {
+        "BUILD_CODE": true,
+        "TELEMETRY_PORT": true,
+        "LATENCY_TARGET": true
+      },
+      "session_deleted": true,
+      "remaining_sessions": 0,
+      "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+    },
+    "review_kvt2_broader_quality": {
+      "status": "PASS",
+      "results": [
+        {
+          "config": "f16_uncompressed_ref",
+          "raw_mib": 180.49,
+          "stored_mib": 180.49,
+          "ratio": 1.0,
+          "summary_jaccard_vs_f16": 1.0,
+          "fact_recall_score": 10,
+          "fact_hits": {
+            "early_1_codename": true,
+            "early_2_owner": true,
+            "early_3_region": true,
+            "mid_1_port": true,
+            "mid_2_p99": true,
+            "mid_3_budget": true,
+            "mid_4_db": true,
+            "late_1_backup": true,
+            "late_2_cipher": true,
+            "late_3_window": true
+          },
+          "json_valid": true,
+          "json_fields_score": 4,
+          "json_raw": "{\"codename\": \"ORION-BLUE-9\", \"port\": 51842, \"db\": \"PostgreSQL 17\", \"cipher\": \"AES-256-GCM\"}",
+          "summary": "The ORION-BLUE-9 project operates in the eu-central-2 region, with a primary deployment region and a monthly infrastructure budget of $14,200. Key operational requirements include deterministic memory governance, clear service ownership, reproducible load tests, and automated rollback drills across regional clusters.",
+          "facts_raw": "Here are the 10 values listed exactly from the briefing:\n\n1. ORION-BLUE-9\n2. Elena Vance\n3. eu-central-2\n4. 51842\n5. 87.5 ms\n6. 14200 USD\n7. PostgreSQL 17\n8. 45 days\n9. AES-256-GCM\n10. Sunday 03:00 UTC"
+        },
+        {
+          "config": "kvt2_K0.50_8b_V0.25_4b",
+          "raw_mib": 180.49,
+          "stored_mib": 61.51,
+          "ratio": 2.935,
+          "compress_ms": 14299.99,
+          "summary_jaccard_vs_f16": 0.653,
+          "fact_recall_score": 10,
+          "fact_hits": {
+            "early_1_codename": true,
+            "early_2_owner": true,
+            "early_3_region": true,
+            "mid_1_port": true,
+            "mid_2_p99": true,
+            "mid_3_budget": true,
+            "mid_4_db": true,
+            "late_1_backup": true,
+            "late_2_cipher": true,
+            "late_3_window": true
+          },
+          "json_valid": true,
+          "json_fields_score": 4,
+          "json_raw": "{\"codename\": \"ORION-BLUE-9\", \"port\": 51842, \"db\": \"PostgreSQL 17\", \"cipher\": \"AES-256-GCM\"}",
+          "summary": "The ORION-BLUE-9 project requires deterministic memory governance, clear service ownership, and reproducible load tests across regional clusters. The primary deployment region is eu-central-2, with a target p99 latency of 87.5 ms and a monthly infrastructure budget of $14,200.",
+          "facts_raw": "Here are the 10 values listed exactly from the briefing:\n\n1. Project codename: ORION-BLUE-9\n2. Lead architect: Elena Vance\n3. Primary deployment region: eu-central-2\n4. Metrics ingest port: 51842\n5. Target p99 latency: 87.5 ms\n6. Monthly infra budget: 14200 USD\n7. Primary database engine: PostgreSQL 17\n8. Backup retention window: 45 days\n9. Encryption cipher: AES-256-GCM\n10. Maintenance window: Sunday 03:00 UTC"
+        },
+        {
+          "config": "kvt2_K0.50_4b_V0.25_4b",
+          "raw_mib": 180.49,
+          "stored_mib": 50.95,
+          "ratio": 3.542,
+          "compress_ms": 13917.57,
+          "summary_jaccard_vs_f16": 0.3,
+          "fact_recall_score": 10,
+          "fact_hits": {
+            "early_1_codename": true,
+            "early_2_owner": true,
+            "early_3_region": true,
+            "mid_1_port": true,
+            "mid_2_p99": true,
+            "mid_3_budget": true,
+            "mid_4_db": true,
+            "late_1_backup": true,
+            "late_2_cipher": true,
+            "late_3_window": true
+          },
+          "json_valid": true,
+          "json_fields_score": 4,
+          "json_raw": "{\"codename\": \"ORION-BLUE-9\", \"port\": 51842, \"db\": \"PostgreSQL 17\", \"cipher\": \"AES-256-GCM\"}",
+          "summary": "The ORION-BLUE-9 project operates in the eu-central-2 region with a target p99 latency of 87.5 ms and a monthly infrastructure budget of $14,200. The system utilizes PostgreSQL 17 as its primary database engine and employs AES-256-GCM encryption, with a 45-day backup retention window and a Sunday 03:00 UTC maintenance window.",
+          "facts_raw": "Here are the 10 values listed exactly from the briefing:\n\n1. Project codename: ORION-BLUE-9\n2. Lead architect: Elena Vance\n3. Primary deployment region: eu-central-2\n4. Metrics ingest port: 51842\n5. Target p99 latency: 87.5 ms\n6. Monthly infra budget: 14200 USD\n7. Primary database engine: PostgreSQL 17\n8. Backup retention window: 45 days\n9. Encryption cipher: AES-256-GCM\n10. Maintenance window: Sunday 03:00 UTC"
+        },
+        {
+          "config": "q4_0_nkv3_zstd",
+          "raw_mib": 50.78,
+          "stored_mib": 47.36,
+          "ratio_vs_q4": 1.072,
+          "ratio_vs_f16": 3.81,
+          "compress_ms": 93.66,
+          "summary_jaccard_vs_f16": 0.323,
+          "fact_recall_score": 10,
+          "fact_hits": {
+            "early_1_codename": true,
+            "early_2_owner": true,
+            "early_3_region": true,
+            "mid_1_port": true,
+            "mid_2_p99": true,
+            "mid_3_budget": true,
+            "mid_4_db": true,
+            "late_1_backup": true,
+            "late_2_cipher": true,
+            "late_3_window": true
+          },
+          "json_valid": true,
+          "json_fields_score": 4,
+          "json_raw": "{\"codename\": \"ORION-BLUE-9\", \"port\": 51842, \"db\": \"PostgreSQL 17\", \"cipher\": \"AES-256-GCM\"}",
+          "summary": "The project, codenamed ORION-BLUE-9, operates in the eu-central-2 region with a target p99 latency of 87.5 ms and a monthly infra budget of $14,200. The system utilizes PostgreSQL 17 as its primary database engine and employs AES-256-GCM encryption.",
+          "facts_raw": "Here are the 10 values listed exactly from the briefing:\n\n1. ORION-BLUE-9\n2. Elena Vance\n3. eu-central-2\n4. 51842\n5. 87.5 ms\n6. 14200 USD\n7. PostgreSQL 17\n8. 45 days\n9. AES-256-GCM\n10. Sunday 03:00 UTC"
+        }
+      ]
+    }
   }
 }

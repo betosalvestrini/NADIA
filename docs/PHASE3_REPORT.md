@@ -3,7 +3,7 @@
 **Date:** 2026-12-26  
 **Phase 3 Verdict:** **`PASSED` (Core CPU `mmap` MoE Streaming Gate + OpenCL Adreno MoE Bug Fixed + Fast `zstd` `NKV3` Polish)**  
 **OpenCL Adreno Hybrid Status:** **`FIXED`** (omitting `--moe-cache-mib` resolves `ggml-opencl/repack.cpp:190/2092` assertions; `OLMoE` `39.86 tok/s`, `30B-A3B` `13.71 tok/s` / `7.68 GiB`; `auto` stays safely on faster CPU `mmap`)  
-**Release Tag:** **`v0.2.0`** · **Test Suite Across All 7 Repos:** `0` lint errors, **`79/79` tests passing**  
+**Release Tag:** **`v0.2.1`** · **Test Suite Across All 7 Repos:** `0` lint errors, **`81/81` tests passing**  
 **GitHub Actions Workflows:** **Zero** (removed across all 7 repos to avoid CI costs)
 
 ---
@@ -102,7 +102,19 @@ Source: [snapdragon_x_plus_phase3_polish.json](benchmarks/results/snapdragon_x_p
 
 ---
 
-## 6. Honest Limitations & Next Phase
+## 6. Five-Minute Sustained `Qwen3-30B-A3B` Soak & ACPI Thermal Telemetry (`PASS`)
+
+Source: [snapdragon_x_plus_review_validation.json](benchmarks/results/snapdragon_x_plus_review_validation.json) (`304.9 s` continuous load, `temperature` via Windows `Win32_PerfFormattedData_Counters_ThermalZoneInformation`):
+
+| Metric | Measured Result |
+| :--- | ---: |
+| Duration / Requests / Tokens / Errors | `304.9 s` / `54` / `6,870` / **`0`** |
+| Decode Throughput (median / min–max / σ) | **`30.89 tok/s`** (`20.20–32.25`, σ=`2.55`) |
+| Early 60 s vs Late 60 s Median (`drift`) | `28.67` → **`31.23 tok/s`** (`+8.9%` — **no thermal throttling**) |
+| RSS (start → peak → end) | `2.014` → `9.469` → `9.366 GiB` *(stabilized; zero leak)* |
+| ACPI Thermal Zones (11 active, start → peak → end) | `63.15 °C` → **`78.05 °C`** → `63.65 °C` |
+
+## 7. Honest Limitations & Next Phase
 
 - **Page-cache steady state**: `disk_read_bytes_total` captured the initial `4.22 GB` `OLMoE` load read; steady-state decode ran at `0.0 MB/s` cold disk reads once Windows cached active pages (`storage_pressure: "ok"`).
 - **Still pending outside Phase 3**: Physical **4 GB Linux 30-min soak** (Phase 1) and native C++ **`SubTernary`** (`>= 2.5–4.24×` general-prose CPU speedup, Phase 2).

@@ -36,7 +36,7 @@ Every phase and package distinguishes **code existence** from **validated accept
 - [x] **Honest `htp_ready` & provider inspection** (`verify_qnn_htp_ep()` no longer flags DLL existence alone; `inspect_qnn_model_providers()` inspects `genai_config.json`).
 - [x] **Live CLI & gateway text-index recall** (`--optical-recall`, `POST /nadia/archive`, `GET /nadia/recall`) + 20-question text-index retrieval & abstention evaluation.
 - [x] **Committed reproducible 5-run benchmark suites & raw JSON logs** (`benchmarks/run_suite.py`, `benchmarks/run_1b_8b_gateway.py`, `docs/benchmarks/{1b,1.5b,3b,8b}.md`, schema v1.0).
-- [ ] *Carried forward as separate hardware/release tracks*: **Physical 4 GB Linux 30-min soak (`Phase 1 ACCEPTANCE_PASSED`)**, measured Tier A ternary (`BitNet b1.58 2B4T`), and `v0.1.0` tags across all 7 repos.
+- [x] *Carried forward items completed*: measured Tier A ternary throughput (quality audit flagged `0/10` on generic `llama.cpp b13721`) and annotated `v0.1.0`/`v0.2.0`/`v0.2.1` tags across all 7 repos. *Still pending*: **Physical 4 GB Linux 30-min soak (`Phase 1 ACCEPTANCE_PASSED`)**.
 
 ### Phase 1 Stabilization (From External Reviews)
 
@@ -45,16 +45,16 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [x] Fix P0 launch blockers (`nadia run` option defaults, `deploy --serve` `backend_port`, `ik_llama.cpp` `-fa on` value, chat vs. server binary selection, built backend binary lookup, BitNet `--recursive`/`setup_env.py`, `openset-llm` alignment, and `llama-server` adapter collision).
 - [x] Fix P1 runtime/gateway/catalog issues (MoE `--moe-cache-mib`, `--mlock` vs. streaming, BeeBit flags, NPU offload reporting, Linux Vulkan device check, SSE streaming gateway, `backend_rss_gb` benchmark gate, `Gemma 4 E4B` -> dense PLE, and formula-estimate labels).
 - [x] Split all 6 layers into standalone public GitHub repositories orchestrated by `NADIA` in embedded mode by default.
-- [ ] Populate remaining HF download sources for manual-only catalog entries and add formal ADRs under `docs/decisions/`.
+- [x] Populate remaining HF download sources for manual-only catalog entries and add formal ADRs under `docs/decisions/` (`0001`–`0006`).
 - [x] Integrate Qualcomm Hexagon NPU (`QNN HTP` via `onnxruntime-qnn` + `onnxruntime-genai`), OpenCL Adreno GPU prebuilt asset selection, and live internet search (`nadia search` / `--web-search` / `GET /nadia/search`).
 - [x] Document reproducible benchmarks in [BENCHMARKS.md](BENCHMARKS.md), setup instructions in [SETUP.md](SETUP.md), project context in [../AGENTS.md](../AGENTS.md), and reusable agent skills under `.agents/skills/`.
 
 ## Phase 2: Unified Speculation & KV Budget (`IMPLEMENTED & HARDWARE_VALIDATED — Gate Threshold Partial` — See [PHASE2_REPORT.md](PHASE2_REPORT.md))
 
 - [x] **Real `llama.cpp` speculative decoding wiring** (`--spec-type none|draft-simple|draft-eagle3|ngram-cache|ngram-mod|ngram-simple|ngram-map-k|ngram-map-k4v|draft-mtp`, `--draft-model`, `--draft-max`) with automatic tight-RAM fallback to zero-RAM `ngram-cache` — `ngram-mod` measured **`1.53–1.55×`** (`50.71–50.79 tok/s`, `115/115` accepted) on `3B` code editing; native `draft-mtp` live-tested on `Qwen3.5-2B-MTP` (`46.58` baseline vs `30.59–34.85 tok/s` `n=2` on unified-RAM CPU).
-- [x] **KV-cache session persistence (`NKV1` lossless + `NKV2`/`KVT2` sink-protected asymmetric `kvtc`)**: live `nadia serve` E2E measured **`9.40×` query speedup (`q8_0`)**, **`-48.9%` `.nkv` size (`q4_0`: `113.41 MiB`, `3/3`)**, and **real `432.2 MiB` `f16` asymmetric sink-protected `KVT2` + randomized SVD: `59.36 MiB` (`7.28×` real compression, `20.6 s` compress, `3/3` recall!)** — **Phase 2 `>= 5–20×` KV compression gate PASSED!**
-- [x] **Tier A ternary measured (`BitNet b1.58 2B4T TQ2_0`)**: **`59.00 tok/s` fresh (`148 pp`) / `57.34 tok/s` code (`152 pp`) at `1.413–1.429 GiB` RSS**.
-- [x] **Catalog HF links, ADRs (`docs/decisions/`) & `v0.1.0` tags** across all 7 repos (zero GitHub Actions workflows).
+- [x] **KV-cache session persistence (`NKV1` lossless, `NKV3` `zstd`, & `NKV2`/`KVT2` sink-protected asymmetric `kvtc`)**: **Three separate evidence classes verified** — (a) direct real-slot `KVT2` **`7.28×`** (`59.36 MiB`, `3/3`); (b) live Gateway cold-restart E2E **`5.92×` `KVT2` (`async_save=true`, `/health <= 278.7 ms`, `3/3`, `DELETE`)** & `3.81×` `NKV2`; (c) broader `10/10` fact & `4/4` JSON quality check across `f16`, `KVT2`, and recommended default **`q4_0 + NKV3 zstd`** (`193.7 ms` save). Atomic `os.replace()` writes, stale-temp cleanup, progress polling, and cooperative cancellation implemented.
+- [x] **Tier A ternary measured (`BitNet b1.58 2B4T TQ2_0`)**: **`59.00 tok/s` fresh (`148 pp`) / `57.34 tok/s` code (`152 pp`) at `1.39–1.43 GiB` RSS** — **honest quality audit: `0/10` usable (`1/10` regex FP, repetition loops on `llama.cpp b13721`) vs. `Llama 3.2 3B` `8/10`**. Do not recommend `bitnet-b1.58-2b4t-tq2` until native `i2_s` / re-templated checkpoint passes quality checks.
+- [x] **Catalog HF links, ADRs (`docs/decisions/0001`–`0006`) & `v0.1.0`/`v0.2.0`/`v0.2.1` tags** across all 7 repos (zero GitHub Actions workflows).
 - [ ] Optional C++ `SubTernary` unified memory-arena compiler for `>= 2.5–4.24×` general-prose CPU speedup (`ngram-mod` hits **`1.53–1.55×`** on `3B` code and **`1.22×` med / `1.75×` peak (`31.81 tok/s`)** on `8B` code; `draft-mtp` on `2B` and `F16 EAGLE-3` on `8B` regressed on unified-RAM CPU).
 
 **Validation Gate**: Achieve `>= 2.5-4.24x` speculative speedup over baseline `llama.cpp` and `5-20x` disk reduction on real saved session KV states *(**KV disk-reduction gate PASSED at `7.28×` real `f16` compression with `3/3` exact recall**! Speculation speedup stands at **`1.53–1.55×` (`3B`) / `1.75×` peak (`8B`)** via zero-RAM `ngram-mod`; reaching `>= 2.5–4.24×` general prose remains pending native C++ `SubTernary` or discrete GPU hardware. See [PHASE2_REPORT.md](PHASE2_REPORT.md).)*
@@ -62,8 +62,8 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 ## Phase 3: Generic MoE Streaming & Chipset Offload (`PASSED — Core CPU mmap Gate` — See [PHASE3_REPORT.md](PHASE3_REPORT.md))
 
 - [x] Implement live `ClassLRU` hot-expert cache telemetry & disk-IO sampling (`ClassLruTracker`, `MoeCacheTelemetry`, `GET /nadia/moe-telemetry`) for MoE streaming backends — live E2E verified on `OLMoE-1B-7B` (`75.75 tok/s`, `4.297 GiB` RSS, `4.22 GB` initial read).
-- [x] Implement `moe-hybrid` attention/prefill offload policy (`nadia-router`, `--cpu-moe`/`--n-cpu-moe` in `nadia-compute`); honestly documented upstream `ggml-opencl/repack.cpp` assertions on Adreno X1-45 (`llama.cpp b13721`).
-- [x] Add dynamic storage-pressure throttling (`sata_conservative`: `-ub 256`, `hdd_strict`: `-ub 128`) — `-ub 256` improved both `OLMoE` (`86.31` → `89.97 tok/s`) and `Qwen3-30B-A3B` (`30.70` → `31.99 tok/s`, σ `3.52` → `1.53`).
+- [x] Implement `moe-hybrid` attention/prefill offload policy (`nadia-router`, `--cpu-moe`/`--n-cpu-moe` in `nadia-compute`) and **fix OpenCL Adreno MoE crash** by omitting `--moe-cache-mib` on OpenCL binaries (`0` crashes across 15 measured runs: `OLMoE` `39.86 tok/s`, `Qwen3-30B-A3B` `13.71 tok/s` / `7.68 GiB`; `auto` stays safely on faster CPU `mmap`).
+- [x] Add dynamic storage-pressure throttling (`sata_conservative`: `-ub 256`, `hdd_strict`: `-ub 128`) and **5-minute sustained `Qwen3-30B-A3B` soak + Windows ACPI thermal telemetry** (`54` reqs, `6,870` tok, `30.89 tok/s` med, early `28.67` → late `31.23 tok/s`, peak **`78.05 °C`**, RSS `7.90 → 9.47 → 9.37 GiB`, **`0` errors**).
 
 **Validation Gate**: Run `Qwen3 30B-A3B` or `Gemma 4 26B A4B` on an 8-16 GB laptop at `>= 8-15 tok/s` *(**PASSED by `> 2.1×`**: `Qwen3-30B-A3B-Q2_K` (`10.49 GiB`) ran at **`31.99 tok/s`**, `8.209 GiB` peak RSS, `2.95 s` load — faster than dense `Qwen3-8B` at `18.51 tok/s`!)*
 

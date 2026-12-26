@@ -1,11 +1,11 @@
 # N.A.D.I.A. — Phase 2 Report & Tool Comparison
 
 **Date:** 2026-12-26  
-**Phase 2 Verdict:** **`PARTIAL` — `INTEGRATED` & `HARDWARE_VALIDATED` on Windows 11 ARM64 (`15.60 GiB` Snapdragon X Plus)**  
-**Phase 2 Full Validation Gate:** **`OPEN`** (native `SubTernary` / `openset-llm` MTP heads and in-engine `kvtc` / `quant.cpp` hooks still pending)  
+**KV Compression Sub-Gate:** **`PASSED`** — `7.28×` direct real-slot `KVT2` (`59.36 MiB` from `432.2 MiB`, `3/3` recall) **AND** full live Gateway cold-restart E2E (`5.92×` on `326.2 MiB` slot, `async_save=true`, `/health` `<= 278.7 ms`, `3/3` recall, `DELETE` verified; broader 10-fact/4-JSON battery `10/10` & `4/4`)  
+**Speculative Decoding Sub-Gate:** **`PARTIAL / OPEN`** — `ngram-mod` speeds up repetitive edits (`0.88–1.55×` `3B`, `1.75×` pk `8B`); general-prose `>= 2.5–4.24×` target remains open for native C++ `SubTernary` / dGPU  
 **Phase 1 Physical 4 GB Acceptance:** **`PENDING`** (requires a 30-min soak test on a physical 4 GB Linux machine)  
-**Test Suite Across All 7 Repos:** `0` lint errors, **`67/67` tests passing**  
-**Benchmark Commits / Power Scheme:** `b04c32c` (6-layer baselines & parity) & `6c8b8f0` (Phase 2 E2E) / Windows `Balanced`
+**Test Suite Across All 7 Repos:** `0` lint errors, **`81/81` tests passing**  
+**Benchmark Commits / Power Scheme:** `b04c32c` (baselines), `95a33c2` (KVT2 `7.28×` direct), `84456be` (`v0.2.0` polish), `run_review_validation.py` / Windows `Balanced`
 
 ---
 
@@ -101,7 +101,7 @@ Full metrics and re-run instructions live in **[docs/benchmarks/LAYER_BASELINES.
 | **Layer 1** (`nadia-profiler`) | `probe_hardware()` `3.95 s`, `compute_memory_budget()` `0.01 ms` | Fast/cached probe `< 500 ms` |
 | **Layer 2** (`nadia-router`) | `plan_dispatch()` **`0.00 ms`**, `htp_ready=True`, `providers=['qnn']` | Automated `ToRc`/OpenCL/NPU prefill offload (Phase 3) |
 | **Layer 3** (`nadia-compute`) | Fresh `33.22 tok/s` (`spec=none`) / Code **`50.79 tok/s`** (`ngram-mod`) | `>= 2.5–4.24×` via native `SubTernary` / MTP |
-| **Layer 4** (`nadia-memory`) | `plan_residency()` `0.01 ms`; `.nkv` **`8.38×` query (`3/3`)**; **`q4_0` `-49.0%` disk**; synthetic `kvtc` `31–65×` | Live `ClassLRU` MoE hit-rate (Phase 3); in-engine `kvtc` `5–20×` |
+| **Layer 4** (`nadia-memory`) | **Three separate evidence classes:** (a) Direct real-slot `KVT2`: **`7.28×`** (`59.36 MiB`, `3/3` recall); (b) Gateway cold-restart E2E: **`5.92×` `KVT2` async** (`55.1 MiB`, `3/3`, `/health <= 279 ms`) & `3.81×` `NKV2` (`113.45 MiB`, `3/3`); (c) Recall latency: `4.79–5.85 s` warm vs `34.6–55.0 s` cold; **`q4_0 + NKV3 zstd`**: `193.7 ms` save, `10/10` facts & `4/4` JSON | Per-expert ID hook if runtime exposes it; Phase 4 OCR archive |
 | **Layer 5** (`nadia-vision`) | 20Q text index: `recall@3 = 1.000`, `prec@3 = 0.714`, `abstain = 1.000`, `0.11 ms` *(no OCR yet)* | Real image archive + transient OCR `<= 200 MB` (Phase 4) |
 | **Layer 6** (`nadia-voice`) | `recommend_full_stack()` `22.59 ms`; Gate 6 contract evaluator ready *(no live audio yet)* | Live VAD + STT + streaming TTS `< 1 s` (Phase 4) |
 
@@ -135,3 +135,52 @@ Full metrics and re-run instructions live in **[docs/benchmarks/LAYER_BASELINES.
   - **`Qwen3-8B` Speculation (`EAGLE-3`, `ngram-mod`, `ngram-map-k`)**: **`ngram-mod` code hit `22.20 tok/s` med / `31.81` peak (`1.22×` / `1.75×`, `4.89 GiB`)**; `F16 EAGLE-3` (`1.91 GiB` head) regressed (`13.40` fresh / `11.19` code, `5.89–6.09 GiB`); `ngram-map-k` (`17.36` / `16.19`) stayed slightly below `none` (`18.51` / `18.20`).
   - **Phase 1 catalog, ADRs & `v0.1.0` tags**: Verified ungated Hugging Face repos populated in `models.yaml`, 5 formal ADRs added under [docs/decisions/](decisions/README.md), GitHub Actions workflows removed across all 7 repos (zero CI cost), and annotated `v0.1.0` tags pushed to all 7 repos.
 - **Remaining hardware/compiler-blocked items**: Physical 4 GB Linux 30-min soak (Phase 1 `ACCEPTANCE_PASSED`) and native C++ `SubTernary` (`>= 2.5–4.24×` general-prose CPU speedup).
+
+---
+
+## 6. Post-Review Validation Additions (`snapdragon_x_plus_review_validation.json`)
+
+All follow-up items requested in [UPDATED_REPOSITORY_REVIEW_2026_12_26.md](reviews/UPDATED_REPOSITORY_REVIEW_2026_12_26.md) were implemented and measured honestly on the same host:
+
+### 6.1 Three Separate KV Evidence Classes (No Conflation)
+| Evidence Class | Config | Raw → Stored Size | Ratio | Save / Restore | Recall / Quality |
+| :--- | :--- | ---: | ---: | ---: | :---: |
+| **Direct real-slot `KVT2`** *(4K)* | `K=0.50/4b, V=0.25/4b, s=8/64` | `432.2` → **`59.36 MiB`** | **`7.28×`** | `20.6 s` / `1.87 s` | **`3/3`** seeded |
+| **Gateway E2E `KVT2` (`async_save=true`)** *(~3K)* | `K=0.50/4b, V=0.25/4b, s=8/64` | `326.2` → **`55.10 MiB`** | **`5.92×`** | `22.15 s` *(bg, `/health <= 278.7 ms`)* / `2.48 s` | **`3/3`**, `DELETE` OK |
+| **Gateway E2E `NKV2` (earlier closure)** *(4K)* | `r=0.50, b=8` | `432.2` → `113.45 MiB` | `3.81×` | `62.06 s` / `3.15 s` | **`3/3`**, `DELETE` OK |
+| **Gateway E2E `q4_0 + NKV1` (default)** *(4K)* | lossless `zlib L1` | `121.6` → `113.41 MiB` | `1.07×` *(vs q4)* | `5.27 s` / `2.42 s` | **`3/3`**, `DELETE` OK |
+| **`q4_0 + NKV3 zstd` (recommended)** *(~3K)* | lossless `zstd L1` | `96.73` → **`89.72 MiB`** *(4K)* | `1.08×` *(vs q4)* | **`193.7 ms` / `118.2 ms`** | **`10/10` facts, `4/4` JSON** |
+
+*(Shorter ~3K slots amortize the 72 verbatim sink+recent tokens less than 4K slots, which explains `5.92×` vs `7.28×` for the identical `KVT2` parameters.)*
+
+### 6.2 Broader KV Quality Battery (`10` Early/Mid/Late Facts + JSON + Summary vs `f16`)
+| Restored Slot State | Stored MiB | Facts (`10`) | JSON (`4`) | Summary Jaccard vs `f16` |
+| :--- | ---: | :---: | :---: | ---: |
+| `f16` uncompressed (reference) | *(ref)* | **`10/10`** | **`4/4`** | `1.000` |
+| `KVT2 K=0.50/8b, V=0.25/4b` | `2.94×` *(~2.8K)* | **`10/10`** | **`4/4`** | **`0.653`** |
+| `KVT2 K=0.50/4b, V=0.25/4b` | `3.54×` *(~2.8K)* | **`10/10`** | **`4/4`** | `0.300` |
+| **`q4_0 + NKV3 zstd`** | **`47.36 MiB`** | **`10/10`** | **`4/4`** | `0.323` |
+
+### 6.3 Async & Atomic Session Persistence (`nadia-memory` + `NADIA`)
+- **Atomic writes & crash recovery**: `.nkv` and `.meta.json` write to sibling `*.tmp.<pid>.<uuid>` files and commit via `os.replace()`; `cleanup_stale_tmp_files()` runs on gateway startup.
+- **Background jobs & cancellation**: `POST /nadia/sessions/{id}/save?async_save=true` returns immediately with a `job_id`; clients poll `GET /nadia/sessions/jobs/{job_id}` (`progress`, `stage`, `status`) or cancel via `DELETE /nadia/sessions/jobs/{job_id}` (`SessionSaveCancelled` leaves zero partial files).
+
+### 6.4 Honest Negative Finding: `BitNet b1.58 2B4T TQ2_0` Task Quality vs. `Llama 3.2 3B`
+| Model | Median `tg` | Peak RSS | Automated Score | **Manual Audit Verdict** |
+| :--- | ---: | ---: | :---: | :--- |
+| **`bitnet-b1.58-2b4t-tq2`** *(via generic `llama.cpp b13721`)* | **`57.50 tok/s`** | **`1.387 GiB`** | `1/10` *(regex false positive)* | **`0/10` usable** — degenerate repetition loops across all 10 prompts |
+| **`llama-3.2-3b-q4`** | `37.56 tok/s` | `2.182 GiB` | **`8/10`** | **Passed** bullets, 14-word sentence, factual recall, **both runnable Python unit tests**, Spanish, & 2029 abstention (failed strict JSON formatting) |
+
+> **Key lesson**: Do **not** recommend `bitnet-b1.58-2b4t-tq2` based on `57–59 tok/s` throughput alone until verified on `microsoft/BitNet`'s native `i2_s` runtime or a re-quantized/re-templated checkpoint.
+
+### 6.5 Multi-Prompt `ngram-mod` Sweep (`Llama 3.2 3B q8_0`, 6 Prompts, 1 Warm-Up + 3 Measured)
+| Prompt | Kind | `spec=none` | `ngram-mod` | Speedup | Accept % |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `code_python_refactor` | edit | `37.94` | `33.38` | `0.88×` | `100.0%` |
+| `json_config_patch` | edit | `30.63` | `33.43` | `1.09×` | `100.0%` |
+| `sql_query_edit` | edit | `28.52` | **`38.57`** | **`1.35×`** | `100.0%` |
+| `markdown_table_update` | edit | `31.26` | `31.42` | `1.01×` | `55.2%` |
+| `prose_bandwidth` *(repeated across iters)* | prose | `31.59` | **`42.40`** | **`1.34×`** | `100.0%` |
+| `prose_history_short` *(repeated across iters)* | prose | `31.61` | **`38.38`** | **`1.21×`** | `93.2%` |
+
+*(Across a broader prompt set, `ngram-mod` varies from `0.88×` to `1.35×` — and `1.55×` on `CONTEXT_CODE` — depending on prompt repetition and cache history; keep `spec=none` as the safe general default.)*
