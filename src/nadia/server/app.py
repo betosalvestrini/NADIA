@@ -16,6 +16,7 @@ import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from nadia_compute import run_qnn_prompt, stream_qnn_prompt
+from nadia_memory import KvSessionStore
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
 from nadia_vision import OpticalMemoryIndex
 
@@ -54,6 +55,8 @@ def create_app(
     web_search_enabled: bool = False,
     optical_recall_enabled: bool = False,
     optical_archive_dir: Path | None = None,
+    slot_save_dir: Path | None = None,
+    kv_store_dir: Path | None = None,
 ) -> FastAPI:
     """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend or in-process QNN NPU."""
     host_profile = profile if profile is not None else probe_hardware()
@@ -63,6 +66,11 @@ def create_app(
     in_process_qnn = plan is not None and plan.backend == "qnn"
     qnn_lock = asyncio.Lock()
     optical_index = OpticalMemoryIndex(optical_archive_dir)
+    nadia_home = Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia"))
+    resolved_slot_dir = slot_save_dir or (plan.slot_save_path if plan else None) or (
+        nadia_home / "kv_slots"
+    )
+    kv_store = KvSessionStore(kv_store_dir or (nadia_home / "kv_sessions"))
 
     app = FastAPI(
         title="N.A.D.I.A. Local Inference Gateway",
@@ -158,6 +166,65 @@ def create_app(
             "count": len(pages),
             "pages": [p.model_dump(mode="json") for p in pages],
         }
+
+    @app.get("/nadia/sessions")
+    async def nadia_sessions_list() -> dict[str, Any]:
+        sessions = kv_store.list_sessions()
+        return {
+            "count": len(sessions),
+            "sessions": [s.model_dump(mode="json") for s in sessions],
+        }
+
+    @app.post("/nadia/sessions/{session_id}/save")
+    async def nadia_session_save(session_id: str) -> dict[str, Any]:
+        if not upstream_url:
+            raise HTTPException(
+                status_code=503,
+                detail="KV slot persistence requires an upstream llama-server backend.",
+            )
+        filename = f"{session_id}.bin"
+        target = f"{upstream_url.rstrip('/')}/slots/0?action=save"
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(target, json={"filename": filename})
+        if resp.status_code != 200:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Upstream slot save failed ({resp.status_code}): {resp.text[:200]}",
+            )
+        raw_slot = Path(resolved_slot_dir) / filename
+        if not raw_slot.exists():
+            raise HTTPException(
+                status_code=500,
+                detail=f"Expected slot file not found after save: {raw_slot}",
+            )
+        stats = kv_store.save_slot_file(session_id, raw_slot, remove_raw=True)
+        return {"status": "saved", "stats": stats.model_dump(mode="json")}
+
+    @app.post("/nadia/sessions/{session_id}/restore")
+    async def nadia_session_restore(session_id: str) -> dict[str, Any]:
+        if not upstream_url:
+            raise HTTPException(
+                status_code=503,
+                detail="KV slot restore requires an upstream llama-server backend.",
+            )
+        filename = f"{session_id}.bin"
+        raw_slot = Path(resolved_slot_dir) / filename
+        try:
+            _, decompress_ms = kv_store.restore_slot_file(session_id, raw_slot)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        try:
+            target = f"{upstream_url.rstrip('/')}/slots/0?action=restore"
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                resp = await client.post(target, json={"filename": filename})
+        finally:
+            raw_slot.unlink(missing_ok=True)
+        if resp.status_code != 200:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Upstream slot restore failed ({resp.status_code}): {resp.text[:200]}",
+            )
+        return {"status": "restored", "session_id": session_id, "decompress_ms": decompress_ms}
 
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Any:

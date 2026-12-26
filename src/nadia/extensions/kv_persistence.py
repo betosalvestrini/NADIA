@@ -1,28 +1,19 @@
-"""Phase 2 extension contract: kvtc-poc transform-coded KV session persistence."""
+"""Phase 2 KV session persistence re-exports from standalone nadia-memory package."""
 
-from __future__ import annotations
+from nadia_memory import (
+    KvCompressionStats,
+    KvSessionStore,
+    byte_shuffle,
+    byte_unshuffle,
+    compress_kv_tensor,
+    decompress_kv_tensor,
+)
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Protocol
-
-
-@dataclass(frozen=True)
-class KvCompressionStats:
-    """Summary of an inter-turn KV-cache compression operation."""
-
-    raw_bytes: int
-    compressed_bytes: int
-    compression_ratio: float
-
-
-class KvPersistenceStore(Protocol):
-    """Contract for RoPE-removal -> PCA -> quantization -> DEFLATE KV storage."""
-
-    def save_session(self, session_id: str, state_path: Path) -> KvCompressionStats:
-        """Compress and persist a session KV state on disk."""
-        ...
-
-    def load_session(self, session_id: str, target_path: Path) -> Path:
-        """Restore a compressed session KV state for prefix-state resume."""
-        ...
+__all__ = [
+    "KvCompressionStats",
+    "KvSessionStore",
+    "byte_shuffle",
+    "byte_unshuffle",
+    "compress_kv_tensor",
+    "decompress_kv_tensor",
+]

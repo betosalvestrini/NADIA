@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from nadia_compute import BackendLaunchSpec, BackendManager
+from nadia_compute import BackendLaunchSpec, BackendManager, SpeculationConfig
 from nadia_memory import plan_residency
 from nadia_profiler import HardwareProfile, MemoryBudget, RamTier, compute_memory_budget
 from nadia_router import plan_dispatch
@@ -33,6 +33,8 @@ class DeploymentPlan(BaseModel):
     thinking_disabled: bool = True
     est_ram_gb: float
     est_tok_s: float
+    spec_type: str = "none"
+    slot_save_path: Path | None = None
     mode: Literal["serve", "chat"] = "serve"
     warnings: list[str] = Field(default_factory=list)
 
@@ -55,6 +57,11 @@ def create_deployment_plan(
     threads: int | None = None,
     gpu_layers: int | None = None,
     repack: Literal["auto", "on", "off"] = "auto",
+    spec_type: str = "none",
+    draft_model: ModelSpec | None = None,
+    draft_model_path: Path | None = None,
+    draft_max: int = 8,
+    slot_save_path: Path | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
@@ -113,6 +120,38 @@ def create_deployment_plan(
         warnings.append(
             "Passing --no-repack to prevent weight repacking from exceeding free RAM headroom."
         )
+    effective_spec = spec_type.strip().lower()
+    spec_cfg: SpeculationConfig | None = None
+    if effective_spec == "draft-simple":
+        if draft_model is not None and (
+            model.active_ram_gb + draft_model.active_ram_gb > mem_budget.total_model_budget_gb
+        ):
+            warnings.append(
+                f"Draft model '{draft_model.id}' + target '{model.id}' exceed safe RAM budget "
+                f"({mem_budget.total_model_budget_gb:.2f} GB); "
+                "falling back to zero-RAM ngram-cache."
+            )
+            effective_spec = "ngram-cache"
+            spec_cfg = SpeculationConfig(strategy="ngram-cache")
+        elif draft_model_path is not None:
+            spec_cfg = SpeculationConfig(
+                strategy="draft-simple",
+                draft_model_id=draft_model.id if draft_model else None,
+                draft_model_path=draft_model_path,
+                draft_n_max=draft_max,
+            )
+        else:
+            warnings.append(
+                "draft-simple requested without a resolved draft model path; "
+                "falling back to zero-RAM ngram-cache."
+            )
+            effective_spec = "ngram-cache"
+            spec_cfg = SpeculationConfig(strategy="ngram-cache")
+    elif effective_spec in {"ngram-cache", "ngram-mod", "ngram-simple", "draft-mtp"}:
+        spec_cfg = SpeculationConfig(strategy=effective_spec)  # type: ignore[arg-type]
+    else:
+        effective_spec = "none"
+
     if binary_path is None:
         warnings.append(
             f"Backend binary for '{adapter.name}' ({mode} mode) was not found. "
@@ -131,6 +170,8 @@ def create_deployment_plan(
         disable_repack=disable_repack,
         cache_prompt=True,
         cache_ram_mib=cache_ram_mib,
+        speculation=spec_cfg,
+        slot_save_path=slot_save_path,
         threads=threads,
         prompt=prompt,
         max_tokens=max_tokens,
@@ -158,6 +199,8 @@ def create_deployment_plan(
         thinking_disabled=no_think,
         est_ram_gb=rec.est_total_ram_gb,
         est_tok_s=rec.est_tok_s,
+        spec_type=effective_spec,
+        slot_save_path=slot_save_path,
         mode=mode,
         warnings=warnings,
     )

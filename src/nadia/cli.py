@@ -12,6 +12,7 @@ import httpx
 import typer
 import uvicorn
 from nadia_compute import BackendManager, run_qnn_prompt, verify_qnn_htp_ep
+from nadia_memory import KvSessionStore
 from nadia_profiler import (
     AcceleratorKind,
     HardwareProfile,
@@ -70,10 +71,14 @@ sidecars_app = typer.Typer(
 backend_app = typer.Typer(
     help="Inspect, install, or register native runtimes.", no_args_is_help=True
 )
+sessions_app = typer.Typer(
+    help="Inspect saved compressed KV-cache sessions.", no_args_is_help=True
+)
 
 app.add_typer(models_app, name="models")
 app.add_typer(sidecars_app, name="sidecars")
 app.add_typer(backend_app, name="backend")
+app.add_typer(sessions_app, name="sessions")
 
 console = Console()
 
@@ -180,11 +185,20 @@ def _execute_serve(
     threads: int | None = None,
     gpu_layers: int | None = None,
     repack: str = "auto",
+    spec_type: str = "none",
+    draft_model: str | None = None,
+    draft_max: int = 8,
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
         console.print(f"[red]Model '{model_id}' not found.[/red]")
         raise typer.Exit(code=1)
+
+    draft_spec = find_model(draft_model) if draft_model else None
+    draft_path = ensure_model_downloaded(draft_spec, dry_run=dry_run) if draft_spec else None
+    slot_dir = Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia")) / "kv_slots"
+    if not dry_run:
+        slot_dir.mkdir(parents=True, exist_ok=True)
 
     profile = probe_hardware()
     budget = compute_memory_budget(profile)
@@ -204,6 +218,11 @@ def _execute_serve(
         threads=threads,
         gpu_layers=gpu_layers,
         repack=repack,  # type: ignore[arg-type]
+        spec_type=spec_type,
+        draft_model=draft_spec,
+        draft_model_path=draft_path,
+        draft_max=draft_max,
+        slot_save_path=slot_dir,
     )
 
     if dry_run:
@@ -819,6 +838,15 @@ def serve(
     threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
     gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
     repack: str = typer.Option("auto", "--repack", help="Weight repacking: auto|on|off."),
+    spec_type: str = typer.Option(
+        "none",
+        "--spec-type",
+        help="Speculation: none|draft-simple|ngram-cache|ngram-mod|draft-mtp.",
+    ),
+    draft_model: str | None = typer.Option(
+        None, "--draft-model", help="Draft model ID for --spec-type draft-simple."
+    ),
+    draft_max: int = typer.Option(8, "--draft-max", help="Max draft tokens per step."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Start the OpenAI-compatible N.A.D.I.A. gateway supervising a native backend."""
@@ -837,7 +865,36 @@ def serve(
         threads=threads,
         gpu_layers=gpu_layers,
         repack=repack,
+        spec_type=spec_type,
+        draft_model=draft_model,
+        draft_max=draft_max,
     )
+
+
+@sessions_app.command("list")
+def sessions_list() -> None:
+    """List saved compressed KV-cache sessions."""
+    kv_dir = Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia")) / "kv_sessions"
+    store = KvSessionStore(kv_dir)
+    sessions = store.list_sessions()
+    if not sessions:
+        console.print("[dim]No saved KV-cache sessions yet.[/dim]")
+        return
+    table = Table(title="N.A.D.I.A. Saved KV Sessions (.nkv)")
+    table.add_column("Session ID", style="bold cyan", no_wrap=True)
+    table.add_column("Method")
+    table.add_column("Raw (MiB)", justify="right")
+    table.add_column("Compressed (MiB)", justify="right")
+    table.add_column("Ratio", justify="right")
+    for s in sessions:
+        table.add_row(
+            s.session_id,
+            s.method,
+            f"{s.raw_bytes / (1024**2):.2f}",
+            f"{s.compressed_bytes / (1024**2):.2f}",
+            f"{s.compression_ratio:.2f}x",
+        )
+    console.print(table)
 
 
 @app.command()

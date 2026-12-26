@@ -49,14 +49,14 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [x] Integrate Qualcomm Hexagon NPU (`QNN HTP` via `onnxruntime-qnn` + `onnxruntime-genai`), OpenCL Adreno GPU prebuilt asset selection, and live internet search (`nadia search` / `--web-search` / `GET /nadia/search`).
 - [x] Document reproducible benchmarks in [BENCHMARKS.md](BENCHMARKS.md), setup instructions in [SETUP.md](SETUP.md), project context in [../AGENTS.md](../AGENTS.md), and reusable agent skills under `.agents/skills/`.
 
-## Phase 2: Unified Speculation & KV Budget
+## Phase 2: Unified Speculation & KV Budget (`PARTIAL — INTEGRATED & MEASURED`)
 
-- [ ] Integrate `SubTernary` unified memory-arena graph compiler and transactional KV-cache scratchpad isolation (`O(1)` rollback).
-- [ ] Wire `openset-llm` MTP-head speculative decoding options.
-- [ ] Implement `kvtc-poc` inter-turn KV compression pipeline (RoPE removal -> PCA -> variable quantization -> DEFLATE) and prefix-state resume.
-- [ ] Add `quant.cpp` lossless KV-cache adapter option.
+- [x] **Real `llama.cpp` speculative decoding wiring** (`--spec-type none|draft-simple|ngram-cache|ngram-mod|draft-mtp`, `--draft-model`, `--draft-max`) with automatic tight-RAM fallback to zero-RAM `ngram-cache` — see [benchmarks/phase2.md](benchmarks/phase2.md).
+- [x] **Live KV-cache session persistence** (`KvSessionStore` lossless byte-shuffled `.nkv` with SHA-256 integrity, `/nadia/sessions` save/list/restore endpoints, `nadia sessions list`): measured **`10.04×` faster cold-restart resume (`51.0 s` → `5.08 s`, `3/3` recall)**.
+- [x] **Transform-coded `kvtc` PCA + int4/int8 + DEFLATE tensor codec** (`nadia-memory`, validated on synthetic low-rank KV tensors at `31–65×` / `cos >= 0.955`).
+- [ ] Integrate native `SubTernary` unified memory-arena graph compiler (for `>= 2.5–4.24×` speedup), native `openset-llm` MTP heads, and `quant.cpp` / in-engine `kvtc` hooks for `5–20×` compression on real `q8_0` slot files.
 
-**Validation Gate**: Achieve `>= 2.5-4.24x` speculative speedup over baseline `llama.cpp` and `5-20x` disk reduction on saved session KV states.
+**Validation Gate**: Achieve `>= 2.5-4.24x` speculative speedup over baseline `llama.cpp` and `5-20x` disk reduction on real saved session KV states *(Phase 2.0 achieved `10.04×` resume speedup and `1.07×` med / `1.43×` peak zero-RAM `ngram-cache` on code; full gate remains pending native `SubTernary`/in-engine `kvtc`!).*
 
 ## Phase 3: Generic MoE Streaming & Chipset Offload
 

@@ -1,0 +1,118 @@
+"""Unit tests for Phase 2: speculative planning, memory guard, and KV session endpoints."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+from nadia_profiler import StorageClass, compute_memory_budget, simulate_profile
+
+from nadia.catalog.recommender import find_model
+from nadia.deploy.planner import create_deployment_plan
+from nadia.server.app import create_app
+
+
+def _get_endpoint(fastapi_app, path: str, method: str = "GET"):
+    for route in fastapi_app.routes:
+        if getattr(route, "path", None) == path and method in getattr(route, "methods", set()):
+            return route.endpoint
+    raise AssertionError(f"Route {method} {path} not found")
+
+
+def test_planner_speculation_and_tight_ram_fallback(tmp_path: Path) -> None:
+    target = find_model("llama-3.2-3b-q4")
+    draft = find_model("llama-3.2-1b-q4")
+    assert target is not None and draft is not None
+
+    # Roomy host -> draft-simple accepted
+    roomy = simulate_profile(16.0, StorageClass.NVME, channels=2).model_copy(
+        update={"available_ram_gb": 8.0}
+    )
+    p_draft = create_deployment_plan(
+        target,
+        roomy,
+        spec_type="draft-simple",
+        draft_model=draft,
+        draft_model_path=tmp_path / "draft.gguf",
+        draft_max=6,
+        slot_save_path=tmp_path / "slots",
+    )
+    assert p_draft.spec_type == "draft-simple"
+    assert "--spec-draft-model" in p_draft.command
+    assert "--slot-save-path" in p_draft.command
+
+    # Tight 4 GB host -> auto-fallback to zero-RAM ngram-cache
+    tight = simulate_profile(4.0, StorageClass.NVME, channels=1).model_copy(
+        update={"available_ram_gb": 2.4}
+    )
+    p_fb = create_deployment_plan(
+        target,
+        tight,
+        budget=compute_memory_budget(tight),
+        spec_type="draft-simple",
+        draft_model=draft,
+        draft_model_path=tmp_path / "draft.gguf",
+    )
+    assert p_fb.spec_type == "ngram-cache"
+    assert "ngram-cache" in p_fb.command
+    assert any("falling back to zero-RAM ngram-cache" in w for w in p_fb.warnings)
+
+
+def test_gateway_kv_session_save_list_restore(tmp_path: Path) -> None:
+    slot_dir = tmp_path / "slots"
+    kv_dir = tmp_path / "sessions"
+    slot_dir.mkdir()
+    profile = simulate_profile(16.0, StorageClass.NVME, channels=2)
+
+    fastapi_app = create_app(
+        profile=profile,
+        upstream_url="http://127.0.0.1:18081",
+        slot_save_dir=slot_dir,
+        kv_store_dir=kv_dir,
+    )
+    save_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}/save", "POST")
+    list_ep = _get_endpoint(fastapi_app, "/nadia/sessions", "GET")
+    restore_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}/restore", "POST")
+
+    raw_bytes = b"\x01\x3c\x02\x3c\x03\x3c\x04\x3c" * 1024
+
+    async def _fake_post(url: str, json=None):
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.text = "{}"
+        if "action=save" in url:
+            (slot_dir / json["filename"]).write_bytes(raw_bytes)
+        elif "action=restore" in url:
+            assert (slot_dir / json["filename"]).read_bytes() == raw_bytes
+        return resp
+
+    fake_client = MagicMock()
+    fake_client.__aenter__ = MagicMock(return_value=fake_client)
+    fake_client.__aexit__ = MagicMock(return_value=False)
+    fake_client.post = _fake_post
+
+    async def _fake_aenter(*args):
+        return fake_client
+
+    async def _fake_aexit(*args):
+        return False
+
+    fake_client.__aenter__ = _fake_aenter
+    fake_client.__aexit__ = _fake_aexit
+
+    async def _run() -> None:
+        with patch("nadia.server.app.httpx.AsyncClient", return_value=fake_client):
+            saved = await save_ep("demo")
+            assert saved["status"] == "saved"
+            assert saved["stats"]["compression_ratio"] > 5.0
+            assert not (slot_dir / "demo.bin").exists()
+
+            listed = await list_ep()
+            assert listed["count"] == 1
+
+            restored = await restore_ep("demo")
+            assert restored["status"] == "restored"
+            assert not (slot_dir / "demo.bin").exists()
+
+    asyncio.run(_run())
