@@ -7,6 +7,8 @@ All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`
 - **Reproducible 5-Run Suite Scripts**:
   - [benchmarks/run_suite.py](../benchmarks/run_suite.py) → [snapdragon_x_plus_controlled.json](benchmarks/results/snapdragon_x_plus_controlled.json) (3B ablation, Ollama, 5-run QNN, 20Q text-index eval)
   - [benchmarks/run_1b_8b_gateway.py](../benchmarks/run_1b_8b_gateway.py) → [snapdragon_x_plus_1b_8b_gateway.json](benchmarks/results/snapdragon_x_plus_1b_8b_gateway.json) (5-run 1B, fair 5-run 8B, live gateway reliability)
+  - [benchmarks/run_phase2.py](../benchmarks/run_phase2.py) → [snapdragon_x_plus_phase2.json](benchmarks/results/snapdragon_x_plus_phase2.json) (Phase 2 speculation, direct slot persistence, synthetic `kvtc`)
+  - [benchmarks/run_phase2_e2e.py](../benchmarks/run_phase2_e2e.py) → [snapdragon_x_plus_phase2_e2e.json](benchmarks/results/snapdragon_x_plus_phase2_e2e.json) (Phase 2 live `nadia serve` E2E, n-gram sweep, `q8_0` vs `q4_0` KV slots)
 
 ## Per-Model-Size Benchmark Files
 
@@ -16,7 +18,7 @@ All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`
 | **1.5B** | [docs/benchmarks/1.5b.md](benchmarks/1.5b.md) | `qwen2.5-1.5b-q4`, `qwen2.5-1.5b-qnn` | Near-native QNN parity (`61.39` median `tg`, `61.33–62.09` range, `provider_configured=['qnn']`); live SSE, 2-client concurrency & cancel recovery **PASS**; gateway text-index recall **`2/3`** (1.5B missed 1 of 3 injected facts) |
 | **3B** | [docs/benchmarks/3b.md](benchmarks/3b.md) | `llama-3.2-3b-q4` (`1.88 GiB`), `llama-3.2-3b-qnn` *(compat issue)* | **`--no-repack` trade-off**: saves **`1.87 GiB` peak RSS** (`4.146` → `2.275 GiB`) and cuts load (`2.31` → `1.58 s`), keeps decode flat (`34.54` → `34.96 tg`), at **`-61%` prefill** (`176.06` → `68.52 pp`). Beat tested Ollama `v0.40.26` config on decode (`34.96` vs `22.01 tg`) & RSS (`2.275` vs `2.588 GiB`). Simulated low-RAM `FAIL` (`0.31–0.66 tok/s`) restored. |
 | **8B** *(15.6 GiB host only)* | [docs/benchmarks/8b.md](benchmarks/8b.md) | `qwen3-8b-q4` (`4.68 GiB`) | Fair `--reasoning-budget 0` on **both**: raw repacked (`8.123 GiB`, `19.25 tg`) failed 4K recall on `7.83 GiB` free RAM; NADIA `--no-repack` (`4.871 GiB`, `16.86 tg`, `3.05 s` load) passed **`3/3`**. |
-| **Phase 2** | [docs/benchmarks/phase2.md](benchmarks/phase2.md) | `3B`/`1B`/`8B` speculation + KV store | Zero-RAM `ngram-cache` `+6–7%` med (`+43%` peak) on code; draft `1B→3B` slower (`0.56–0.68×`); **live KV slot resume `10.04×` faster (`3/3`)**, lossless `q8_0` DEFLATE `1.036×`, synthetic `kvtc` `31–65×` |
+| **Phase 2** | [docs/benchmarks/phase2.md](benchmarks/phase2.md) | `3B`/`1B`/`8B` speculation, n-gram sweep, KV store (`q8_0` vs `q4_0`) | **`ngram-mod` `1.29×` med / `1.61×` peak** (`115/115` accepted) on code; draft `1B→3B` slower (`0.56–0.68×`); **live gateway E2E `8.38×` query resume (`5.30×` w/ restore, `3/3`)**; **`q4_0` + `.nkv` `-49.0%` disk (`112.99 MiB`, `3/3`)**; synthetic `kvtc` `31–65×` |
 
 ## 20-Question Text-Index Retrieval Evaluation (`OpticalMemoryIndex`, NO Image OCR Yet)
 
@@ -24,4 +26,5 @@ Measured via `benchmarks/run_suite.py` over 15 indexed technical summary/tag pag
 
 ## Validation Status
 - **Phase 1.5**: **`CLOSED`** (`INTEGRATION_TESTED` & `HARDWARE_VALIDATED` on Windows 11 ARM64 `15.60 GiB` Snapdragon X Plus). See [PHASE1_5_REPORT.md](PHASE1_5_REPORT.md).
+- **Phase 2**: **`PARTIAL`** (`INTEGRATED` & `HARDWARE_VALIDATED` on Windows 11 ARM64; full `>= 2.5–4.24×` & `5–20×` real-slot gate remains `OPEN` pending native `SubTernary` / `kvtc`). See [PHASE2_REPORT.md](PHASE2_REPORT.md).
 - **Phase 1 Physical 4 GB Acceptance**: **`PENDING`** (requires 30-minute sustained soak at `>= 6 tok/s` on a genuine 4 GB Linux device).
