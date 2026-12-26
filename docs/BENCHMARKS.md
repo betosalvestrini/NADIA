@@ -90,18 +90,7 @@ All `Llama 3.2 3B` tests used the **exact same `Llama-3.2-3B-Instruct-Q4_K_M.ggu
 
 ---
 
-## 6. Anti-Over-Engineering Refactor & Optimization Summary
-
-- **Removed 8 dead duplicate files (~1,433 lines)** from `NADIA/src/nadia/{hardware,backends}/` (now clean re-exports of standalone `nadia-profiler` and `nadia-compute`).
-- **Decoupled `nadia-compute` at runtime** from `nadia-router` and `nadia-memory` using structural `DispatchLike` / `ResidencyLike` protocols (verified importable with both packages blocked in `sys.modules`).
-- **Added persistent in-process QNN model caching** (`2.80s` cold → **`0.00s` warm**), **auto-detected Llama-3 / Phi-3 / ChatML templates**, **multi-turn `messages` support**, and **`sliding_window.window_size` handling**.
-- **Added first-class `--offload mixed` + `--gpu-layers N`** and automatic GPU/CPU binary selection (`prefer_gpu`) in `BackendManager`.
-- **Fixed in-process QNN RSS double-counting** in `GET /nadia/telemetry`.
-- **Raised default `IkLlamaAdapter` CPU threads from `<= 4` to `<= 6`** based on the measured 3.2B sweep.
-
----
-
-## 7. Reproduce These Benchmarks
+## 6. Reproduce These Benchmarks
 
 ```powershell
 # CPU / Mixed / GPU via NADIA CLI
