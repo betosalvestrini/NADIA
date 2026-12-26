@@ -11,8 +11,9 @@ from pathlib import Path
 import httpx
 import typer
 import uvicorn
-from nadia_compute import BackendManager, run_qnn_prompt
+from nadia_compute import BackendManager, run_qnn_prompt, verify_qnn_htp_ep
 from nadia_profiler import (
+    AcceleratorKind,
     HardwareProfile,
     RamTier,
     StorageClass,
@@ -22,6 +23,7 @@ from nadia_profiler import (
     probe_hardware,
     simulate_profile,
 )
+from nadia_vision import OpticalMemoryIndex
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -174,8 +176,10 @@ def _execute_serve(
     no_think: bool = True,
     dry_run: bool = False,
     web_search: bool = False,
+    optical_recall: bool = False,
     threads: int | None = None,
     gpu_layers: int | None = None,
+    repack: str = "auto",
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -199,6 +203,7 @@ def _execute_serve(
         model_path=model_path,
         threads=threads,
         gpu_layers=gpu_layers,
+        repack=repack,  # type: ignore[arg-type]
     )
 
     if dry_run:
@@ -222,6 +227,7 @@ def _execute_serve(
             upstream_url=None,
             backend_pid=os.getpid(),
             web_search_enabled=web_search,
+            optical_recall_enabled=optical_recall,
         )
         uvicorn.run(fastapi_app, host=host, port=port)
         return
@@ -239,6 +245,7 @@ def _execute_serve(
             upstream_url=upstream,
             backend_pid=proc.pid,
             web_search_enabled=web_search,
+            optical_recall_enabled=optical_recall,
         )
         uvicorn.run(fastapi_app, host=host, port=port)
     finally:
@@ -265,8 +272,10 @@ def _execute_deploy(
     prompt: str | None = None,
     max_tokens: int | None = None,
     web_search: bool = False,
+    optical_recall: bool = False,
     threads: int | None = None,
     gpu_layers: int | None = None,
+    repack: str = "auto",
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -275,14 +284,24 @@ def _execute_deploy(
 
     search_ctx: str | None = None
     search_hits = []
+    ctx_blocks: list[str] = []
     effective_prompt = prompt
+    if optical_recall and prompt:
+        recalled = OpticalMemoryIndex().search(prompt, limit=3)
+        if recalled:
+            lines = ["Archived context snippets (cite [page_id] when relevant):"]
+            for p in recalled:
+                lines.append(f"- [{p.page_id}] {p.summary}")
+            ctx_blocks.append("\n".join(lines))
     if web_search and prompt:
         search_hits = search_web_live(prompt, max_results=4)
         search_ctx = format_search_context(prompt, search_hits)
-        if spec.preferred_backend != "qnn":
-            effective_prompt = (
-                f"{search_ctx}\n\nQuestion: {prompt}\nAnswer concisely with [n] citations:"
-            )
+        ctx_blocks.append(search_ctx)
+    if ctx_blocks and prompt and spec.preferred_backend != "qnn":
+        joined = "\n\n".join(ctx_blocks)
+        effective_prompt = f"{joined}\n\nQuestion: {prompt}\nAnswer concisely:"
+    elif ctx_blocks and spec.preferred_backend == "qnn":
+        search_ctx = "\n\n".join(ctx_blocks)
 
     profile = _resolve_profile(simulate_ram=simulate_ram, simulate_storage=simulate_storage)
     budget = compute_memory_budget(profile)
@@ -304,6 +323,7 @@ def _execute_deploy(
         max_tokens=max_tokens,
         threads=threads,
         gpu_layers=gpu_layers,
+        repack=repack,  # type: ignore[arg-type]
     )
 
     console.print(
@@ -755,8 +775,12 @@ def run(
     web_search: bool = typer.Option(
         False, "--web-search", help="Augment prompt with live web search."
     ),
+    optical_recall: bool = typer.Option(
+        False, "--optical-recall", help="Augment prompt with archived optical-recall snippets."
+    ),
     threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
     gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
+    repack: str = typer.Option("auto", "--repack", help="Weight repacking: auto|on|off."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Launch an interactive chat session or single-shot prompt."""
@@ -771,8 +795,10 @@ def run(
         prompt=prompt,
         max_tokens=max_tokens,
         web_search=web_search,
+        optical_recall=optical_recall,
         threads=threads,
         gpu_layers=gpu_layers,
+        repack=repack,
     )
 
 
@@ -787,8 +813,12 @@ def serve(
     offload: str = typer.Option("auto", "--offload"),
     no_think: bool = typer.Option(True, "--no-think/--think"),
     web_search: bool = typer.Option(False, "--web-search", help="Enable web search by default."),
+    optical_recall: bool = typer.Option(
+        False, "--optical-recall", help="Enable archived optical recall by default."
+    ),
     threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
     gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
+    repack: str = typer.Option("auto", "--repack", help="Weight repacking: auto|on|off."),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Start the OpenAI-compatible N.A.D.I.A. gateway supervising a native backend."""
@@ -803,8 +833,116 @@ def serve(
         no_think=no_think,
         dry_run=dry_run,
         web_search=web_search,
+        optical_recall=optical_recall,
         threads=threads,
         gpu_layers=gpu_layers,
+        repack=repack,
+    )
+
+
+@app.command()
+def setup(
+    model: str = typer.Option("auto", "--model", help="Model ID or 'auto' to pick best fit."),
+    gpu_backend: str = typer.Option(
+        "auto", "--gpu-backend", help="Prebuilt llama.cpp variant: auto|cpu|opencl-adreno|vulkan."
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Show plan without downloading."),
+) -> None:
+    """Zero-config setup: probe host, install optimal runtime, download best model & audit OS."""
+    profile = probe_hardware()
+    budget = compute_memory_budget(profile)
+    manager = BackendManager()
+
+    has_npu = any(a.kind == AcceleratorKind.SNAPDRAGON_NPU for a in profile.accelerators)
+    has_igpu = any(a.kind == AcceleratorKind.VULKAN_IGPU for a in profile.accelerators)
+    qnn_ready = False
+    if has_npu:
+        try:
+            qnn_ready = bool(verify_qnn_htp_ep().get("htp_ready"))
+        except Exception:
+            qnn_ready = False
+
+    if model.strip().lower() == "auto":
+        recs = recommend_models(profile, include_incompatible=False)
+        candidates = [
+            r.model
+            for r in recs
+            if r.model.hf_repo
+            and r.model.id != "llama-3.2-3b-qnn"
+            and r.status in {CompatibilityStatus.OPTIMAL, CompatibilityStatus.COMPATIBLE}
+        ]
+        # Prefer verified QNN NPU model when HTP is live, else best dense Q4 GGUF fitting RAM.
+        if qnn_ready:
+            chosen = next((m for m in candidates if m.preferred_backend == "qnn"), None)
+        else:
+            chosen = None
+        if chosen is None:
+            chosen = next(
+                (m for m in candidates if m.preferred_backend == "ik_llama"),
+                candidates[0] if candidates else None,
+            )
+        if chosen is None:
+            # Extreme low free-RAM fallback: pick the smallest downloadable model and warn.
+            all_recs = recommend_models(profile, include_incompatible=True)
+            downloadable = [
+                r.model
+                for r in all_recs
+                if r.model.hf_repo and r.model.id != "llama-3.2-3b-qnn"
+            ]
+            chosen = min(downloadable, key=lambda m: m.active_ram_gb) if downloadable else None
+    else:
+        chosen = find_model(model)
+
+    if chosen is None:
+        console.print("[red]No compatible downloadable model found for this host.[/red]")
+        raise typer.Exit(code=1)
+
+    chosen_gpu = gpu_backend.strip().lower()
+    if chosen_gpu == "auto":
+        if profile.os_name == "windows" and profile.arch.lower() in {"arm64", "aarch64"}:
+            chosen_gpu = "opencl-adreno" if has_igpu else "cpu"
+        else:
+            chosen_gpu = "cpu"
+
+    actions: list[str] = []
+    if chosen.preferred_backend == "qnn" and qnn_ready:
+        actions.append("Runtime: Qualcomm Hexagon NPU (QNN HTP) already ready.")
+    else:
+        need_gpu = chosen_gpu != "cpu"
+        if manager.resolve_binary("ik_llama", mode="serve", prefer_gpu=need_gpu) is None:
+            if dry_run:
+                actions.append(
+                    f"Would install prebuilt llama.cpp (gpu_variant={chosen_gpu})."
+                )
+            else:
+                info = manager.install_prebuilt_llama_cpp(profile, gpu_variant=chosen_gpu)
+                actions.append(f"Installed llama.cpp {info['tag']} ({info['asset']}).")
+        else:
+            actions.append(f"Runtime: ik_llama ({chosen_gpu}) already installed.")
+
+    model_path = ensure_model_downloaded(chosen, dry_run=dry_run)
+    actions.append(f"Model: {chosen.id} -> {model_path}")
+
+    report = audit_os_tuning(profile)
+    warns = [i.name for i in report.items if i.status == "warn"]
+    if warns:
+        actions.append(f"OS tuning warnings: {', '.join(warns)} (run 'nadia tune --check').")
+
+    console.print(
+        Panel(
+            f"[bold]Host:[/bold] {profile.os_name}/{profile.arch} | "
+            f"{profile.total_ram_gb:.1f} GB RAM ({profile.available_ram_gb:.1f} GB free) | "
+            f"budget={budget.total_model_budget_gb:.2f} GB\n"
+            f"[bold]Selected Model:[/bold] {chosen.name} ({chosen.id})\n"
+            f"[bold]Backend:[/bold] {chosen.preferred_backend} "
+            f"(qnn_ready={qnn_ready}, gpu_variant={chosen_gpu})\n"
+            + "\n".join(f"- {a}" for a in actions)
+            + f"\n\n[bold green]Next steps:[/bold green]\n"
+            f"  nadia run {chosen.id} --prompt \"Hello!\"\n"
+            f"  nadia serve {chosen.id} --web-search --optical-recall",
+            title="N.A.D.I.A. Zero-Config Setup" + (" (DRY RUN)" if dry_run else ""),
+            border_style="green",
+        )
     )
 
 

@@ -59,7 +59,14 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 pip install -e ".[dev]"
 ```
 
-### 1. Probe host hardware and deterministic memory budget
+### 1. Zero-config automatic setup (recommended)
+
+```bash
+nadia setup            # Probes host, installs optimal runtime, downloads best model
+nadia setup --dry-run  # Preview the plan without downloading
+```
+
+### 2. Probe host hardware and deterministic memory budget
 
 ```bash
 nadia probe
@@ -132,6 +139,7 @@ nadia bench llama-3.2-3b-q4 --url http://127.0.0.1:8080 --duration-min 1
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and six falsifiability gates:
 
 - **Phase 1 (Implemented — Stabilization Open)**: Hardware probe & memory governor (Linux + Windows), hardware-aware LLM & multimodal sidecar catalogs, `OpticalMemoryIndex` disk index & tool schema, native backend manager (`ik_llama.cpp`, `bitnet.cpp`, `openset-llm`, `beebit`), deployment planner, OpenAI-compatible gateway (`/v1/*`, `/nadia/*`), and 6-gate benchmark evaluators. Real-engine launch fixes from the code review are tracked in [docs/reviews/README.md](docs/reviews/README.md).
+- **Phase 1.5 (Current)**: Zero-config `nadia setup`, prompt prefix caching (`--cache-prompt` / capped `-cram`), adaptive `--repack`, QNN SSE streaming + lock, live `--optical-recall` gateway/CLI wiring, and independent per-size benchmark profiles (`docs/benchmarks/{1b,1.5b,3b,8b}.md`).
 - **Phase 2 (Scaffolded)**: `SubTernary` unified-graph speculative decoding & `kvtc-poc` 5-20x KV session compression.
 - **Phase 3 (Scaffolded)**: `ToRc` / `OpenVINO` heterogeneous NPU/iGPU prefill offload and live MoE hot-expert cache telemetry.
 - **Phase 4 (Scaffolded)**: Live image-archived context renderer, zero-residency OCR worker invocation, and `silero-vad` + STT/TTS voice loop.

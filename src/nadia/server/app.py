@@ -1,18 +1,23 @@
-"""OpenAI-compatible local API gateway with SSE streaming, web search, and QNN NPU."""
+"""OpenAI-compatible local API gateway with SSE streaming, web search, optical recall & QNN."""
 
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import time
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
+import anyio
 import httpx
 import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from nadia_compute import run_qnn_prompt
+from nadia_compute import run_qnn_prompt, stream_qnn_prompt
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
+from nadia_vision import OpticalMemoryIndex
 
 from nadia import __version__
 from nadia.catalog.recommender import load_catalog, recommend_models
@@ -47,6 +52,8 @@ def create_app(
     upstream_url: str | None = None,
     backend_pid: int | None = None,
     web_search_enabled: bool = False,
+    optical_recall_enabled: bool = False,
+    optical_archive_dir: Path | None = None,
 ) -> FastAPI:
     """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend or in-process QNN NPU."""
     host_profile = profile if profile is not None else probe_hardware()
@@ -54,6 +61,8 @@ def create_app(
     catalog = load_catalog()
     metrics: dict[str, float | int] = {"requests": 0, "last_tok_s": 0.0}
     in_process_qnn = plan is not None and plan.backend == "qnn"
+    qnn_lock = asyncio.Lock()
+    optical_index = OpticalMemoryIndex(optical_archive_dir)
 
     app = FastAPI(
         title="N.A.D.I.A. Local Inference Gateway",
@@ -73,6 +82,7 @@ def create_app(
             "active_backend": plan.backend if plan else None,
             "upstream_configured": upstream_url is not None or in_process_qnn,
             "web_search_enabled": web_search_enabled,
+            "optical_recall_enabled": optical_recall_enabled,
             "backend_pid": backend_pid,
         }
 
@@ -120,6 +130,35 @@ def create_app(
             "results": [r.model_dump() for r in results],
         }
 
+    @app.post("/nadia/archive")
+    async def nadia_archive(request: Request) -> dict[str, Any]:
+        item: dict[str, Any] = await request.json()
+        page = optical_index.archive_page(
+            page_id=str(item["page_id"]),
+            session_id=str(item.get("session_id", "default")),
+            turn_range=str(item.get("turn_range", "0-0")),
+            image_path=str(item.get("image_path", "")),
+            tags=[str(t) for t in (item.get("tags") or [])],
+            summary=str(item.get("summary", "")),
+            source_id=item.get("source_id"),
+            content_hash=item.get("content_hash"),
+            confidence=item.get("confidence"),
+        )
+        return {"status": "archived", "page": page.model_dump(mode="json")}
+
+    @app.get("/nadia/recall")
+    async def nadia_recall(
+        q: str,
+        limit: int = 3,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
+        pages = optical_index.search(q, session_id=session_id, limit=max(1, min(limit, 10)))
+        return {
+            "query": q,
+            "count": len(pages),
+            "pages": [p.model_dump(mode="json") for p in pages],
+        }
+
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Any:
         if not upstream_url and not in_process_qnn:
@@ -133,33 +172,108 @@ def create_app(
 
         payload: dict[str, Any] = await request.json()
         use_search = bool(payload.pop("web_search", web_search_enabled))
+        use_optical = bool(payload.pop("optical_recall", optical_recall_enabled))
+        recalled_pages = []
         search_hits = []
-        if use_search:
-            messages = list(payload.get("messages") or [])
-            query = _last_user_text(messages)
-            if query:
-                search_hits = search_web_live(query, max_results=4)
-                if search_hits:
-                    ctx_msg = {
-                        "role": "system",
-                        "content": format_search_context(query, search_hits),
-                    }
-                    payload["messages"] = [ctx_msg, *messages]
+        messages = list(payload.get("messages") or [])
+        user_query = _last_user_text(messages)
+        context_blocks: list[str] = []
+
+        if use_optical and user_query:
+            recalled_pages = optical_index.search(user_query, limit=3)
+            if recalled_pages:
+                lines = ["Archived context snippets (cite [page_id] when relevant):"]
+                for p in recalled_pages:
+                    lines.append(f"- [{p.page_id}] {p.summary}")
+                context_blocks.append("\n".join(lines))
+
+        if use_search and user_query:
+            search_hits = search_web_live(user_query, max_results=4)
+            if search_hits:
+                context_blocks.append(format_search_context(user_query, search_hits))
+
+        if context_blocks:
+            ctx_msg = {"role": "system", "content": "\n\n".join(context_blocks)}
+            payload["messages"] = [ctx_msg, *messages]
 
         if in_process_qnn and plan is not None:
-            messages = list(payload.get("messages") or [])
+            qnn_messages = list(payload.get("messages") or [])
             max_toks = int(payload.get("max_tokens", 128))
-            result = run_qnn_prompt(
-                model_dir=plan.model_path,
-                messages=messages,
-                max_tokens=max_toks,
-            )
+            completion_id = f"chatcmpl-qnn-{int(time.time())}"
+            created_ts = int(time.time())
+
+            if payload.get("stream") is True:
+                async def _qnn_sse_stream() -> AsyncIterator[bytes]:
+                    async with qnn_lock:
+                        it = stream_qnn_prompt(
+                            model_dir=plan.model_path,
+                            messages=qnn_messages,
+                            max_tokens=max_toks,
+                        )
+                        while True:
+                            ev = await anyio.to_thread.run_sync(lambda: next(it, None))
+                            if ev is None:
+                                break
+                            if ev["event"] == "token":
+                                chunk = {
+                                    "id": completion_id,
+                                    "object": "chat.completion.chunk",
+                                    "created": created_ts,
+                                    "model": plan.model.id,
+                                    "choices": [
+                                        {
+                                            "index": 0,
+                                            "delta": {"content": ev["delta"]},
+                                            "finish_reason": None,
+                                        }
+                                    ],
+                                }
+                                yield f"data: {json.dumps(chunk)}\n\n".encode()
+                            elif ev["event"] == "done":
+                                m = ev["metrics"]
+                                metrics["requests"] = int(metrics["requests"]) + 1
+                                metrics["last_tok_s"] = m["decode_tok_s"]
+                                final_chunk: dict[str, Any] = {
+                                    "id": completion_id,
+                                    "object": "chat.completion.chunk",
+                                    "created": created_ts,
+                                    "model": plan.model.id,
+                                    "choices": [
+                                        {
+                                            "index": 0,
+                                            "delta": {},
+                                            "finish_reason": "stop",
+                                        }
+                                    ],
+                                    "nadia_timings": m,
+                                }
+                                if search_hits:
+                                    final_chunk["nadia_sources"] = [
+                                        r.model_dump() for r in search_hits
+                                    ]
+                                if recalled_pages:
+                                    final_chunk["nadia_recalled_pages"] = [
+                                        p.model_dump(mode="json") for p in recalled_pages
+                                    ]
+                                yield f"data: {json.dumps(final_chunk)}\n\n".encode()
+                        yield b"data: [DONE]\n\n"
+
+                return StreamingResponse(_qnn_sse_stream(), media_type="text/event-stream")
+
+            async with qnn_lock:
+                result = await anyio.to_thread.run_sync(
+                    lambda: run_qnn_prompt(
+                        model_dir=plan.model_path,
+                        messages=qnn_messages,
+                        max_tokens=max_toks,
+                    )
+                )
             metrics["requests"] = int(metrics["requests"]) + 1
             metrics["last_tok_s"] = result["decode_tok_s"]
             body: dict[str, Any] = {
-                "id": f"chatcmpl-qnn-{int(time.time())}",
+                "id": completion_id,
                 "object": "chat.completion",
-                "created": int(time.time()),
+                "created": created_ts,
                 "model": plan.model.id,
                 "choices": [
                     {
@@ -177,8 +291,13 @@ def create_app(
             }
             if search_hits:
                 body["nadia_sources"] = [r.model_dump() for r in search_hits]
+            if recalled_pages:
+                body["nadia_recalled_pages"] = [
+                    p.model_dump(mode="json") for p in recalled_pages
+                ]
             return JSONResponse(status_code=200, content=body)
 
+        payload.setdefault("cache_prompt", True)
         if (
             plan is not None
             and plan.model.supports_thinking_toggle
@@ -227,6 +346,10 @@ def create_app(
                 metrics["last_tok_s"] = round(float(usage["completion_tokens"]) / elapsed, 2)
             if search_hits:
                 body["nadia_sources"] = [r.model_dump() for r in search_hits]
+            if recalled_pages:
+                body["nadia_recalled_pages"] = [
+                    p.model_dump(mode="json") for p in recalled_pages
+                ]
 
         return JSONResponse(status_code=resp.status_code, content=body)
 

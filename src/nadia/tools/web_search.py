@@ -276,15 +276,15 @@ def search_web_live(
 
 
 def format_search_context(query: str, results: list[SearchResult]) -> str:
-    """Format search hits into a compact cited context block sized for small local models."""
+    """Format search hits into crisp bulleted facts tailored for small 1.5B-8B models."""
     if not results:
         return f"No live web search results were found for: {query}"
     lines = [
-        f"Live web search results for '{query}' "
-        "(answer accurately using these sources and cite [n]):"
+        f"Live web search facts for '{query}'. "
+        "State ONLY facts present below, cite [n], and do not invent extra model names or details:"
     ]
     for idx, res in enumerate(results, start=1):
-        lines.append(f"[{idx}] {res.title} ({res.url}): {res.snippet}")
+        lines.append(f"- [{idx}] {res.title} ({res.source}) — {res.snippet}")
     return "\n".join(lines)
 
 

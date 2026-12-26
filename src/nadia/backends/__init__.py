@@ -13,6 +13,7 @@ from nadia_compute import (
     QnnNpuAdapter,
     is_qnn_runtime_ready,
     run_qnn_prompt,
+    stream_qnn_prompt,
     verify_qnn_htp_ep,
 )
 
@@ -29,5 +30,6 @@ __all__ = [
     "QnnNpuAdapter",
     "is_qnn_runtime_ready",
     "run_qnn_prompt",
+    "stream_qnn_prompt",
     "verify_qnn_htp_ep",
 ]

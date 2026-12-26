@@ -7,7 +7,7 @@ from typing import Literal
 
 from nadia_compute import BackendLaunchSpec, BackendManager
 from nadia_memory import plan_residency
-from nadia_profiler import HardwareProfile, MemoryBudget, compute_memory_budget
+from nadia_profiler import HardwareProfile, MemoryBudget, RamTier, compute_memory_budget
 from nadia_router import plan_dispatch
 from pydantic import BaseModel, Field
 
@@ -54,6 +54,7 @@ def create_deployment_plan(
     max_tokens: int | None = None,
     threads: int | None = None,
     gpu_layers: int | None = None,
+    repack: Literal["auto", "on", "off"] = "auto",
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
@@ -90,14 +91,27 @@ def create_deployment_plan(
     kv_quant = model.kv_quant_default if adapter.name == "openset" else mem_budget.kv_quant_default
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
-    # Keep fast ARM64/AVX2 repacked kernels on compact models (<1.25 GB); disable repack on
-    # larger models when free RAM is too tight to hold both mmap and repacked copies.
-    disable_repack = model.disk_gb > 1.25 and (model.disk_gb * 2.0 > profile.available_ram_gb)
+    # Adaptive repacking: keep fast ARM64/AVX2 repacked kernels when free RAM comfortably
+    # fits both mmap and repacked copies; pass --no-repack when RAM is tight.
+    repack_mode = repack.strip().lower()
+    if repack_mode == "on":
+        disable_repack = False
+    elif repack_mode == "off":
+        disable_repack = True
+    else:
+        disable_repack = model.disk_gb > 1.25 and (
+            model.disk_gb * 2.5 > profile.available_ram_gb
+        )
+    cache_ram_mib = {
+        RamTier.TIER_4GB: 256,
+        RamTier.TIER_8GB: 512,
+        RamTier.TIER_12_16GB: 512,
+        RamTier.TIER_16GB_PLUS: 1024,
+    }.get(profile.ram_tier, 512)
     warnings = [*rec.warnings, *dispatch.warnings, *residency.warnings]
     if disable_repack:
         warnings.append(
-            "Tight free RAM detected: passing --no-repack to prevent weight repacking from "
-            "doubling RAM usage."
+            "Passing --no-repack to prevent weight repacking from exceeding free RAM headroom."
         )
     if binary_path is None:
         warnings.append(
@@ -115,6 +129,8 @@ def create_deployment_plan(
         thinking_disabled=no_think,
         is_moe=model.requires_moe_streaming,
         disable_repack=disable_repack,
+        cache_prompt=True,
+        cache_ram_mib=cache_ram_mib,
         threads=threads,
         prompt=prompt,
         max_tokens=max_tokens,
