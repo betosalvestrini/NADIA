@@ -33,7 +33,7 @@ def _run_coro(coro):
 
 def test_load_all_17_curated_sidecars() -> None:
     items = load_sidecars()
-    assert len(items) == 17
+    assert len(items) == 21
     kinds = {sc.kind for sc in items}
     assert {
         SidecarKind.OCR,

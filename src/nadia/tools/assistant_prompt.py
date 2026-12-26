@@ -1,0 +1,137 @@
+"""Default grounded system prompt and smart auto web-search gating for small LLMs."""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+
+_GREETINGS = {
+    "hi", "hello", "hey", "yo", "sup", "thanks", "thank you", "ok", "okay", "bye", "goodbye",
+    "good morning", "good afternoon", "good evening", "good night",
+}
+
+_CAPABILITY_PHRASES = (
+    "what can you do",
+    "what do you do",
+    "who are you",
+    "what are you",
+    "how can you help",
+    "help me",
+    "list your features",
+    "your capabilities",
+)
+
+_SKIP_SEARCH_PREFIXES = (
+    "write a python",
+    "write python",
+    "write code",
+    "translate ",
+    "summarize ",
+    "rewrite ",
+    "proofread ",
+    "fix this code",
+    "debug ",
+    "create a function",
+    "tell me a joke",
+)
+
+_FACT_QUERY_MARKERS = (
+    "who ",
+    "what ",
+    "when ",
+    "where ",
+    "which ",
+    "how many ",
+    "latest ",
+    "current ",
+    "recent ",
+    "news ",
+    "release ",
+    "price ",
+    "movie",
+    "movies",
+    "film",
+    "mcu",
+    "appearance",
+    "appearances",
+    "score",
+    "winner",
+    "president",
+    "capital",
+    "weather",
+    "forecast",
+    "actor",
+    "actress",
+    "director",
+    "album",
+    "song",
+    "book",
+    "update",
+)
+
+
+def build_nadia_system_prompt(
+    voice_mode: bool = False,
+    web_search_enabled: bool = True,
+    tools_enabled: bool = True,
+    model_id: str | None = None,
+) -> str:
+    """Build a crisp, grounded system prompt so 1B-8B local models stay genuinely helpful."""
+    today = dt.datetime.now().strftime("%A, %B %d, %Y")
+    model_note = f" running {model_id}" if model_id else ""
+    caps: list[str] = ["answer everyday questions"]
+    if tools_enabled:
+        caps.extend([
+            "check live weather for any city",
+            "tell the current date and time",
+            "do math and unit conversions",
+            "manage local notes, reminders, and timers",
+            "check device battery, RAM, and disk status",
+        ])
+    if web_search_enabled:
+        caps.append("search the web for current facts, movies, news, and people")
+    caps.extend(["recall archived notes via local OCR", "chat by voice offline"])
+    caps_str = ", ".join(caps) + "."
+
+    style = (
+        "You are speaking aloud. Reply in 2 to 4 clear, natural spoken sentences. "
+        "Do not use markdown bullets, asterisks, hashes, or bracket citations."
+        if voice_mode
+        else "Be concise, clear, accurate, and friendly."
+    )
+    return (
+        f"You are N.A.D.I.A., a helpful, privacy-first personal assistant running locally "
+        f"on the user's device{model_note}. Today is {today}. "
+        f"You can: {caps_str} "
+        "If asked what you can do, briefly list these real capabilities in friendly language. "
+        "If [TOOL RESULT] or [WEB SEARCH FACTS] is provided, answer directly and accurately "
+        "using those exact facts without inventing details or contradicting them. "
+        "If you do not have enough information, say so honestly. "
+        f"{style}"
+    )
+
+
+def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
+    """Decide whether a prompt should trigger automatic live web search for small models."""
+    if tool_handled:
+        return False
+    raw = user_text.strip()
+    if not raw:
+        return False
+    low = re.sub(r"[^\w\s']", " ", raw.lower())
+    low = re.sub(r"\s+", " ", low).strip()
+    if not low or low in _GREETINGS:
+        return False
+    if any(p in low for p in _CAPABILITY_PHRASES):
+        return False
+    if low.startswith(_SKIP_SEARCH_PREFIXES):
+        return False
+    if len(low.split()) <= 1:
+        return False
+    # External / factual / entertainment / current-events queries benefit strongly from search.
+    if "?" in raw:
+        return True
+    if any(m in f"{low} " for m in _FACT_QUERY_MARKERS):
+        return True
+    # Short noun-phrase lookups like "Florence Pugh MCU appearances"
+    return len(low.split()) >= 3

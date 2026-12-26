@@ -1,0 +1,81 @@
+{
+  "host": "Snapdragon X Plus (16 GB Win ARM64)",
+  "model_id": "qwen3.5-2b-mtp-q4",
+  "gguf": "Qwen3.5-2B-Q4_K_M.gguf",
+  "results": {
+    "raw_llama_f16": {
+      "quality": "2/12",
+      "loops": 10,
+      "tg_tok_s": 21.47,
+      "rss_gib": 2.264,
+      "recall_10fact": {
+        "score": 0,
+        "total": 10,
+        "wall_ms": 15793.6,
+        "missed": [
+          "ATLAS-4821",
+          "elena.ross@nadia.local",
+          "5439",
+          "48500",
+          "eu-central-2",
+          "3.14.7",
+          "B-204",
+          "17",
+          "ops-shiba",
+          "October 19"
+        ]
+      }
+    },
+    "ollama_same_gguf": {
+      "quality": "2/12",
+      "loops": 10,
+      "tg_tok_s": 29.38,
+      "rss_gib": 1.993,
+      "recall_10fact": {
+        "score": 0,
+        "total": 10,
+        "wall_ms": 20335.8,
+        "missed": [
+          "ATLAS-4821",
+          "elena.ross@nadia.local",
+          "5439",
+          "48500",
+          "eu-central-2",
+          "3.14.7",
+          "B-204",
+          "17",
+          "ops-shiba",
+          "October 19"
+        ]
+      }
+    },
+    "nadia_q4_nkv3": {
+      "quality": "12/12",
+      "loops": 0,
+      "tg_tok_s": 46.32,
+      "rss_gib": 1.798,
+      "recall_10fact": {
+        "score": 10,
+        "total": 10,
+        "wall_ms": 5905.7,
+        "missed": []
+      },
+      "kv_persistence_nkv3": {
+        "method": "byte_shuffle(1)+zstd(L1)",
+        "ratio": 1.062,
+        "raw_mib": 60.78,
+        "compressed_mib": 57.25,
+        "restore_status": 200,
+        "decompress_ms": 69.97
+      }
+    },
+    "nadia_optical_ocr": {
+      "ocr_extraction_score": "10/10",
+      "llm_qa_score": "10/10",
+      "avg_kb_per_page": 5.2,
+      "median_ocr_ms": 33.9,
+      "peak_transient_ocr_ram_mb": 52.19,
+      "max_leaked_ram_mb": 0.26
+    }
+  }
+}

@@ -246,6 +246,47 @@ def _search_github_repo(
     return results
 
 
+def _fetch_wikipedia_extract(client: httpx.Client, title: str, max_chars: int = 650) -> str:
+    """Fetch a clean plain-text intro extract for a Wikipedia article title."""
+    resp = client.get(
+        "https://en.wikipedia.org/w/api.php",
+        params={
+            "action": "query",
+            "prop": "extracts",
+            "exintro": "1",
+            "explaintext": "1",
+            "exchars": str(max_chars),
+            "titles": title,
+            "format": "json",
+        },
+        headers={
+            "User-Agent": "NADIA-Local-Assistant/0.3 (https://github.com/betosalvestrini/NADIA)"
+        },
+    )
+    if resp.status_code != 200:
+        return ""
+    pages = resp.json().get("query", {}).get("pages") or {}
+    for page in pages.values():
+        ext = str(page.get("extract") or "").strip()
+        if ext:
+            return re.sub(r"\s+", " ", ext)
+    return ""
+
+
+def _enrich_wikipedia_hit(client: httpx.Client, item: SearchResult) -> SearchResult:
+    """Expand short snippets when a result points to an English Wikipedia page."""
+    if "en.wikipedia.org/wiki/" not in item.url:
+        return item
+    try:
+        title = unquote(urlparse(item.url).path.split("/wiki/", 1)[1]).replace("_", " ")
+        ext = _fetch_wikipedia_extract(client, title)
+        if ext and len(ext) > len(item.snippet):
+            return item.model_copy(update={"snippet": ext})
+    except (httpx.HTTPError, ValueError, IndexError):
+        pass
+    return item
+
+
 def search_web_live(
     query: str,
     max_results: int = 4,
@@ -272,15 +313,25 @@ def search_web_live(
                     results.append(item)
             if len(results) >= max_results:
                 break
+        if results:
+            results[0] = _enrich_wikipedia_hit(client, results[0])
     return results[:max_results]
 
 
-def format_search_context(query: str, results: list[SearchResult]) -> str:
+def format_search_context(query: str, results: list[SearchResult], voice_mode: bool = False) -> str:
     """Format search hits into crisp bulleted facts tailored for small 1.5B-8B models."""
     if not results:
         return f"No live web search results were found for: {query}"
+    if voice_mode:
+        lines = [
+            f"[WEB SEARCH FACTS for '{query}'] "
+            "Use ONLY these facts to answer clearly and naturally (do not read bracket citations):"
+        ]
+        for res in results:
+            lines.append(f"- {res.title}: {res.snippet}")
+        return "\n".join(lines)
     lines = [
-        f"Live web search facts for '{query}'. "
+        f"[WEB SEARCH FACTS for '{query}'] "
         "State ONLY facts present below, cite [n], and do not invent extra model names or details:"
     ]
     for idx, res in enumerate(results, start=1):

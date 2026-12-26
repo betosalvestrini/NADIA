@@ -1,0 +1,88 @@
+{
+  "model_id": "qwen3.5-2b-mtp-q4",
+  "health": {
+    "status": "ok",
+    "version": "0.1.0",
+    "ram_tier": "16gb",
+    "active_model": "qwen3.5-2b-mtp-q4",
+    "active_backend": "ik_llama",
+    "upstream_configured": true,
+    "web_search_enabled": true,
+    "web_search_mode": "auto",
+    "assistant_tools_enabled": true,
+    "default_system_prompt": true,
+    "optical_recall_enabled": false,
+    "backend_pid": 19680
+  },
+  "queries": [
+    {
+      "id": "weather_madrid",
+      "prompt": "What is the current weather in Madrid?",
+      "tool_used": "get_weather",
+      "sources": [],
+      "wall_ms": 4665.7,
+      "answer": "The weather in Madrid right now is clear with a temperature of 3.9\u00b0C, which feels like 0.9\u00b0C due to the wind. It's currently 39\u00b0F and the wind is blowing at 5.2 km/h. The temperature range today is between -1.1\u00b0C and 13.1\u00b0C."
+    },
+    {
+      "id": "pugh_mcu",
+      "prompt": "What are Florence Pugh's MCU appearances?",
+      "tool_used": null,
+      "sources": [
+        "Yelena Belova (Marvel Cinematic Universe) - Wikipedia",
+        "Florence Pugh | Marvel Cinematic Universe Wiki | Fandom",
+        "Florence Pugh - Wikipedia",
+        "Florence Pugh - IMDb"
+      ],
+      "wall_ms": 7131.4,
+      "answer": "Florence Pugh has appeared in several Marvel Cinematic Universe movies, starting with her role as Yelena Belova/Black Widow in Black Widow. She also played Raven Darkholme/Mystique disguised as Yelena Belova in Avengers: Doomsday. Additionally, she voiced an alternate version of Yelena Belova in the Marvel Zombies episodes. Her other MCU credits include appearances in Hawkeye, Thunderbolts, Spider-Man: Brand New Day, and Avengers: Secret Wars."
+    },
+    {
+      "id": "capabilities",
+      "prompt": "What can you do?",
+      "tool_used": null,
+      "sources": [],
+      "wall_ms": 4886.7,
+      "answer": "I can help you with everyday tasks like checking the current date and time, doing math or unit conversions, or looking up facts about movies, news, and people. I can also manage your local notes, set reminders, or create timers. If you need to check your device's battery, RAM, or disk status, I can do that too. I can even search the web for current information or recall archived notes if you have them saved locally.\n\nIf you're asking what I can do, here are my main capabilities: I can answer questions, check live weather, tell you the current date and time, do math and unit conversions, manage local notes and reminders, check device status, search the web for facts, and recall archived notes. I can also chat by voice offline.\n\nIf you have a specific task in mind, just let me know!"
+    },
+    {
+      "id": "time_now",
+      "prompt": "What time is it right now?",
+      "tool_used": "get_current_datetime",
+      "sources": [],
+      "wall_ms": 1977.9,
+      "answer": "It's 00:44 local time right now, which is Sunday, December 27, 2026. That's 12:44 PM in the afternoon."
+    },
+    {
+      "id": "unit_conv",
+      "prompt": "Convert 25 Celsius to Fahrenheit",
+      "tool_used": "calculate",
+      "sources": [],
+      "wall_ms": 2400.6,
+      "answer": "That's a great conversion! 25 degrees Celsius equals 77 degrees Fahrenheit. It's a nice temperature for a sunny day outside. How else can I help you with today?"
+    },
+    {
+      "id": "reminder_add",
+      "prompt": "Remind me to call mom tomorrow",
+      "tool_used": "add_reminder",
+      "sources": [],
+      "wall_ms": 1900.0,
+      "answer": "Got it! I've saved that reminder for you to call mom tomorrow. I'll make sure to remind you when you're ready."
+    },
+    {
+      "id": "reminder_list",
+      "prompt": "List my reminders",
+      "tool_used": "list_reminders",
+      "sources": [],
+      "wall_ms": 1663.3,
+      "answer": "You have one active reminder scheduled for tomorrow. It's a call to mom."
+    },
+    {
+      "id": "timer_set",
+      "prompt": "Set a timer for 5 minutes for tea",
+      "tool_used": "set_timer",
+      "sources": [],
+      "wall_ms": 3404.7,
+      "answer": "Got it! I've set a timer for 5 minutes to remind you to make tea. You can let it run in the background while you prepare your favorite drink."
+    }
+  ]
+}

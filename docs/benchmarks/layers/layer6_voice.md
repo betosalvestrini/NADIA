@@ -7,10 +7,10 @@
 
 ## Phase-over-Phase Progression
 
-| Metric | Phase 1 | Phase 1.5 | Phase 2 Baseline | Next Target (Phase 4) |
+| Metric | Phase 1 | Phase 1.5 | Phase 2 Baseline | Phase 4 Tiered Live Voice (Latest) |
 | :--- | :--- | :--- | ---: | :--- |
 | `recommend_full_stack()` median latency | *(not timed)* | *(not timed)* | **`22.59 ms`** (`22.46–27.21`) | `< 50 ms` |
-| Tier coverage (`4 / 8 / 16 GB`) | Catalog recommendations | Catalog recommendations | `silero-vad` + `tstt` + `chotu-tts` (`3/3` Gate 6 contract pass) | Live audio `< 1 s` first-audio, `RTF < 1.0` |
+| Tier coverage (`4 / 8 / 16 GB`) | Catalog recommendations | Catalog recommendations | `silero-vad` + `tstt` + `chotu-tts` | **`4gb`**: `moonshine-tiny` (`0.141` RTF) + `piper-lessac` (`16 kHz`, `0.143` RTF) · **`8gb`**: `whisper-base` (`0.223`) + `piper-kristin-medium` (`22.05 kHz`, `0.176`) · **`12–16gb+`**: `whisper-distil-small` (`0.328`) + `kokoro-en` (`24 kHz`, `1.197`) |
 | Mascot companion sync | — | — | Planned in Phase 4.5 | `<= 80 MB` animated Shiba UI synced to speaking state |
 
 *Back to [Six-Layer Baselines](../LAYER_BASELINES.md) · [Raw Data Catalog](../results/README.md).*

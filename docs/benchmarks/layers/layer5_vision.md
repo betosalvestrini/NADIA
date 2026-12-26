@@ -7,11 +7,11 @@
 
 ## Phase-over-Phase Progression (20-Question Text-Index Retrieval & Abstention)
 
-| Metric | Phase 1 | Phase 1.5 | Phase 2 Baseline | Next Target (Phase 4) |
+| Metric | Phase 1 | Phase 1.5 | Phase 2 Baseline | Phase 4 Live OCR (Latest) |
 | :--- | :--- | ---: | ---: | :--- |
-| `recall@3` (15 answerable) | *(standalone demo only)* | `1.000` | **`1.000`** | Maintain `>= 0.95` with real OCR text |
-| `precision@3` | — | `0.682` | **`0.714`** | Improve ranking / chunking |
-| `abstention_accuracy` (5 unanswerable) | — | `1.000` | **`1.000`** | Maintain `1.000` |
-| Median lookup latency | — | `0.12 ms` | **`0.11 ms`** | Transient OCR worker `<= 200 MB` spike, `0` leaked RAM |
+| `recall@3` (15 answerable) | *(standalone demo only)* | `1.000` | **`1.000`** | **`10/10` (`100%`)** PNG OCR & QA *(after `archiver.py` digest fix)* |
+| `precision@3` | — | `0.682` | **`0.714`** | Exact-token ranking ahead of substring matches |
+| `abstention_accuracy` (5 unanswerable) | — | `1.000` | **`1.000`** | `1.000` |
+| Median lookup / OCR latency | — | `0.12 ms` | **`0.11 ms`** | **`33.9 ms`/page**, **`5.2 KB`/page**, **`52.19 MB` peak RAM**, **`0.26 MB` leak** |
 
 *Back to [Six-Layer Baselines](../LAYER_BASELINES.md) · [Raw Data Catalog](../results/README.md).*

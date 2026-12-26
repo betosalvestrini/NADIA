@@ -1,0 +1,250 @@
+{
+  "host": "Snapdragon X Plus (16 GB Win ARM64)",
+  "tts": [
+    {
+      "id": "piper-lessac",
+      "tier": "4gb",
+      "engine": "vits",
+      "sample_rate_hz": 16000,
+      "load_ms": 2278.1,
+      "avg_tts_rtf": 0.143,
+      "samples": [
+        {
+          "prompt": "weather",
+          "synth_ms": 284.5,
+          "audio_s": 1.671,
+          "tts_rtf": 0.17
+        },
+        {
+          "prompt": "pugh",
+          "synth_ms": 385.3,
+          "audio_s": 2.714,
+          "tts_rtf": 0.142
+        },
+        {
+          "prompt": "capabilities",
+          "synth_ms": 128.5,
+          "audio_s": 0.992,
+          "tts_rtf": 0.13
+        },
+        {
+          "prompt": "timer",
+          "synth_ms": 304.3,
+          "audio_s": 2.352,
+          "tts_rtf": 0.129
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "id": "piper-kristin-medium",
+      "tier": "8gb",
+      "engine": "vits",
+      "sample_rate_hz": 22050,
+      "load_ms": 2816.5,
+      "avg_tts_rtf": 0.176,
+      "samples": [
+        {
+          "prompt": "weather",
+          "synth_ms": 350.3,
+          "audio_s": 2.009,
+          "tts_rtf": 0.174
+        },
+        {
+          "prompt": "pugh",
+          "synth_ms": 545.3,
+          "audio_s": 3.03,
+          "tts_rtf": 0.18
+        },
+        {
+          "prompt": "capabilities",
+          "synth_ms": 218.6,
+          "audio_s": 1.242,
+          "tts_rtf": 0.176
+        },
+        {
+          "prompt": "timer",
+          "synth_ms": 434.5,
+          "audio_s": 2.496,
+          "tts_rtf": 0.174
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "id": "kokoro-en",
+      "tier": "12-16gb+",
+      "engine": "kokoro",
+      "sample_rate_hz": 24000,
+      "load_ms": 2430.9,
+      "avg_tts_rtf": 1.197,
+      "samples": [
+        {
+          "prompt": "weather",
+          "synth_ms": 2725.2,
+          "audio_s": 2.312,
+          "tts_rtf": 1.179
+        },
+        {
+          "prompt": "pugh",
+          "synth_ms": 2921.6,
+          "audio_s": 2.678,
+          "tts_rtf": 1.091
+        },
+        {
+          "prompt": "capabilities",
+          "synth_ms": 1838.4,
+          "audio_s": 1.316,
+          "tts_rtf": 1.397
+        },
+        {
+          "prompt": "timer",
+          "synth_ms": 2766.9,
+          "audio_s": 2.467,
+          "tts_rtf": 1.121
+        }
+      ],
+      "status": "ok"
+    }
+  ],
+  "stt": [
+    {
+      "id": "moonshine-tiny",
+      "tier": "4gb",
+      "engine": "moonshine",
+      "cold_subprocess_ms": 1108.0,
+      "cold_transient_ram_mb": 222.49,
+      "cold_leaked_ram_mb": 0.0,
+      "cold_pugh_transcript": "What are Florence M.C.U. appearances?",
+      "avg_word_overlap": 0.917,
+      "avg_warm_rtf": 0.141,
+      "items": [
+        {
+          "prompt": "weather",
+          "reference": "What is the current weather in Madrid?",
+          "transcript": "What is the current weather in Madrid?",
+          "word_overlap": 1.0,
+          "warm_elapsed_ms": 885.0,
+          "warm_rtf": 0.383
+        },
+        {
+          "prompt": "pugh",
+          "reference": "What are Florence Pugh's MCU appearances?",
+          "transcript": "What are Florence M.C.U. appearances?",
+          "word_overlap": 0.667,
+          "warm_elapsed_ms": 151.0,
+          "warm_rtf": 0.056
+        },
+        {
+          "prompt": "capabilities",
+          "reference": "What can you do?",
+          "transcript": "What can you do?",
+          "word_overlap": 1.0,
+          "warm_elapsed_ms": 117.0,
+          "warm_rtf": 0.089
+        },
+        {
+          "prompt": "timer",
+          "reference": "Set a timer for five minutes for tea.",
+          "transcript": "Set a timer for five minutes for tea.",
+          "word_overlap": 1.0,
+          "warm_elapsed_ms": 92.0,
+          "warm_rtf": 0.037
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "id": "whisper-base",
+      "tier": "8gb",
+      "engine": "whisper",
+      "cold_subprocess_ms": 1336.0,
+      "cold_transient_ram_mb": 395.7,
+      "cold_leaked_ram_mb": 0.0,
+      "cold_pugh_transcript": "What a Florence MCU appearances.",
+      "avg_word_overlap": 0.885,
+      "avg_warm_rtf": 0.223,
+      "items": [
+        {
+          "prompt": "weather",
+          "reference": "What is the current weather in Madrid?",
+          "transcript": "What is the current weather in Madrid?",
+          "word_overlap": 1.0,
+          "warm_elapsed_ms": 1080.0,
+          "warm_rtf": 0.467
+        },
+        {
+          "prompt": "pugh",
+          "reference": "What are Florence Pugh's MCU appearances?",
+          "transcript": "What a Florence MCU appearances.",
+          "word_overlap": 0.667,
+          "warm_elapsed_ms": 263.0,
+          "warm_rtf": 0.098
+        },
+        {
+          "prompt": "capabilities",
+          "reference": "What can you do?",
+          "transcript": "What can you do?",
+          "word_overlap": 1.0,
+          "warm_elapsed_ms": 245.0,
+          "warm_rtf": 0.186
+        },
+        {
+          "prompt": "timer",
+          "reference": "Set a timer for five minutes for tea.",
+          "transcript": "Set a timer for 5 minutes for tea.",
+          "word_overlap": 0.875,
+          "warm_elapsed_ms": 348.0,
+          "warm_rtf": 0.141
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "id": "whisper-distil-small",
+      "tier": "12-16gb+",
+      "engine": "whisper",
+      "cold_subprocess_ms": 1602.0,
+      "cold_transient_ram_mb": 557.06,
+      "cold_leaked_ram_mb": 0.0,
+      "cold_pugh_transcript": "What a Florence MCU appearances.",
+      "avg_word_overlap": 0.885,
+      "avg_warm_rtf": 0.328,
+      "items": [
+        {
+          "prompt": "weather",
+          "reference": "What is the current weather in Madrid?",
+          "transcript": "What is the current weather in Madrid?",
+          "word_overlap": 1.0,
+          "warm_elapsed_ms": 1381.0,
+          "warm_rtf": 0.597
+        },
+        {
+          "prompt": "pugh",
+          "reference": "What are Florence Pugh's MCU appearances?",
+          "transcript": "What a Florence MCU appearances.",
+          "word_overlap": 0.667,
+          "warm_elapsed_ms": 440.0,
+          "warm_rtf": 0.164
+        },
+        {
+          "prompt": "capabilities",
+          "reference": "What can you do?",
+          "transcript": "What can you do?",
+          "word_overlap": 1.0,
+          "warm_elapsed_ms": 410.0,
+          "warm_rtf": 0.311
+        },
+        {
+          "prompt": "timer",
+          "reference": "Set a timer for five minutes for tea.",
+          "transcript": "Set a timer for 5 minutes for tea.",
+          "word_overlap": 0.875,
+          "warm_elapsed_ms": 590.0,
+          "warm_rtf": 0.239
+        }
+      ],
+      "status": "ok"
+    }
+  ]
+}

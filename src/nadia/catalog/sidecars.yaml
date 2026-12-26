@@ -113,6 +113,30 @@ sidecars:
     upstream_repo: https://github.com/ggml-org/whisper.cpp
     notes: "Higher-accuracy Whisper Base 74M quantized STT for 8 GB+ hosts."
 
+  - id: parakeet-tdt-110m
+    name: Parakeet CTC 110M (int8)
+    kind: stt
+    runtime: ONNX Runtime (sherpa-onnx, CPU)
+    min_tier: 8gb
+    disk_gb: 0.10
+    ram_gb: 0.28
+    zero_residency: true
+    realtime_factor_hint: "fast CPU INT8"
+    upstream_repo: https://github.com/k2-fsa/sherpa-onnx
+    notes: "Compact 110M English NeMo CTC model quantized to int8 ONNX."
+
+  - id: whisper-distil-small
+    name: Distil-Whisper Small.en (ONNX)
+    kind: stt
+    runtime: ONNX Runtime (sherpa-onnx, CPU)
+    min_tier: 16gb
+    disk_gb: 0.43
+    ram_gb: 0.60
+    zero_residency: true
+    realtime_factor_hint: "high-accuracy CPU"
+    upstream_repo: https://github.com/huggingface/distil-whisper
+    notes: "Higher-accuracy English Whisper Distil-Small for 12-16 GB+ hosts."
+
   - id: moonshine
     name: Moonshine (27M-245M)
     kind: stt
@@ -173,6 +197,30 @@ sidecars:
     realtime_factor_hint: "fast CPU streaming"
     upstream_repo: https://github.com/OHF-Voice/piper1-gpl
     notes: "Open Home Foundation fork of Piper with 5-20 MB local CPU voice models."
+
+  - id: piper-medium
+    name: Piper Kristin Medium (int8)
+    kind: tts
+    runtime: ONNX Runtime (sherpa-onnx, CPU)
+    min_tier: 8gb
+    disk_gb: 0.02
+    ram_gb: 0.12
+    zero_residency: false
+    realtime_factor_hint: "~8x RT CPU"
+    upstream_repo: https://github.com/k2-fsa/sherpa-onnx
+    notes: "Higher-naturalness medium Piper VITS voice for 8 GB+ hosts (22.05 kHz)."
+
+  - id: kokoro-82m-int8
+    name: Kokoro-82M INT8 (sherpa-onnx)
+    kind: tts
+    runtime: ONNX Runtime (sherpa-onnx, CPU)
+    min_tier: 16gb
+    disk_gb: 0.13
+    ram_gb: 0.35
+    zero_residency: false
+    realtime_factor_hint: "~3-6x RT CPU (24 kHz)"
+    upstream_repo: https://github.com/hexgrad/kokoro
+    notes: "Natural-sounding 82M multilingual TTS (int8 ONNX, 24 kHz) for 12-16 GB+ hosts."
 
   - id: paradee
     name: Paradee (8M int8)

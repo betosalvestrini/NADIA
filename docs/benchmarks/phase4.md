@@ -33,6 +33,35 @@
 | `llm_to_first_audio_ms` (sentence #1) | `<= 1,000 ms` | **`1,715.7 ms`** (`1,019.4–2,299.7 ms`) | **`MISS`** *(honest)* |
 | `end_to_end_first_audio_ms` (incl. STT spawn) | `<= 1,000 ms` | **`2,724.5 ms`** (`2,111.8–3,315.4 ms`) | **`MISS`** *(honest)* |
 
-**Why `first_audio_ms` exceeded `1,000 ms`:** Piper TTS itself runs at **`9.6×` real time (~`150 ms`/sentence)** and Moonshine STT runs at **`4.4×` real time**, **but** waiting for the `2B` LLM to generate a complete first sentence plus spawning a cold Python+ONNX STT subprocess every turn puts total latency at `1.0–2.3 s` (LLM→audio) / `2.1–3.3 s` (E2E). An opt-in warm STT handle and clause-level TTS splitting are clear follow-ups for Phase 4.5.
+**Why `first_audio_ms` exceeded `1,000 ms`:** Piper TTS itself runs at **`9.6×` real time (~`150 ms`/sentence)** and Moonshine STT runs at **`4.4×` real time**, **but** waiting for the `2B` LLM to generate a complete first sentence plus spawning a cold Python+ONNX STT subprocess every turn puts total latency at `1.0–2.3 s` (LLM→audio) / `2.1–3.3 s` (E2E). An opt-in warm STT handle (`WarmSttWorker`) and sentence-streaming playback (`StreamingAudioPlayer`) are now available on `>= 8 GB` hosts.
+
+## 3. Hardware-Tiered Voice Sidecar Comparison (`4gb` Default Preserved)
+
+Raw JSON: [results/snapdragon_x_plus_voice_upgrade.json](results/snapdragon_x_plus_voice_upgrade.json) · Script: [benchmarks/run_voice_upgrade_bench.py](../../benchmarks/run_voice_upgrade_bench.py).
+
+### TTS Tiers
+| Sidecar ID | RAM Tier | Engine | Sample Rate | Avg TTS RTF | Load (ms) | Status |
+| :--- | :---: | :--- | ---: | ---: | ---: | :---: |
+| `piper-lessac` | **`4gb` (default)** | Piper VITS (`int8`) | `16,000 Hz` | **`0.143`** (`7.0×` RT) | `2,278` | OK |
+| `piper-kristin-medium` | `8gb` | Piper VITS (`int8`) | `22,050 Hz` | **`0.176`** (`5.7×` RT) | `2,817` | OK |
+| `kokoro-en` | `12–16gb+` | Kokoro-82M (`int8`) | **`24,000 Hz`** | `1.197` (`0.84×` RT) | `2,431` | OK |
+
+*(Pairing `lexicon-us-en.txt,lexicon-gb-en.txt` + `N.A.D.I.A.`/`MCU` speech normalization cut Kokoro's OOV warnings from 3 to 1 — only proper noun `'Pugh's'` remained.)*
+
+### STT Tiers (`16 kHz` test WAVs, 4 assistant prompts)
+| Sidecar ID | RAM Tier | Engine | Word Overlap | Avg Warm RTF | Cold Subprocess RAM | Leak |
+| :--- | :---: | :--- | ---: | ---: | ---: | ---: |
+| `moonshine-tiny` | **`4gb` (default)** | Moonshine (`int8`) | **`0.917`** | **`0.141`** | **`222.5 MB`** | **`0.0 MB`** |
+| `whisper-base` | `8gb` | Whisper (`int8`) | `0.885` | `0.223` | `395.7 MB` | **`0.0 MB`** |
+| `whisper-distil-small` | `12–16gb+` | Distil-Whisper (`int8`) | `0.885` | `0.328` | `557.1 MB` | **`0.0 MB`** |
+
+## 4. Live Everyday Assistant E2E (`qwen3.5-2b-mtp-q4`)
+
+Raw JSON: [results/snapdragon_x_plus_assistant_e2e.json](results/snapdragon_x_plus_assistant_e2e.json) · Script: [benchmarks/run_assistant_e2e.py](../../benchmarks/run_assistant_e2e.py).
+All 8 queries passed cleanly in **36 s** with default system prompt, deterministic built-in tools (`get_weather`, `get_current_datetime`, `calculate`, `add_reminder`, `list_reminders`, `set_timer`), and automatic web search enabled by default for `<= 4B` models:
+- **Madrid weather** (`get_weather`, `4.67 s`): `3.9°C` (feels like `0.9°C`, `39°F`), clear sky, wind `5.2 km/h`, range `-1.1°C` to `13.1°C`.
+- **Florence Pugh MCU appearances** (auto web search, 4 sources, `7.13 s`): accurate filmography including *Black Widow*, *Hawkeye*, *Thunderbolts*, *Marvel Zombies*.
+- **"What can you do?"** (`4.89 s`): friendly summary of real local + web + voice capabilities.
+- **Time / `25 C → F` / reminders / 5m tea timer** (`1.66–3.40 s`): 100% deterministic tool hits *(updated `get_current_datetime` to emit unambiguous 12h `AM/PM` alongside 24h time after noticing `00:44` was spoken as `12:44 PM`)*.
 
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · See [Phase 4 Report](../PHASE4_REPORT.md).*

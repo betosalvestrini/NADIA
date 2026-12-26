@@ -50,4 +50,21 @@ nadia serve llama-3.2-3b-q4 --port 8080
 nadia quality llama-3.2-3b-q4 --url http://127.0.0.1:8080 --min-pass-rate 0.65 --json-out quality.json
 ```
 
+---
+
+## Compression, Optical OCR & Tool Comparison (`qwen3.5-2b-mtp-q4`, Snapdragon X Plus 16 GB)
+
+Raw JSON: [results/snapdragon_x_plus_compression_ocr_quality.json](results/snapdragon_x_plus_compression_ocr_quality.json) · Script: [benchmarks/run_compression_ocr_quality.py](../../benchmarks/run_compression_ocr_quality.py).
+
+| Stack / Configuration | Quality (12 prompts) | Loops | 10-Fact Recall | Decode `tok/s` | RSS (`GiB`) | Notes |
+| :--- | :---: | :---: | :---: | ---: | ---: | :--- |
+| **Raw `llama.cpp` (`f16` KV)** | `2/12` | `10` | `0/10` (`15.8 s`) | `21.47` | `2.264` | Default leaves thinking ON — 256-tok budget consumed inside `<think>` tags |
+| **Ollama `0.40.26` (same GGUF)** | `2/12` | `10` | `0/10` (`20.3 s`) | `29.38` | `1.993` | Same default thinking behavior (`content` empty at `max_tokens=256`) |
+| **NADIA (`q4_0` KV + `NKV3` zstd)** | **`12/12`** | **`0`** | **`10/10` (`5.9 s`)** | **`46.32`** | **`1.798`** | Auto `think: false`; **`NKV3` save/restore**: `60.78 → 57.25 MiB` (`1.062×`, **`70.0 ms`** restore) |
+| **NADIA Optical PNG + Live OCR** | — | — | **`10/10` OCR / `10/10` QA** | — | **`52.19 MB` transient** | **`5.2 KB`/page**, **`33.9 ms` median OCR**, **`0.26 MB` leak** (after fixing `archiver.py` hash suffix!) |
+
+> **Honest methodology note:** Raw `llama.cpp` and Ollama are *not* broken on `qwen3.5-2b-mtp-q4` — they simply leave Qwen3.5's thinking mode enabled by default, so short-budget completions (`max_tokens=256`) hit the cap before emitting `content`. NADIA detects `supports_thinking_toggle` and sends `"think": false` automatically, delivering `12/12` quality, `10/10` recall, **`2.16×` faster decode than raw `llama.cpp` (`1.58×` vs Ollama)**, and **`0.47 GiB` lower RSS than raw `f16`**.
+>
+> **Real bug caught & fixed by this benchmark:** Initial Optical OCR run scored `1/10` because `archive_conversation_turns()` used `session_turnrange` as `page_id` when `page_id_prefix=None`, causing entries sharing `turn_range="0-1"` to overwrite one another, and `OpticalMemoryIndex.search()` matched `fact-1` as a substring of `fact-10`. Fixed in `nadia-vision` by adding an 8-char SHA-256 content digest suffix and prioritizing exact token matches, lifting Optical OCR recall from `1/10` → **`10/10` (`100%`)**.
+
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · [Raw Data Catalog](results/README.md).*

@@ -52,5 +52,12 @@ Full per-item and per-turn tables: [docs/benchmarks/phase4.md](benchmarks/phase4
   - `POST /nadia/voice/transcribe`, `POST /nadia/voice/synthesize`, `POST /nadia/voice/turn`
 - **ADR Added:** [0007 — Phase 4 Zero-Residency OCR & CPU Voice](decisions/0007-phase4-zero-residency-ocr-and-cpu-voice.md).
 
-## 4. What's Next
-- **Phase 4.5 — Interactive Companion UI:** Lightweight (`<= 80 MB`) animated **Shiba Inu** mascot app wired straight to `/v1/chat/completions`, `/nadia/search`, `/nadia/ocr`, and `/nadia/voice/turn` (plus optional warm STT mode for `< 1 s` first audio!).
+## 4. Post-Release Everyday Assistant & Hardware-Tiered Voice Upgrade
+
+- **Default Assistant Prompt, Built-In Tools & Smart Auto Web Search:** Added `nadia.tools.assistant_tools` (Open-Meteo live weather, local/world date & time, AST-safe calculator & unit converter, persistent notes/reminders/timers, device status), `nadia.tools.assistant_prompt` (`build_nadia_system_prompt`, `should_auto_web_search`), Wikipedia extract enrichment in `web_search.py`, and `web_search_mode="auto"` by default for `<= 4B` models in `nadia serve`. All 8 live E2E queries on `qwen3.5-2b-mtp-q4` succeeded (`snapdragon_x_plus_assistant_e2e.json`).
+- **Hardware-Tiered Voice (`4gb` Default Unchanged):** Added `select_voice_profile()`, `SherpaOnnxTts` (Piper VITS + Kokoro-82M INT8 `24 kHz`), `WarmSttWorker`, `StreamingAudioPlayer`, and mic gain normalization while keeping `moonshine-tiny` + `piper-lessac` as the default for `4gb` machines (`snapdragon_x_plus_voice_upgrade.json`).
+- **Compression & Optical OCR vs Raw `llama.cpp` vs Ollama:** Re-ran full 12-prompt quality + 10-fact recall (`snapdragon_x_plus_compression_ocr_quality.json`): NADIA `q4_0 + NKV3` achieved **`12/12` quality, `10/10` recall, `46.32 tok/s`, `1.798 GiB`** (vs `2/12` / `0/10` on raw `llama.cpp` & Ollama defaults which leave Qwen3.5 thinking ON); Optical OCR caught and fixed a silent `page_id` collision bug in `nadia-vision`, lifting recall from `1/10` → **`10/10` (`5.2 KB`/page, `33.9 ms`, `52.19 MB` transient RAM, `0.26 MB` leak)**.
+- **Refactored Orchestrator:** Split `server/app.py` into `routes_sessions.py` + `routes_multimodal.py` + core `app.py`, and split `cli.py` into `cli_vision.py`, `cli_voice.py`, and `cli_tools.py`.
+
+## 5. What's Next
+- **Phase 4.5 — Interactive Companion UI:** Lightweight (`<= 80 MB`) animated **Shiba Inu** mascot app wired straight to `/v1/chat/completions`, `/nadia/search`, `/nadia/ocr`, `/nadia/tools`, and `/nadia/voice/turn`.

@@ -387,6 +387,9 @@ def run_quality_suite(
                     "max_tokens": max_tokens,
                     "temperature": 0.0,
                     "cache_prompt": False,
+                    "web_search": False,
+                    "assistant_tools": False,
+                    "use_default_prompt": False,
                 },
             )
             resp.raise_for_status()
