@@ -45,6 +45,13 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 | **8 GB Mid-Tier** | ~4.0-5.0 GB | `Phi-4 Mini 3.8B Q4_K_M`, `Qwen 3.5 4B Q4_K_M`, `Gemma 4 E2B`, `Gemma 4 E4B` (`mmap`) | OCR: `Myna`/`franken_ocr`; Voice: `Moonshine`/`Faster Whisper` + `Paradee`/`Piper` | 15-44 tok/s (dual-channel) |
 | **12-16 GB Ceiling** | ~8.0-12.0 GB | `Qwen3 8B Q4_K_M`, `DeepSeek-R1 7B Q4_K_M`, `Qwen3 30B-A3B`, `Gemma 4 26B A4B` | OCR: `RapidOCR`/`PaddleOCR`; Voice: `speech.cpp` / `Pocket TTS` / `VibeVoice` | 8-20+ tok/s on 25B-30B MoE |
 
+## Documentation, Agent Context & Skills
+
+- **[docs/SETUP.md](docs/SETUP.md)** — Complete setup guide (orchestrator, standalone layers, CPU/OpenCL/Hexagon NPU runtimes, live web search, troubleshooting)
+- **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** — Reproducible head-to-head benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
+- **[AGENTS.md](AGENTS.md)** — Concise project context, engineering invariants, and quick commands for AI coding agents
+- **`.agents/skills/`** — Ready-to-use agent skills (`nadia-deploy-and-run`, `nadia-benchmark-and-compare`, `nadia-embed-layers`, `nadia-troubleshoot-edge`)
+
 ## Quickstart
 
 ```bash
@@ -127,6 +134,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and 
 - **Phase 2 (Scaffolded)**: `SubTernary` unified-graph speculative decoding & `kvtc-poc` 5-20x KV session compression.
 - **Phase 3 (Scaffolded)**: `ToRc` / `OpenVINO` heterogeneous NPU/iGPU prefill offload and live MoE hot-expert cache telemetry.
 - **Phase 4 (Scaffolded)**: Live image-archived context renderer, zero-residency OCR worker invocation, and `silero-vad` + STT/TTS voice loop.
+- **Phase 4.5 (Planned)**: **Interactive Companion UI — Animated Customizable Mascot** (default: pixel-art **Shiba Inu**) with reactive animation states (`idle`, `listening`, `thinking`, `searching`, `speaking`, `sleep`), customizable sprites/palettes/personas, and dual **chat + voice** interaction synced with Layer 6 (`nadia-voice`) inside a strict `<= 80 MB` UI memory budget.
 - **Phase 5 (Scaffolded)**: `Cascadia` LAN peer-pooling across multiple 4-8 GB nodes and optional `Model Forge` (`--estimate-imatrix`, `BitDistiller`, `EfficientQAT`).
 - **macOS Milestone (Planned)**: Apple Silicon / Metal / Accelerate probing and native backend builds.
 

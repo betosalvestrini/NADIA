@@ -1,0 +1,177 @@
+# N.A.D.I.A. Setup Guide
+
+Complete setup guide for running **N.A.D.I.A.** (or any of its six standalone layers) on **4 GB to 16 GB RAM** systems.
+
+## 1. Supported Platforms
+
+| Platform | Status | Recommended Acceleration |
+| :--- | :--- | :--- |
+| **Linux (x86_64 / ARM64)** | Supported | CPU SIMD (`AVX-512`/`AVX2`/`NEON`), Vulkan iGPU, Intel SYCL/OpenVINO |
+| **Windows (x86_64)** | Supported | CPU SIMD, Vulkan GPU |
+| **Windows ARM64 (Snapdragon X)** | Supported | **Qualcomm Hexagon NPU (`QNN HTP`)** or **OpenCL Adreno GPU** |
+| **macOS (Apple Silicon / Intel)** | Planned later | Metal / Accelerate (future milestone) |
+
+**Prerequisites**: Python `3.10+`, `git`, and ~2–6 GB free disk space per quantized model.
+
+---
+
+## 2. Quick Install (Full Orchestrator)
+
+### Windows (PowerShell)
+```powershell
+git clone https://github.com/betosalvestrini/NADIA.git
+cd NADIA
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
+### Linux (Bash)
+```bash
+git clone https://github.com/betosalvestrini/NADIA.git
+cd NADIA
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+Verify the install:
+```bash
+nadia probe
+nadia models list
+nadia sidecars stack
+```
+
+---
+
+## 3. Installing Individual Layers Standalone (For Other Projects)
+
+Each layer is an independent Python package that you can embed inside your own LLM app, CLI, or agent framework without pulling in `NADIA`'s FastAPI server or model catalog:
+
+```bash
+# Layer 1: Hardware probe, RAM-tier budget governor & OS tuning audit
+pip install git+https://github.com/betosalvestrini/nadia-profiler.git
+
+# Layer 2: Honest CPU/iGPU/dGPU/NPU execution dispatcher (supports custom backends)
+pip install git+https://github.com/betosalvestrini/nadia-router.git
+
+# Layer 3: Native backend adapters & prebuilt llama.cpp installer
+pip install git+https://github.com/betosalvestrini/nadia-compute.git
+# With Qualcomm Hexagon NPU support (Windows ARM64):
+pip install "nadia-compute[qnn] @ git+https://github.com/betosalvestrini/nadia-compute.git"
+
+# Layer 4: Storage-aware mmap/mlock/MoE residency & reservation manager
+pip install git+https://github.com/betosalvestrini/nadia-memory.git
+
+# Layer 5: Zero-residency OpticalMemoryIndex & OpenAI OCR tool schema (pydantic only)
+pip install git+https://github.com/betosalvestrini/nadia-vision.git
+
+# Layer 6: On-demand VAD/STT/TTS voice pipeline contracts & Gate 6 (pydantic only)
+pip install git+https://github.com/betosalvestrini/nadia-voice.git
+```
+
+See each layer repo's expanded `README.md` for copy-pasteable code snippets.
+
+---
+
+## 4. Installing Native Inference Runtimes
+
+### Option A: Prebuilt `ggml-org/llama.cpp` (Recommended Default)
+```bash
+# CPU-only (works everywhere on Linux & Windows)
+nadia backend install ik_llama --prebuilt
+
+# Windows ARM64 Qualcomm Adreno GPU (OpenCL — fast & stable on X1-45)
+nadia backend install ik_llama --prebuilt --gpu-backend opencl-adreno
+
+# Vulkan GPU (Linux / Windows x64; keep opt-in on Windows Adreno)
+nadia backend install ik_llama --prebuilt --gpu-backend vulkan
+```
+Check resolved binaries:
+```bash
+nadia backend list
+```
+
+### Option B: Qualcomm Hexagon NPU (`QNN HTP`, Windows ARM64)
+Install the native Python ARM64 wheels inside your activated `.venv`:
+```powershell
+pip install onnxruntime onnxruntime-qnn onnxruntime-genai numpy
+```
+Verify that the Hexagon HTP execution provider is active:
+```powershell
+python -c "from nadia_compute import verify_qnn_htp_ep; import json; print(json.dumps(verify_qnn_htp_ep(), indent=2))"
+```
+Expected output includes `"htp_ready": true` and `"ep_vendor": "Qualcomm"`.
+
+### Option C: Register an Existing Binary or Build From Source
+```bash
+nadia backend register ik_llama /path/to/llama-server
+nadia backend install bitnet --dry-run
+```
+
+---
+
+## 5. Configuration & Model Downloads
+
+| Environment Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `NADIA_HOME` | `~/.nadia` | Base directory for `models/`, `bin/`, `backends/`, `backends.json`, and `optical_archive/` |
+| `HF_TOKEN` | unset | Optional Hugging Face token for higher rate limits / gated models |
+
+Download & run examples:
+```bash
+# Compact CPU or OpenCL Adreno GPU model (~0.75 GB)
+nadia run llama-3.2-1b-q4 --prompt "Explain memory bandwidth." --max-tokens 64
+
+# Qualcomm Hexagon NPU model (~1.40 GB, ~1.95 GB RSS)
+nadia run qwen2.5-1.5b-qnn --prompt "Explain memory bandwidth." --max-tokens 64
+```
+
+---
+
+## 6. Live Internet Search
+
+`NADIA` supports live web search citations via Wikipedia and a GitHub repository fallback (no API key required):
+
+```bash
+# Direct search
+nadia search "Snapdragon X Plus NPU TOPS"
+
+# Single-shot grounded generation
+nadia run qwen2.5-1.5b-qnn --web-search --prompt "What is the Snapdragon X Plus NPU rated in TOPS?"
+
+# OpenAI-compatible gateway with search enabled
+nadia serve qwen2.5-1.5b-qnn --web-search --host 127.0.0.1 --port 8080
+```
+
+Gateway endpoints:
+- `GET /nadia/telemetry` — Live gateway RSS, backend RSS, system RAM headroom
+- `GET /nadia/search?q=...&limit=4` — Live search snippets & citations
+- `POST /v1/chat/completions` — OpenAI-compatible chat (supports `"web_search": true` and SSE `"stream": true`)
+
+**PowerShell tip**: Prefer `Invoke-RestMethod` over `curl.exe -d $json` to avoid Windows quote-stripping:
+```powershell
+$body = @{ model = "qwen2.5-1.5b-qnn"; messages = @(@{ role = "user"; content = "Who is the CEO of Qualcomm?" }); web_search = $true; max_tokens = 80 } | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Uri "http://127.0.0.1:8080/v1/chat/completions" -Method Post -ContentType "application/json" -Body $body
+```
+
+---
+
+## 7. OS Memory Governance
+
+```bash
+nadia tune --check
+```
+On **Linux**, `nadia tune` checks `vm.swappiness=10` and `ulimit -l` (`memlock unlimited`) to prevent swap collapse on 4–8 GB machines. Apply manually or inspect the printed commands before changing system settings.
+
+---
+
+## 8. Troubleshooting
+
+| Symptom | Cause | Fix |
+| :--- | :--- | :--- |
+| `QNN execution provider is not supported in this build.` | `onnxruntime-genai` plugin EP not registered | Use `nadia-compute` (`verify_qnn_htp_ep()` / `run_qnn_prompt()`), which registers `onnxruntime_providers_qnn.dll` via `og.register_execution_provider_library(...)` |
+| `llama-bench` hangs on Windows ARM64 Snapdragon | Adreno Vulkan shader init hang | Switch to OpenCL Adreno: `nadia backend install ik_llama --prebuilt --gpu-backend opencl-adreno` |
+| Very slow decode (`< 1 tok/s`) on 3B model | Host free RAM exhausted (>90% used) | Close background apps or switch to `llama-3.2-1b-q4` (0.75 GB) / `qwen2.5-1.5b-qnn` (1.40 GB) |
+| `PdhAddEnglishCounterW failed` on Windows | Restricted PDH performance counter access | Guarded automatically in `nadia-profiler` / `nadia` (safe to ignore if seen in older versions) |
+| `nadia bench` reports **FAIL** | Measured tok/s below 6.0 floor or RSS over budget | Expected honest behavior — downsize quantization/model or free system RAM |

@@ -23,6 +23,8 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [x] Fix P1 runtime/gateway/catalog issues (MoE `--moe-cache-mib`, `--mlock` vs. streaming, BeeBit flags, NPU offload reporting, Linux Vulkan device check, SSE streaming gateway, `backend_rss_gb` benchmark gate, `Gemma 4 E4B` -> dense PLE, and formula-estimate labels).
 - [x] Split all 6 layers into standalone public GitHub repositories orchestrated by `NADIA` in embedded mode by default.
 - [ ] Populate remaining HF download sources for manual-only catalog entries and add formal ADRs under `docs/decisions/`.
+- [x] Integrate Qualcomm Hexagon NPU (`QNN HTP` via `onnxruntime-qnn` + `onnxruntime-genai`), OpenCL Adreno GPU prebuilt asset selection, and live internet search (`nadia search` / `--web-search` / `GET /nadia/search`).
+- [x] Document reproducible benchmarks in [BENCHMARKS.md](BENCHMARKS.md), setup instructions in [SETUP.md](SETUP.md), project context in [../AGENTS.md](../AGENTS.md), and reusable agent skills under `.agents/skills/`.
 
 ## Phase 2: Unified Speculation & KV Budget
 
@@ -48,6 +50,15 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [ ] Implement live `silero-vad` + on-demand STT (`whisper.cpp`, `Faster Whisper`, `Moonshine`, `tstt`) + streaming sentence-by-sentence TTS (`Chotu-TTS`, `Paradee`, `Piper`, `Pocket TTS`, `speech.cpp` / `VibeVoice`).
 
 **Validation Gate**: Recall facts from archived conversation images on demand with `<= 200 MB` transient OCR RAM spike and zero leaked worker RAM; achieve `< 1 s` voice-to-first-audio turnaround faster than real time on CPU within the host's 4/8/16 GB ceiling.
+
+## Phase 4.5: Interactive Companion UI — Animated Customizable Mascot
+
+- [ ] Build a lightweight companion UI featuring an **animated pixel-art mascot** (default: **Shiba Inu**, matching the repository mascot art) with reactive animation states: `idle`, `listening`, `thinking`, `searching`, `speaking`, and `low-power/sleep`.
+- [ ] Add a **customizable mascot & theme system** supporting pluggable sprite sheets/packs, color palettes, accessories, and persona configs so users can customize or replace the default Shiba Inu.
+- [ ] Wire **dual Chat + Voice interaction** directly to the local N.A.D.I.A. gateway (`/v1/chat/completions`, `/nadia/search`, `/nadia/telemetry`) and Layer 6 (`nadia-voice`: `silero-vad` -> on-demand STT -> LLM -> streaming sentence TTS synced with the `speaking` animation).
+- [ ] Enforce a strict small-hardware UI memory ceiling (`<= 80 MB` resident UI overhead) so the companion stays usable on 4–8 GB machines without starving LLM weight or KV-cache RAM.
+
+**Validation Gate**: Companion renders smoothly on 4–8 GB hosts at `<= 80 MB` overhead, switches mascot animation states in sync with real chat/search/voice turns, and loads a user-supplied custom mascot pack without modifying core runtime code.
 
 ## Phase 5: Decentralization & Model Forge
 
