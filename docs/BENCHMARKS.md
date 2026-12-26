@@ -9,6 +9,7 @@ All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`
   - [benchmarks/run_1b_8b_gateway.py](../benchmarks/run_1b_8b_gateway.py) → [snapdragon_x_plus_1b_8b_gateway.json](benchmarks/results/snapdragon_x_plus_1b_8b_gateway.json) (5-run 1B, fair 5-run 8B, live gateway reliability)
   - [benchmarks/run_phase2.py](../benchmarks/run_phase2.py) → [snapdragon_x_plus_phase2.json](benchmarks/results/snapdragon_x_plus_phase2.json) (Phase 2 speculation, direct slot persistence, synthetic `kvtc`)
   - [benchmarks/run_phase2_e2e.py](../benchmarks/run_phase2_e2e.py) → [snapdragon_x_plus_phase2_e2e.json](benchmarks/results/snapdragon_x_plus_phase2_e2e.json) (Phase 2 live `nadia serve` E2E, n-gram sweep, `q8_0` vs `q4_0` KV slots)
+  - [benchmarks/run_layer_baselines.py](../benchmarks/run_layer_baselines.py) → [snapdragon_x_plus_layer_baselines.json](benchmarks/results/snapdragon_x_plus_layer_baselines.json) (6-layer baselines + Phase 1.5 vs Phase 2 vs Raw `llama.cpp` vs Ollama parity)
 
 ## Per-Model-Size Benchmark Files
 
@@ -19,6 +20,7 @@ All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`
 | **3B** | [docs/benchmarks/3b.md](benchmarks/3b.md) | `llama-3.2-3b-q4` (`1.88 GiB`), `llama-3.2-3b-qnn` *(compat issue)* | **`--no-repack` trade-off**: saves **`1.87 GiB` peak RSS** (`4.146` → `2.275 GiB`) and cuts load (`2.31` → `1.58 s`), keeps decode flat (`34.54` → `34.96 tg`), at **`-61%` prefill** (`176.06` → `68.52 pp`). Beat tested Ollama `v0.40.26` config on decode (`34.96` vs `22.01 tg`) & RSS (`2.275` vs `2.588 GiB`). Simulated low-RAM `FAIL` (`0.31–0.66 tok/s`) restored. |
 | **8B** *(15.6 GiB host only)* | [docs/benchmarks/8b.md](benchmarks/8b.md) | `qwen3-8b-q4` (`4.68 GiB`) | Fair `--reasoning-budget 0` on **both**: raw repacked (`8.123 GiB`, `19.25 tg`) failed 4K recall on `7.83 GiB` free RAM; NADIA `--no-repack` (`4.871 GiB`, `16.86 tg`, `3.05 s` load) passed **`3/3`**. |
 | **Phase 2** | [docs/benchmarks/phase2.md](benchmarks/phase2.md) | `3B`/`1B`/`8B` speculation, n-gram sweep, KV store (`q8_0` vs `q4_0`) | **`ngram-mod` `1.29×` med / `1.61×` peak** (`115/115` accepted) on code; draft `1B→3B` slower (`0.56–0.68×`); **live gateway E2E `8.38×` query resume (`5.30×` w/ restore, `3/3`)**; **`q4_0` + `.nkv` `-49.0%` disk (`112.99 MiB`, `3/3`)**; synthetic `kvtc` `31–65×` |
+| **Layers 1–6** | [docs/benchmarks/LAYER_BASELINES.md](benchmarks/LAYER_BASELINES.md) | Per-layer baselines + Phase 1.5 vs Phase 2 vs Ollama parity | Fresh `33.22` (`spec=none`) vs **`50.79 tok/s`** code (`ngram-mod`, `1.55×` P1.5, **`2.19×` Ollama**); **4K restart `8.65 s` total vs Ollama `138.09 s` (`16×` faster)**; L1–L6 baselines locked |
 
 ## 20-Question Text-Index Retrieval Evaluation (`OpticalMemoryIndex`, NO Image OCR Yet)
 

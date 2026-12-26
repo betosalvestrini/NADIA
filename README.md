@@ -51,7 +51,8 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 - **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** — Reproducible head-to-head benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
 - **[docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md)** — Phase 1 progress report, multi-tool comparison, and pre-Phase-2 improvement plan
 - **[docs/PHASE1_5_REPORT.md](docs/PHASE1_5_REPORT.md)** — Phase 1.5 closure report (controlled 5-run suite, live gateway reliability, open physical 4 GB gate)
-- **[docs/PHASE2_REPORT.md](docs/PHASE2_REPORT.md)** — Phase 2 report (live gateway KV session resume `8.38×`, `ngram-mod` `1.29×` med / `1.61×` peak, `q4_0` KV `-49%` `.nkv` size, open native gates)
+- **[docs/PHASE2_REPORT.md](docs/PHASE2_REPORT.md)** — Phase 2 comparative report (plain-English tool comparison vs Ollama/Raw `llama.cpp`, P1.5 vs P2 parity: `50.79 tok/s` code, `16×` faster 4K restart resume vs Ollama)
+- **[docs/benchmarks/LAYER_BASELINES.md](docs/benchmarks/LAYER_BASELINES.md)** — Six-layer reproducible baseline metrics for tracking improvements across phases
 - **[AGENTS.md](AGENTS.md)** — Concise project context, engineering invariants, and quick commands for AI coding agents
 - **`.agents/skills/`** — Ready-to-use agent skills (`nadia-deploy-and-run`, `nadia-benchmark-and-compare`, `nadia-embed-layers`, `nadia-troubleshoot-edge`)
 

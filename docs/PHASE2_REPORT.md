@@ -1,145 +1,117 @@
-# N.A.D.I.A. — Phase 2 Report
+# N.A.D.I.A. — Phase 2 Report & Tool Comparison
 
 **Date:** 2026-12-26  
 **Phase 2 Verdict:** **`PARTIAL` — `INTEGRATED` & `HARDWARE_VALIDATED` on Windows 11 ARM64 (`15.60 GiB` Snapdragon X Plus)**  
-**Phase 2 Full Validation Gate:** **`OPEN`** (requires native `SubTernary` / `openset-llm` MTP heads for `>= 2.5–4.24×` speedup and in-engine `kvtc` / `quant.cpp` hooks for `5–20×` compression on real KV slot files)  
-**Phase 1 Physical 4 GB Acceptance:** **`PENDING`** (separate milestone: physical 4 GB Linux 30-min soak test)  
-**Test Suite Across All 7 Repos:** `0` lint errors, **`67/67` unit & integration tests passing**  
-**Benchmark Commit / Power Scheme:** `6c8b8f0` / Windows `Balanced` (`381b4222-f694-41f0-9685-ff5bb260df2e`)
+**Phase 2 Full Validation Gate:** **`OPEN`** (native `SubTernary` / `openset-llm` MTP heads and in-engine `kvtc` / `quant.cpp` hooks still pending)  
+**Phase 1 Physical 4 GB Acceptance:** **`PENDING`** (requires a 30-min soak test on a physical 4 GB Linux machine)  
+**Test Suite Across All 7 Repos:** `0` lint errors, **`67/67` tests passing**  
+**Benchmark Commits / Power Scheme:** `b04c32c` (6-layer baselines & parity) & `6c8b8f0` (Phase 2 E2E) / Windows `Balanced`
 
 ---
 
-## 1. Executive Summary & Phase 2 Gate Scorecard
+## 1. Plain-English Overview: Why N.A.D.I.A. vs. Other Local AI Tools?
 
-Phase 2 delivers **real speculative decoding wiring**, **lossless byte-shuffled KV session persistence across full cold server restarts**, **gateway `/nadia/sessions` endpoints + `nadia sessions list` CLI**, **tight-RAM speculation safety fallbacks**, and a **synthetic `kvtc` PCA + int4/int8 tensor codec** across `nadia-compute`, `nadia-memory`, and `NADIA`.
+If you are **not** looking to tune low-level flags, here is the honest summary of what N.A.D.I.A. gives you today — and where competing tools are still easier or better:
 
-| Phase 2 Deliverable / Roadmap Gate | Status | Measured Evidence |
-| :--- | :---: | :--- |
-| Real `llama.cpp` speculative CLI wiring & tight-RAM fallback | **PASS** | `nadia-compute` `004ac9f`, `NADIA` `6c8b8f0` (`draft-simple`, `ngram-cache`, `ngram-mod`, `ngram-simple`, `draft-mtp`) |
-| Live gateway E2E KV session save → list → cold restart → restore → recall | **PASS** | **`8.38×` query speedup** (`5.30×` incl. restore API), `3/3` recall, raw `.bin` removed |
-| Controlled 5-run speculative sweep (`3B`, `1B→3B`, `8B`, `ngram-*`) | **PASS** *(measured)* | **`ngram-mod` `1.29×` med / `1.61×` peak** (`48.42` / `60.48 tok/s`); draft `1B→3B` regressed (`0.56–0.68×`) |
-| KV quantization disk reduction (`q4_0` vs `q8_0` slot `.bin` → `.nkv`) | **PASS** *(measured)* | **`-49.0%` `.nkv` size** (`221.60` → `112.99 MiB`), **`-0.109 GiB` RSS**, **`3/3` recall** |
-| Transform-coded `kvtc` PCA + int4/int8 codec (`nadia-memory`) | **PARTIAL** | **`31.17–64.99×`** (`cos >= 0.955`) on **synthetic** float32 tensors; not yet wired inside `llama-server` |
-| Hypothesis Gate: `>= 2.5–4.24×` speculative decode speedup | **OPEN** | Current CPU ceiling is `1.29×` med / `1.61×` peak (`ngram-mod`); requires native `SubTernary` / MTP |
-| Hypothesis Gate: `5–20×` compression on real saved KV slots | **OPEN** | Current live ceiling is `1.96×` (`q4_0` + `.nkv` vs `q8_0`); DEFLATE on quantized slots is `1.036–1.076×` |
+### What Got Better in Phase 2?
+1. **Much faster code & editing replies (`+55%` vs. Phase 1.5, `2.19×` faster than Ollama)** when you turn on `--spec-type ngram-mod`, with almost no extra RAM (`+73 MiB`).
+2. **Instant session resume after restarting the server**: N.A.D.I.A. saves a conversation's memory (KV cache) to disk and reloads it across a full restart in **`~8.6 s` total** (`5.48 s` query + `3.17 s` restore). On the exact same 4K document, **Ollama re-read the whole document from scratch (`138.1 s`)** — making N.A.D.I.A. **`16×` faster** to pick back up after a restart.
+3. **Half the disk space for saved conversations (`-49.0%`)** when using `q4_0` KV cache (`221.60` → **`112.99 MiB`**), with **`3/3` exact fact recall** preserved.
+4. **Honest caveat**: Turning on `ngram-mod` for **brand-new prose/chat** actually slowed generation down (`-13.7%` vs. Phase 1.5), so N.A.D.I.A. should keep it **off (`none`) for regular chat** and **on for code/editing**.
 
-**Raw Evidence & Reproducible Scripts (Schema v1.0)**:
-- [benchmarks/run_phase2.py](../benchmarks/run_phase2.py) → [docs/benchmarks/results/snapdragon_x_plus_phase2.json](benchmarks/results/snapdragon_x_plus_phase2.json)
-- [benchmarks/run_phase2_e2e.py](../benchmarks/run_phase2_e2e.py) → [docs/benchmarks/results/snapdragon_x_plus_phase2_e2e.json](benchmarks/results/snapdragon_x_plus_phase2_e2e.json)
-- Per-phase summary: [docs/benchmarks/phase2.md](benchmarks/phase2.md)
+### At-a-Glance Comparison for Everyday Users
 
-**Units**: `GiB` = binary gibibytes (`1024³` bytes), `MiB` = binary mebibytes (`1024²` bytes). Memory values are peak process-tree RSS unless explicitly labeled system-wide RAM.
-
----
-
-## 2. Live End-to-End NADIA Gateway Verification (`nadia serve` + `/nadia/sessions`)
-
-The live orchestrator workflow exercised every Phase 2 integration seam across two completely separate `nadia serve` processes on the same ports (`18085` gateway / `18185` upstream `llama-server`):
-
-```text
-nadia serve llama-3.2-3b-q4 --spec-type ngram-cache --repack off --host 127.0.0.1 --port 18085 --backend-port 18185
-```
-
-| Workflow Step | Measured Result | Details |
-| :--- | ---: | :--- |
-| Server #1 cold ready (`GET /health`) | `8.30 s` | Includes FastAPI + `llama-server` startup |
-| Cold `3,944`-token 3-needle prefill (`POST /v1/chat/completions`) | **`45,887.1 ms`** | `87.77 tok/s` pp; tree RSS `2.415 GiB` (`2.325 GiB` backend + `70.66 MiB` gw) |
-| Save session (`POST /nadia/sessions/p2-e2e/save`) | `9,320.7 ms` | `compress_ms = 7,655.86 ms`; `229.64 MiB` `.bin` → `221.60 MiB` `.nkv` (`1.036×`) |
-| Raw `.bin` cleanup & `GET /nadia/sessions` | **PASS** | `raw_bin_removed = true`; `session_listed = true` (`count = 1`) |
-| Server #2 cold restart ready (same ports) | `8.32 s` | Full process-tree kill & relaunch |
-| Restore session (`POST /nadia/sessions/p2-e2e/restore`) | `3,173.2 ms` | `decompress_ms = 1,493.26 ms`; SHA-256 verified before upload |
-| Warm recall query (`POST /v1/chat/completions`) | **`5,477.4 ms`** | Tree RSS `2.373 GiB` (`2.282 GiB` backend + `72.70 MiB` gw); `warm_tg_tok_s = 12.07` |
-| **Speedup (warm query vs. cold prefill)** | **`8.38×`** | **`5.30×` end-to-end** when counting the `3.17 s` restore API call |
-| **3-needle recall accuracy after restart** | **`3/3`** | `ZEBRA-7491-DELTA`, `49283`, `142.7 ms` exact match |
-
-*Note on telemetry*: `GET /nadia/telemetry` reported `gateway_rss_mb = 70.66–72.70`, `swap_pressure_warning = false`, and `system_available_ram_gb = 6.57–6.66`. `telemetry_cold.last_tok_s` (`0.18`) and `telemetry_warm.last_tok_s` (`8.11`) reflect end-to-end request wall-time division (prefill-dominated on the 8-token cold request); actual decode throughput is measured directly via `llama-server` streaming `timings` in Section 3.
+| Feature / Experience | **N.A.D.I.A.** *(Phase 2)* | **Ollama `v0.40.26`** | **Raw `llama.cpp`** | **Desktop Apps (LM Studio)** |
+| :--- | :--- | :--- | :--- | :--- |
+| **Ease of Setup** | Good (`nadia setup`, Python venv) | **Best** (single binary + `ollama pull`) | Harder (manual builds & flags) | **Best** (point-and-click installer) |
+| **Memory (RAM) Efficiency** | **Best** (`2.22–2.37 GiB` on `3B`) | Good (`2.57–2.73 GiB` on `3B`) | High default (`4.40–4.44 GiB`) | Heavier (Electron app overhead) |
+| **Speed — Fresh Chat (`3B`)** | **Fast** (`33.22 tok/s`, P1.5 mode) | Slower (`23.31 tok/s`) | Fast (`30.27 tok/s`, high RAM) | Similar to `llama.cpp` |
+| **Speed — Code Editing (`3B`)** | **Fastest** (**`50.79 tok/s`** w/ `ngram-mod`) | Slower (`23.24 tok/s`) | Good (`35.48 tok/s`, high RAM) | Similar to `llama.cpp` |
+| **Resume Long Doc After Restart** | **Best** (**`5.48 s` query / `8.65 s` w/ restore**, `3/3`) | Slow (**`138.1 s`**, re-reads everything) | Manual `--slot-save-path` | Usually not persisted across restart |
+| **Snapdragon Hexagon NPU** | **Built-in** (`61.4 tok/s` `1.5B` QNN) | Not used in tested build | Not used here | Limited / varies by build |
+| **Built-In Web Search & Recall** | **Yes** (`--web-search`, `--optical-recall`) | No (external tools needed) | No | Plugin/extension dependent |
+| **Embeddable Python Layers** | **Yes (6 standalone packages)** | API/daemon only | C++/CLI binary | Desktop app only |
+| **Graphical Chat UI** | Planned (Phase 4.5 Shiba mascot) | CLI / third-party UIs | Minimal built-in web UI | **Best** (polished GUI today) |
 
 ---
 
-## 3. Speculative Decoding Benchmarks (`1` Warm-Up + `5` Measured Runs)
+## 2. Apples-to-Apples Progress: Phase 1.5 vs. Phase 2 on the Exact Same Tests
 
-All runs executed on `ggml-org/llama.cpp b13721` (CPU ARM64, `-t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack`, SHA-256 verified GGUFs).
+All runs executed **back-to-back on the same host (`15.60 GiB` Windows 11 ARM64, Balanced power)**, **same `Llama-3.2-3B-Instruct-Q4_K_M.gguf` (SHA-256 `6c1a2b41…`)**, **`1` warm-up + `5` measured runs**, **`128` output tokens**, **`num_ctx = 4096`**. Raw JSON: [snapdragon_x_plus_layer_baselines.json](benchmarks/results/snapdragon_x_plus_layer_baselines.json).
 
-### 3.1 Cross-Model & Draft-Model Comparison (`snapdragon_x_plus_phase2.json`)
+### 2.1 Fresh Prose (`FIXED_PROMPT` — Exact Phase 1.5 Test)
 
-| Case | Prompt | Peak RSS | Decode Median (min–max, σ) | vs. Baseline |
-| :--- | :--- | ---: | ---: | :---: |
-| `3B_fresh_baseline` | Fresh prose | `2.275 GiB` | `37.94 tok/s` (`36.16–38.45`, σ=`0.92`) | `1.00×` |
-| `3B_fresh_draft_1B` | Fresh prose | `3.195 GiB` (`+0.920`) | `21.16 tok/s` (`19.67–21.32`, σ=`0.70`) | **`0.56×`** |
-| `3B_fresh_ngram` | Fresh prose | `2.284 GiB` (`+0.009`) | `30.87 tok/s` (`27.98–43.96`, σ=`7.89`) | `0.81×` *(peak `1.16×`)* |
-| `3B_code_baseline` | Code editing | `2.298 GiB` | `33.15 tok/s` (`30.76–37.22`, σ=`3.01`) | `1.00×` |
-| `3B_code_draft_1B` | Code editing | `3.226 GiB` (`+0.928`) | `22.45 tok/s` (`21.28–27.30`, σ=`2.84`) | **`0.68×`** |
-| `3B_code_ngram` | Code editing | `2.305 GiB` (`+0.007`) | `35.35 tok/s` (`34.42–47.25`, σ=`5.44`) | **`1.07×`** *(peak `1.43×`)* |
-| `8B_code_baseline` | Code (`64` tok) | `4.816 GiB` | `16.04 tok/s` (`15.12–18.25`, σ=`1.53`) | `1.00×` |
-| `8B_code_ngram` | Code (`64` tok) | `4.826 GiB` (`+0.010`) | `17.05 tok/s` (`8.84–20.00`, σ=`4.54`) | **`1.06×`** *(peak `1.25×`)* |
+| Configuration | Cold Load | Peak RSS | Prompt Median | Decode Median (min–max, σ) | vs. Phase 1.5 |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| Raw `llama.cpp` default (`-t 8 f16 -np 4`) | `2.31 s` | `4.402 GiB` | **`152.34 tok/s`** | `30.27 tok/s` (`28.52–36.98`, σ=`4.21`) | `0.91×` |
+| Ollama `v0.40.26` (`num_ctx=4096`) | `2.37 s` | `2.565 GiB` | `69.73 tok/s` | `23.31 tok/s` (`22.97–24.36`, σ=`0.60`) | `0.70×` |
+| **NADIA Phase 1.5 (`--no-repack`, `q8_0`, `spec=none`)** | `1.60 s` | `2.276 GiB` | `87.75 tok/s` | **`33.22 tok/s`** (`32.99–34.02`, σ=`0.41`) | **`1.00×` (winner)** |
+| NADIA Phase 2 (`ngram-mod`, `q8_0`) | `1.60 s` | `2.353 GiB` | `101.28 tok/s` | `28.66 tok/s` (`25.09–31.50`, σ=`2.32`) | **`0.86×`** *(slower)* |
+| NADIA Phase 2 (`ngram-mod`, `q4_0`) | **`1.59 s`** | **`2.216 GiB`** | `89.74 tok/s` | `27.22 tok/s` (`20.84–28.71`, σ=`3.68`) | **`0.82×`** *(lowest RAM)* |
 
-### 3.2 N-Gram Strategy Sweep (`Llama 3.2 3B`, Code Editing — `snapdragon_x_plus_phase2_e2e.json`)
+### 2.2 Code Editing (`CONTEXT_CODE` — Exact Phase 2 Test)
 
-| Strategy | Peak RSS | TTFT Median | Draft Accepted | Decode Median (min–max, σ) | vs. `none` |
-| :--- | ---: | ---: | :---: | ---: | :---: |
-| `3B_code_none` | `2.298 GiB` | `2,019.2 ms` | n/a | `37.63 tok/s` (`31.67–37.66`, σ=`2.66`) | `1.00×` |
-| `3B_code_ngram_cache` | `2.306 GiB` (`+0.008`) | `2,413.4 ms` | `111/120` (`92.5%`) | `43.18 tok/s` (`35.47–48.10`, σ=`5.40`) | **`1.15×`** *(peak `1.28×`)* |
-| **`3B_code_ngram_mod`** | `2.372 GiB` (`+0.074`) | **`2,043.2 ms`** | **`115/115` (`100%`)** | **`48.42 tok/s`** (`41.78–60.48`, σ=`9.16`) | **`1.29×`** *(peak **`1.61×`**)* |
-| `3B_code_ngram_simple` | `2.299 GiB` (`+0.001`) | `2,543.2 ms` | *(not emitted)* | `36.24 tok/s` (`33.28–37.26`, σ=`1.93`) | `0.96×` |
+| Configuration | Cold Load | Peak RSS | Prompt Median | Decode Median (min–max, σ) | vs. Phase 1.5 |
+| :--- | ---: | ---: | ---: | ---: | :---: |
+| Raw `llama.cpp` default (`-t 8 f16 -np 4`) | `3.02 s` | `4.440 GiB` | **`153.58 tok/s`** | `35.48 tok/s` (`32.65–36.99`, σ=`1.68`) | `1.08×` |
+| Ollama `v0.40.26` (`num_ctx=4096`) | *warm* | `2.729 GiB` | `47.33 tok/s` | `23.24 tok/s` (`22.48–24.34`, σ=`0.68`) | `0.71×` |
+| NADIA Phase 1.5 (`--no-repack`, `q8_0`, `spec=none`) | **`1.59 s`** | `2.300 GiB` | `62.28 tok/s` | `32.86 tok/s` (`32.35–33.87`, σ=`0.57`) | `1.00×` |
+| **NADIA Phase 2 (`ngram-mod`, `q8_0`)** | `1.60 s` | `2.373 GiB` | `60.69 tok/s` | **`50.79 tok/s`** (`49.92–53.55`, σ=`1.41`) | **`1.55×` (`+54.6%`)** |
+| NADIA Phase 2 (`ngram-mod`, `q4_0`) | `2.18 s` | **`2.228 GiB`** | `63.43 tok/s` | `36.08 tok/s` (`28.87–44.67`, σ=`6.51`) | **`1.10×` (`+9.8%`)** |
 
-**Key architectural findings**:
-1. **Why CPU draft-model speculation (`Llama 1B` → `3B`) regressed (`0.56–0.68×`)**: Even with `73–93%` draft acceptance, a separate `0.75 GiB` draft model on the same memory-bandwidth-bound CPU fights the target model for RAM bus bandwidth and adds **`+0.92 GiB` RSS**.
-2. **Why `ngram-mod` is the clear winner on code editing**: Zero draft-model RAM contention, `100%` acceptance (`115/115`) on structured edits, virtually flat TTFT (`+24 ms`), only `+0.074 GiB` RSS, and **`48.42 tok/s` median (`60.48 tok/s` peak)**.
-3. **Workload policy**: Default to `--spec-type none` for fresh prose (`ngram-cache` dropped fresh median `37.94` → `30.87 tok/s`), and enable `--spec-type ngram-mod` (or `ngram-cache`) for code-editing, RAG-copying, and repetitive extraction workflows.
+**What this proves cleanly**:
+- On **fresh prose**, keep **`spec=none`** (`33.22 tok/s`) because `ngram-mod` only accepted `23/64` early guesses (`35.9%`), costing `-13.7%`.
+- On **code editing**, **`ngram-mod q8_0`** accepted **`115/115` (`100%`)** across all 5 runs and jumped **`+54.6%` over Phase 1.5 (`32.86` → `50.79 tok/s`)**, **`+43.2%` over raw `llama.cpp`**, and **`2.19×` over Ollama** — for just **`+0.073 GiB` extra RAM**!
 
----
+### 2.3 Long-Document (`~3,944`-Token) Cold-Restart Recall (`3/3` Needles)
 
-## 4. KV-Cache Persistence, `q4_0` vs `q8_0` Disk Reduction & Synthetic `kvtc`
-
-### 4.1 Live `llama-server` Slot Files (`.bin` → Lossless `.nkv`, `~3,944`–`3,992` Tokens)
-
-| KV Cache Config | Raw Slot `.bin` | `.nkv` Size | DEFLATE Ratio | Disk Saved vs. `q8_0` | Save / Decompress | Cold → Warm (Query Speedup) | Peak RSS | Recall |
-| :--- | ---: | ---: | ---: | :---: | ---: | ---: | ---: | :---: |
-| `q8_0` (`phase2.json`) | `229.64 MiB` | `221.60 MiB` | `1.036×` | baseline | `7.62 s` / `1.64 s` | `51.0 s` → `5.08 s` (**`10.04×`**) | — | **`3/3`** |
-| `q8_0` (`phase2_e2e.json`) | `229.64 MiB` | `221.60 MiB` | `1.036×` | baseline | `7.48 s` / `1.48 s` | `52.1 s` → `5.04 s` (**`10.34×`**) | `2.266 GiB` | **`3/3`** |
-| **`q4_0` (`phase2_e2e.json`)** | **`121.60 MiB`** | **`112.99 MiB`** | **`1.076×`** | **`-49.0%` `.nkv`** (`1.961×`) | **`4.37 s` / `0.78 s`** | `47.1 s` → `4.90 s` (**`9.61×`**) | **`2.157 GiB`** | **`3/3`** |
-
-**Honest takeaway**: Lossless `byte_shuffle(2) + zlib` achieves only `1.036–1.076×` on already-quantized slots because quantized weights carry high entropy. Pairing **`-ctk q4_0 -ctv q4_0`** with `.nkv` produces a real **`49.0%` on-disk reduction (`221.60` → `112.99 MiB`)**, cuts RSS by `0.109 GiB`, halves save/restore CPU time, and keeps **`3/3` recall** intact.
-
-### 4.2 Synthetic `kvtc` Transform-Coded Tensor Eval (NOT Live Slot Files)
-
-Evaluated separately on a synthetic low-rank `(2048, 128)` `float32` tensor (rank `12`, `1 MiB` raw):
-
-| `rank_ratio` | Quant Bits | Compression Ratio | MSE | Cosine Similarity |
-| ---: | ---: | ---: | ---: | ---: |
-| `0.25` | `8`-bit | **`31.17×`** | `0.002055` | **`0.99992`** |
-| `0.25` | `4`-bit | **`50.45×`** | `1.250078` | `0.95465` |
-| `0.125` | `4`-bit | **`64.99×`** | `0.524815` | `0.98019` |
+| Tool / Config | Cold Prefill | Post-Restart Query | Total Resume (incl. Restore) | Disk File Size | Peak RSS | Recall |
+| :--- | ---: | ---: | ---: | ---: | ---: | :---: |
+| Ollama `v0.40.26` *(no slot save)* | `130.63 s` | `138.09 s` (`0.95×`) | **`138.09 s`** | *(not saved)* | `2.516 GiB` | **`3/3`** |
+| **NADIA Phase 2 (`q8_0` + `.nkv`, live gateway)** | `45.89 s` | **`5.48 s`** (`8.38×`) | **`8.65 s`** (`5.30×`) | `221.60 MiB` | `2.373 GiB` *(incl. gw)* | **`3/3`** |
+| **NADIA Phase 2 (`q4_0` + `.nkv`, direct)** | `47.13 s` | **`4.90 s`** (`9.61×`) | **`5.93 s`** (`7.95×`) | **`112.99 MiB`** (`-49.0%`) | **`2.157 GiB`** | **`3/3`** |
 
 ---
 
-## 5. Strictly Scoped Comparison vs. Phase 1.5 & Ollama `v0.40.26` (`Llama 3.2 3B`)
+## 3. Head-to-Head Comparisons vs. Other Tools (Phase 1 Report Style)
 
-All rows use the **identical GGUF SHA-256 (`6c1a2b41…`)** on the same Snapdragon X Plus host (`1` warm-up + `5` measured runs). Prompt workloads differ between fresh prose and code editing, so each is labeled explicitly:
+### A. N.A.D.I.A. vs. Portable Ollama `v0.40.26` (Identical `Llama 3.2 3B` GGUF)
+- **Where N.A.D.I.A. wins**: **`1.43×` faster** fresh prose (`33.22` vs `23.31`), **`2.19×` faster** code editing (`50.79` vs `23.24`), **`16.0×`–`23.3×` faster** post-restart 4K resume (`8.65 s` / `5.93 s` vs `138.09 s`), **lower RAM** (`2.22–2.37 GiB` vs `2.57–2.73 GiB`), Hexagon NPU support (`61.4 tok/s`), built-in web search, and 6 embeddable Python layers.
+- **Where Ollama wins**: Single Go binary install, dead-simple `ollama pull` UX, and automatic in-session KV prefix caching without configuration.
 
-| Configuration | Workload | Peak RSS | Decode Median | 4K Restart Resume |
-| :--- | :--- | ---: | ---: | :---: |
-| Ollama `v0.40.26` (`num_ctx=4096`, Phase 1.5) | Fresh prose | `2.588 GiB` | `22.01 tok/s` (`21.64–23.30`) | *(not persisted)* |
-| NADIA Phase 1.5 (`A4_add_norepack`, `-t 6`, `q8_0`) | Fresh prose | **`2.275 GiB`** | `34.96 tok/s` (`34.91–35.09`) | *(cold prefill ~`51 s`)* |
-| NADIA Phase 2 (`ngram-cache`, `q8_0`, gateway) | 4K doc resume | `2.373 GiB` *(incl. gw)* | — | **`5.48 s` (`8.38×` query / `5.30×` w/ restore, `3/3`)** |
-| NADIA Phase 2 (`ngram-mod`, `q8_0`) | Code editing | `2.372 GiB` | **`48.42 tok/s`** (`41.78–60.48`) | — |
-| NADIA Phase 2 (`q4_0` KV + `.nkv`) | 4K doc resume | **`2.157 GiB`** | — | **`4.90 s` (`9.61×`, `112.99 MiB`, `3/3`)** |
+### B. N.A.D.I.A. vs. Raw `llama.cpp` (`b13721`)
+- **Where N.A.D.I.A. wins**: **`~46–49%` lower RAM** (`2.22–2.37 GiB` vs `4.40–4.44 GiB`), **`1.43×` faster** code editing via `ngram-mod`, faster load (`1.60 s` vs `2.31–3.02 s`), automatic hardware-aware flag tuning, tight-RAM speculation fallback, and `/nadia/sessions` `.nkv` persistence with SHA-256 checks & raw `.bin` cleanup.
+- **Where raw `llama.cpp` default wins**: Higher raw prefill (`152–154 tok/s` vs `61–101 tok/s`) when you have ample free RAM (`>= 5+ GiB`) to keep weight repacking enabled (which N.A.D.I.A. also supports via `--repack on`).
 
-*Note*: On `ngram-mod` code editing vs. Ollama fresh prose, workload differs (structured edit vs. fresh generation); the fair apples-to-apples fresh-prose baseline remains **`34.96` vs `22.01 tok/s`** (`1.59×`), while `ngram-mod` adds **`1.29×` median (`1.61×` peak)** specifically over its own matched code-editing baseline (`37.63 tok/s`).
+### C. N.A.D.I.A. vs. Raw `onnxruntime-genai` (Hexagon NPU)
+- **Parity on speed**: Near-identical decode throughput (`61.4–66.7 tok/s` on `qwen2.5-1.5b-qnn`), while N.A.D.I.A. adds `0.00 s` warm cached reloads, automatic chat templates, honest `verify_qnn_htp_ep()` checks, SSE token streaming, `asyncio.Lock` concurrency, and mid-stream cancellation recovery.
+
+### D. N.A.D.I.A. vs. Desktop Apps (LM Studio) *(Architectural)*
+- **Where N.A.D.I.A. wins**: Tiny **`~71–73 MiB`** gateway RSS overhead, standalone 6-layer Python modularity, and hardware-governed deployment for constrained 4–16 GB systems.
+- **Where desktop apps win**: Polished visual chat UI today (planned for N.A.D.I.A. **Phase 4.5** with the `<= 80 MB` animated Shiba Inu mascot).
 
 ---
 
-## 6. Transparent Limitations & Next Steps
+## 4. Six-Layer Baseline Scorecard (For Tracking Future Phases)
 
-### Honest Limitations
-- **Phase 2 full gate remains `OPEN`**:
-  - `>= 2.5–4.24×` speculative speedup is **not** achieved with separate CPU draft models or n-gram lookup alone; it requires native fused **`SubTernary`** execution or native **`openset-llm` MTP** heads.
-  - `5–20×` compression on **real saved slot files** is **not** achieved by lossless DEFLATE (`1.036–1.076×`) or `q4_0` KV (`1.96×`); it requires in-engine **`kvtc` / `quant.cpp`** transform coding over raw `f16` KV tensors before quantization.
-- **No physical 4 GB Linux soak yet**: Phase 1 `ACCEPTANCE_PASSED` remains a separate pending hardware milestone.
-- **No live image OCR or voice STT/TTS yet**: Both are Phase 4 scope (`nadia-vision` = text-index retrieval; `nadia-voice` = contracts + Gate 6 evaluator).
-- **Gateway save latency**: Compressing `229.64 MiB` synchronously in Python `zlib` takes `~7.66 s` (`4.37 s` for `q4_0`); `zstd` or a lower `zlib` level (`L1–L3`) can shrink save overhead materially.
+Full metrics and re-run instructions live in **[docs/benchmarks/LAYER_BASELINES.md](benchmarks/LAYER_BASELINES.md)** ([snapdragon_x_plus_layer_baselines.json](benchmarks/results/snapdragon_x_plus_layer_baselines.json)).
 
-### Recommended Next Options
-1. **Quick Phase 2 polish**: Expose `--spec-type ngram-mod` as the recommended code-editing preset in `AGENTS.md`/skills and allow configurable `-ctk/-ctv q4_0` opt-in in `nadia serve` (verified `49%` disk cut + `3/3` recall).
-2. **Proceed to Phase 3 (Generic MoE Streaming & Chipset Offload)**: Implement live `ClassLRU` hot-expert hit-rate telemetry, OpenCL/NPU prefill offload policies, and SATA/HDD throttling to run `Qwen3 30B-A3B` or `Gemma 4 26B A4B` on this `15.60 GiB` laptop.
-3. **Close Phase 2 full gate (when native repos are built)**: Integrate native `SubTernary` / `openset-llm` MTP and in-engine `kvtc` hooks directly against `benchmarks/run_phase2_e2e.py`.
+| Layer / Repo | Baseline Measured Today | Next Phase Target |
+| :--- | :--- | :--- |
+| **Layer 1** (`nadia-profiler`) | `probe_hardware()` `3.95 s`, `compute_memory_budget()` `0.01 ms` | Fast/cached probe `< 500 ms` |
+| **Layer 2** (`nadia-router`) | `plan_dispatch()` **`0.00 ms`**, `htp_ready=True`, `providers=['qnn']` | Automated `ToRc`/OpenCL/NPU prefill offload (Phase 3) |
+| **Layer 3** (`nadia-compute`) | Fresh `33.22 tok/s` (`spec=none`) / Code **`50.79 tok/s`** (`ngram-mod`) | `>= 2.5–4.24×` via native `SubTernary` / MTP |
+| **Layer 4** (`nadia-memory`) | `plan_residency()` `0.01 ms`; `.nkv` **`8.38×` query (`3/3`)**; **`q4_0` `-49.0%` disk**; synthetic `kvtc` `31–65×` | Live `ClassLRU` MoE hit-rate (Phase 3); in-engine `kvtc` `5–20×` |
+| **Layer 5** (`nadia-vision`) | 20Q text index: `recall@3 = 1.000`, `prec@3 = 0.714`, `abstain = 1.000`, `0.11 ms` *(no OCR yet)* | Real image archive + transient OCR `<= 200 MB` (Phase 4) |
+| **Layer 6** (`nadia-voice`) | `recommend_full_stack()` `22.59 ms`; Gate 6 contract evaluator ready *(no live audio yet)* | Live VAD + STT + streaming TTS `< 1 s` (Phase 4) |
+
+---
+
+## 5. Additional Phase 2 Checks & Honest Open Gates
+
+- **Draft-model speculation (`Llama 1B` → `3B`)**: Regressed on unified-RAM CPU (`21.16–22.45 tok/s`, **`0.56–0.68×`**, `+0.92 GiB` RSS). See [docs/benchmarks/phase2.md](benchmarks/phase2.md) for the full 5-run n-gram sweep (`none`, `ngram-cache`, `ngram-mod`, `ngram-simple`) and `8B` results (`17.05 tok/s` med / `20.00` peak with `ngram-cache`).
+- **Synthetic `kvtc` tensor codec** *(NOT live slot files)*: `(2048, 128)` `float32` rank `12` hit **`31.17×`** (`cos=0.99992`, 8-bit) and **`64.99×`** (`cos=0.98019`, 4-bit rank `0.125`).
+- **Honest open gates**:
+  - **Phase 2 full gate (`OPEN`)**: Requires native `SubTernary` / `openset-llm` MTP (`>= 2.5–4.24×`) and in-engine `kvtc` / `quant.cpp` (`5–20×` on real saved slot files; plain DEFLATE on already-quantized slots is `1.036–1.076×`).
+  - **Phase 1 physical 4 GB Linux soak (`PENDING`)**: Separate hardware milestone (`>= 6 tok/s`, 30 min, 0 OOM kills).
+  - **Recommended next steps**: (1) Default `nadia serve` to `spec=none` for chat and document `ngram-mod` + `-ctk/-ctv q4_0` presets; (2) move into **Phase 3** (`ClassLRU` MoE streaming & chipset offload on `Qwen3 30B-A3B` / `Gemma 4 26B A4B`).
