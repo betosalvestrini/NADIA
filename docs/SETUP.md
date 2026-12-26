@@ -144,6 +144,13 @@ nadia sessions delete <session-id>
 # Quality & loop-detection gate (12 prompts across 7 categories)
 nadia quality llama-3.2-3b-q4 --url http://127.0.0.1:8080 --min-pass-rate 0.65 --json-out quality.json
 
+# Phase 4: Live Optical OCR Recall (Layer 5) & CPU Voice I/O (Layer 6)
+nadia vision archive --session demo --turns "The secret port is 54321."
+nadia vision recall "secret port" --run-ocr
+nadia voice setup
+nadia voice speak "Hello from N.A.D.I.A." --out hello.wav --play
+nadia voice turn hello.wav --url http://127.0.0.1:8080 --out reply.wav --play
+
 # Qualcomm Hexagon NPU model (~1.40 GB, ~1.95 GB RSS)
 nadia run qwen2.5-1.5b-qnn --prompt "Explain memory bandwidth." --max-tokens 64
 ```

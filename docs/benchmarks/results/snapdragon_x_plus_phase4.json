@@ -1,0 +1,282 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T22:58:56.971069+00:00",
+  "git_commit": "82364ae",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 8.594
+  },
+  "gate5_optical_ocr": {
+    "engine": "winrt",
+    "pages_tested": 10,
+    "recall_hits": 10,
+    "recall_rate": 1.0,
+    "avg_png_kb": 8.98,
+    "ocr_elapsed_ms": {
+      "median": 35.3,
+      "min": 33.63,
+      "max": 37.01,
+      "stdev": 0.93
+    },
+    "transient_ram_mb": {
+      "median": 52.17,
+      "min": 52.0,
+      "max": 52.72,
+      "stdev": 0.2
+    },
+    "leaked_ram_mb_max": 0.23,
+    "gate": {
+      "engine_id": "winrt",
+      "transient_ram_mb": 52.72,
+      "leaked_ram_mb": 0.23,
+      "max_transient_mb": 200.0,
+      "max_leak_mb": 5.0,
+      "passed_transient_cap": true,
+      "passed_reclamation": true,
+      "overall_pass": true,
+      "notes": []
+    },
+    "live_llm_ocr_qa": {
+      "status": "FAIL",
+      "wall_ms": 1751.1,
+      "answer": "The exact value of the build token is **ZEBRA-7491-DELTA**.\n\nThis value is explicitly provided in the first archived snippet as the build verification code."
+    },
+    "items": [
+      {
+        "page_id": "p01",
+        "tag": "backup_port",
+        "secret": "51492",
+        "found": true,
+        "elapsed_ms": 35.97,
+        "transient_ram_mb": 52.72,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p02",
+        "tag": "project_name",
+        "secret": "CEDAR-88",
+        "found": true,
+        "elapsed_ms": 36.48,
+        "transient_ram_mb": 52.19,
+        "leaked_ram_mb": 0.1
+      },
+      {
+        "page_id": "p03",
+        "tag": "latency_budget",
+        "secret": "135",
+        "found": true,
+        "elapsed_ms": 33.63,
+        "transient_ram_mb": 52.1,
+        "leaked_ram_mb": 0.02
+      },
+      {
+        "page_id": "p04",
+        "tag": "primary_region",
+        "secret": "eu-west-3",
+        "found": true,
+        "elapsed_ms": 35.45,
+        "transient_ram_mb": 52.28,
+        "leaked_ram_mb": 0.03
+      },
+      {
+        "page_id": "p05",
+        "tag": "build_token",
+        "secret": "KYOTO-42",
+        "found": true,
+        "elapsed_ms": 37.01,
+        "transient_ram_mb": 52.16,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p06",
+        "tag": "retention_days",
+        "secret": "60",
+        "found": true,
+        "elapsed_ms": 35.48,
+        "transient_ram_mb": 52.31,
+        "leaked_ram_mb": 0.23
+      },
+      {
+        "page_id": "p07",
+        "tag": "owner_name",
+        "secret": "Nadia",
+        "found": true,
+        "elapsed_ms": 35.02,
+        "transient_ram_mb": 52.16,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p08",
+        "tag": "queue_limit",
+        "secret": "2048",
+        "found": true,
+        "elapsed_ms": 35.03,
+        "transient_ram_mb": 52.16,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p09",
+        "tag": "api_version",
+        "secret": "v3.4",
+        "found": true,
+        "elapsed_ms": 35.16,
+        "transient_ram_mb": 52.0,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p10",
+        "tag": "thermal_limit",
+        "secret": "82",
+        "found": true,
+        "elapsed_ms": 34.94,
+        "transient_ram_mb": 52.35,
+        "leaked_ram_mb": 0.14
+      }
+    ]
+  },
+  "gate6_voice_loop": {
+    "llm_model_id": "qwen3.5-2b-mtp-q4",
+    "silence_rejection_pass": true,
+    "silence_vad": {
+      "has_speech": false,
+      "backend": "silero-vad",
+      "total_duration_s": 2.0,
+      "speech_duration_s": 0,
+      "segments": []
+    },
+    "transcript_word_overlap": {
+      "median": 1.0,
+      "min": 0.88,
+      "max": 1.0,
+      "stdev": 0.06
+    },
+    "llm_to_first_audio_ms": {
+      "median": 1715.7,
+      "min": 1019.4,
+      "max": 2299.7,
+      "stdev": 556.41
+    },
+    "end_to_end_first_audio_ms": {
+      "median": 2724.5,
+      "min": 2111.8,
+      "max": 3315.4,
+      "stdev": 526.2
+    },
+    "stt_rtf": {
+      "median": 0.23,
+      "min": 0.21,
+      "max": 0.49,
+      "stdev": 0.12
+    },
+    "tts_rtf": {
+      "median": 0.1,
+      "min": 0.1,
+      "max": 0.11,
+      "stdev": 0.0
+    },
+    "combined_rss_gib": {
+      "median": 2.57,
+      "min": 2.39,
+      "max": 2.7,
+      "stdev": 0.12
+    },
+    "budget_gb": 7.8,
+    "gate": {
+      "stt_id": "moonshine-tiny",
+      "tts_id": "piper-lessac",
+      "first_audio_ms": 1715.7,
+      "stt_rtf": 0.226,
+      "tts_rtf": 0.104,
+      "peak_total_ram_gb": 2.7,
+      "budget_gb": 7.8,
+      "max_first_audio_ms": 1000.0,
+      "passed_latency": false,
+      "passed_realtime": true,
+      "passed_memory_budget": true,
+      "overall_pass": false,
+      "notes": [
+        "First-audio latency 1716 ms exceeded 1000 ms target."
+      ]
+    },
+    "turns": [
+      {
+        "idx": 0,
+        "expected": "What is the capital of France?",
+        "transcript": "What is the capital of France?",
+        "transcript_word_overlap": 1.0,
+        "reply": "The capital of France is Paris.",
+        "speech_detected": true,
+        "first_audio_ms": 1019.4,
+        "end_to_end_first_audio_ms": 2111.8,
+        "stt_rtf": 0.491,
+        "tts_rtf": 0.104,
+        "stt_transient_ram_mb": 220.46,
+        "stt_leaked_ram_mb": 0.0,
+        "combined_rss_gib": 2.392
+      },
+      {
+        "idx": 1,
+        "expected": "Name three benefits of running artificial intelligence locally.",
+        "transcript": "Name three benefits of running artificial intelligence locally",
+        "transcript_word_overlap": 1.0,
+        "reply": "Running AI locally offers enhanced privacy by keeping data on your device, ensures faster response times with zero latency, and guarantees complete control over your data security.",
+        "speech_detected": true,
+        "first_audio_ms": 2299.7,
+        "end_to_end_first_audio_ms": 3315.4,
+        "stt_rtf": 0.212,
+        "tts_rtf": 0.111,
+        "stt_transient_ram_mb": 218.96,
+        "stt_leaked_ram_mb": 0.0,
+        "combined_rss_gib": 2.505
+      },
+      {
+        "idx": 2,
+        "expected": "Explain what computer memory is in one sentence.",
+        "transcript": "Explain what computer memory is in one sentence.",
+        "transcript_word_overlap": 1.0,
+        "reply": "Computer memory is a temporary storage area that holds data and instructions for the CPU to access quickly during operation.",
+        "speech_detected": true,
+        "first_audio_ms": 1715.7,
+        "end_to_end_first_audio_ms": 2724.5,
+        "stt_rtf": 0.267,
+        "tts_rtf": 0.104,
+        "stt_transient_ram_mb": 222.26,
+        "stt_leaked_ram_mb": 0.0,
+        "combined_rss_gib": 2.573
+      },
+      {
+        "idx": 3,
+        "expected": "Why is privacy important for personal voice assistants?",
+        "transcript": "Why is privacy important for personal voice assistance?",
+        "transcript_word_overlap": 0.875,
+        "reply": "Privacy is crucial because it protects your personal data and ensures your voice commands remain confidential and secure from unauthorized access.",
+        "speech_detected": true,
+        "first_audio_ms": 2167.6,
+        "end_to_end_first_audio_ms": 3176.4,
+        "stt_rtf": 0.221,
+        "tts_rtf": 0.108,
+        "stt_transient_ram_mb": 223.46,
+        "stt_leaked_ram_mb": 0.0,
+        "combined_rss_gib": 2.647
+      },
+      {
+        "idx": 4,
+        "expected": "Give me one quick tip to save laptop battery.",
+        "transcript": "Give me one quick tip to save laptop battery.",
+        "transcript_word_overlap": 1.0,
+        "reply": "Keep the laptop lid closed and use a power adapter to prevent battery drain.",
+        "speech_detected": true,
+        "first_audio_ms": 1256.2,
+        "end_to_end_first_audio_ms": 2301.7,
+        "stt_rtf": 0.226,
+        "tts_rtf": 0.102,
+        "stt_transient_ram_mb": 223.29,
+        "stt_leaked_ram_mb": 0.0,
+        "combined_rss_gib": 2.704
+      }
+    ]
+  }
+}

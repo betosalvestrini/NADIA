@@ -20,7 +20,19 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from nadia_compute import run_qnn_prompt, stream_qnn_prompt
 from nadia_memory import ClassLruTracker, KvSessionStore, SessionSaveCancelled
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
-from nadia_vision import OpticalMemoryIndex
+from nadia_vision import (
+    OpticalMemoryIndex,
+    SubprocessOcrWorker,
+    archive_conversation_turns,
+    evaluate_optical_recall_gate,
+)
+from nadia_voice import (
+    LocalVoiceOrchestrator,
+    PiperOnnxTts,
+    SileroVadGatekeeper,
+    SubprocessSttWorker,
+    VoiceSidecarManager,
+)
 
 from nadia import __version__
 from nadia.catalog.recommender import load_catalog, recommend_models
@@ -161,18 +173,198 @@ def create_app(
         )
         return {"status": "archived", "page": page.model_dump(mode="json")}
 
+    @app.post("/nadia/archive/render")
+    async def nadia_archive_render(request: Request) -> dict[str, Any]:
+        item: dict[str, Any] = await request.json()
+        session_id = str(item.get("session_id", "default"))
+        turn_range = str(item.get("turn_range", "0-0"))
+        turns = item.get("turns") or item.get("text") or ""
+        tags = [str(t) for t in (item.get("tags") or [])]
+        summary = str(item.get("summary", ""))
+        page_id_prefix = item.get("page_id")
+        pages = await anyio.to_thread.run_sync(
+            lambda: archive_conversation_turns(
+                optical_index,
+                session_id=session_id,
+                turns=turns,
+                turn_range=turn_range,
+                page_id_prefix=str(page_id_prefix) if page_id_prefix else None,
+                tags=tags,
+                summary=summary,
+            )
+        )
+        return {
+            "status": "archived",
+            "count": len(pages),
+            "pages": [p.model_dump(mode="json") for p in pages],
+        }
+
+    @app.post("/nadia/ocr")
+    async def nadia_ocr(request: Request) -> dict[str, Any]:
+        item: dict[str, Any] = await request.json()
+        page_id = str(item.get("page_id") or "ad-hoc")
+        engine = str(item.get("engine") or "auto")
+        img_str = item.get("image_path")
+        if not img_str and page_id != "ad-hoc":
+            matched = [p for p in optical_index.list_pages() if p.page_id == page_id]
+            if not matched:
+                raise HTTPException(status_code=404, detail=f"Archived page not found: {page_id}")
+            img_str = matched[0].image_path
+        if not img_str:
+            raise HTTPException(status_code=400, detail="Provide 'page_id' or 'image_path'.")
+
+        worker = SubprocessOcrWorker(engine=engine)
+        try:
+            rec = await anyio.to_thread.run_sync(worker.extract_text, Path(img_str), page_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (RuntimeError, ValueError, TimeoutError) as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+        gate = evaluate_optical_recall_gate(
+            engine_id=worker.last_engine or engine,
+            transient_ram_mb=rec.transient_ram_mb,
+            leaked_ram_mb=worker.last_leaked_ram_mb,
+        )
+        return {
+            "status": "ok",
+            "engine": worker.last_engine or engine,
+            "elapsed_ms": worker.last_elapsed_ms,
+            "result": rec.model_dump(mode="json"),
+            "leaked_ram_mb": worker.last_leaked_ram_mb,
+            "gate": gate.model_dump(mode="json"),
+        }
+
     @app.get("/nadia/recall")
     async def nadia_recall(
         q: str,
         limit: int = 3,
         session_id: str | None = None,
+        run_ocr: bool = False,
+        ocr_engine: str = "auto",
     ) -> dict[str, Any]:
-        pages = optical_index.search(q, session_id=session_id, limit=max(1, min(limit, 10)))
+        clamped = max(1, min(limit, 10))
+        if run_ocr:
+            worker = SubprocessOcrWorker(engine=ocr_engine)
+            pairs = await anyio.to_thread.run_sync(
+                lambda: optical_index.recall_with_ocr(
+                    q, worker=worker, session_id=session_id, limit=clamped
+                )
+            )
+            return {
+                "query": q,
+                "count": len(pairs),
+                "run_ocr": True,
+                "pages": [
+                    {
+                        **p.model_dump(mode="json"),
+                        "ocr": r.model_dump(mode="json") if r is not None else None,
+                    }
+                    for p, r in pairs
+                ],
+            }
+        pages = optical_index.search(q, session_id=session_id, limit=clamped)
         return {
             "query": q,
             "count": len(pages),
+            "run_ocr": False,
             "pages": [p.model_dump(mode="json") for p in pages],
         }
+
+    def _build_voice_components(
+        stt_engine: str = "moonshine",
+    ) -> tuple[VoiceSidecarManager, SileroVadGatekeeper, SubprocessSttWorker, PiperOnnxTts]:
+        mgr = VoiceSidecarManager()
+        vad = SileroVadGatekeeper(model_path=mgr.resolve_vad_path())
+        stt_dir = mgr.resolve_stt_dir(stt_engine)
+        if stt_dir is None:
+            raise HTTPException(
+                status_code=503,
+                detail=f"Voice STT sidecar '{stt_engine}' not installed. Run 'nadia voice setup'.",
+            )
+        tts_dir = mgr.resolve_tts_dir()
+        if tts_dir is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Voice TTS sidecar not installed. Run 'nadia voice setup'.",
+            )
+        return vad, stt_dir, tts_dir, mgr  # type: ignore[return-value]
+
+    @app.post("/nadia/voice/transcribe")
+    async def nadia_voice_transcribe(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        wav_path_str = body.get("audio_path")
+        if not wav_path_str:
+            raise HTTPException(status_code=400, detail="Provide 'audio_path' to a WAV file.")
+        stt_engine = str(body.get("engine") or "moonshine")
+        mgr = VoiceSidecarManager()
+        stt_dir = mgr.resolve_stt_dir(stt_engine)
+        if stt_dir is None:
+            raise HTTPException(
+                status_code=503,
+                detail=f"Voice STT sidecar '{stt_engine}' missing. Run 'nadia voice setup'.",
+            )
+        vad = SileroVadGatekeeper(model_path=mgr.resolve_vad_path())
+        wav_path = Path(str(wav_path_str))
+        if not wav_path.is_file():
+            raise HTTPException(status_code=404, detail=f"Audio file not found: {wav_path}")
+
+        vad_res = await anyio.to_thread.run_sync(vad.detect_speech_wav, wav_path)
+        if not vad_res["has_speech"]:
+            return {"speech_detected": False, "vad": vad_res, "text": "", "metrics": {}}
+
+        worker = SubprocessSttWorker(model_dir=stt_dir, engine=stt_engine)
+        text, metrics = await anyio.to_thread.run_sync(worker.transcribe_with_metrics, wav_path)
+        return {"speech_detected": True, "vad": vad_res, "text": text, "metrics": metrics}
+
+    @app.post("/nadia/voice/synthesize")
+    async def nadia_voice_synthesize(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        text = str(body.get("text") or "").strip()
+        if not text:
+            raise HTTPException(status_code=400, detail="Provide non-empty 'text'.")
+        out_path = Path(str(body.get("output_path") or (nadia_home / "voice_out.wav")))
+        mgr = VoiceSidecarManager()
+        tts_dir = mgr.resolve_tts_dir()
+        if tts_dir is None:
+            raise HTTPException(
+                status_code=503, detail="Voice TTS sidecar missing. Run 'nadia voice setup'."
+            )
+        tts = PiperOnnxTts(model_dir=tts_dir)
+        path, synth_ms, audio_s, rtf = await anyio.to_thread.run_sync(
+            tts.synthesize_with_metrics, text, out_path
+        )
+        return {
+            "status": "ok",
+            "output_path": str(path),
+            "synth_ms": synth_ms,
+            "audio_s": audio_s,
+            "tts_rtf": rtf,
+        }
+
+    @app.post("/nadia/voice/turn")
+    async def nadia_voice_turn(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        wav_path_str = body.get("audio_path")
+        if not wav_path_str:
+            raise HTTPException(status_code=400, detail="Provide 'audio_path' to a WAV file.")
+        out_path = Path(str(body.get("output_path") or (nadia_home / "voice_reply.wav")))
+        llm_url = str(body.get("llm_url") or upstream_url or "http://127.0.0.1:8080")
+        stt_engine = str(body.get("engine") or "moonshine")
+        max_tokens = int(body.get("max_tokens", 96))
+
+        vad, stt_dir, tts_dir, _ = _build_voice_components(stt_engine)
+        orch = LocalVoiceOrchestrator(
+            vad=vad,  # type: ignore[arg-type]
+            stt=SubprocessSttWorker(model_dir=stt_dir, engine=stt_engine),  # type: ignore[arg-type]
+            tts=PiperOnnxTts(model_dir=tts_dir),  # type: ignore[arg-type]
+            llm_base_url=llm_url,
+            model_id=plan.model.id if plan else "local",
+            budget_gb=mem_budget.total_model_budget_gb,
+        )
+        return await anyio.to_thread.run_sync(
+            orch.run_turn_detailed, Path(str(wav_path_str)), out_path, max_tokens
+        )
 
     @app.get("/nadia/sessions")
     async def nadia_sessions_list() -> dict[str, Any]:
@@ -379,6 +571,7 @@ def create_app(
         payload: dict[str, Any] = await request.json()
         use_search = bool(payload.pop("web_search", web_search_enabled))
         use_optical = bool(payload.pop("optical_recall", optical_recall_enabled))
+        use_optical_ocr = bool(payload.pop("optical_ocr", False))
         recalled_pages = []
         search_hits = []
         messages = list(payload.get("messages") or [])
@@ -386,23 +579,36 @@ def create_app(
         context_blocks: list[str] = []
 
         if use_optical and user_query:
-            recalled_pages = optical_index.search(user_query, limit=3)
-            if recalled_pages:
-                # Prepend compact facts directly to the user turn so small 1.5B-3B models
-                # read them reliably without early EOS truncation from verbose system prompts.
+            if use_optical_ocr:
+                ocr_worker = SubprocessOcrWorker(engine="auto")
+                pairs = await anyio.to_thread.run_sync(
+                    lambda: optical_index.recall_with_ocr(
+                        user_query, worker=ocr_worker, limit=3
+                    )
+                )
+                recalled_pages = [p for p, _ in pairs]
+                snippet_lines = [
+                    f"- {r.extracted_text.strip()}"
+                    if (r is not None and r.extracted_text.strip())
+                    else f"- {p.summary}"
+                    for p, r in pairs
+                    if (r is not None and r.extracted_text.strip()) or p.summary
+                ]
+            else:
+                recalled_pages = optical_index.search(user_query, limit=3)
                 snippet_lines = [f"- {p.summary}" for p in recalled_pages if p.summary]
-                if snippet_lines:
-                    snippet_block = "Archived snippets:\n" + "\n".join(snippet_lines)
-                    updated = list(messages)
-                    for i in range(len(updated) - 1, -1, -1):
-                        if updated[i].get("role") == "user":
-                            orig = str(updated[i].get("content") or "")
-                            updated[i] = {
-                                **updated[i],
-                                "content": f"{snippet_block}\n\n{orig}",
-                            }
-                            messages = updated
-                            break
+            if recalled_pages and snippet_lines:
+                snippet_block = "Archived snippets:\n" + "\n".join(snippet_lines)
+                updated = list(messages)
+                for i in range(len(updated) - 1, -1, -1):
+                    if updated[i].get("role") == "user":
+                        orig = str(updated[i].get("content") or "")
+                        updated[i] = {
+                            **updated[i],
+                            "content": f"{snippet_block}\n\n{orig}",
+                        }
+                        messages = updated
+                        break
 
         if use_search and user_query:
             search_hits = search_web_live(user_query, max_results=4)

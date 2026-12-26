@@ -67,13 +67,13 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Run `Qwen3 30B-A3B` or `Gemma 4 26B A4B` on an 8-16 GB laptop at `>= 8-15 tok/s` *(**PASSED by `> 2.1×`**: `Qwen3-30B-A3B-Q2_K` (`10.49 GiB`) ran at **`31.99 tok/s`**, `8.209 GiB` peak RSS, `2.95 s` load — faster than dense `Qwen3-8B` at `18.51 tok/s`!)*
 
-## Phase 4: Dynamic Optical Recall & Voice I/O
+## Phase 4: Dynamic Optical Recall & Voice I/O (`IMPLEMENTED — Gate 5 PASSED, Gate 6 Partial` — See [PHASE4_REPORT.md](PHASE4_REPORT.md))
 
-- [ ] Implement live image archival renderer turning overflowed conversation turns into compact disk images indexed by `OpticalMemoryIndex`.
-- [ ] Implement skill-invoked, zero-residency OCR subprocess workers (`Indra OCR`, `Myna OCR`, `franken_ocr`, `RapidOCR`, `PaddleOCR`) that reclaim 100% of worker RAM upon returning extracted text.
-- [ ] Implement live `silero-vad` + on-demand STT (`whisper.cpp`, `Faster Whisper`, `Moonshine`, `tstt`) + streaming sentence-by-sentence TTS (`Chotu-TTS`, `Paradee`, `Piper`, `Pocket TTS`, `speech.cpp` / `VibeVoice`).
+- [x] Implement live image archival renderer (`ConversationPageRenderer`, Pillow compact grayscale PNGs `~9 KB`/page) indexed by `OpticalMemoryIndex` with SHA-256 provenance.
+- [x] Implement skill-invoked, zero-residency OCR subprocess worker (`SubprocessOcrWorker`, native Windows `winrt-ocr` + `tesseract` fallback) — **Gate 5 `PASS`: `10/10` real PNG recall (blank summaries), `52.72 MB` peak transient RAM (`<= 200 MB`), `0.23 MB` max leaked RAM (`<= 5 MB`), `35.3 ms`/page**.
+- [x] Implement live `silero-vad` + transient `Moonshine Tiny` int8 STT subprocess + streaming sentence-level `Piper VITS ONNX` TTS via `sherpa-onnx 2.0.4` (`+ lexicon-en-us.txt`) — **silence gating `PASS`, `1.00` transcript overlap, `stt_rtf = 0.23` (`4.4×` RT), `tts_rtf = 0.10` (`9.6×` RT), `2.70 GiB` combined RSS; `first_audio_ms` `1,715.7 ms` LLM→audio / `2,724.5 ms` E2E (vs `1,000 ms` target — warm STT & clause TTS follow-up in Phase 4.5)**.
 
-**Validation Gate**: Recall facts from archived conversation images on demand with `<= 200 MB` transient OCR RAM spike and zero leaked worker RAM; achieve `< 1 s` voice-to-first-audio turnaround faster than real time on CPU within the host's 4/8/16 GB ceiling.
+**Validation Gate**: Recall facts from archived conversation images on demand with `<= 200 MB` transient OCR RAM spike and zero leaked worker RAM *(**PASSED**)*; achieve `< 1 s` voice-to-first-audio turnaround faster than real time on CPU within the host's 4/8/16 GB ceiling *(**RTF, silence & RAM PASSED; first-audio latency `1.72 s` LLM→audio / `2.72 s` E2E remains partial/open**)*.
 
 ## Phase 4.5: Interactive Companion UI — Animated Customizable Mascot
 

@@ -27,6 +27,134 @@
       "min": 0.11,
       "max": 6.76,
       "stdev": 1.49
+    },
+    "phase4_gate5_live_ocr": {
+      "engine": "winrt",
+      "pages_tested": 10,
+      "recall_hits": 10,
+      "recall_rate": 1.0,
+      "avg_png_kb": 8.98,
+      "ocr_elapsed_ms": {
+        "median": 35.3,
+        "min": 33.63,
+        "max": 37.01,
+        "stdev": 0.93
+      },
+      "transient_ram_mb": {
+        "median": 52.17,
+        "min": 52.0,
+        "max": 52.72,
+        "stdev": 0.2
+      },
+      "leaked_ram_mb_max": 0.23,
+      "gate": {
+        "engine_id": "winrt",
+        "transient_ram_mb": 52.72,
+        "leaked_ram_mb": 0.23,
+        "max_transient_mb": 200.0,
+        "max_leak_mb": 5.0,
+        "passed_transient_cap": true,
+        "passed_reclamation": true,
+        "overall_pass": true,
+        "notes": []
+      },
+      "live_llm_ocr_qa": {
+        "status": "FAIL",
+        "wall_ms": 1751.1,
+        "answer": "The exact value of the build token is **ZEBRA-7491-DELTA**.\n\nThis value is explicitly provided in the first archived snippet as the build verification code."
+      },
+      "items": [
+        {
+          "page_id": "p01",
+          "tag": "backup_port",
+          "secret": "51492",
+          "found": true,
+          "elapsed_ms": 35.97,
+          "transient_ram_mb": 52.72,
+          "leaked_ram_mb": 0.0
+        },
+        {
+          "page_id": "p02",
+          "tag": "project_name",
+          "secret": "CEDAR-88",
+          "found": true,
+          "elapsed_ms": 36.48,
+          "transient_ram_mb": 52.19,
+          "leaked_ram_mb": 0.1
+        },
+        {
+          "page_id": "p03",
+          "tag": "latency_budget",
+          "secret": "135",
+          "found": true,
+          "elapsed_ms": 33.63,
+          "transient_ram_mb": 52.1,
+          "leaked_ram_mb": 0.02
+        },
+        {
+          "page_id": "p04",
+          "tag": "primary_region",
+          "secret": "eu-west-3",
+          "found": true,
+          "elapsed_ms": 35.45,
+          "transient_ram_mb": 52.28,
+          "leaked_ram_mb": 0.03
+        },
+        {
+          "page_id": "p05",
+          "tag": "build_token",
+          "secret": "KYOTO-42",
+          "found": true,
+          "elapsed_ms": 37.01,
+          "transient_ram_mb": 52.16,
+          "leaked_ram_mb": 0.0
+        },
+        {
+          "page_id": "p06",
+          "tag": "retention_days",
+          "secret": "60",
+          "found": true,
+          "elapsed_ms": 35.48,
+          "transient_ram_mb": 52.31,
+          "leaked_ram_mb": 0.23
+        },
+        {
+          "page_id": "p07",
+          "tag": "owner_name",
+          "secret": "Nadia",
+          "found": true,
+          "elapsed_ms": 35.02,
+          "transient_ram_mb": 52.16,
+          "leaked_ram_mb": 0.0
+        },
+        {
+          "page_id": "p08",
+          "tag": "queue_limit",
+          "secret": "2048",
+          "found": true,
+          "elapsed_ms": 35.03,
+          "transient_ram_mb": 52.16,
+          "leaked_ram_mb": 0.0
+        },
+        {
+          "page_id": "p09",
+          "tag": "api_version",
+          "secret": "v3.4",
+          "found": true,
+          "elapsed_ms": 35.16,
+          "transient_ram_mb": 52.0,
+          "leaked_ram_mb": 0.0
+        },
+        {
+          "page_id": "p10",
+          "tag": "thermal_limit",
+          "secret": "82",
+          "found": true,
+          "elapsed_ms": 34.94,
+          "transient_ram_mb": 52.35,
+          "leaked_ram_mb": 0.14
+        }
+      ]
     }
   }
 }

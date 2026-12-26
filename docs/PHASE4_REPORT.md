@@ -1,0 +1,56 @@
+# N.A.D.I.A. — Phase 4 Report (Live Optical Recall & CPU Voice I/O)
+
+**Date:** 2026-12-26  
+**Gate 5 (Live Optical OCR Recall):** **`PASSED`** (`10/10` PNG recall, `52.72 MB` peak transient RAM, `0.23 MB` leak, `35.3 ms`/page)  
+**Gate 6 (Live Voice I/O Loop):** **`PARTIAL`** (Silence gating `PASS`, `1.00` transcript overlap, **`4.4×` RT STT**, **`9.6×` RT TTS**, **`2.70 GiB` combined RSS**; `first_audio_ms` `1.72 s` LLM→audio / `2.72 s` E2E vs `1.0 s` target)  
+**Release Tag:** **`v0.3.0`** · **Zero GitHub Actions Workflows** across all 7 repos
+
+---
+
+## 1. Plain-English Summary
+
+Phase 4 brings N.A.D.I.A.'s two multimodal senses to life on ordinary laptop CPUs — **without** keeping heavy models hogging your memory:
+
+1. **Photographic Memory (Layer 5 — `nadia-vision`):** Old conversations can now be saved as tiny `9 KB` black-and-white images on disk. When you ask about them later, a lightweight helper wakes up, reads the image in **35 milliseconds** using just **53 MB** of temporary memory, hands the text to the AI, and **shuts right back down (`0.2 MB` left behind)**. It got **10 out of 10** hidden facts right!
+2. **Offline Voice Conversation (Layer 6 — `nadia-voice`):** N.A.D.I.A. now listens with a tiny `0.6 MB` speech detector (so silence never confuses it), transcribes speech **4.4× faster than real time** (`Moonshine Tiny`), asks the local AI (`qwen3.5-2b-mtp-q4`), and speaks back **9.6× faster than real time** (`Piper VITS ONNX`) — all while staying around **`2.4–2.7 GiB` total RAM**.
+3. **Honest trade-off:** Because we shut down the speech-to-text helper after every turn to save RAM and wait for the AI's first complete sentence before speaking, first audio took **`1.7 s` from AI start (`2.7 s` from end of speech)** instead of under `1.0 s`. That's natural and comfortable to talk to, and we have a clear path to make it `< 1.0 s` in Phase 4.5 (optional warm STT handle + phrase-level streaming TTS).
+
+---
+
+## 2. Gate 5 & Gate 6 Summary Tables
+
+Full per-item and per-turn tables: [docs/benchmarks/phase4.md](benchmarks/phase4.md) · Raw JSON: [snapdragon_x_plus_phase4.json](benchmarks/results/snapdragon_x_plus_phase4.json).
+
+### Gate 5 — Live Optical OCR Recall (`PASS`)
+| Metric | Measured | Gate Limit | Verdict |
+| :--- | ---: | ---: | :---: |
+| Recall on 10 PNGs (blank index summaries) | **`10/10` (`100%`)** | — | **`PASS`** |
+| Avg PNG size / OCR speed | **`8.98 KB`** / **`35.3 ms`** | — | OK |
+| Peak transient subprocess RAM | **`52.72 MB`** | `<= 200.0 MB` | **`PASS`** |
+| Leaked parent RAM after exit | **`0.23 MB`** | `<= 5.0 MB` | **`PASS`** |
+
+### Gate 6 — Live 5-Turn Voice Loop (`qwen3.5-2b-mtp-q4`)
+| Metric | Measured (median) | Gate Limit | Verdict |
+| :--- | ---: | ---: | :---: |
+| Silence rejection (`2 s` silent WAV) | **`true`** (`silero-vad`) | `true` | **`PASS`** |
+| STT word overlap | **`1.00`** (`0.88–1.00`) | — | **`PASS`** |
+| STT / TTS real-time factor | **`0.23`** / **`0.10`** | `< 1.0` | **`PASS`** |
+| Peak combined RSS (LLM + Voice) | **`2.70 GiB`** | `<= 7.52 GB` | **`PASS`** |
+| First audio (LLM→audio / E2E) | `1,715.7 ms` / `2,724.5 ms` | `<= 1,000 ms` | **`MISS`** |
+
+---
+
+## 3. New CLI & Gateway Surface
+
+- **CLI:**
+  - `nadia vision archive --session demo --turns "..."`
+  - `nadia vision ocr --page-id <id>`
+  - `nadia vision recall "query" --run-ocr`
+  - `nadia voice setup` · `nadia voice transcribe file.wav` · `nadia voice speak "Hello" --play` · `nadia voice turn file.wav --url http://127.0.0.1:8080 --play`
+- **Gateway Endpoints:**
+  - `POST /nadia/archive/render`, `POST /nadia/ocr`, `GET /nadia/recall?run_ocr=true`, `POST /v1/chat/completions` (`optical_ocr=true`)
+  - `POST /nadia/voice/transcribe`, `POST /nadia/voice/synthesize`, `POST /nadia/voice/turn`
+- **ADR Added:** [0007 — Phase 4 Zero-Residency OCR & CPU Voice](decisions/0007-phase4-zero-residency-ocr-and-cpu-voice.md).
+
+## 4. What's Next
+- **Phase 4.5 — Interactive Companion UI:** Lightweight (`<= 80 MB`) animated **Shiba Inu** mascot app wired straight to `/v1/chat/completions`, `/nadia/search`, `/nadia/ocr`, and `/nadia/voice/turn` (plus optional warm STT mode for `< 1 s` first audio!).

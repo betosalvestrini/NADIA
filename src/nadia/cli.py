@@ -24,7 +24,19 @@ from nadia_profiler import (
     probe_hardware,
     simulate_profile,
 )
-from nadia_vision import OpticalMemoryIndex
+from nadia_vision import (
+    OpticalMemoryIndex,
+    SubprocessOcrWorker,
+    archive_conversation_turns,
+    evaluate_optical_recall_gate,
+)
+from nadia_voice import (
+    LocalVoiceOrchestrator,
+    PiperOnnxTts,
+    SileroVadGatekeeper,
+    SubprocessSttWorker,
+    VoiceSidecarManager,
+)
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -75,11 +87,21 @@ backend_app = typer.Typer(
 sessions_app = typer.Typer(
     help="Inspect saved compressed KV-cache sessions.", no_args_is_help=True
 )
+vision_app = typer.Typer(
+    help="Layer 5: Archive chat pages to PNG and run transient OCR recall.",
+    no_args_is_help=True,
+)
+voice_app = typer.Typer(
+    help="Layer 6: On-demand CPU-first VAD, STT, and streaming TTS voice I/O.",
+    no_args_is_help=True,
+)
 
 app.add_typer(models_app, name="models")
 app.add_typer(sidecars_app, name="sidecars")
 app.add_typer(backend_app, name="backend")
 app.add_typer(sessions_app, name="sessions")
+app.add_typer(vision_app, name="vision")
+app.add_typer(voice_app, name="voice")
 
 console = Console()
 
@@ -1228,6 +1250,190 @@ def quality(
         console.print(f"[dim]Saved JSON report to {out_path}[/dim]")
     if not result.passed:
         raise typer.Exit(code=1)
+
+
+def _maybe_play_wav(wav_path: Path) -> None:
+    try:
+        import winsound
+
+        winsound.PlaySound(str(wav_path), winsound.SND_FILENAME)
+    except Exception:
+        console.print(f"[dim]Audio saved to {wav_path} (playback unavailable on this host).[/dim]")
+
+
+@vision_app.command("archive")
+def vision_archive(
+    session: str = typer.Option("default", "--session"),
+    turns: str = typer.Option(..., "--turns", help="Text or conversation turns to render to PNG."),
+    turn_range: str = typer.Option("0-0", "--turn-range"),
+    summary: str = typer.Option("", "--summary"),
+    tag: list[str] | None = typer.Option(None, "--tag"),  # noqa: B008
+) -> None:
+    """Render conversation turns into compact grayscale PNG page(s) and index them."""
+    idx = OpticalMemoryIndex()
+    pages = archive_conversation_turns(
+        idx,
+        session_id=session,
+        turns=turns,
+        turn_range=turn_range,
+        tags=list(tag or []),
+        summary=summary,
+    )
+    for p in pages:
+        console.print(f"[green]Archived[/green] {p.page_id} -> {p.image_path}")
+
+
+@vision_app.command("ocr")
+def vision_ocr(
+    page_id: str | None = typer.Option(None, "--page-id"),
+    image_path: str | None = typer.Option(None, "--image"),
+    engine: str = typer.Option("auto", "--engine"),
+) -> None:
+    """Extract text from an archived PNG using a transient zero-residency OCR subprocess."""
+    idx = OpticalMemoryIndex()
+    target = Path(image_path) if image_path else None
+    pid = page_id or "ad-hoc"
+    if target is None and page_id:
+        matches = [p for p in idx.list_pages() if p.page_id == page_id]
+        if not matches:
+            console.print(f"[red]Page not found:[/red] {page_id}")
+            raise typer.Exit(code=1)
+        target = Path(matches[0].image_path)
+    if target is None:
+        console.print("[red]Specify --page-id or --image.[/red]")
+        raise typer.Exit(code=1)
+
+    worker = SubprocessOcrWorker(engine=engine)
+    rec = worker.extract_text(target, pid)
+    gate = evaluate_optical_recall_gate(
+        worker.last_engine or engine, rec.transient_ram_mb, worker.last_leaked_ram_mb
+    )
+    console.print(
+        Panel(rec.extracted_text, title=f"OCR [{worker.last_engine}] {pid}", border_style="cyan")
+    )
+    console.print(
+        f"[dim]Transient RAM: {rec.transient_ram_mb:.1f} MB | "
+        f"Leaked: {worker.last_leaked_ram_mb:.1f} MB | "
+        f"Elapsed: {worker.last_elapsed_ms:.1f} ms | "
+        f"Gate 5: {'PASS' if gate.overall_pass else 'FAIL'}[/dim]"
+    )
+
+
+@vision_app.command("recall")
+def vision_recall(
+    query: str,
+    run_ocr: bool = typer.Option(False, "--run-ocr"),
+    limit: int = typer.Option(3, "--limit"),
+    engine: str = typer.Option("auto", "--engine"),
+) -> None:
+    """Search archived pages, optionally invoking transient OCR on matched PNGs."""
+    idx = OpticalMemoryIndex()
+    worker = SubprocessOcrWorker(engine=engine) if run_ocr else None
+    pairs = idx.recall_with_ocr(query, worker=worker, limit=limit)
+    if not pairs:
+        console.print("[yellow]No archived pages matched.[/yellow]")
+        return
+    for page, rec in pairs:
+        body = rec.extracted_text if rec is not None else (page.summary or "(no summary)")
+        console.print(
+            Panel(body, title=f"{page.page_id} ({page.image_path})", border_style="green")
+        )
+
+
+@voice_app.command("setup")
+def voice_setup(
+    stt: str = typer.Option("moonshine-tiny", "--stt", help="moonshine-tiny or whisper-tiny"),
+) -> None:
+    """Download compact ONNX voice sidecars (Silero VAD, STT, Piper TTS) into ~/.nadia/sidecars."""
+    mgr = VoiceSidecarManager()
+    console.print("[cyan]Downloading voice sidecars (silero-vad, STT, piper-lessac)...[/cyan]")
+    paths = mgr.ensure_default_stack(stt=stt)
+    for role, path in paths.items():
+        console.print(f"  [green]{role}[/green]: {path}")
+
+
+@voice_app.command("transcribe")
+def voice_transcribe(
+    wav_path: str,
+    engine: str = typer.Option("moonshine", "--engine"),
+) -> None:
+    """Run Silero VAD + transient STT subprocess on a WAV file."""
+    mgr = VoiceSidecarManager()
+    stt_dir = mgr.resolve_stt_dir(engine)
+    if stt_dir is None:
+        console.print("[red]STT sidecar missing. Run 'nadia voice setup'.[/red]")
+        raise typer.Exit(code=1)
+    vad = SileroVadGatekeeper(model_path=mgr.resolve_vad_path())
+    vad_info = vad.detect_speech_wav(Path(wav_path))
+    if not vad_info["has_speech"]:
+        console.print("[yellow]No speech detected (VAD gated).[/yellow]")
+        return
+    worker = SubprocessSttWorker(model_dir=stt_dir, engine=engine)
+    text, metrics = worker.transcribe_with_metrics(Path(wav_path))
+    console.print(Panel(text, title=f"Transcript [{engine}]", border_style="cyan"))
+    console.print(
+        f"[dim]RTF: {metrics['stt_rtf']} | Transient RAM: {metrics['transient_ram_mb']} MB | "
+        f"Leaked: {metrics['leaked_ram_mb']} MB[/dim]"
+    )
+
+
+@voice_app.command("speak")
+def voice_speak(
+    text: str,
+    out: str = typer.Option("nadia_speech.wav", "--out"),
+    play: bool = typer.Option(False, "--play"),
+) -> None:
+    """Synthesize speech locally using Piper VITS ONNX."""
+    mgr = VoiceSidecarManager()
+    tts_dir = mgr.resolve_tts_dir()
+    if tts_dir is None:
+        console.print("[red]TTS sidecar missing. Run 'nadia voice setup'.[/red]")
+        raise typer.Exit(code=1)
+    tts = PiperOnnxTts(model_dir=tts_dir)
+    path, synth_ms, audio_s, rtf = tts.synthesize_with_metrics(text, Path(out))
+    console.print(
+        f"[green]Saved[/green] {path} ({audio_s:.2f}s audio, {synth_ms:.0f} ms, RTF={rtf})"
+    )
+    if play:
+        _maybe_play_wav(path)
+
+
+@voice_app.command("turn")
+def voice_turn(
+    wav_path: str,
+    url: str = typer.Option("http://127.0.0.1:8080", "--url"),
+    out: str = typer.Option("nadia_reply.wav", "--out"),
+    engine: str = typer.Option("moonshine", "--engine"),
+    play: bool = typer.Option(False, "--play"),
+) -> None:
+    """Run one full Voice-to-Voice turn: VAD -> transient STT -> LLM stream -> streaming TTS."""
+    mgr = VoiceSidecarManager()
+    stt_dir = mgr.resolve_stt_dir(engine)
+    tts_dir = mgr.resolve_tts_dir()
+    if stt_dir is None or tts_dir is None:
+        console.print("[red]Voice sidecars missing. Run 'nadia voice setup'.[/red]")
+        raise typer.Exit(code=1)
+    profile = probe_hardware()
+    budget = compute_memory_budget(profile)
+    orch = LocalVoiceOrchestrator(
+        vad=SileroVadGatekeeper(model_path=mgr.resolve_vad_path()),
+        stt=SubprocessSttWorker(model_dir=stt_dir, engine=engine),
+        tts=PiperOnnxTts(model_dir=tts_dir),
+        llm_base_url=url,
+        budget_gb=budget.total_model_budget_gb,
+    )
+    res = orch.run_turn_detailed(Path(wav_path), Path(out))
+    if not res["speech_detected"]:
+        console.print("[yellow]No speech detected (VAD gated).[/yellow]")
+        return
+    m = res["metrics"]
+    console.print(Panel(f"You: {res['transcript']}\nAI: {res['reply']}", title="Voice Turn"))
+    console.print(
+        f"[dim]First audio: {m['first_audio_ms']} ms | STT RTF: {m['stt_rtf']} | "
+        f"TTS RTF: {m['tts_rtf']} | Peak RAM: {m['peak_total_ram_gb']} GiB[/dim]"
+    )
+    if play and res["output_wav"]:
+        _maybe_play_wav(Path(res["output_wav"]))
 
 
 __all__ = ["app", "load_catalog"]

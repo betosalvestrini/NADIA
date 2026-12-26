@@ -54,6 +54,148 @@
         "llm": "bitnet-b1.58-2b4t",
         "contract_gate_overall_pass": true
       }
-    ]
+    ],
+    "phase4_gate6_live_voice": {
+      "llm_model_id": "qwen3.5-2b-mtp-q4",
+      "silence_rejection_pass": true,
+      "silence_vad": {
+        "has_speech": false,
+        "backend": "silero-vad",
+        "total_duration_s": 2.0,
+        "speech_duration_s": 0,
+        "segments": []
+      },
+      "transcript_word_overlap": {
+        "median": 1.0,
+        "min": 0.88,
+        "max": 1.0,
+        "stdev": 0.06
+      },
+      "llm_to_first_audio_ms": {
+        "median": 1715.7,
+        "min": 1019.4,
+        "max": 2299.7,
+        "stdev": 556.41
+      },
+      "end_to_end_first_audio_ms": {
+        "median": 2724.5,
+        "min": 2111.8,
+        "max": 3315.4,
+        "stdev": 526.2
+      },
+      "stt_rtf": {
+        "median": 0.23,
+        "min": 0.21,
+        "max": 0.49,
+        "stdev": 0.12
+      },
+      "tts_rtf": {
+        "median": 0.1,
+        "min": 0.1,
+        "max": 0.11,
+        "stdev": 0.0
+      },
+      "combined_rss_gib": {
+        "median": 2.57,
+        "min": 2.39,
+        "max": 2.7,
+        "stdev": 0.12
+      },
+      "budget_gb": 7.8,
+      "gate": {
+        "stt_id": "moonshine-tiny",
+        "tts_id": "piper-lessac",
+        "first_audio_ms": 1715.7,
+        "stt_rtf": 0.226,
+        "tts_rtf": 0.104,
+        "peak_total_ram_gb": 2.7,
+        "budget_gb": 7.8,
+        "max_first_audio_ms": 1000.0,
+        "passed_latency": false,
+        "passed_realtime": true,
+        "passed_memory_budget": true,
+        "overall_pass": false,
+        "notes": [
+          "First-audio latency 1716 ms exceeded 1000 ms target."
+        ]
+      },
+      "turns": [
+        {
+          "idx": 0,
+          "expected": "What is the capital of France?",
+          "transcript": "What is the capital of France?",
+          "transcript_word_overlap": 1.0,
+          "reply": "The capital of France is Paris.",
+          "speech_detected": true,
+          "first_audio_ms": 1019.4,
+          "end_to_end_first_audio_ms": 2111.8,
+          "stt_rtf": 0.491,
+          "tts_rtf": 0.104,
+          "stt_transient_ram_mb": 220.46,
+          "stt_leaked_ram_mb": 0.0,
+          "combined_rss_gib": 2.392
+        },
+        {
+          "idx": 1,
+          "expected": "Name three benefits of running artificial intelligence locally.",
+          "transcript": "Name three benefits of running artificial intelligence locally",
+          "transcript_word_overlap": 1.0,
+          "reply": "Running AI locally offers enhanced privacy by keeping data on your device, ensures faster response times with zero latency, and guarantees complete control over your data security.",
+          "speech_detected": true,
+          "first_audio_ms": 2299.7,
+          "end_to_end_first_audio_ms": 3315.4,
+          "stt_rtf": 0.212,
+          "tts_rtf": 0.111,
+          "stt_transient_ram_mb": 218.96,
+          "stt_leaked_ram_mb": 0.0,
+          "combined_rss_gib": 2.505
+        },
+        {
+          "idx": 2,
+          "expected": "Explain what computer memory is in one sentence.",
+          "transcript": "Explain what computer memory is in one sentence.",
+          "transcript_word_overlap": 1.0,
+          "reply": "Computer memory is a temporary storage area that holds data and instructions for the CPU to access quickly during operation.",
+          "speech_detected": true,
+          "first_audio_ms": 1715.7,
+          "end_to_end_first_audio_ms": 2724.5,
+          "stt_rtf": 0.267,
+          "tts_rtf": 0.104,
+          "stt_transient_ram_mb": 222.26,
+          "stt_leaked_ram_mb": 0.0,
+          "combined_rss_gib": 2.573
+        },
+        {
+          "idx": 3,
+          "expected": "Why is privacy important for personal voice assistants?",
+          "transcript": "Why is privacy important for personal voice assistance?",
+          "transcript_word_overlap": 0.875,
+          "reply": "Privacy is crucial because it protects your personal data and ensures your voice commands remain confidential and secure from unauthorized access.",
+          "speech_detected": true,
+          "first_audio_ms": 2167.6,
+          "end_to_end_first_audio_ms": 3176.4,
+          "stt_rtf": 0.221,
+          "tts_rtf": 0.108,
+          "stt_transient_ram_mb": 223.46,
+          "stt_leaked_ram_mb": 0.0,
+          "combined_rss_gib": 2.647
+        },
+        {
+          "idx": 4,
+          "expected": "Give me one quick tip to save laptop battery.",
+          "transcript": "Give me one quick tip to save laptop battery.",
+          "transcript_word_overlap": 1.0,
+          "reply": "Keep the laptop lid closed and use a power adapter to prevent battery drain.",
+          "speech_detected": true,
+          "first_audio_ms": 1256.2,
+          "end_to_end_first_audio_ms": 2301.7,
+          "stt_rtf": 0.226,
+          "tts_rtf": 0.102,
+          "stt_transient_ram_mb": 223.29,
+          "stt_leaked_ram_mb": 0.0,
+          "combined_rss_gib": 2.704
+        }
+      ]
+    }
   }
 }

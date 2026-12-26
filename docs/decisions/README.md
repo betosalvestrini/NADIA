@@ -10,3 +10,4 @@ This directory records the key technical decisions shaping N.A.D.I.A. across its
 | [0004](0004-kv-session-persistence-nkv1-vs-nkv2-kvtc.md) | KV Session Persistence: Fast `NKV1` (`q4_0`) vs. Transform-Coded `NKV2` (`kvtc`) | Accepted |
 | [0005](0005-zero-residency-optical-context-recall.md) | Zero-Residency Optical Context Recall & On-Demand Multimodal Sidecars | Accepted |
 | [0006](0006-moe-streaming-and-sata-microbatch-throttling.md) | MoE Streaming, SATA Micro-Batch Throttling, OpenCL Adreno Guard & `NKV3` `zstd` | Accepted |
+| [0007](0007-phase4-zero-residency-ocr-and-cpu-voice.md) | Phase 4 Zero-Residency OCR (`winrt`) and On-Demand CPU Voice (`sherpa-onnx`) | Accepted |
