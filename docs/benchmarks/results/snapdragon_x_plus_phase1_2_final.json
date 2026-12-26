@@ -1,0 +1,853 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T20:40:53.389185+00:00",
+  "git_commit": "95a33c2",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 7.661,
+    "temperature_c": null
+  },
+  "models": {
+    "bitnet_2b4t_tq2": "9f8e1097502528a0d80d885c603ea7ee3e4d214a6685356e39baaf697c02cbb6",
+    "qwen3_8b_q4": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "qwen3_8b_eagle3_f16": "d6cf1f3cf29e9cd72c02fb11f989f5192f2b24e142741fdc2de8cd590140f2f2",
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "bitnet_2b4t_tq2_5run": [
+    {
+      "case": "bitnet_2b4t_tq2_fresh",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\bitnet-b1.58-2b4t-tq2\\bitnet-2b4t-tq2_0.gguf --host 127.0.0.1 --port 18721 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1",
+      "status": "PASS",
+      "load_ms": 1603.7,
+      "rss_peak_gib": 1.413,
+      "ttft_ms": {
+        "median": 557.3,
+        "min": 555.3,
+        "max": 614.6,
+        "stdev": 25.2
+      },
+      "pp_tok_s": {
+        "median": 148.31,
+        "min": 143.25,
+        "max": 149.62,
+        "stdev": 2.49
+      },
+      "tg_tok_s": {
+        "median": 59.0,
+        "min": 54.5,
+        "max": 60.4,
+        "stdev": 2.69
+      },
+      "sample_text": "1. Explain why memory bandwidth limits autoregressive token generation on local CPUs, and list three practical mitigations for 4 to 16 GB RAM laptops.\n\n### Explanation:\n1. Memory bandwidth limits autoregressive token generation on local CPUs, and list three pr",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 555.3,
+          "pp_tok_s": 149.62,
+          "tg_tok_s": 59.32,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.385
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 570.7,
+          "pp_tok_s": 148.66,
+          "tg_tok_s": 54.5,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.392
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 614.6,
+          "pp_tok_s": 143.25,
+          "tg_tok_s": 55.05,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.399
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 556.7,
+          "pp_tok_s": 148.31,
+          "tg_tok_s": 59.0,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.406
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 557.3,
+          "pp_tok_s": 148.03,
+          "tg_tok_s": 60.4,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.413
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "bitnet_2b4t_tq2_code",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\bitnet-b1.58-2b4t-tq2\\bitnet-2b4t-tq2_0.gguf --host 127.0.0.1 --port 18722 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1",
+      "status": "PASS",
+      "load_ms": 1608.4,
+      "rss_peak_gib": 1.429,
+      "ttft_ms": {
+        "median": 925.5,
+        "min": 921.0,
+        "max": 931.5,
+        "stdev": 3.75
+      },
+      "pp_tok_s": {
+        "median": 152.43,
+        "min": 150.86,
+        "max": 153.17,
+        "stdev": 0.87
+      },
+      "tg_tok_s": {
+        "median": 57.34,
+        "min": 55.8,
+        "max": 58.6,
+        "stdev": 1.09
+      },
+      "sample_text": "```python\n    def chunk_items(items, size):\n    batch_result = []\n    for start_index in range(0, len(items)):\n    batch_result.append(items[start_index + size)\n    return batch_result\n```python\n```python\n    def chunk_items(items, size):\n    batch_result = []",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 931.5,
+          "pp_tok_s": 150.86,
+          "tg_tok_s": 56.45,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.393
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 926.1,
+          "pp_tok_s": 152.2,
+          "tg_tok_s": 55.8,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.402
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 925.1,
+          "pp_tok_s": 152.74,
+          "tg_tok_s": 57.71,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.411
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 921.0,
+          "pp_tok_s": 153.17,
+          "tg_tok_s": 58.6,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.42
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 925.5,
+          "pp_tok_s": 152.43,
+          "tg_tok_s": 57.34,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 1.429
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "asymmetric_sink_kvtc_f16": {
+    "raw_f16_slot_mib": 432.2,
+    "cold_prefill_wall_ms": 47789.8,
+    "results": [
+      {
+        "session_id": "asym_k0.50b8_v0.25b4",
+        "method": "kvtc-slot(K=0.5/8b,V=0.25/4b,s=8/64)+zlib(L1)",
+        "status": "PASS",
+        "raw_slot_mib": 432.2,
+        "nkv_mib": 84.85,
+        "compression_ratio": 5.094,
+        "compress_ms": 20015.07,
+        "decompress_ms": 2081.28,
+        "restore_api_ms": 310.6,
+        "cold_prefill_wall_ms": 47789.8,
+        "warm_restored_wall_ms": 7039.9,
+        "speedup_ratio": 6.79,
+        "recall_score": 3,
+        "recall_hits": {
+          "BUILD_CODE": true,
+          "TELEMETRY_PORT": true,
+          "LATENCY_TARGET": true
+        },
+        "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+      },
+      {
+        "session_id": "asym_k0.35b8_v0.20b4",
+        "method": "kvtc-slot(K=0.35/8b,V=0.2/4b,s=8/64)+zlib(L1)",
+        "status": "PASS",
+        "raw_slot_mib": 432.2,
+        "nkv_mib": 65.12,
+        "compression_ratio": 6.637,
+        "compress_ms": 15740.07,
+        "decompress_ms": 1619.23,
+        "restore_api_ms": 289.8,
+        "cold_prefill_wall_ms": 47789.8,
+        "warm_restored_wall_ms": 6670.1,
+        "speedup_ratio": 7.16,
+        "recall_score": 3,
+        "recall_hits": {
+          "BUILD_CODE": true,
+          "TELEMETRY_PORT": true,
+          "LATENCY_TARGET": true
+        },
+        "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+      },
+      {
+        "session_id": "asym_k0.50b4_v0.25b4",
+        "method": "kvtc-slot(K=0.5/4b,V=0.25/4b,s=8/64)+zlib(L1)",
+        "status": "PASS",
+        "raw_slot_mib": 432.2,
+        "nkv_mib": 59.36,
+        "compression_ratio": 7.281,
+        "compress_ms": 20609.99,
+        "decompress_ms": 1872.44,
+        "restore_api_ms": 302.2,
+        "cold_prefill_wall_ms": 47789.8,
+        "warm_restored_wall_ms": 7143.3,
+        "speedup_ratio": 6.69,
+        "recall_score": 3,
+        "recall_hits": {
+          "BUILD_CODE": true,
+          "TELEMETRY_PORT": true,
+          "LATENCY_TARGET": true
+        },
+        "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+      },
+      {
+        "session_id": "asym_k0.25b8_v0.125b4",
+        "method": "kvtc-slot(K=0.25/8b,V=0.125/4b,s=8/64)+zlib(L1)",
+        "status": "PASS",
+        "raw_slot_mib": 432.2,
+        "nkv_mib": 48.93,
+        "compression_ratio": 8.834,
+        "compress_ms": 10648.05,
+        "decompress_ms": 1479.18,
+        "restore_api_ms": 299.1,
+        "cold_prefill_wall_ms": 47789.8,
+        "warm_restored_wall_ms": 6400.2,
+        "speedup_ratio": 7.47,
+        "recall_score": 2,
+        "recall_hits": {
+          "BUILD_CODE": true,
+          "TELEMETRY_PORT": true,
+          "LATENCY_TARGET": false
+        },
+        "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector TCP port is 49283, and the thermal soak p95 latency target is 142 ms."
+      }
+    ]
+  },
+  "qwen3_8b_speculation_sweep": [
+    {
+      "case": "8B_none_fresh",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18731 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0",
+      "status": "PASS",
+      "load_ms": 3753.3,
+      "rss_peak_gib": 4.785,
+      "ttft_ms": {
+        "median": 2038.8,
+        "min": 2036.8,
+        "max": 3082.3,
+        "stdev": 550.38
+      },
+      "pp_tok_s": {
+        "median": 29.99,
+        "min": 18.67,
+        "max": 30.0,
+        "stdev": 6.03
+      },
+      "tg_tok_s": {
+        "median": 18.51,
+        "min": 17.86,
+        "max": 18.85,
+        "stdev": 0.44
+      },
+      "sample_text": "Memory bandwidth is a critical factor that limits the performance of autoregressive token generation on local CPUs, especially on laptops with limited RAM (4 to 16 GB). Here's why:\n\n---\n\n### \ud83d\udd0d **Why Memory Bandwidth Limits Autoregressive Token Generation on Lo",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 2036.8,
+          "pp_tok_s": 30.0,
+          "tg_tok_s": 18.85,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.752
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 2037.5,
+          "pp_tok_s": 29.99,
+          "tg_tok_s": 18.83,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.76
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 2038.8,
+          "pp_tok_s": 29.99,
+          "tg_tok_s": 18.09,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.769
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 3082.3,
+          "pp_tok_s": 18.67,
+          "tg_tok_s": 17.86,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.777
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 3000.0,
+          "pp_tok_s": 19.3,
+          "tg_tok_s": 18.51,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.785
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "8B_none_code",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18741 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0",
+      "status": "PASS",
+      "load_ms": 2284.7,
+      "rss_peak_gib": 4.816,
+      "ttft_ms": {
+        "median": 4880.2,
+        "min": 4825.3,
+        "max": 5766.8,
+        "stdev": 397.73
+      },
+      "pp_tok_s": {
+        "median": 24.02,
+        "min": 20.85,
+        "max": 24.3,
+        "stdev": 1.44
+      },
+      "tg_tok_s": {
+        "median": 18.2,
+        "min": 15.21,
+        "max": 18.31,
+        "stdev": 1.36
+      },
+      "sample_text": "Here's the cleaned-up version of your Python function with **type annotations**, a **docstring**, and **error handling** for `size <= 0` by raising a `ValueError`. I've also preserved the exact variable names `items`, `size`, `start_index`, and `batch_result",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 4825.3,
+          "pp_tok_s": 24.3,
+          "tg_tok_s": 18.31,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.766
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 4850.4,
+          "pp_tok_s": 24.17,
+          "tg_tok_s": 18.2,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.778
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 5147.3,
+          "pp_tok_s": 23.23,
+          "tg_tok_s": 15.21,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.791
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 5766.8,
+          "pp_tok_s": 20.85,
+          "tg_tok_s": 16.68,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.803
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 4880.2,
+          "pp_tok_s": 24.02,
+          "tg_tok_s": 18.23,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.816
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "8B_eagle3_fresh",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18732 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type draft-eagle3 --spec-draft-model C:\\Users\\betos\\.nadia\\models\\qwen3-8b-eagle3\\Qwen3-8B-speculator.eagle3-F16.gguf --spec-draft-n-max 4 --spec-draft-p-min 0.5 --spec-draft-ngl 0",
+      "status": "PASS",
+      "load_ms": 3655.8,
+      "rss_peak_gib": 5.885,
+      "ttft_ms": {
+        "median": 3394.7,
+        "min": 3230.7,
+        "max": 3496.1,
+        "stdev": 102.6
+      },
+      "pp_tok_s": {
+        "median": 18.47,
+        "min": 17.86,
+        "max": 25.07,
+        "stdev": 3.72
+      },
+      "tg_tok_s": {
+        "median": 13.4,
+        "min": 12.23,
+        "max": 15.26,
+        "stdev": 1.12
+      },
+      "sample_text": "Memory bandwidth is a critical factor that limits the performance of autoregressive token generation on local CPUs, especially on laptops with 4 to 16 GB of RAM. Here's a breakdown of why this happens, followed by three practical mitigations:\n\n---\n\n### **Why M",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 3434.5,
+          "pp_tok_s": 18.24,
+          "tg_tok_s": 15.26,
+          "draft_n": 55,
+          "draft_n_accepted": 35,
+          "rss_gib": 5.849
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 3394.7,
+          "pp_tok_s": 18.47,
+          "tg_tok_s": 13.4,
+          "draft_n": 55,
+          "draft_n_accepted": 35,
+          "rss_gib": 5.858
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 3323.1,
+          "pp_tok_s": 25.07,
+          "tg_tok_s": 12.93,
+          "draft_n": 55,
+          "draft_n_accepted": 35,
+          "rss_gib": 5.867
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 3496.1,
+          "pp_tok_s": 17.86,
+          "tg_tok_s": 13.4,
+          "draft_n": 52,
+          "draft_n_accepted": 34,
+          "rss_gib": 5.876
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 3230.7,
+          "pp_tok_s": 24.85,
+          "tg_tok_s": 12.23,
+          "draft_n": 58,
+          "draft_n_accepted": 35,
+          "rss_gib": 5.885
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "8B_eagle3_code",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18742 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type draft-eagle3 --spec-draft-model C:\\Users\\betos\\.nadia\\models\\qwen3-8b-eagle3\\Qwen3-8B-speculator.eagle3-F16.gguf --spec-draft-n-max 4 --spec-draft-p-min 0.5 --spec-draft-ngl 0",
+      "status": "PASS",
+      "load_ms": 2935.3,
+      "rss_peak_gib": 6.086,
+      "ttft_ms": {
+        "median": 6497.1,
+        "min": 6445.3,
+        "max": 6825.5,
+        "stdev": 154.1
+      },
+      "pp_tok_s": {
+        "median": 20.98,
+        "min": 20.5,
+        "max": 21.31,
+        "stdev": 0.32
+      },
+      "tg_tok_s": {
+        "median": 11.19,
+        "min": 10.75,
+        "max": 11.93,
+        "stdev": 0.53
+      },
+      "sample_text": "Here's the cleaned-up version of your Python function with **type annotations**, a **docstring**, and **error handling** for `size <= 0` by raising a `ValueError`. I've also preserved the exact variable names `items`, `size`, `start_index`, and `batch_result",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 6825.5,
+          "pp_tok_s": 21.17,
+          "tg_tok_s": 11.72,
+          "draft_n": 62,
+          "draft_n_accepted": 38,
+          "rss_gib": 6.032
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 6491.3,
+          "pp_tok_s": 20.5,
+          "tg_tok_s": 11.19,
+          "draft_n": 64,
+          "draft_n_accepted": 38,
+          "rss_gib": 6.045
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 6623.5,
+          "pp_tok_s": 21.31,
+          "tg_tok_s": 11.93,
+          "draft_n": 62,
+          "draft_n_accepted": 39,
+          "rss_gib": 6.059
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 6445.3,
+          "pp_tok_s": 20.77,
+          "tg_tok_s": 10.8,
+          "draft_n": 63,
+          "draft_n_accepted": 39,
+          "rss_gib": 6.072
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 6497.1,
+          "pp_tok_s": 20.98,
+          "tg_tok_s": 10.75,
+          "draft_n": 67,
+          "draft_n_accepted": 39,
+          "rss_gib": 6.086
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "8B_ngram_mod_fresh",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18733 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type ngram-mod",
+      "status": "PASS",
+      "load_ms": 2269.1,
+      "rss_peak_gib": 4.872,
+      "ttft_ms": {
+        "median": 5842.5,
+        "min": 4288.4,
+        "max": 6110.3,
+        "stdev": 759.33
+      },
+      "pp_tok_s": {
+        "median": 19.82,
+        "min": 19.15,
+        "max": 21.56,
+        "stdev": 0.96
+      },
+      "tg_tok_s": {
+        "median": 11.93,
+        "min": 10.88,
+        "max": 17.97,
+        "stdev": 3.28
+      },
+      "sample_text": "Memory bandwidth is a critical constraint in autoregressive token generation on local CPUs, especially for models like large language models (LLMs) that require processing sequences of tokens sequentially. Here's why memory bandwidth limits this process, follo",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 4288.4,
+          "pp_tok_s": 19.82,
+          "tg_tok_s": 16.58,
+          "draft_n": 53,
+          "draft_n_accepted": 18,
+          "rss_gib": 4.83
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 6110.3,
+          "pp_tok_s": 20.45,
+          "tg_tok_s": 10.88,
+          "draft_n": 54,
+          "draft_n_accepted": 18,
+          "rss_gib": 4.84
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 6095.9,
+          "pp_tok_s": 19.15,
+          "tg_tok_s": 11.37,
+          "draft_n": 54,
+          "draft_n_accepted": 18,
+          "rss_gib": 4.848
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 5842.5,
+          "pp_tok_s": 19.4,
+          "tg_tok_s": 11.93,
+          "draft_n": 54,
+          "draft_n_accepted": 22,
+          "rss_gib": 4.857
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 5749.6,
+          "pp_tok_s": 21.56,
+          "tg_tok_s": 17.97,
+          "draft_n": 58,
+          "draft_n_accepted": 58,
+          "rss_gib": 4.872
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "8B_ngram_mod_code",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18743 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type ngram-mod",
+      "status": "PASS",
+      "load_ms": 2248.3,
+      "rss_peak_gib": 4.888,
+      "ttft_ms": {
+        "median": 7172.7,
+        "min": 6241.4,
+        "max": 7187.7,
+        "stdev": 419.32
+      },
+      "pp_tok_s": {
+        "median": 23.91,
+        "min": 20.63,
+        "max": 24.15,
+        "stdev": 1.51
+      },
+      "tg_tok_s": {
+        "median": 22.2,
+        "min": 11.98,
+        "max": 31.81,
+        "stdev": 7.89
+      },
+      "sample_text": "Here's the cleaned-up version of your function with **type annotations**, a **docstring**, and **error handling** for `size <= 0`:\n\n```python\nfrom typing import List, Any\n\ndef chunk_items(items: List[Any], size: int) -> List[List[Any]]:\n    \"\"\"\n",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 7172.7,
+          "pp_tok_s": 23.84,
+          "tg_tok_s": 22.2,
+          "draft_n": 53,
+          "draft_n_accepted": 53,
+          "rss_gib": 4.836
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 6241.4,
+          "pp_tok_s": 24.11,
+          "tg_tok_s": 31.81,
+          "draft_n": 53,
+          "draft_n_accepted": 53,
+          "rss_gib": 4.851
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 7185.9,
+          "pp_tok_s": 20.63,
+          "tg_tok_s": 29.85,
+          "draft_n": 53,
+          "draft_n_accepted": 53,
+          "rss_gib": 4.864
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 7169.1,
+          "pp_tok_s": 24.15,
+          "tg_tok_s": 21.21,
+          "draft_n": 53,
+          "draft_n_accepted": 53,
+          "rss_gib": 4.877
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 7187.7,
+          "pp_tok_s": 23.91,
+          "tg_tok_s": 11.98,
+          "draft_n": 53,
+          "draft_n_accepted": 12,
+          "rss_gib": 4.888
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "8B_ngram_map_k_fresh",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18734 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type ngram-map-k",
+      "status": "PASS",
+      "load_ms": 2280.6,
+      "rss_peak_gib": 4.788,
+      "ttft_ms": {
+        "median": 2377.4,
+        "min": 2166.5,
+        "max": 2451.8,
+        "stdev": 128.45
+      },
+      "pp_tok_s": {
+        "median": 28.04,
+        "min": 26.98,
+        "max": 31.47,
+        "stdev": 2.07
+      },
+      "tg_tok_s": {
+        "median": 17.36,
+        "min": 16.55,
+        "max": 17.83,
+        "stdev": 0.56
+      },
+      "sample_text": "Memory bandwidth is a critical constraint in autoregressive token generation on local CPUs, especially for tasks like large language model inference or text generation. Here's why memory bandwidth limits this process, followed by three practical mitigations fo",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 2166.5,
+          "pp_tok_s": 31.47,
+          "tg_tok_s": 16.61,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.754
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 2191.6,
+          "pp_tok_s": 31.26,
+          "tg_tok_s": 16.55,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.763
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 2393.2,
+          "pp_tok_s": 27.96,
+          "tg_tok_s": 17.36,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.771
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 2377.4,
+          "pp_tok_s": 28.04,
+          "tg_tok_s": 17.45,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.78
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 2451.8,
+          "pp_tok_s": 26.98,
+          "tg_tok_s": 17.83,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.788
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "8B_ngram_map_k_code",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-8b-q4\\Qwen3-8B-Q4_K_M.gguf --host 127.0.0.1 --port 18744 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --reasoning-budget 0 --spec-type ngram-map-k",
+      "status": "PASS",
+      "load_ms": 2254.5,
+      "rss_peak_gib": 4.819,
+      "ttft_ms": {
+        "median": 3841.5,
+        "min": 3797.4,
+        "max": 3898.2,
+        "stdev": 41.64
+      },
+      "pp_tok_s": {
+        "median": 32.17,
+        "min": 31.67,
+        "max": 40.45,
+        "stdev": 3.73
+      },
+      "tg_tok_s": {
+        "median": 16.19,
+        "min": 14.38,
+        "max": 17.92,
+        "stdev": 1.62
+      },
+      "sample_text": "Here's the cleaned-up version of your Python function with **type annotations**, a **docstring**, and **error handling** for `size <= 0` by raising a `ValueError`. I've also preserved the exact variable names `items`, `size`, `start_index`, and `batch_result",
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 3881.7,
+          "pp_tok_s": 31.92,
+          "tg_tok_s": 17.92,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.767
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 3822.0,
+          "pp_tok_s": 32.17,
+          "tg_tok_s": 16.19,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.78
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 3841.5,
+          "pp_tok_s": 40.45,
+          "tg_tok_s": 14.96,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.793
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 3898.2,
+          "pp_tok_s": 31.67,
+          "tg_tok_s": 14.38,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.806
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 3797.4,
+          "pp_tok_s": 32.99,
+          "tg_tok_s": 17.85,
+          "draft_n": null,
+          "draft_n_accepted": null,
+          "rss_gib": 4.819
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

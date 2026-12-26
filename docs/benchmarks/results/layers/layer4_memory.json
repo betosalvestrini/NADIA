@@ -449,6 +449,96 @@
       },
       "session_deleted": true,
       "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+    },
+    "phase2_asymmetric_sink_kvtc_f16": {
+      "raw_f16_slot_mib": 432.2,
+      "cold_prefill_wall_ms": 47789.8,
+      "results": [
+        {
+          "session_id": "asym_k0.50b8_v0.25b4",
+          "method": "kvtc-slot(K=0.5/8b,V=0.25/4b,s=8/64)+zlib(L1)",
+          "status": "PASS",
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 84.85,
+          "compression_ratio": 5.094,
+          "compress_ms": 20015.07,
+          "decompress_ms": 2081.28,
+          "restore_api_ms": 310.6,
+          "cold_prefill_wall_ms": 47789.8,
+          "warm_restored_wall_ms": 7039.9,
+          "speedup_ratio": 6.79,
+          "recall_score": 3,
+          "recall_hits": {
+            "BUILD_CODE": true,
+            "TELEMETRY_PORT": true,
+            "LATENCY_TARGET": true
+          },
+          "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+        },
+        {
+          "session_id": "asym_k0.35b8_v0.20b4",
+          "method": "kvtc-slot(K=0.35/8b,V=0.2/4b,s=8/64)+zlib(L1)",
+          "status": "PASS",
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 65.12,
+          "compression_ratio": 6.637,
+          "compress_ms": 15740.07,
+          "decompress_ms": 1619.23,
+          "restore_api_ms": 289.8,
+          "cold_prefill_wall_ms": 47789.8,
+          "warm_restored_wall_ms": 6670.1,
+          "speedup_ratio": 7.16,
+          "recall_score": 3,
+          "recall_hits": {
+            "BUILD_CODE": true,
+            "TELEMETRY_PORT": true,
+            "LATENCY_TARGET": true
+          },
+          "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+        },
+        {
+          "session_id": "asym_k0.50b4_v0.25b4",
+          "method": "kvtc-slot(K=0.5/4b,V=0.25/4b,s=8/64)+zlib(L1)",
+          "status": "PASS",
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 59.36,
+          "compression_ratio": 7.281,
+          "compress_ms": 20609.99,
+          "decompress_ms": 1872.44,
+          "restore_api_ms": 302.2,
+          "cold_prefill_wall_ms": 47789.8,
+          "warm_restored_wall_ms": 7143.3,
+          "speedup_ratio": 6.69,
+          "recall_score": 3,
+          "recall_hits": {
+            "BUILD_CODE": true,
+            "TELEMETRY_PORT": true,
+            "LATENCY_TARGET": true
+          },
+          "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+        },
+        {
+          "session_id": "asym_k0.25b8_v0.125b4",
+          "method": "kvtc-slot(K=0.25/8b,V=0.125/4b,s=8/64)+zlib(L1)",
+          "status": "PASS",
+          "raw_slot_mib": 432.2,
+          "nkv_mib": 48.93,
+          "compression_ratio": 8.834,
+          "compress_ms": 10648.05,
+          "decompress_ms": 1479.18,
+          "restore_api_ms": 299.1,
+          "cold_prefill_wall_ms": 47789.8,
+          "warm_restored_wall_ms": 6400.2,
+          "speedup_ratio": 7.47,
+          "recall_score": 2,
+          "recall_hits": {
+            "BUILD_CODE": true,
+            "TELEMETRY_PORT": true,
+            "LATENCY_TARGET": false
+          },
+          "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector TCP port is 49283, and the thermal soak p95 latency target is 142 ms."
+        }
+      ]
     }
   }
 }

@@ -182,6 +182,12 @@ def create_app(
         codec: str = "lossless",
         rank_ratio: float = 0.25,
         bits: int = 4,
+        k_rank_ratio: float | None = None,
+        v_rank_ratio: float | None = None,
+        k_bits: int | None = None,
+        v_bits: int | None = None,
+        sink_tokens: int = 8,
+        recent_tokens: int = 64,
     ) -> dict[str, Any]:
         if not upstream_url:
             raise HTTPException(
@@ -219,6 +225,12 @@ def create_app(
                     bits=bits,
                     level=clamped_level,
                     remove_raw=True,
+                    k_rank_ratio=k_rank_ratio,
+                    v_rank_ratio=v_rank_ratio,
+                    k_bits=k_bits,
+                    v_bits=v_bits,
+                    sink_tokens=sink_tokens,
+                    recent_tokens=recent_tokens,
                 )
             except ValueError as exc:
                 raw_slot.unlink(missing_ok=True)

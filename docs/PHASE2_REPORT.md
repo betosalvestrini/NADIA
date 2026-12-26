@@ -125,4 +125,13 @@ Full metrics and re-run instructions live in **[docs/benchmarks/LAYER_BASELINES.
     - **`r=0.50, b=8`**: `432.2` → **`113.45 MiB` (`3.81×` real compression!)**, `decompress=2.09 s`, **`warm=6.69 s` (`8.15×`)**, **`3/3` recall** (live gateway `POST .../save?codec=kvtc`: **`3.81×`, `7.51 s` warm / `6.18×`, `3/3` recall**).
     - **`r=0.25, b=8`**: `61.98 MiB` (`6.97×`), **`0/3` recall** · **`r=0.25, b=4`**: `35.94 MiB` (`12.03×`), **`0/3` recall** · **`r=0.125, b=4`**: `19.61 MiB` (`22.04×`), **`0/3` recall**.
     - **Key practical conclusion**: `q4_0` + `NKV1` (`113.41 MiB`, `4.24 s` save, `3/3`) matches `NKV2 r=0.5,b=8` (`113.45 MiB`, `205 s` Python SVD, `3/3`) — so **`q4_0` + `NKV1` is the recommended production default**, while `NKV2` proves real `llama-server` transform coding works end-to-end and highlights the exact accuracy cliff (`> 3.8×` needs RoPE-aware calibrated PCA).
-- **Phase 1 physical 4 GB Linux soak (`PENDING`)**: Separate hardware milestone (`>= 6 tok/s`, 30 min, 0 OOM kills).
+- **Final Phase 1 & 2 Hardware Closure Results** ([snapdragon_x_plus_phase1_2_final.json](benchmarks/results/snapdragon_x_plus_phase1_2_final.json)):
+  - **Phase 2 `>= 5–20×` real KV compression gate — `PASSED` (`7.28×` at `3/3` exact recall!)**: Upgrading `NKV2` to **`KVT2` (8 sink + 64 recent tokens preserved verbatim) + asymmetric K/V budgets + fast randomized SVD** on the real `432.2 MiB` `f16` `llama-server` slot achieved:
+    - `K=0.50/8b, V=0.25/4b`: `84.85 MiB` (**`5.09×`**), `20.0 s` compress, `2.08 s` decompress, **`3/3` recall**
+    - `K=0.35/8b, V=0.20/4b`: `65.12 MiB` (**`6.64×`**), `15.7 s` compress, `1.62 s` decompress, **`3/3` recall**
+    - **`K=0.50/4b, V=0.25/4b`**: **`59.36 MiB` (`7.28×`!)**, **`20.6 s` compress (`10×` faster than full SVD!)**, `1.87 s` decompress, **`3/3` recall**
+    - `K=0.25/8b, V=0.125/4b`: `48.93 MiB` (`8.83×`), `10.6 s` compress, `1.48 s` decompress, `2/3` recall
+  - **Phase 1 Tier A Ternary (`BitNet b1.58 2B4T TQ2_0`, `1.12 GiB`)**: **`59.00 tok/s` fresh (`148.31 pp`) / `57.34 tok/s` code (`152.43 pp`)** at **`1.413–1.429 GiB` RSS** — the fastest 2B+ CPU model tested!
+  - **`Qwen3-8B` Speculation (`EAGLE-3`, `ngram-mod`, `ngram-map-k`)**: **`ngram-mod` code hit `22.20 tok/s` med / `31.81` peak (`1.22×` / `1.75×`, `4.89 GiB`)**; `F16 EAGLE-3` (`1.91 GiB` head) regressed (`13.40` fresh / `11.19` code, `5.89–6.09 GiB`); `ngram-map-k` (`17.36` / `16.19`) stayed slightly below `none` (`18.51` / `18.20`).
+  - **Phase 1 catalog, ADRs & `v0.1.0` tags**: Verified ungated Hugging Face repos populated in `models.yaml`, 5 formal ADRs added under [docs/decisions/](decisions/README.md), GitHub Actions workflows removed across all 7 repos (zero CI cost), and annotated `v0.1.0` tags pushed to all 7 repos.
+- **Remaining hardware/compiler-blocked items**: Physical 4 GB Linux 30-min soak (Phase 1 `ACCEPTANCE_PASSED`) and native C++ `SubTernary` (`>= 2.5–4.24×` general-prose CPU speedup).

@@ -14,6 +14,8 @@
 | **Post-fix n-gram sweep (`3B` code)** | — | `none`: `33.14 tok/s` | **`ngram-mod`: `50.71 tok/s`** (`50.58–51.05`) | `ngram-cache`: `39.84 tok/s` | Expose workload presets |
 | **Hexagon NPU `1.5B` QNN** | `13.9–24.6` (low RAM) | **`61.39 tok/s`** (5-run med) | *(unchanged)* | *(unchanged)* | Verified 3B+ QNN model |
 | **Native MTP (`Qwen3.5-2B-MTP`, `1.24 GiB`)** | — | — | `spec=none`: **`46.58` fresh / `46.16` code** (`1.58 GiB`) | `draft-mtp n=2`: `30.59` / `34.85` (`~61%` acc); `n=4`: `23.21` / `27.65` | Larger MTP/EAGLE3 model or GPU/NPU host |
+| **Tier A Ternary (`BitNet b1.58 2B4T TQ2_0`)** | — | — | **`59.00` fresh (`148 pp`) / `57.34` code (`152 pp`)** | **`1.413–1.429 GiB` RSS** (fastest 2B+ CPU model tested!) | 30-min physical 4 GB Linux soak |
+| **`Qwen3-8B` Speculation (`EAGLE-3` / `ngram-mod`)** | — | — | `none`: `18.51` / `18.20` (`4.8 GiB`); **`ngram-mod` code: `22.20` (`31.81` peak)** | `EAGLE-3 F16`: `13.40` / `11.19` (`+1.1 GiB`); `ngram-map-k`: `17.36` / `16.19` | Fused `SubTernary` C++ or dGPU host |
 
 **Vs. Other Tools (Same `Llama 3.2 3B` GGUF)**: Ollama `v0.40.26` fresh `23.31` / code `23.24 tok/s`; raw `llama.cpp` default fresh `30.27` / code `35.48 tok/s` at **`4.40–4.44 GiB` RSS**.
 

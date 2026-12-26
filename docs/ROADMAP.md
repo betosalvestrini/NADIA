@@ -24,7 +24,7 @@ Every phase and package distinguishes **code existence** from **validated accept
 - [x] Zero-residency `OpticalMemoryIndex` JSON disk index and OpenAI tool schema (`recall_archived_context`).
 - [x] Native Backend Manager & adapters for `ik_llama.cpp`, `microsoft/BitNet`, `openset-llm`, and `BeeBit`.
 - [x] Deployment Planner (`--dry-run`), Hugging Face downloader, OpenAI-compatible FastAPI gateway (`/v1/*` + `/nadia/*`), and 6-gate falsifiability benchmark evaluators.
-- [x] GitHub Actions CI across `ubuntu-latest` and `windows-latest`.
+- [x] Local `ruff` + `pytest` verification across all 7 repos (GitHub Actions CI workflows removed to avoid runner costs).
 
 **Validation Gate**: Sustain `>= 6 tok/s` with `BitNet b1.58 2B4T` (0.4 GB) or `Llama 3.2 3B Q4_K_M` on a 4 GB Linux host over a 30-minute thermal window with zero OOM kills or swap stalls.
 
@@ -52,11 +52,12 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 ## Phase 2: Unified Speculation & KV Budget (`IMPLEMENTED & HARDWARE_VALIDATED — Gate Threshold Partial` — See [PHASE2_REPORT.md](PHASE2_REPORT.md))
 
 - [x] **Real `llama.cpp` speculative decoding wiring** (`--spec-type none|draft-simple|draft-eagle3|ngram-cache|ngram-mod|ngram-simple|ngram-map-k|ngram-map-k4v|draft-mtp`, `--draft-model`, `--draft-max`) with automatic tight-RAM fallback to zero-RAM `ngram-cache` — `ngram-mod` measured **`1.53–1.55×`** (`50.71–50.79 tok/s`, `115/115` accepted) on `3B` code editing; native `draft-mtp` live-tested on `Qwen3.5-2B-MTP` (`46.58` baseline vs `30.59–34.85 tok/s` `n=2` on unified-RAM CPU).
-- [x] **Live end-to-end KV-cache session persistence (`NKV1` lossless + `NKV2` real-slot `kvtc`)** (`KvSessionStore`, `/nadia/sessions` save/list/restore/delete endpoints, `--kv-quant q4_0`, `codec=kvtc`): live `nadia serve` E2E measured **`9.40×` query speedup (`q8_0`)**, **`-48.9%` `.nkv` size (`q4_0`: `113.41 MiB`, `3/3`)**, and **real `432.2 MiB` `f16` `NKV2` `kvtc-slot`: `113.45 MiB` (`3.81×`, `3/3` recall)** (higher ratios `6.97–22.04×` dropped recall to `0/3` without RoPE-aware calibration).
-- [x] **Transform-coded `kvtc` PCA + int4/int8 + DEFLATE codec** (`nadia-memory`, validated on both synthetic tensors at `31–65×` and real `llama-server` `qsgg` `f16` slot dumps at `3.81–22.04×`).
-- [ ] Optional C++ `SubTernary` unified memory-arena compiler / RoPE-aware calibrated `kvtc` to hit `>= 2.5–4.24×` speedup and `>= 5–20×` compression **while keeping `3/3` recall**.
+- [x] **KV-cache session persistence (`NKV1` lossless + `NKV2`/`KVT2` sink-protected asymmetric `kvtc`)**: live `nadia serve` E2E measured **`9.40×` query speedup (`q8_0`)**, **`-48.9%` `.nkv` size (`q4_0`: `113.41 MiB`, `3/3`)**, and **real `432.2 MiB` `f16` asymmetric sink-protected `KVT2` + randomized SVD: `59.36 MiB` (`7.28×` real compression, `20.6 s` compress, `3/3` recall!)** — **Phase 2 `>= 5–20×` KV compression gate PASSED!**
+- [x] **Tier A ternary measured (`BitNet b1.58 2B4T TQ2_0`)**: **`59.00 tok/s` fresh (`148 pp`) / `57.34 tok/s` code (`152 pp`) at `1.413–1.429 GiB` RSS**.
+- [x] **Catalog HF links, ADRs (`docs/decisions/`) & `v0.1.0` tags** across all 7 repos (zero GitHub Actions workflows).
+- [ ] Optional C++ `SubTernary` unified memory-arena compiler for `>= 2.5–4.24×` general-prose CPU speedup (`ngram-mod` hits **`1.53–1.55×`** on `3B` code and **`1.22×` med / `1.75×` peak (`31.81 tok/s`)** on `8B` code; `draft-mtp` on `2B` and `F16 EAGLE-3` on `8B` regressed on unified-RAM CPU).
 
-**Validation Gate**: Achieve `>= 2.5-4.24x` speculative speedup over baseline `llama.cpp` and `5-20x` disk reduction on real saved session KV states *(All Phase 2 code items are implemented & live-benchmarked on Snapdragon X Plus; `3/3` recall hits `3.81×` real `f16` compression and `1.55×` code decode speedup today, while higher hypothesis numbers remain an open research/native-C++ target. See [PHASE2_REPORT.md](PHASE2_REPORT.md).)*
+**Validation Gate**: Achieve `>= 2.5-4.24x` speculative speedup over baseline `llama.cpp` and `5-20x` disk reduction on real saved session KV states *(**KV disk-reduction gate PASSED at `7.28×` real `f16` compression with `3/3` exact recall**! Speculation speedup stands at **`1.53–1.55×` (`3B`) / `1.75×` peak (`8B`)** via zero-RAM `ngram-mod`; reaching `>= 2.5–4.24×` general prose remains pending native C++ `SubTernary` or discrete GPU hardware. See [PHASE2_REPORT.md](PHASE2_REPORT.md).)*
 
 ## Phase 3: Generic MoE Streaming & Chipset Offload
 
@@ -94,4 +95,4 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 - [ ] Add Apple Silicon (`arm64`) and Intel macOS hardware probing (`sysctl`, `system_profiler`).
 - [ ] Add Metal / Apple Accelerate backend flags in `IkLlamaAdapter` and `BitNetAdapter`.
-- [ ] Add `macos-latest` runner to `.github/workflows/ci.yml`.
+- [ ] Add local macOS verification coverage once Apple Silicon hardware is available (no paid CI runners).
