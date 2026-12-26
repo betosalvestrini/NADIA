@@ -179,3 +179,27 @@ def test_compare_quality_runs_and_mocked_suite() -> None:
     assert res.passed is True
     assert res.score == 2 and res.total == 2
     assert res.tg_tok_s_median == 42.0
+
+
+def test_catalog_quality_guards_bitnet_and_olmoe_f16_kv() -> None:
+    from nadia_profiler import StorageClass, simulate_profile
+
+    from nadia.catalog.recommender import find_model
+    from nadia.deploy.planner import create_deployment_plan
+
+    bitnet = find_model("bitnet-b1.58-2b4t-tq2")
+    assert bitnet is not None
+    assert bitnet.preferred_backend == "bitnet"
+    assert "ik_llama" not in bitnet.fallback_backends
+
+    olmoe = find_model("olmoe-1b-7b-q4")
+    assert olmoe is not None
+    assert olmoe.kv_quant_default == "f16"
+    profile = simulate_profile(16.0, StorageClass.SATA_SSD, channels=2, os_name="windows")
+    plan = create_deployment_plan(olmoe, profile, offload="cpu")
+    assert plan.kv_quant == "f16"
+    assert "-ctk" in plan.command and "f16" in plan.command
+
+    for mid in ("gemma-4-e2b", "gemma-4-e4b", "gemma-4-26b-a4b-q2"):
+        spec = find_model(mid)
+        assert spec is not None and spec.hf_repo is not None

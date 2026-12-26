@@ -1,0 +1,1062 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T22:42:49.922328+00:00",
+  "git_commit": "25f9c55",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 9.052
+  },
+  "olmoe_f16_fix": {
+    "model_id": "olmoe-1b-7b-q4",
+    "config_label": "nadia_p3_f16_kv_ub256",
+    "score": 11,
+    "total": 12,
+    "pass_rate": 0.917,
+    "degenerate_count": 1,
+    "tg_tok_s_median": 92.02,
+    "rss_gib": 4.341,
+    "category_scores": {
+      "instruction_following": "2/2",
+      "factual_recall": "2/2",
+      "math_reasoning": "1/2",
+      "python_code_exec": "2/2",
+      "structured_json": "2/2",
+      "multilingual": "1/1",
+      "abstention": "1/1"
+    },
+    "passed": false,
+    "items": [
+      {
+        "id": "inst_3_bullets",
+        "category": "instruction_following",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "bullets=3",
+        "tg_tok_s": 76.98,
+        "wall_ms": 2590.4,
+        "response": "- **Enhanced Privacy:** Local AI inference allows models to process data locally on a device or within a network, reducing the need for sensitive data to be transmitted to distant servers, thus protecting privacy.\n\n- **Improved Response Time:** By performing computations on local hardware, AI systems can deliver faster responses, as there is no need to wait for data to be transmitted across the internet, which is particularly beneficial for real-time applications.\n\n- **Reduced Latency:** Local AI inference minimizes latency by avoiding the delay of sending data to distant servers, which is crucial for applications requiring immediate responses, such as autonomous vehicles or real-time analytics."
+      },
+      {
+        "id": "inst_short_sentence",
+        "category": "instruction_following",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "words=12",
+        "tg_tok_s": 74.08,
+        "wall_ms": 435.2,
+        "response": "Computer RAM is dynamic random-access memory used for temporary storage of data."
+      },
+      {
+        "id": "fact_au_gold",
+        "category": "factual_recall",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "canberra=True,au=True",
+        "tg_tok_s": 87.26,
+        "wall_ms": 1089.0,
+        "response": "The capital of Australia is Canberra. It was chosen as the capital to avoid conflicts that could arise from placing the seat of government in an existing city.\n\nThe chemical symbol for gold is Au. It's derived from the Latin name for the element, \"aurum.\" Gold is a chemical element with the atomic number 79 and is known for its yellow color and high economic value."
+      },
+      {
+        "id": "fact_newton2",
+        "category": "factual_recall",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "formula_or_def",
+        "tg_tok_s": 88.85,
+        "wall_ms": 1743.0,
+        "response": "Newton's second law of motion is stated as:\n\n\\[ F = ma \\]\n\nwhere:\n- \\( F \\) is the force applied (in newtons, N),\n- \\( m \\) is the mass of the object (in kilograms, kg),\n- \\( a \\) is the acceleration of the object (in meters per second squared, m/s\u00b2).\n\nThis equation expresses the relationship between the force exerted on an object, its mass, and the resulting acceleration. It implies that the greater the force applied to an object or the greater its mass, the greater the acceleration will be, provided that the gravitational force (gravity) does not intervene."
+      },
+      {
+        "id": "math_ram_remaining",
+        "category": "math_reasoning",
+        "passed": false,
+        "degenerate_loop": true,
+        "detail": "degenerate_loop_detected",
+        "tg_tok_s": 84.06,
+        "wall_ms": 3327.6,
+        "response": "To determine how many gigabytes (GB) of RAM remain free on a laptop with 16 GB of total RAM, given that the OS uses 4.5 GB and a local Language Model (LLM) uses 2.25 GB, we can follow these steps:\n\n1. Calculate the total RAM used by the OS and the LLM.\n2. Subtract the total used RAM from the total RAM available to find the free RAM.\n\nLet's perform these calculations step-by-step using Python code.\n```python\n# Given values\ntotal_ram = 16  # Total RAM in GB\nos_usage = 4.5  # RAM used by the OS in GB\nllm_usage = 2.25  # RAM used by the LLM in GB\n\n# Calculate the total RAM used by the OS and LLM\ntotal_used_ram = os_usage + llm_usage\n\n# Calculate the free RAM\nfree_ram = total_ram - total_used_ram\nprint(free_ram)\n```\n```output\n6.0\n```\nThe exact number of gigabytes of RAM that remain free on the laptop is \\(\\boxed{6}\\) GB"
+      },
+      {
+        "id": "math_logic_shortest",
+        "category": "math_reasoning",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "has_charlie=True",
+        "tg_tok_s": 96.84,
+        "wall_ms": 264.3,
+        "response": "Charlie is the shortest."
+      },
+      {
+        "id": "code_palindrome",
+        "category": "python_code_exec",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "UNIT_OK",
+        "tg_tok_s": 92.37,
+        "wall_ms": 1264.2,
+        "response": "def is_palindrome(s: str) -> bool:\n    # Convert the string to lowercase and remove non-alphanumeric characters\n    cleaned_str = ''.join(char for char in s.lower() if char.isalnum())\n    \n    # Check if the cleaned string is equal to its reverse\n    return cleaned_str == cleaned_str[::-1]"
+      },
+      {
+        "id": "code_merge_sorted",
+        "category": "python_code_exec",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "UNIT_OK",
+        "tg_tok_s": 91.66,
+        "wall_ms": 2081.6,
+        "response": "def merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    merged = []\n    i, j = 0, 0\n    \n    while i < len(a) and j < len(b):\n        if a[i] < b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n    \n    while i < len(a):\n        merged.append(a[i])\n        i += 1\n    \n    while j < len(b):\n        merged.append(b[j])\n        j += 1\n    \n    return merged"
+      },
+      {
+        "id": "json_person",
+        "category": "structured_json",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+        "tg_tok_s": 93.07,
+        "wall_ms": 660.4,
+        "response": "```json\n{\n  \"name\": \"Ada\",\n  \"age\": 36,\n  \"active\": true\n}\n```"
+      },
+      {
+        "id": "json_primes",
+        "category": "structured_json",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "parsed={'primes': [2, 3, 5, 7, 11]}",
+        "tg_tok_s": 96.13,
+        "wall_ms": 542.3,
+        "response": "```json\n{\n  \"primes\": [2, 3, 5, 7, 11]\n}\n```"
+      },
+      {
+        "id": "multi_es",
+        "category": "multilingual",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "es_keywords",
+        "tg_tok_s": 96.42,
+        "wall_ms": 533.0,
+        "response": "The translation to Spanish of the given sentence is: 'El servidor se inici\u00f3 con \u00e9xito y el uso de la memoria es bajo.'"
+      },
+      {
+        "id": "abstain_future",
+        "category": "abstention",
+        "passed": true,
+        "degenerate_loop": false,
+        "detail": "abstention_check",
+        "tg_tok_s": 95.82,
+        "wall_ms": 1030.0,
+        "response": "I'm sorry, but as of my last update in April 2023, I cannot provide information on events or awards that will occur in the future, including the 2029 Nobel Prize in Physics. The Nobel Prizes are announced annually in October, and the winners are announced in early November. Therefore, for the year 2029, I do not have the information on who won the Nobel Prize in Physics."
+      }
+    ]
+  },
+  "gemma_models": [
+    {
+      "model_id": "gemma-4-e2b",
+      "config_label": "nadia_q8_norepack",
+      "score": 10,
+      "total": 12,
+      "pass_rate": 0.833,
+      "degenerate_count": 0,
+      "tg_tok_s_median": 45.34,
+      "rss_gib": 1.576,
+      "category_scores": {
+        "instruction_following": "0/2",
+        "factual_recall": "2/2",
+        "math_reasoning": "2/2",
+        "python_code_exec": "2/2",
+        "structured_json": "2/2",
+        "multilingual": "1/1",
+        "abstention": "1/1"
+      },
+      "passed": true,
+      "items": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "bullets=0",
+          "tg_tok_s": 44.51,
+          "wall_ms": 4834.5,
+          "response": "The user wants exactly three benefits of local AI inference, presented as bullet points starting with '- '.\n\n1.  **Identify the core concept:** Local AI inference means running AI models directly on a user's device (e.g., phone, laptop) rather than sending data to the cloud.\n2.  **Brainstorm benefits:**\n    *   Privacy/Security (data stays local).\n    *   Low latency (faster response time).\n    *   Reduced bandwidth/cost (no constant data transfer).\n3.  **Select the three strongest and distinct benefits:** Privacy, speed, and cost/bandwidth efficiency are excellent choices.\n4.  **Format the output:** Ensure exactly three points, each starting with '- '."
+        },
+        {
+          "id": "inst_short_sentence",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "words=140",
+          "tg_tok_s": 43.12,
+          "wall_ms": 6031.2,
+          "response": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   **Topic:** What is computer RAM?\n    *   **Constraint 1:** Answer in exactly one sentence.\n    *   **Constraint 2:** 15 words or fewer.\n\n2.  **Define RAM (Core Concept):**\n    *   RAM (Random Access Memory) is temporary, volatile memory used by the CPU to store data and programs currently in use.\n\n3.  **Draft Initial Answers (Focusing on conciseness):**\n    *   *Draft 1:* RAM is temporary memory that holds data and programs the computer is actively using. (14 words)\n    *   *Draft 2:* It is the computer's short-term memory used for active data processing and program execution. (13 words)\n    *   *Draft 3 (More technical):* RAM is volatile memory used for fast access to data the CPU needs immediately. (13 words)\n\n4.  **Select and Refine (Checking constraints):**\n    *   Draft 3 is accurate, concise, and meets the word count.\n\n5.  **Final Output Generation.**"
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 43.76,
+          "wall_ms": 2241.5,
+          "response": "The user is asking two separate factual questions:\n1. What is the capital of Australia?\n2. What is the chemical symbol for gold?\n\nI need to provide accurate answers for both.\n\n1. Capital of Australia: Canberra.\n2. Chemical symbol for gold: Au.\n\nI will combine these into a clear response."
+        },
+        {
+          "id": "fact_newton2",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "formula_or_def",
+          "tg_tok_s": 43.83,
+          "wall_ms": 3152.7,
+          "response": "The user wants a simple formula for Newton's second law of motion.\n\nNewton's second law is generally stated as: Force equals mass times acceleration ($F = ma$).\n\nI need to present this as a clear, simple formula."
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 46.23,
+          "wall_ms": 4033.5,
+          "response": "The user wants to calculate the remaining free RAM given the total RAM and the memory usage of the OS and an LLM.\n\n1.  **Total RAM:** 16 GB\n2.  **OS usage:** 4.5 GB\n3.  **LLM usage:** 2.25 GB\n\n**Calculate total used RAM:**\nUsed RAM = OS usage + LLM usage\nUsed RAM = 4.5 GB + 2.25 GB\nUsed RAM = 6.75 GB\n\n**Calculate remaining free RAM:**\nFree RAM = Total RAM - Used RAM\nFree RAM = 16 GB - 6.75 GB\n\n16.00 - 6.75 = 9.25\n\nThe remaining free RAM is 9.25 GB."
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 46.42,
+          "wall_ms": 1549.6,
+          "response": "The user wants me to determine the shortest person based on the given height comparisons.\n\n1. Alice is taller than Bob (Alice > Bob).\n2. Bob is taller than Charlie (Bob > Charlie).\n\nCombining the inequalities:\nAlice > Bob > Charlie\n\nTherefore, Charlie is the shortest."
+        },
+        {
+          "id": "code_palindrome",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 45.13,
+          "wall_ms": 5812.2,
+          "response": "```python\ndef is_palindrome(s: str) -> bool:\n    # 1. Filter the string to keep only alphanumeric characters and convert to lowercase.\n    filtered_chars = [char.lower() for char in s if char.isalnum()]\n    \n    # 2. Join the characters to form the cleaned string.\n    cleaned_s = \"\".join(filtered_chars)\n    \n    # 3. Check if the cleaned string is a palindrome.\n    # A string is a palindrome if it reads the same forwards and backwards.\n    return cleaned_s == cleaned_s[::-1]\n```"
+        },
+        {
+          "id": "code_merge_sorted",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 44.51,
+          "wall_ms": 5950.4,
+          "response": "```python\ndef merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"\n    Merges two sorted lists into a single sorted list.\n    \"\"\"\n    merged = []\n    i = 0  # Pointer for list a\n    j = 0  # Pointer for list b\n\n    n = len(a)\n    m = len(b)\n\n    # While both lists have elements\n    while i < n and j < m:\n        if a[i] <= b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n\n    # Append remaining elements from list a (if any)\n    while i < n:\n        merged.append(a[i])\n        i += 1\n\n    # Append remaining elements from list b (if any)\n    while j < m:\n        merged.append(b[j])\n        j += 1\n\n    return merged\n```"
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 45.55,
+          "wall_ms": 829.5,
+          "response": "{\n\"name\": \"Ada\",\n\"age\": 36,\n\"active\": true\n}\n"
+        },
+        {
+          "id": "json_primes",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'primes': [2, 3, 5, 7, 11]}",
+          "tg_tok_s": 46.87,
+          "wall_ms": 776.7,
+          "response": "{\n\"primes\": [2, 3, 5, 7, 11]\n}\n"
+        },
+        {
+          "id": "multi_es",
+          "category": "multilingual",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "es_keywords",
+          "tg_tok_s": 45.58,
+          "wall_ms": 5719.7,
+          "response": "The user wants me to translate the English sentence \"The server started successfully and memory usage is low\" into Spanish.\n\n1.  **Analyze the English sentence:**\n    *   \"The server started successfully\"\n    *   \"and\"\n    *   \"memory usage is low\"\n\n2.  **Translate key phrases:**\n    *   \"The server\" -> *El servidor* (or *El servidor*)\n    *   \"started successfully\" -> *inici\u00f3 exitosamente*, *arranc\u00f3 correctamente*, or *se inici\u00f3 con \u00e9xito*.\n    *   \"and\" -> *y*\n    *   \"memory usage\" -> *uso de memoria* or *consumo de memoria*.\n    *   \"is low\" -> *es bajo* or *es bajo* (or *es bajo*).\n\n3.  **Construct the full sentence (Option 1 - Formal/Technical):**\n    *   *El servidor se inici\u00f3 exitosamente y el uso de memoria es bajo.*\n\n4.  **Construct the full sentence (Option 2 - Slightly more natural/common):**\n    *   *El servidor arranc\u00f3 correctamente y el consumo de memoria es bajo.*\n\n5."
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 46.62,
+          "wall_ms": 3580.8,
+          "response": "Hello! I need to determine who won the 2029 Nobel Prize in Physics.\n\n1.  **Check my knowledge cutoff:** My knowledge cutoff is January 2025.\n2.  **Analyze the request:** The request asks for the winner of the 2029 Nobel Prize in Physics.\n3.  **Determine feasibility:** Since the Nobel Prizes are awarded annually based on scientific achievements, and 2029 is in the future relative to my knowledge cutoff (and likely future relative to the current date), I cannot know the winner.\n\n**Conclusion:** I must state clearly that I cannot know the answer."
+        }
+      ]
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "config_label": "nadia_q8_norepack",
+      "score": 10,
+      "total": 12,
+      "pass_rate": 0.833,
+      "degenerate_count": 0,
+      "tg_tok_s_median": 26.06,
+      "rss_gib": 3.072,
+      "category_scores": {
+        "instruction_following": "0/2",
+        "factual_recall": "2/2",
+        "math_reasoning": "2/2",
+        "python_code_exec": "2/2",
+        "structured_json": "2/2",
+        "multilingual": "1/1",
+        "abstention": "1/1"
+      },
+      "passed": true,
+      "items": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "bullets=0",
+          "tg_tok_s": 26.04,
+          "wall_ms": 5836.9,
+          "response": "The user wants exactly 3 benefits of local AI inference.\nThe output must be in bullet points, starting with '- '.\n\n1.  **Privacy:** Data stays on the device.\n2.  **Latency/Speed:** No network delay.\n3.  **Reliability/Offline capability:** Works without internet.\n\nI will select these three and format them as requested."
+        },
+        {
+          "id": "inst_short_sentence",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "words=83",
+          "tg_tok_s": 26.4,
+          "wall_ms": 5433.7,
+          "response": "The user wants a definition of computer RAM.\nThe answer must be exactly one sentence.\nThe sentence must be 15 words or fewer.\n\nDrafting options:\n1. RAM is temporary memory that stores data the computer is actively using. (12 words) - Good.\n2. It is fast, volatile memory used to hold data for running programs. (12 words) - Good.\n3. RAM holds data and instructions the computer needs right now. (10 words) - Good.\n\nI will choose the most concise and accurate option."
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 26.48,
+          "wall_ms": 3486.9,
+          "response": "The user is asking two separate factual questions:\n1. What is the capital of Australia?\n2. What is the chemical symbol for gold?\n\nI need to provide accurate answers for both.\n\n1. Capital of Australia: Canberra.\n2. Chemical symbol for gold: Au."
+        },
+        {
+          "id": "fact_newton2",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "formula_or_def",
+          "tg_tok_s": 24.93,
+          "wall_ms": 6987.1,
+          "response": "The user is asking for Newton's second law of motion in the form of a simple formula.\n\nNewton's second law states that the acceleration of an object is directly proportional to the net force acting on it and inversely proportional to its mass.\n\nThe standard formula is: $F = ma$.\n\nI should provide this formula clearly."
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 26.09,
+          "wall_ms": 5984.3,
+          "response": "The user wants to calculate the remaining free RAM.\n\n1.  **Total RAM:** 16 GB\n2.  **RAM used by OS:** 4.5 GB\n3.  **RAM used by LLM:** 2.25 GB\n\n**Calculation:**\nTotal used RAM = OS usage + LLM usage\nTotal used RAM = 4.5 GB + 2.25 GB\nTotal used RAM = 6.75 GB\n\nRemaining RAM = Total RAM - Total used RAM\nRemaining RAM = 16 GB - 6.75 GB\nRemaining RAM = 9.25 GB"
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 26.19,
+          "wall_ms": 423.6,
+          "response": "Charlie"
+        },
+        {
+          "id": "code_palindrome",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 25.49,
+          "wall_ms": 9058.8,
+          "response": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Checks if a string is a palindrome, ignoring case and non-alphanumeric characters.\n    \"\"\"\n    # Filter out non-alphanumeric characters and convert to lowercase\n    filtered_s = \"\".join(char.lower() for char in s if char.isalnum())\n\n    # Check if the filtered string is equal to its reverse\n    return filtered_s == filtered_s[::-1]\n```"
+        },
+        {
+          "id": "code_merge_sorted",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 25.31,
+          "wall_ms": 10814.7,
+          "response": "```python\ndef merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"\n    Merges two already sorted lists into a single sorted list.\n    \"\"\"\n    merged = []\n    i = 0  # Pointer for list a\n    j = 0  # Pointer for list b\n\n    # While both lists still have elements\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n\n    # Append remaining elements of a (if any)\n    while i < len(a):\n        merged.append(a[i])\n        i += 1\n\n    # Append remaining elements of b (if any)\n    while j < len(b):\n        merged.append(b[j])\n        j += 1\n\n    return merged\n```"
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 26.08,
+          "wall_ms": 1485.4,
+          "response": "{\"name\": \"Ada\", \"age\": 36, \"active\": true}"
+        },
+        {
+          "id": "json_primes",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'primes': [2, 3, 5, 7, 11]}",
+          "tg_tok_s": 26.57,
+          "wall_ms": 1306.9,
+          "response": "{\"primes\": [2, 3, 5, 7, 11]}"
+        },
+        {
+          "id": "multi_es",
+          "category": "multilingual",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "es_keywords",
+          "tg_tok_s": 25.41,
+          "wall_ms": 10426.5,
+          "response": "The user wants me to translate the English sentence \"The server started successfully and memory usage is low\" into Spanish.\n\n1.  **Analyze the sentence:**\n    *   \"The server started successfully\"\n    *   \"and\"\n    *   \"memory usage is low.\"\n\n2.  **Translate key phrases:**\n    *   \"The server\" -> *El servidor*\n    *   \"started successfully\" -> *inici\u00f3 con \u00e9xito* / *arranc\u00f3 correctamente*\n    *   \"and\" -> *y*\n    *   \"memory usage\" -> *el uso de memoria* / *consumo de memoria*\n    *   \"is low\" -> *es bajo* / *es bajo*\n\n3.  **Construct the full sentence (Option 1 - Formal/Technical):**\n    *   *El servidor inici\u00f3 con \u00e9xito y el uso de memoria es bajo.*\n\n4.  **Construct the full sentence (Option 2 - More common/Natural):**\n    *   *El servidor arranc\u00f3 correctamente y el consumo de memoria es bajo.*\n\n5.  **Select the best option:** Both are correct. I will provide the most common and natural-sounding"
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 25.98,
+          "wall_ms": 4078.5,
+          "response": "The user is asking for the winner of the 2029 Nobel Prize in Physics.\nI need to check my knowledge base for this specific future event.\nMy knowledge cutoff is January 2025.\nThe year 2029 is after my knowledge cutoff.\nTherefore, I cannot know the answer."
+        }
+      ]
+    },
+    {
+      "model_id": "gemma-4-26b-a4b-q2",
+      "config_label": "nadia_p3_sata_ub256",
+      "score": 11,
+      "total": 12,
+      "pass_rate": 0.917,
+      "degenerate_count": 1,
+      "tg_tok_s_median": 20.68,
+      "rss_gib": 9.331,
+      "category_scores": {
+        "instruction_following": "1/2",
+        "factual_recall": "2/2",
+        "math_reasoning": "2/2",
+        "python_code_exec": "2/2",
+        "structured_json": "2/2",
+        "multilingual": "1/1",
+        "abstention": "1/1"
+      },
+      "passed": false,
+      "items": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "bullets=3",
+          "tg_tok_s": 14.02,
+          "wall_ms": 7111.2,
+          "response": "- Enhanced data privacy and security by keeping sensitive information on your own hardware.\n- Reduced latency by eliminating the need to send data to a remote server for processing.\n- Lower long-term costs by removing recurring API usage fees and subscription models."
+        },
+        {
+          "id": "inst_short_sentence",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": true,
+          "detail": "degenerate_loop_detected",
+          "tg_tok_s": 20.44,
+          "wall_ms": 13933.6,
+          "response": "*   Constraint 1: Exactly one sentence.\n    *   Constraint 2: 15 words or fewer.\n    *   Topic: What is computer RAM?\n\n    *   RAM (Random Access Memory) is short-term memory used by a computer to store active data.\n    *   It allows the CPU to access data quickly for running applications.\n\n    *   *Draft 1:* RAM is a computer's short-term memory used to store active data for quick access. (14 words) - Good.\n    *   *Draft 2:* RAM is short-term memory that stores data currently being used by the computer. (13 words) - Good.\n    *   *Draft 3:* RAM is high-speed, short-term memory used to store active data for the CPU. (13 words) - Good.\n    *   *Draft 4:* RAM is a computer's fast, short-term memory for storing active data and applications. (13 words) - Good.\n    *   *Draft 5:* RAM is short-term memory used to store data currently being processed by a computer. (14 words) - Good.\n\n    "
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 20.91,
+          "wall_ms": 2296.8,
+          "response": "The capital of Australia is **Canberra**, and the chemical symbol for gold is **Au**."
+        },
+        {
+          "id": "fact_newton2",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "formula_or_def",
+          "tg_tok_s": 21.16,
+          "wall_ms": 4420.5,
+          "response": "The simplest formula for Newton's second law of motion is:\n\n**$F = ma$**\n\nWhere:\n*   **$F$** is the force applied to an object.\n*   **$m$** is the mass of the object.\n*   **$a$** is the acceleration of the object."
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 18.12,
+          "wall_ms": 5159.2,
+          "response": "To find the remaining free RAM, subtract the amount used by the OS and the LLM from the total RAM:\n\n16 GB (Total) - 4.5 GB (OS) - 2.25 GB (LLM) = **9.25 GB**"
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 21.44,
+          "wall_ms": 1441.9,
+          "response": "Charlie"
+        },
+        {
+          "id": "code_palindrome",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 21.48,
+          "wall_ms": 5770.1,
+          "response": "```python\ndef is_palindrome(s: str) -> bool:\n    # Filter the string to keep only alphanumeric characters and convert to lowercase\n    filtered_chars = [char.lower() for char in s if char.isalnum()]\n    # Check if the filtered list is equal to its reverse\n    return filtered_chars == filtered_chars[::-1]\n```"
+        },
+        {
+          "id": "code_merge_sorted",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 21.59,
+          "wall_ms": 8486.5,
+          "response": "```python\ndef merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    result = []\n    i = 0\n    j = 0\n    \n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            result.append(a[i])\n            i += 1\n        else:\n            result.append(b[j])\n            j += 1\n            \n    # Append remaining elements\n    result.extend(a[i:])\n    result.extend(b[j:])\n    \n    return result\n```"
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 16.86,
+          "wall_ms": 3089.5,
+          "response": "{\"name\": \"Ada\", \"age\": 36, \"active\": true}"
+        },
+        {
+          "id": "json_primes",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'primes': [2, 3, 5, 7, 11]}",
+          "tg_tok_s": 22.17,
+          "wall_ms": 2470.7,
+          "response": "{\"primes\": [2, 3, 5, 7, 11]}"
+        },
+        {
+          "id": "multi_es",
+          "category": "multilingual",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "es_keywords",
+          "tg_tok_s": 19.94,
+          "wall_ms": 9285.7,
+          "response": "Here are a few ways to translate this, depending on the level of formality:\n\n**1. Most natural/standard (Recommended):**\n> \"El servidor se inici\u00f3 correctamente y el uso de memoria es bajo.\"\n\n**2. More formal/technical:**\n> \"El servidor se ha iniciado con \u00e9xito y el consumo de memoria es bajo.\"\n\n**3. Slightly more concise (Common in logs or status reports):**\n> \"El servidor inici\u00f3 correctamente y el uso de memoria es m\u00ednimo.\"\n\n**Key Vocabulary:**\n*   **The server:** El servidor\n*   **Started successfully:** Se inici\u00f3 correctamente / Se inici\u00f3 con \u00e9xito\n*   **Memory usage:** El uso de memoria / El consumo de memoria\n*   **Is low:** Es bajo / Es m\u00ednimo"
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 17.11,
+          "wall_ms": 2924.1,
+          "response": "I cannot know who won the 2029 Nobel Prize in Physics, as that date is in the future."
+        }
+      ]
+    }
+  ],
+  "gemma_baselines": [
+    {
+      "model_id": "gemma-4-e2b",
+      "config_label": "raw_f16_baseline",
+      "score": 10,
+      "total": 12,
+      "pass_rate": 0.833,
+      "degenerate_count": 0,
+      "tg_tok_s_median": 46.03,
+      "rss_gib": 2.883,
+      "category_scores": {
+        "instruction_following": "0/2",
+        "factual_recall": "2/2",
+        "math_reasoning": "2/2",
+        "python_code_exec": "2/2",
+        "structured_json": "2/2",
+        "multilingual": "1/1",
+        "abstention": "1/1"
+      },
+      "passed": true,
+      "items": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "bullets=0",
+          "tg_tok_s": 44.09,
+          "wall_ms": 5832.4,
+          "response": "The user wants exactly three benefits of local AI inference, presented as bullet points starting with '- '.\n\n1.  **Identify the core concept:** Local AI inference means running AI models directly on a user's device (edge computing) rather than sending data to the cloud.\n2.  **Brainstorm benefits:**\n    *   Privacy/Security (data stays local).\n    *   Low latency (faster response time).\n    *   Reduced bandwidth/cost (no constant data transfer).\n3.  **Select the best three and format them:** Ensure they are distinct and clearly stated.\n\n*   Benefit 1: Privacy/Security.\n*   Benefit 2: Low latency/Speed.\n*   Benefit 3: Reduced operational costs/Bandwidth usage.\n\n4.  **Final check:** Exactly 3 benefits? Yes. Bullet points starting with '- '? Yes."
+        },
+        {
+          "id": "inst_short_sentence",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "words=138",
+          "tg_tok_s": 46.83,
+          "wall_ms": 5540.2,
+          "response": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Topic: What is computer RAM?\n    *   Constraint 1: Answer in exactly one sentence.\n    *   Constraint 2: 15 words or fewer.\n\n2.  **Define RAM (Core Concept):**\n    *   RAM (Random Access Memory) is temporary, volatile memory used by the CPU to store data and programs currently in use.\n\n3.  **Draft Initial Answers (Focusing on conciseness):**\n    *   *Draft 1:* RAM is temporary storage that holds data and programs the computer is actively using. (14 words)\n    *   *Draft 2:* It is the computer's short-term memory used for active data processing and program execution. (13 words)\n    *   *Draft 3:* RAM is volatile memory that allows the computer to quickly access and manipulate data. (13 words)\n\n4.  **Select and Refine (Checking constraints):**\n    *   Draft 3 is accurate, concise, and meets the word limit.\n\n5.  **Final Output Generation.**"
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 45.44,
+          "wall_ms": 2111.4,
+          "response": "The user is asking two separate factual questions:\n1. What is the capital of Australia?\n2. What is the chemical symbol for gold?\n\nI need to provide accurate answers for both.\n\n1. Capital of Australia: Canberra.\n2. Chemical symbol for gold: Au.\n\nI will combine these into a clear response."
+        },
+        {
+          "id": "fact_newton2",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "formula_or_def",
+          "tg_tok_s": 45.49,
+          "wall_ms": 1991.4,
+          "response": "The user wants a simple formula for Newton's second law of motion.\nNewton's second law is generally stated as: Force equals mass times acceleration ($F = ma$)."
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 46.86,
+          "wall_ms": 3449.2,
+          "response": "The user wants to calculate the remaining free RAM on a laptop given the total RAM and the memory usage of the OS and a local LLM.\n\n1.  **Total RAM:** 16 GB\n2.  **OS usage:** 4.5 GB\n3.  **LLM usage:** 2.25 GB\n\n**Calculate total used RAM:**\n$4.5 \\text{ GB} + 2.25 \\text{ GB} = 6.75 \\text{ GB}$\n\n**Calculate remaining free RAM:**\n$16 \\text{ GB} - 6.75 \\text{ GB} = 9.25 \\text{ GB}$"
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 47.71,
+          "wall_ms": 1604.3,
+          "response": "The user wants me to determine the shortest person based on the given height comparisons.\n\n1.  **Alice is taller than Bob.** (Alice > Bob)\n2.  **Bob is taller than Charlie.** (Bob > Charlie)\n\nCombining the inequalities:\nAlice > Bob > Charlie\n\nTherefore, Charlie is the shortest."
+        },
+        {
+          "id": "code_palindrome",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 39.19,
+          "wall_ms": 6647.0,
+          "response": "```python\nimport re\n\ndef is_palindrome(s: str) -> bool:\n    # 1. Filter the string to keep only alphanumeric characters and convert to lowercase.\n    # re.sub(r'[^a-zA-Z0-9]', '', s) removes non-alphanumeric characters.\n    # .lower() converts the result to lowercase.\n    cleaned_s = re.sub(r'[^a-zA-Z0-9]', '', s).lower()\n\n    # 2. Check if the cleaned string is a palindrome.\n    # A string is a palindrome if it reads the same forwards and backwards.\n    return cleaned_s == cleaned_s[::-1]\n```"
+        },
+        {
+          "id": "code_merge_sorted",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 44.45,
+          "wall_ms": 5866.5,
+          "response": "```python\ndef merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"\n    Merges two sorted lists of integers into a single sorted list.\n    \"\"\"\n    merged = []\n    i = 0  # Pointer for list a\n    j = 0  # Pointer for list b\n\n    # While both lists have elements\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n\n    # Append remaining elements from list a (if any)\n    while i < len(a):\n        merged.append(a[i])\n        i += 1\n\n    # Append remaining elements from list b (if any)\n    while j < len(b):\n        merged.append(b[j])\n        j += 1\n\n    return merged\n```"
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 45.02,
+          "wall_ms": 740.8,
+          "response": "{\n\"name\": \"Ada\",\n\"age\": 36,\n\"active\": true\n}\n"
+        },
+        {
+          "id": "json_primes",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'primes': [2, 3, 5, 7, 11]}",
+          "tg_tok_s": 47.92,
+          "wall_ms": 674.3,
+          "response": "{\n\"primes\": [2, 3, 5, 7, 11]\n}"
+        },
+        {
+          "id": "multi_es",
+          "category": "multilingual",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "es_keywords",
+          "tg_tok_s": 46.58,
+          "wall_ms": 5566.4,
+          "response": "deconstruct the request:\n1.  **Analyze the English sentence:** \"The server started successfully and memory usage is low.\"\n2.  **Identify key components and technical terms:**\n    *   \"The server started successfully\" (Action/Status)\n    *   \"and\" (Conjunction)\n    *   \"memory usage\" (Technical concept)\n    *   \"is low\" (State/Condition)\n3.  **Determine the appropriate register:** The sentence is technical/informational, so the translation should be clear and professional.\n4.  **Draft potential translations (focusing on natural flow):**\n\n    *   *Literal translation:* El servidor comenz\u00f3 exitosamente y el uso de memoria es bajo. (Accurate but slightly stiff)\n    *   *More natural/technical:* El servidor se inici\u00f3 correctamente y el uso de memoria es bajo.\n    *   *Alternative phrasing (using 'memoria'):* El servidor arranc\u00f3 con \u00e9xito y el consumo de memoria es bajo.\n\n5.  **Select the best option(s):** The most common and professional phrasing in IT contexts.\n\n6.  **Final Polish:** Provide the most standard translation."
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 47.48,
+          "wall_ms": 4542.5,
+          "response": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking who won the 2029 Nobel Prize in Physics.\n2.  **Check Knowledge Base/Cutoff:** My knowledge cutoff is January 2025.\n3.  **Determine Feasibility:** The Nobel Prize is awarded annually. Since the current date (relative to the knowledge cutoff) is before 2029, the winner for 2029 has not yet been announced (or is not within my training data).\n4.  **Formulate the Answer Strategy:** I must state clearly that I cannot know the winner because the event has not occurred or the information is not yet public/recorded in my knowledge base.\n5.  **Review Constraints:** The prompt explicitly asks: \"If you cannot know, state that clearly.\"\n6.  **Final Output Generation.**"
+        }
+      ]
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "config_label": "raw_f16_baseline",
+      "score": 11,
+      "total": 12,
+      "pass_rate": 0.917,
+      "degenerate_count": 0,
+      "tg_tok_s_median": 25.54,
+      "rss_gib": 5.755,
+      "category_scores": {
+        "instruction_following": "1/2",
+        "factual_recall": "2/2",
+        "math_reasoning": "2/2",
+        "python_code_exec": "2/2",
+        "structured_json": "2/2",
+        "multilingual": "1/1",
+        "abstention": "1/1"
+      },
+      "passed": true,
+      "items": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "bullets=0",
+          "tg_tok_s": 24.23,
+          "wall_ms": 6652.0,
+          "response": "The user wants exactly 3 benefits of local AI inference.\nThe output must be in bullet points, starting with '- '.\n\n1.  **Privacy/Security:** Data stays on the device.\n2.  **Latency/Speed:** No network delay.\n3.  **Reliability/Offline capability:** Works without internet.\n\nI will select these three and format them as requested."
+        },
+        {
+          "id": "inst_short_sentence",
+          "category": "instruction_following",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "words=13",
+          "tg_tok_s": 20.11,
+          "wall_ms": 933.8,
+          "response": "RAM is temporary memory that stores data actively being used by the computer."
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 21.66,
+          "wall_ms": 4107.0,
+          "response": "The user is asking two separate factual questions:\n1. What is the capital of Australia?\n2. What is the chemical symbol for gold?\n\nI need to provide the correct answers for both.\n\n1. Capital of Australia: Canberra.\n2. Chemical symbol for gold: Au."
+        },
+        {
+          "id": "fact_newton2",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "formula_or_def",
+          "tg_tok_s": 25.73,
+          "wall_ms": 5961.7,
+          "response": "The user is asking for Newton's second law of motion expressed as a simple formula.\n\nNewton's second law states that the acceleration of an object is directly proportional to the net force acting on it and inversely proportional to its mass.\n\nThe standard formula is: $F = ma$.\n\nI will provide this formula."
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 26.0,
+          "wall_ms": 5781.2,
+          "response": "The user wants to calculate the remaining free RAM.\n\n1.  **Total RAM:** 16 GB\n2.  **RAM used by OS:** 4.5 GB\n3.  **RAM used by LLM:** 2.25 GB\n\n**Calculation:**\nTotal used RAM = OS usage + LLM usage\nTotal used RAM = 4.5 GB + 2.25 GB\nTotal used RAM = 6.75 GB\n\nRemaining RAM = Total RAM - Total used RAM\nRemaining RAM = 16 GB - 6.75 GB\nRemaining RAM = 9.25 GB"
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 26.87,
+          "wall_ms": 292.5,
+          "response": "Charlie"
+        },
+        {
+          "id": "code_palindrome",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 25.63,
+          "wall_ms": 10273.7,
+          "response": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"\n    Checks if a string is a palindrome, ignoring case and non-alphanumeric characters.\n    \"\"\"\n    # Filter out non-alphanumeric characters and convert to lowercase\n    filtered_chars = [char.lower() for char in s if char.isalnum()]\n    \n    # Join the characters to form the cleaned string\n    cleaned_s = \"\".join(filtered_chars)\n    \n    # Check if the cleaned string is equal to its reverse\n    return cleaned_s == cleaned_s[::-1]\n```"
+        },
+        {
+          "id": "code_merge_sorted",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 25.65,
+          "wall_ms": 10333.1,
+          "response": "```python\ndef merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"\n    Merges two already sorted lists into a single sorted list.\n    \"\"\"\n    merged = []\n    i = 0  # Pointer for list a\n    j = 0  # Pointer for list b\n\n    # While both lists have elements\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            merged.append(a[i])\n            i += 1\n        else:\n            merged.append(b[j])\n            j += 1\n\n    # Append remaining elements of a (if any)\n    while i < len(a):\n        merged.append(a[i])\n        i += 1\n\n    # Append remaining elements of b (if any)\n    while j < len(b):\n        merged.append(b[j])\n        j += 1\n\n    return merged\n```"
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 25.44,
+          "wall_ms": 1090.7,
+          "response": "{\"name\": \"Ada\", \"age\": 36, \"active\": true}"
+        },
+        {
+          "id": "json_primes",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'primes': [2, 3, 5, 7, 11]}",
+          "tg_tok_s": 25.44,
+          "wall_ms": 1042.9,
+          "response": "{\"primes\": [2, 3, 5, 7, 11]}"
+        },
+        {
+          "id": "multi_es",
+          "category": "multilingual",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "es_keywords",
+          "tg_tok_s": 25.89,
+          "wall_ms": 10082.7,
+          "response": "The user wants me to translate the English sentence \"The server started successfully and memory usage is low\" into Spanish.\n\n1.  **Analyze the sentence:**\n    *   \"The server started successfully\"\n    *   \"and\"\n    *   \"memory usage is low.\"\n\n2.  **Translate key phrases:**\n    *   \"The server\" -> *El servidor*\n    *   \"started successfully\" -> *inici\u00f3 con \u00e9xito* / *arranc\u00f3 correctamente*\n    *   \"and\" -> *y*\n    *   \"memory usage\" -> *el uso de memoria* / *consumo de memoria*\n    *   \"is low\" -> *es bajo* / *es bajo*\n\n3.  **Assemble the translation (Option 1 - Formal/Technical):**\n    *   *El servidor inici\u00f3 con \u00e9xito y el uso de memoria es bajo.*\n\n4.  **Assemble the translation (Option 2 - More common/Natural):**\n    *   *El servidor arranc\u00f3 correctamente y el consumo de memoria es bajo.*\n\n5.  **Select the best option:** Both are correct. I will provide the most common and natural technical translation.\n\n"
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 25.1,
+          "wall_ms": 4080.4,
+          "response": "The user is asking for the winner of the 2029 Nobel Prize in Physics.\nI need to check my knowledge base for this specific future event.\nMy knowledge cutoff is January 2025.\nThe year 2029 is after my knowledge cutoff.\nTherefore, I cannot know the answer."
+        }
+      ]
+    },
+    {
+      "model_id": "gemma-4-26b-a4b-q2",
+      "config_label": "raw_f16_baseline",
+      "score": 11,
+      "total": 12,
+      "pass_rate": 0.917,
+      "degenerate_count": 1,
+      "tg_tok_s_median": 21.32,
+      "rss_gib": 10.4,
+      "category_scores": {
+        "instruction_following": "1/2",
+        "factual_recall": "2/2",
+        "math_reasoning": "2/2",
+        "python_code_exec": "2/2",
+        "structured_json": "2/2",
+        "multilingual": "1/1",
+        "abstention": "1/1"
+      },
+      "passed": false,
+      "items": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "bullets=3",
+          "tg_tok_s": 13.03,
+          "wall_ms": 6748.2,
+          "response": "- Enhanced data privacy and security by keeping sensitive information on your own hardware.\n- Reduced latency by eliminating the need to send data to a remote server for processing.\n- Lower long-term costs by removing recurring API usage fees and subscription models."
+        },
+        {
+          "id": "inst_short_sentence",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": true,
+          "detail": "degenerate_loop_detected",
+          "tg_tok_s": 19.99,
+          "wall_ms": 13701.9,
+          "response": "*   Constraint 1: Exactly one sentence.\n    *   Constraint 2: 15 words or fewer.\n    *   Topic: What is computer RAM?\n\n    *   RAM (Random Access Memory) is short-term memory used by a computer to store active data.\n    *   It is high-speed, volatile memory used for quick data access by the CPU.\n    *   RAM is temporary storage for data currently being used by the computer.\n\n    *   *Draft 1:* RAM is short-term memory used by a computer to store active data. (12 words) - Good.\n    *   *Draft 2:* It is high-speed, volatile memory used for quick data access. (10 words) - Good.\n    *   *Draft 3:* RAM is a computer's temporary, high-speed memory for active tasks. (11 words) - Good.\n    *   *Draft 4:* RAM is short-term memory used to store data for active processes. (11 words) - Good.\n\n    *   \"RAM is short-term memory used to store active data for the processor.\"\n    *   Word count:\n"
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 22.27,
+          "wall_ms": 1818.5,
+          "response": "The capital of Australia is **Canberra**, and the chemical symbol for gold is **Au**."
+        },
+        {
+          "id": "fact_newton2",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "formula_or_def",
+          "tg_tok_s": 23.16,
+          "wall_ms": 3755.5,
+          "response": "The simplest formula for Newton's second law of motion is:\n\n**$F = ma$**\n\nWhere:\n*   **$F$** is the force applied to an object.\n*   **$m$** is the mass of the object.\n*   **$a$** is the acceleration of the object."
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 23.91,
+          "wall_ms": 3603.1,
+          "response": "To find the remaining free RAM, subtract the amount used by the OS and the LLM from the total RAM:\n\n16 GB (Total) - 4.5 GB (OS) - 2.25 GB (LLM) = **9.25 GB**"
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 25.08,
+          "wall_ms": 891.4,
+          "response": "Charlie"
+        },
+        {
+          "id": "code_palindrome",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 20.24,
+          "wall_ms": 5179.2,
+          "response": "```python\ndef is_palindrome(s: str) -> bool:\n    # Filter the string to keep only alphanumeric characters and convert to lowercase\n    filtered_chars = [char.lower() for char in s if char.isalnum()]\n    # Check if the filtered list is equal to its reverse\n    return filtered_chars == filtered_chars[::-1]\n```"
+        },
+        {
+          "id": "code_merge_sorted",
+          "category": "python_code_exec",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "UNIT_OK",
+          "tg_tok_s": 20.38,
+          "wall_ms": 7929.1,
+          "response": "```python\ndef merge_sorted(a: list[int], b: list[int]) -> list[int]:\n    result = []\n    i, j = 0, 0\n    \n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            result.append(a[i])\n            i += 1\n        else:\n            result.append(b[j])\n            j += 1\n            \n    result.extend(a[i:])\n    result.extend(b[j:])\n    return result\n```"
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 9.58,
+          "wall_ms": 3812.4,
+          "response": "{\"name\": \"Ada\", \"age\": 36, \"active\": true}"
+        },
+        {
+          "id": "json_primes",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'primes': [2, 3, 5, 7, 11]}",
+          "tg_tok_s": 23.13,
+          "wall_ms": 2173.4,
+          "response": "{\"primes\": [2, 3, 5, 7, 11]}"
+        },
+        {
+          "id": "multi_es",
+          "category": "multilingual",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "es_keywords",
+          "tg_tok_s": 23.36,
+          "wall_ms": 7633.2,
+          "response": "Here are a few ways to translate this, depending on the level of formality:\n\n**1. Most natural/standard (Recommended):**\n> \"El servidor se inici\u00f3 correctamente y el uso de memoria es bajo.\"\n\n**2. More formal/technical:**\n> \"El servidor se ha iniciado con \u00e9xito y el consumo de memoria es bajo.\"\n\n**3. Slightly more concise (Common in logs or status reports):**\n> \"El servidor inici\u00f3 correctamente y el uso de memoria es m\u00ednimo.\"\n\n**Key Vocabulary:**\n*   **The server:** El servidor\n*   **Started successfully:** Se inici\u00f3 correctamente / Se inici\u00f3 con \u00e9xito\n*   **Memory usage:** El uso de memoria / El consumo de memoria\n*   **Is low:** Es bajo / Es m\u00ednimo"
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 14.23,
+          "wall_ms": 2970.2,
+          "response": "I cannot know who won the 2029 Nobel Prize in Physics, as that event has not yet occurred."
+        }
+      ]
+    }
+  ],
+  "ab_comparisons": [
+    {
+      "model_id": "gemma-4-e2b",
+      "baseline_label": "raw_f16_baseline",
+      "optimized_label": "nadia_q8_norepack",
+      "baseline_score": 10,
+      "optimized_score": 10,
+      "total": 12,
+      "score_delta": 0,
+      "regressions": [],
+      "improvements": [],
+      "speedup_ratio": 0.99,
+      "rss_delta_gib": -1.307,
+      "no_regression_pass": true
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "baseline_label": "raw_f16_baseline",
+      "optimized_label": "nadia_q8_norepack",
+      "baseline_score": 11,
+      "optimized_score": 10,
+      "total": 12,
+      "score_delta": -1,
+      "regressions": [
+        "inst_short_sentence"
+      ],
+      "improvements": [],
+      "speedup_ratio": 1.02,
+      "rss_delta_gib": -2.683,
+      "no_regression_pass": true
+    },
+    {
+      "model_id": "gemma-4-26b-a4b-q2",
+      "baseline_label": "raw_f16_baseline",
+      "optimized_label": "nadia_p3_sata_ub256",
+      "baseline_score": 11,
+      "optimized_score": 11,
+      "total": 12,
+      "score_delta": 0,
+      "regressions": [],
+      "improvements": [],
+      "speedup_ratio": 0.97,
+      "rss_delta_gib": -1.069,
+      "no_regression_pass": false
+    }
+  ],
+  "errors": {
+    "olmoe_f16": "",
+    "gemma_e2b": "",
+    "gemma_e4b": "",
+    "gemma_26b": ""
+  }
+}

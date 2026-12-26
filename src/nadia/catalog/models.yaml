@@ -22,7 +22,7 @@ models:
     hf_repo: llmware/qwen2.5-1.5b-instruct-onnx-qnn
     hf_filename: "*"
     tasks: [chat, coding, reasoning, rag]
-    notes: "Pre-compiled Qualcomm Hexagon NPU package via onnxruntime-genai + QNN HTP."
+    notes: "Pre-compiled Qualcomm Hexagon NPU package (61.4 tok/s). Quality gate 8/12: good for chat/facts/search; use CPU qwen2.5-1.5b-q4 or qwen3.5-2b-mtp-q4 for strict Python coding."
 
   - id: llama-3.2-3b-qnn
     name: Llama 3.2 3B Instruct (Qualcomm NPU QNN)
@@ -106,7 +106,7 @@ models:
     hf_repo: unsloth/Qwen3.5-2B-MTP-GGUF
     hf_filename: Qwen3.5-2B-Q4_K_M.gguf
     tasks: [chat, coding, reasoning]
-    notes: "Built-in Multi-Token Prediction head for --spec-type draft-mtp in llama.cpp b13721+."
+    notes: "Top 4-8 GB quality-verified pick: 12/12 quality gate (0 loops) at 1.80 GiB RSS & 51.6 tok/s. Built-in MTP head for --spec-type draft-mtp."
 
   - id: bitnet-b1.58-2b4t
     name: BitNet b1.58 2B4T
@@ -139,8 +139,8 @@ models:
     active_ram_gb: 1.35
     total_params_b: 2.0
     active_params_b: 2.0
-    preferred_backend: ik_llama
-    fallback_backends: [bitnet, beebit]
+    preferred_backend: bitnet
+    fallback_backends: []
     requires_mmap: true
     requires_moe_streaming: false
     supports_thinking_toggle: false
@@ -148,7 +148,7 @@ models:
     hf_repo: Synapticode/bitnet-b1.58-2B-4T-tq2_0-gguf
     hf_filename: bitnet-2b4t-tq2_0.gguf
     tasks: [chat, summarization, translation]
-    notes: "Mainline llama.cpp-compatible TQ2_0 packing of BitNet b1.58 2B4T (runs without custom bitnet.cpp build)."
+    notes: "BLOCKED on generic llama.cpp b13721: scored 0/12 (10 repetition loops) even with --chat-template llama3. Requires native bitnet.cpp i2_s runtime; use qwen3.5-2b-mtp-q4 instead."
 
   - id: hymt2sharp-1.8b
     name: HyMT2Sharp 1.8B
@@ -211,7 +211,7 @@ models:
     hf_repo: bartowski/Llama-3.2-3B-Instruct-GGUF
     hf_filename: Llama-3.2-3B-Instruct-Q4_K_M.gguf
     tasks: [chat, summarization, rag]
-    notes: "Generic GGUF 4 GB baseline. Use 2048 ctx + q8_0 KV + swappiness=10 on Linux."
+    notes: "Best all-around default: 12/12 quality gate (+0 drop vs raw f16) at 2.17 GiB RSS & 39.6 tok/s (50.8 tok/s on code w/ ngram-mod)."
 
   - id: bonsai-2-4b
     name: Bonsai 2 4B
@@ -303,20 +303,20 @@ models:
     quant_tier: B
     quant_format: Q4_K_M
     min_tier: 8gb
-    disk_gb: 4.60
-    active_ram_gb: 4.40
+    disk_gb: 2.89
+    active_ram_gb: 3.40
     total_params_b: 4.5
     active_params_b: 2.3
     preferred_backend: ik_llama
     fallback_backends: [beebit]
     requires_mmap: true
     requires_moe_streaming: false
-    supports_thinking_toggle: false
+    supports_thinking_toggle: true
     kv_quant_default: q8_0
     hf_repo: unsloth/gemma-4-E2B-it-GGUF
     hf_filename: gemma-4-E2B-it-Q4_K_M.gguf
     tasks: [chat, summarization, rag]
-    notes: "Compact edge-friendly Gemma 4 model tuned for 8 GB laptops and mini-PCs."
+    notes: "Compact edge-friendly Gemma 4 model (2.89 GiB Q4_K_M) tuned for 8 GB laptops and mini-PCs."
 
   - id: gemma-4-e4b
     name: Gemma 4 E4B
@@ -324,7 +324,7 @@ models:
     quant_tier: B
     quant_format: Q4_K_M (PLE dense)
     min_tier: 8gb
-    disk_gb: 6.60
+    disk_gb: 4.64
     active_ram_gb: 4.60
     total_params_b: 8.0
     active_params_b: 4.5
@@ -332,12 +332,12 @@ models:
     fallback_backends: [beebit]
     requires_mmap: true
     requires_moe_streaming: false
-    supports_thinking_toggle: false
+    supports_thinking_toggle: true
     kv_quant_default: q8_0
     hf_repo: unsloth/gemma-4-E4B-it-GGUF
     hf_filename: gemma-4-E4B-it-Q4_K_M.gguf
     tasks: [chat, coding, reasoning, rag]
-    notes: "Dense architecture with Per-Layer Embeddings (8B total / 4.5B effective); mmap residency."
+    notes: "Dense architecture with Per-Layer Embeddings (8B total / 4.5B effective, 4.64 GiB Q4_K_M); mmap residency."
 
   - id: deepseek-r1-7b-q4
     name: DeepSeek-R1 Distill 7B Q4_K_M
@@ -381,13 +381,34 @@ models:
     tasks: [coding, reasoning, chat, rag, agent]
     notes: "All-around 12-16 GB dense workhorse. Disable hidden thinking traces when latency matters."
 
+  - id: gemma-4-26b-a4b-q2
+    name: Gemma 4 26B A4B Q2_K_XL (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: UD-Q2_K_XL
+    min_tier: 16gb
+    disk_gb: 9.82
+    active_ram_gb: 6.50
+    total_params_b: 25.2
+    active_params_b: 3.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    hf_repo: unsloth/gemma-4-26B-A4B-it-GGUF
+    hf_filename: gemma-4-26B-A4B-it-UD-Q2_K_XL.gguf
+    tasks: [reasoning, coding, agent, chat]
+    notes: "Compact 9.82 GiB quant of Gemma 4 26B-A4B MoE for 16 GB laptop streaming (comparable to Qwen3-30B-A3B Q2_K)."
+
   - id: gemma-4-26b-a4b
     name: Gemma 4 26B A4B (MoE)
     arch: sparse_moe
     quant_tier: B
     quant_format: Q4_K_M / IQ_K
     min_tier: 16gb
-    disk_gb: 16.50
+    disk_gb: 15.78
     active_ram_gb: 8.50
     total_params_b: 25.2
     active_params_b: 3.8
@@ -395,7 +416,7 @@ models:
     fallback_backends: [beebit]
     requires_mmap: true
     requires_moe_streaming: true
-    supports_thinking_toggle: false
+    supports_thinking_toggle: true
     kv_quant_default: q8_0
     hf_repo: unsloth/gemma-4-26B-A4B-it-GGUF
     hf_filename: gemma-4-26B-A4B-it-UD-Q4_K_M.gguf
@@ -417,11 +438,11 @@ models:
     requires_mmap: true
     requires_moe_streaming: true
     supports_thinking_toggle: false
-    kv_quant_default: q8_0
+    kv_quant_default: f16
     hf_repo: allenai/OLMoE-1B-7B-0125-Instruct-GGUF
     hf_filename: OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf
     tasks: [chat, coding, summarization]
-    notes: "Compact 6.9B total / 1.3B active MoE ideal for validating ClassLRU streaming on 8-16 GB systems."
+    notes: "Compact 6.9B total / 1.3B active MoE. Defaults to f16 KV to avoid q8_0 repetition loop (11/12, 0 loops vs 10/12, 1 loop)."
 
   - id: qwen3-30b-a3b-q2
     name: Qwen3 30B-A3B Q2_K (MoE)

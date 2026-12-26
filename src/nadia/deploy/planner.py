@@ -100,7 +100,9 @@ def create_deployment_plan(
         resolved_kv_quant = kv_quant.strip().lower()
     else:
         resolved_kv_quant = (
-            model.kv_quant_default if adapter.name == "openset" else mem_budget.kv_quant_default
+            model.kv_quant_default
+            if (adapter.name == "openset" or model.kv_quant_default == "f16")
+            else mem_budget.kv_quant_default
         )
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
