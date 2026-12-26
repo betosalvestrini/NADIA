@@ -171,11 +171,14 @@ def build_haystack(repeats_per_section: int = 10) -> str:
     return f"{s1}\n\n{s2}\n\n{s3}"
 
 
-def bench_gateway_e2e_kv_session() -> dict[str, Any]:
-    """Benchmark A: Live `nadia serve` Phase 2 save/list/restart/restore/recall flow."""
-    session_id = "p2-e2e"
-    gw_port = 18085
-    be_port = 18185
+def bench_gateway_e2e_kv_session(
+    session_id: str = "p2-e2e",
+    spec_type: str = "ngram-cache",
+    kv_quant: str = "q8_0",
+    gw_port: int = 18085,
+    be_port: int = 18185,
+) -> dict[str, Any]:
+    """Live `nadia serve` Phase 2 save/list/restart/restore/recall/delete flow."""
     gw_base = f"http://127.0.0.1:{gw_port}"
     doc_text = build_haystack(repeats_per_section=10)
     cmd = [
@@ -183,7 +186,9 @@ def bench_gateway_e2e_kv_session() -> dict[str, Any]:
         "serve",
         "llama-3.2-3b-q4",
         "--spec-type",
-        "ngram-cache",
+        spec_type,
+        "--kv-quant",
+        kv_quant,
         "--repack",
         "off",
         "--host",
@@ -312,11 +317,26 @@ def bench_gateway_e2e_kv_session() -> dict[str, Any]:
         hits = {name: (tok.lower() in warm_ans.lower()) for name, _, tok in NEEDLES}
         speedup = round(cold_prefill_wall_ms / max(warm_restored_wall_ms, 1.0), 2)
         stats = save_payload.get("stats") or {}
-        passed = sum(hits.values()) == 3 and raw_bin_removed and session_listed
+
+        # Step 8: verify DELETE /nadia/sessions/{session_id} cleans up cleanly
+        r_del = httpx.delete(f"{gw_base}/nadia/sessions/{session_id}", timeout=10.0)
+        r_after_del = httpx.get(f"{gw_base}/nadia/sessions", timeout=10.0)
+        after_ids = [s.get("session_id") for s in r_after_del.json().get("sessions", [])]
+        session_deleted = r_del.status_code == 200 and session_id not in after_ids
+
+        passed = (
+            sum(hits.values()) == 3
+            and raw_bin_removed
+            and session_listed
+            and session_deleted
+        )
         out = {
             "status": "PASS" if passed else "PARTIAL",
             "command": " ".join(cmd),
             "session_id": session_id,
+            "spec_type": spec_type,
+            "kv_quant": kv_quant,
+            "session_deleted": session_deleted,
             "server1_ready_ms": server1_ready_ms,
             "server2_ready_ms": server2_ready_ms,
             "cold_prefill_wall_ms": cold_prefill_wall_ms,
@@ -538,7 +558,7 @@ def bench_kv_quant_slot(kv_type: str, port_base: int) -> dict[str, Any]:
                 }
             raw_slot = slot_dir / f"haystack_{kv_type}.bin"
             stats = store.save_slot_file(
-                f"haystack_{kv_type}", raw_slot, shuffle_stride=2, remove_raw=True
+                f"haystack_{kv_type}", raw_slot, shuffle_stride=2, level=1, remove_raw=True
             )
             kill_proc_tree(p1.pid)
             p1 = None
@@ -637,8 +657,22 @@ def bench_kv_quant_slot(kv_type: str, port_base: int) -> dict[str, Any]:
 
 def main() -> None:
     vm = psutil.virtual_memory()
-    print("=== Benchmark A: Live NADIA Gateway Phase 2 E2E ===")
-    gw_e2e = bench_gateway_e2e_kv_session()
+    print("=== Benchmark A1: Live NADIA Gateway Phase 2 E2E (q8_0 + ngram-cache) ===")
+    gw_e2e = bench_gateway_e2e_kv_session(
+        session_id="p2-e2e",
+        spec_type="ngram-cache",
+        kv_quant="q8_0",
+        gw_port=18085,
+        be_port=18185,
+    )
+    print("=== Benchmark A2: Live NADIA Gateway Phase 2 E2E (q4_0 + ngram-mod) ===")
+    gw_e2e_q4 = bench_gateway_e2e_kv_session(
+        session_id="p2-e2e-q4",
+        spec_type="ngram-mod",
+        kv_quant="q4_0",
+        gw_port=18086,
+        be_port=18186,
+    )
 
     print("=== Benchmark B: Controlled 5-Run N-Gram Strategy Sweep (3B Code) ===")
     base_3b = [
@@ -723,6 +757,7 @@ def main() -> None:
             "llama_3_2_3b_q4": sha256_file(MODEL_3B),
         },
         "gateway_e2e_kv_session": gw_e2e,
+        "gateway_e2e_kv_session_q4_ngram_mod": gw_e2e_q4,
         "ngram_sweep_3b_code": ngram_sweep,
         "kv_quant_slot_comparison": kv_comparison,
     }

@@ -1,0 +1,36 @@
+# Raw Benchmark Data Archive (Schema v1.0)
+
+Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a committed, machine-readable JSON file in this directory so anyone can inspect, audit, or re-plot the exact raw runs — including failures and timeouts.
+
+## Schema v1.0 Fields
+
+- `schema_version`: `"1.0"`
+- `timestamp_utc`: ISO-8601 UTC timestamp of the run
+- `git_commit`: Short commit hash of `NADIA` at benchmark time
+- `power_scheme`: Active OS power plan (e.g., Windows `Balanced`)
+- `device`: OS, CPU arch, `ram_total_gib` (`1024³`), `ram_available_start_gib`
+- `models`: SHA-256 hashes of every tested model artifact
+- `runs` / `errors`: Individual iteration arrays (`1` warm-up discarded + `5` measured runs) plus verbatim errors
+
+## Aggregate Suite Raw Data
+
+| File | Script | Contents |
+| :--- | :--- | :--- |
+| [snapdragon_x_plus_controlled.json](snapdragon_x_plus_controlled.json) | [run_suite.py](../../../benchmarks/run_suite.py) | Phase 1.5 controlled 3B single-variable ablation, Ollama `v0.40.26`, 5-run QNN `1.5B`, 20Q text-index eval |
+| [snapdragon_x_plus_1b_8b_gateway.json](snapdragon_x_plus_1b_8b_gateway.json) | [run_1b_8b_gateway.py](../../../benchmarks/run_1b_8b_gateway.py) | 5-run `1B` CPU vs OpenCL, fair 5-run `8B` (`--reasoning-budget 0`), live QNN SSE/concurrency/cancel |
+| [snapdragon_x_plus_phase2.json](snapdragon_x_plus_phase2.json) | [run_phase2.py](../../../benchmarks/run_phase2.py) | Phase 2 speculation (`3B`, `1B→3B`, `8B`), direct slot persistence, synthetic `kvtc` tensor eval |
+| [snapdragon_x_plus_phase2_e2e.json](snapdragon_x_plus_phase2_e2e.json) | [run_phase2_e2e.py](../../../benchmarks/run_phase2_e2e.py) | **Post-fix** live gateway E2E (`q8_0 + ngram-cache` & `q4_0 + ngram-mod`, `DELETE`), n-gram sweep, `q8_0` vs `q4_0` KV slots |
+| [snapdragon_x_plus_layer_baselines.json](snapdragon_x_plus_layer_baselines.json) | [run_layer_baselines.py](../../../benchmarks/run_layer_baselines.py) | All 6 layers + apples-to-apples Phase 1.5 vs Phase 2 vs Raw `llama.cpp` vs Ollama parity |
+
+## Per-Layer Raw Data Snapshots (`layers/`)
+
+Exported automatically by `python benchmarks/run_layer_baselines.py --export-layers-only`:
+
+| Layer | Raw JSON Snapshot | Companion Doc |
+| :--- | :--- | :--- |
+| Layer 1 (`nadia-profiler`) | [layers/layer1_profiler.json](layers/layer1_profiler.json) | [../layers/layer1_profiler.md](../layers/layer1_profiler.md) |
+| Layer 2 (`nadia-router`) | [layers/layer2_router.json](layers/layer2_router.json) | [../layers/layer2_router.md](../layers/layer2_router.md) |
+| Layer 3 (`nadia-compute`) | [layers/layer3_compute.json](layers/layer3_compute.json) | [../layers/layer3_compute.md](../layers/layer3_compute.md) |
+| Layer 4 (`nadia-memory`) | [layers/layer4_memory.json](layers/layer4_memory.json) | [../layers/layer4_memory.md](../layers/layer4_memory.md) |
+| Layer 5 (`nadia-vision`) | [layers/layer5_vision.json](layers/layer5_vision.json) | [../layers/layer5_vision.md](../layers/layer5_vision.md) |
+| Layer 6 (`nadia-voice`) | [layers/layer6_voice.json](layers/layer6_voice.json) | [../layers/layer6_voice.md](../layers/layer6_voice.md) |

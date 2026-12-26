@@ -107,11 +107,17 @@ Full metrics and re-run instructions live in **[docs/benchmarks/LAYER_BASELINES.
 
 ---
 
-## 5. Additional Phase 2 Checks & Honest Open Gates
+## 5. Phase 2 Gap Fixes Verified, Per-Layer Archive & Honest Open Gates
 
-- **Draft-model speculation (`Llama 1B` → `3B`)**: Regressed on unified-RAM CPU (`21.16–22.45 tok/s`, **`0.56–0.68×`**, `+0.92 GiB` RSS). See [docs/benchmarks/phase2.md](benchmarks/phase2.md) for the full 5-run n-gram sweep (`none`, `ngram-cache`, `ngram-mod`, `ngram-simple`) and `8B` results (`17.05 tok/s` med / `20.00` peak with `ngram-cache`).
+### Gap Fixes Landed & Re-Verified Live
+- **Exposed `--kv-quant auto|q8_0|q4_0|f16`** in `nadia serve` / `run` / `deploy` & planner: live `nadia serve --spec-type ngram-mod --kv-quant q4_0` cut `.nkv` size **`-48.9%`** (`221.97` → **`113.41 MiB`**), save time **`-42.7%`** (`9.20 s` → **`5.27 s`**), restore time **`-32.2%`** (`3.57 s` → **`2.42 s`**), and backend RSS by **`-0.102 GiB`** (`2.282` → `2.180 GiB`), with **`3/3` recall** (`6.99×` query / `5.34×` incl. restore).
+- **Added session deletion**: `DELETE /nadia/sessions/{id}` and `nadia sessions delete <id>` (verified live on both `p2-e2e` and `p2-e2e-q4`).
+- **Fixed `telemetry` `last_tok_s`**: now reads upstream `timings.predicted_per_second` (`0.18` artifact → **`11.08` cold / `11.52` warm**, matching `llama-server` exactly).
+- **Default `zlib level=1` in `nadia-memory`**: trimmed `~130–160 ms`; profiling revealed Python's `byte_shuffle(2)` slice-transpose accounts for most of the `4.2–7.5 s` save time (good candidate to skip or replace with `zstd` for `< 1 s` saves).
+- **Per-layer benchmarks & raw JSON archive**: dedicated docs in [docs/benchmarks/layers/](benchmarks/layers/) and schema-v1.0 snapshots in [docs/benchmarks/results/README.md](benchmarks/results/README.md).
+
+### Additional Measurements & Honest Open Gates
+- **Draft-model speculation (`Llama 1B` → `3B`)**: Regressed on unified-RAM CPU (`21.16–22.45 tok/s`, **`0.56–0.68×`**, `+0.92 GiB` RSS). See [docs/benchmarks/phase2.md](benchmarks/phase2.md) for the full 5-run n-gram sweep (`none`: `33.14`, `ngram-cache`: `39.84`, **`ngram-mod`: `50.71`**, `ngram-simple`: `33.58 tok/s`) and `8B` results (`17.05` med / `20.00` peak with `ngram-cache`).
 - **Synthetic `kvtc` tensor codec** *(NOT live slot files)*: `(2048, 128)` `float32` rank `12` hit **`31.17×`** (`cos=0.99992`, 8-bit) and **`64.99×`** (`cos=0.98019`, 4-bit rank `0.125`).
-- **Honest open gates**:
-  - **Phase 2 full gate (`OPEN`)**: Requires native `SubTernary` / `openset-llm` MTP (`>= 2.5–4.24×`) and in-engine `kvtc` / `quant.cpp` (`5–20×` on real saved slot files; plain DEFLATE on already-quantized slots is `1.036–1.076×`).
-  - **Phase 1 physical 4 GB Linux soak (`PENDING`)**: Separate hardware milestone (`>= 6 tok/s`, 30 min, 0 OOM kills).
-  - **Recommended next steps**: (1) Default `nadia serve` to `spec=none` for chat and document `ngram-mod` + `-ctk/-ctv q4_0` presets; (2) move into **Phase 3** (`ClassLRU` MoE streaming & chipset offload on `Qwen3 30B-A3B` / `Gemma 4 26B A4B`).
+- **Phase 2 full gate (`OPEN`)**: Requires native `SubTernary` / `openset-llm` MTP (`>= 2.5–4.24×`) and in-engine `kvtc` / `quant.cpp` (`5–20×` on real saved slot files; plain DEFLATE on already-quantized slots is `1.035–1.072×`).
+- **Phase 1 physical 4 GB Linux soak (`PENDING`)**: Separate hardware milestone (`>= 6 tok/s`, 30 min, 0 OOM kills).

@@ -176,12 +176,13 @@ def create_app(
         }
 
     @app.post("/nadia/sessions/{session_id}/save")
-    async def nadia_session_save(session_id: str) -> dict[str, Any]:
+    async def nadia_session_save(session_id: str, level: int = 1) -> dict[str, Any]:
         if not upstream_url:
             raise HTTPException(
                 status_code=503,
                 detail="KV slot persistence requires an upstream llama-server backend.",
             )
+        clamped_level = max(1, min(int(level), 9))
         filename = f"{session_id}.bin"
         target = f"{upstream_url.rstrip('/')}/slots/0?action=save"
         async with httpx.AsyncClient(timeout=60.0) as client:
@@ -197,8 +198,16 @@ def create_app(
                 status_code=500,
                 detail=f"Expected slot file not found after save: {raw_slot}",
             )
-        stats = kv_store.save_slot_file(session_id, raw_slot, remove_raw=True)
+        stats = kv_store.save_slot_file(
+            session_id, raw_slot, level=clamped_level, remove_raw=True
+        )
         return {"status": "saved", "stats": stats.model_dump(mode="json")}
+
+    @app.delete("/nadia/sessions/{session_id}")
+    async def nadia_session_delete(session_id: str) -> dict[str, Any]:
+        if not kv_store.delete_session(session_id):
+            raise HTTPException(status_code=404, detail=f"Saved KV session not found: {session_id}")
+        return {"status": "deleted", "session_id": session_id}
 
     @app.post("/nadia/sessions/{session_id}/restore")
     async def nadia_session_restore(session_id: str) -> dict[str, Any]:
@@ -421,8 +430,18 @@ def create_app(
             ) from exc
 
         if isinstance(body, dict):
+            timings = body.get("timings")
+            pred_tps = (
+                timings.get("predicted_per_second")
+                if isinstance(timings, dict)
+                else None
+            )
             usage = body.get("usage")
-            if isinstance(usage, dict) and isinstance(usage.get("completion_tokens"), (int, float)):
+            if isinstance(pred_tps, (int, float)) and pred_tps > 0:
+                metrics["last_tok_s"] = round(float(pred_tps), 2)
+            elif isinstance(usage, dict) and isinstance(
+                usage.get("completion_tokens"), (int, float)
+            ):
                 metrics["last_tok_s"] = round(float(usage["completion_tokens"]) / elapsed, 2)
             if search_hits:
                 body["nadia_sources"] = [r.model_dump() for r in search_hits]

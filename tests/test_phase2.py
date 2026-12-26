@@ -6,11 +6,31 @@ import asyncio
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+from fastapi import HTTPException
 from nadia_profiler import StorageClass, compute_memory_budget, simulate_profile
+from starlette.requests import Request
 
 from nadia.catalog.recommender import find_model
 from nadia.deploy.planner import create_deployment_plan
 from nadia.server.app import create_app
+
+
+def _make_json_request(payload: dict) -> Request:
+    import json
+
+    body = json.dumps(payload).encode("utf-8")
+
+    async def _receive() -> dict:
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": [(b"content-type", b"application/json")],
+    }
+    return Request(scope, _receive)
 
 
 def _get_endpoint(fastapi_app, path: str, method: str = "GET"):
@@ -25,7 +45,7 @@ def test_planner_speculation_and_tight_ram_fallback(tmp_path: Path) -> None:
     draft = find_model("llama-3.2-1b-q4")
     assert target is not None and draft is not None
 
-    # Roomy host -> draft-simple accepted
+    # Roomy host -> draft-simple accepted + explicit kv_quant q4_0 override
     roomy = simulate_profile(16.0, StorageClass.NVME, channels=2).model_copy(
         update={"available_ram_gb": 8.0}
     )
@@ -37,8 +57,11 @@ def test_planner_speculation_and_tight_ram_fallback(tmp_path: Path) -> None:
         draft_model_path=tmp_path / "draft.gguf",
         draft_max=6,
         slot_save_path=tmp_path / "slots",
+        kv_quant="q4_0",
     )
     assert p_draft.spec_type == "draft-simple"
+    assert p_draft.kv_quant == "q4_0"
+    assert "-ctk" in p_draft.command and "q4_0" in p_draft.command
     assert "--spec-draft-model" in p_draft.command
     assert "--slot-save-path" in p_draft.command
 
@@ -74,6 +97,9 @@ def test_gateway_kv_session_save_list_restore(tmp_path: Path) -> None:
     save_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}/save", "POST")
     list_ep = _get_endpoint(fastapi_app, "/nadia/sessions", "GET")
     restore_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}/restore", "POST")
+    delete_ep = _get_endpoint(fastapi_app, "/nadia/sessions/{session_id}", "DELETE")
+    chat_ep = _get_endpoint(fastapi_app, "/v1/chat/completions", "POST")
+    tel_ep = _get_endpoint(fastapi_app, "/nadia/telemetry", "GET")
 
     raw_bytes = b"\x01\x3c\x02\x3c\x03\x3c\x04\x3c" * 1024
 
@@ -85,6 +111,12 @@ def test_gateway_kv_session_save_list_restore(tmp_path: Path) -> None:
             (slot_dir / json["filename"]).write_bytes(raw_bytes)
         elif "action=restore" in url:
             assert (slot_dir / json["filename"]).read_bytes() == raw_bytes
+        elif url.endswith("/v1/chat/completions"):
+            resp.json = lambda: {
+                "choices": [{"message": {"content": "ok"}}],
+                "usage": {"completion_tokens": 8},
+                "timings": {"predicted_per_second": 48.25},
+            }
         return resp
 
     fake_client = MagicMock()
@@ -105,6 +137,7 @@ def test_gateway_kv_session_save_list_restore(tmp_path: Path) -> None:
         with patch("nadia.server.app.httpx.AsyncClient", return_value=fake_client):
             saved = await save_ep("demo")
             assert saved["status"] == "saved"
+            assert "L1" in saved["stats"]["method"]
             assert saved["stats"]["compression_ratio"] > 5.0
             assert not (slot_dir / "demo.bin").exists()
 
@@ -114,5 +147,18 @@ def test_gateway_kv_session_save_list_restore(tmp_path: Path) -> None:
             restored = await restore_ep("demo")
             assert restored["status"] == "restored"
             assert not (slot_dir / "demo.bin").exists()
+
+            await chat_ep(
+                _make_json_request({"messages": [{"role": "user", "content": "hi"}]})
+            )
+            tel = await tel_ep()
+            assert tel["last_tok_s"] == 48.25
+
+            deleted = await delete_ep("demo")
+            assert deleted["status"] == "deleted"
+            assert (await list_ep())["count"] == 0
+            with pytest.raises(HTTPException) as exc:
+                await delete_ep("demo")
+            assert exc.value.status_code == 404
 
     asyncio.run(_run())

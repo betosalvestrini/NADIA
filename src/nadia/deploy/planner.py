@@ -62,6 +62,7 @@ def create_deployment_plan(
     draft_model_path: Path | None = None,
     draft_max: int = 8,
     slot_save_path: Path | None = None,
+    kv_quant: str | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
@@ -95,7 +96,12 @@ def create_deployment_plan(
     )
 
     ctx_tokens = ctx_override if ctx_override is not None else rec.recommended_ctx
-    kv_quant = model.kv_quant_default if adapter.name == "openset" else mem_budget.kv_quant_default
+    if kv_quant is not None and kv_quant.strip().lower() not in {"", "auto"}:
+        resolved_kv_quant = kv_quant.strip().lower()
+    else:
+        resolved_kv_quant = (
+            model.kv_quant_default if adapter.name == "openset" else mem_budget.kv_quant_default
+        )
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
     # Adaptive repacking: keep fast ARM64/AVX2 repacked kernels when free RAM comfortably
@@ -163,7 +169,7 @@ def create_deployment_plan(
         model_path=resolved_model_path,
         binary_path=binary_path,
         ctx_tokens=ctx_tokens,
-        kv_quant=kv_quant,
+        kv_quant=resolved_kv_quant,
         supports_thinking_toggle=model.supports_thinking_toggle,
         thinking_disabled=no_think,
         is_moe=model.requires_moe_streaming,
@@ -192,7 +198,7 @@ def create_deployment_plan(
         command=cmd,
         env=env,
         ctx_tokens=ctx_tokens,
-        kv_quant=kv_quant,
+        kv_quant=resolved_kv_quant,
         offload_mode=dispatch.device,
         gpu_layers=dispatch.gpu_layers,
         allow_mlock=residency.use_mlock,

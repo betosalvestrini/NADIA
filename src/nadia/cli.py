@@ -188,6 +188,7 @@ def _execute_serve(
     spec_type: str = "none",
     draft_model: str | None = None,
     draft_max: int = 8,
+    kv_quant: str = "auto",
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -223,6 +224,7 @@ def _execute_serve(
         draft_model_path=draft_path,
         draft_max=draft_max,
         slot_save_path=slot_dir,
+        kv_quant=kv_quant,
     )
 
     if dry_run:
@@ -295,6 +297,7 @@ def _execute_deploy(
     threads: int | None = None,
     gpu_layers: int | None = None,
     repack: str = "auto",
+    kv_quant: str = "auto",
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -343,6 +346,7 @@ def _execute_deploy(
         threads=threads,
         gpu_layers=gpu_layers,
         repack=repack,  # type: ignore[arg-type]
+        kv_quant=kv_quant,
     )
 
     console.print(
@@ -387,6 +391,7 @@ def _execute_deploy(
             dry_run=False,
             web_search=web_search,
             threads=threads,
+            kv_quant=kv_quant,
         )
         return
 
@@ -740,6 +745,9 @@ def deploy(
     simulate_ram: float | None = typer.Option(None, "--simulate-ram"),
     simulate_storage: str | None = typer.Option(None, "--simulate-storage"),
     gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
+    kv_quant: str = typer.Option(
+        "auto", "--kv-quant", help="KV cache quantization: auto|q8_0|q4_0|f16."
+    ),
 ) -> None:
     """Resolve, download (optional), and plan/launch a model for this host."""
     _execute_deploy(
@@ -756,6 +764,7 @@ def deploy(
         simulate_ram=simulate_ram,
         simulate_storage=simulate_storage,
         gpu_layers=gpu_layers,
+        kv_quant=kv_quant,
     )
 
 
@@ -800,6 +809,9 @@ def run(
     threads: int | None = typer.Option(None, "--threads", help="Override CPU thread count."),
     gpu_layers: int | None = typer.Option(None, "--gpu-layers", help="Explicit GPU layer count."),
     repack: str = typer.Option("auto", "--repack", help="Weight repacking: auto|on|off."),
+    kv_quant: str = typer.Option(
+        "auto", "--kv-quant", help="KV cache quantization: auto|q8_0|q4_0|f16."
+    ),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Launch an interactive chat session or single-shot prompt."""
@@ -818,6 +830,7 @@ def run(
         threads=threads,
         gpu_layers=gpu_layers,
         repack=repack,
+        kv_quant=kv_quant,
     )
 
 
@@ -841,7 +854,13 @@ def serve(
     spec_type: str = typer.Option(
         "none",
         "--spec-type",
-        help="Speculation: none|draft-simple|ngram-cache|ngram-mod|draft-mtp.",
+        help=(
+            "Speculation: none (default for chat) | ngram-mod (best for code/editing) "
+            "| ngram-cache | ngram-simple | draft-simple | draft-mtp."
+        ),
+    ),
+    kv_quant: str = typer.Option(
+        "auto", "--kv-quant", help="KV cache quantization: auto|q8_0|q4_0|f16."
     ),
     draft_model: str | None = typer.Option(
         None, "--draft-model", help="Draft model ID for --spec-type draft-simple."
@@ -868,6 +887,7 @@ def serve(
         spec_type=spec_type,
         draft_model=draft_model,
         draft_max=draft_max,
+        kv_quant=kv_quant,
     )
 
 
@@ -895,6 +915,17 @@ def sessions_list() -> None:
             f"{s.compression_ratio:.2f}x",
         )
     console.print(table)
+
+
+@sessions_app.command("delete")
+def sessions_delete(session_id: str) -> None:
+    """Delete a saved compressed KV-cache session (.nkv)."""
+    kv_dir = Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia")) / "kv_sessions"
+    store = KvSessionStore(kv_dir)
+    if not store.delete_session(session_id):
+        console.print(f"[red]Saved KV session not found:[/red] {session_id}")
+        raise typer.Exit(code=1)
+    console.print(f"[green]Deleted saved KV session:[/green] {session_id}")
 
 
 @app.command()

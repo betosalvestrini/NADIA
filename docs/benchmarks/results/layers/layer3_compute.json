@@ -1,0 +1,1047 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T19:31:03.023646+00:00",
+  "git_commit": "b04c32c",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 8.516,
+    "temperature_c": null
+  },
+  "models": {
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "layer": "layer3_compute",
+  "repo": "nadia-compute",
+  "data": {
+    "llama_variants": [
+      {
+        "case": "raw_llama_default_fresh",
+        "config": "raw_llama_default",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18501 -t 8 -c 4096 -fa off -ctk f16 -ctv f16 -np 4",
+        "status": "PASS",
+        "load_ms": 2306.9,
+        "rss_peak_gib": 4.402,
+        "ttft_ms": {
+          "median": 695.5,
+          "min": 663.6,
+          "max": 787.4,
+          "stdev": 52.87
+        },
+        "pp_tok_s": {
+          "median": 152.34,
+          "min": 137.9,
+          "max": 162.87,
+          "stdev": 10.49
+        },
+        "tg_tok_s": {
+          "median": 30.27,
+          "min": 28.52,
+          "max": 36.98,
+          "stdev": 4.21
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 663.6,
+            "pp_tok_s": 162.87,
+            "tg_tok_s": 36.98,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.314
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 695.5,
+            "pp_tok_s": 156.24,
+            "tg_tok_s": 36.59,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.336
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 694.0,
+            "pp_tok_s": 152.34,
+            "tg_tok_s": 30.27,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.358
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 787.4,
+            "pp_tok_s": 140.86,
+            "tg_tok_s": 28.52,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.38
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 766.8,
+            "pp_tok_s": 137.9,
+            "tg_tok_s": 28.79,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.402
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "raw_llama_default_code",
+        "config": "raw_llama_default",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18511 -t 8 -c 4096 -fa off -ctk f16 -ctv f16 -np 4",
+        "status": "PASS",
+        "load_ms": 3024.8,
+        "rss_peak_gib": 4.44,
+        "ttft_ms": {
+          "median": 1095.9,
+          "min": 1074.7,
+          "max": 1117.0,
+          "stdev": 16.45
+        },
+        "pp_tok_s": {
+          "median": 153.58,
+          "min": 150.18,
+          "max": 155.79,
+          "stdev": 2.7
+        },
+        "tg_tok_s": {
+          "median": 35.48,
+          "min": 32.65,
+          "max": 36.99,
+          "stdev": 1.65
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1095.9,
+            "pp_tok_s": 150.18,
+            "tg_tok_s": 36.99,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.327
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1080.7,
+            "pp_tok_s": 155.79,
+            "tg_tok_s": 35.48,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.355
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1074.7,
+            "pp_tok_s": 153.58,
+            "tg_tok_s": 34.5,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.384
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1096.4,
+            "pp_tok_s": 150.21,
+            "tg_tok_s": 32.65,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.412
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 1117.0,
+            "pp_tok_s": 155.28,
+            "tg_tok_s": 36.03,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 4.44
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "nadia_p15_norepack_fresh",
+        "config": "nadia_p15_norepack",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18502 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack",
+        "status": "PASS",
+        "load_ms": 1603.9,
+        "rss_peak_gib": 2.276,
+        "ttft_ms": {
+          "median": 1101.5,
+          "min": 964.4,
+          "max": 1129.8,
+          "stdev": 64.6
+        },
+        "pp_tok_s": {
+          "median": 87.75,
+          "min": 86.68,
+          "max": 104.25,
+          "stdev": 7.45
+        },
+        "tg_tok_s": {
+          "median": 33.22,
+          "min": 32.99,
+          "max": 34.02,
+          "stdev": 0.43
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1082.5,
+            "pp_tok_s": 88.58,
+            "tg_tok_s": 34.02,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.229
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1129.8,
+            "pp_tok_s": 87.62,
+            "tg_tok_s": 33.58,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.241
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1101.5,
+            "pp_tok_s": 87.75,
+            "tg_tok_s": 32.99,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.253
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1101.5,
+            "pp_tok_s": 86.68,
+            "tg_tok_s": 33.22,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.265
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 964.4,
+            "pp_tok_s": 104.25,
+            "tg_tok_s": 33.02,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.276
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "nadia_p15_norepack_code",
+        "config": "nadia_p15_norepack",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18512 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack",
+        "status": "PASS",
+        "load_ms": 1587.1,
+        "rss_peak_gib": 2.3,
+        "ttft_ms": {
+          "median": 2410.3,
+          "min": 2329.2,
+          "max": 2465.4,
+          "stdev": 48.81
+        },
+        "pp_tok_s": {
+          "median": 62.28,
+          "min": 61.76,
+          "max": 64.62,
+          "stdev": 1.19
+        },
+        "tg_tok_s": {
+          "median": 32.86,
+          "min": 32.35,
+          "max": 33.87,
+          "stdev": 0.57
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2395.1,
+            "pp_tok_s": 63.67,
+            "tg_tok_s": 33.87,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.239
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2465.4,
+            "pp_tok_s": 61.76,
+            "tg_tok_s": 32.7,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.254
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2411.7,
+            "pp_tok_s": 62.24,
+            "tg_tok_s": 32.86,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.269
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2410.3,
+            "pp_tok_s": 62.28,
+            "tg_tok_s": 33.06,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.284
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2329.2,
+            "pp_tok_s": 64.62,
+            "tg_tok_s": 32.35,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.3
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "nadia_p2_ngram_mod_q8_fresh",
+        "config": "nadia_p2_ngram_mod_q8",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18503 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --spec-type ngram-mod",
+        "status": "PASS",
+        "load_ms": 1596.4,
+        "rss_peak_gib": 2.353,
+        "ttft_ms": {
+          "median": 1001.0,
+          "min": 947.1,
+          "max": 1089.2,
+          "stdev": 58.77
+        },
+        "pp_tok_s": {
+          "median": 101.28,
+          "min": 93.23,
+          "max": 106.41,
+          "stdev": 6.07
+        },
+        "tg_tok_s": {
+          "median": 28.66,
+          "min": 25.09,
+          "max": 31.5,
+          "stdev": 2.32
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 947.1,
+            "pp_tok_s": 106.41,
+            "tg_tok_s": 28.21,
+            "draft_n": 64,
+            "draft_n_accepted": 23,
+            "rss_gib": 2.306
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1057.5,
+            "pp_tok_s": 93.23,
+            "tg_tok_s": 28.66,
+            "draft_n": 64,
+            "draft_n_accepted": 23,
+            "rss_gib": 2.318
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1001.0,
+            "pp_tok_s": 101.28,
+            "tg_tok_s": 25.09,
+            "draft_n": 128,
+            "draft_n_accepted": 53,
+            "rss_gib": 2.329
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1089.2,
+            "pp_tok_s": 93.32,
+            "tg_tok_s": 29.44,
+            "draft_n": 128,
+            "draft_n_accepted": 79,
+            "rss_gib": 2.341
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 973.7,
+            "pp_tok_s": 103.87,
+            "tg_tok_s": 31.5,
+            "draft_n": 128,
+            "draft_n_accepted": 87,
+            "rss_gib": 2.353
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "nadia_p2_ngram_mod_q8_code",
+        "config": "nadia_p2_ngram_mod_q8",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18513 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --spec-type ngram-mod",
+        "status": "PASS",
+        "load_ms": 1597.4,
+        "rss_peak_gib": 2.373,
+        "ttft_ms": {
+          "median": 2527.2,
+          "min": 2362.1,
+          "max": 2550.6,
+          "stdev": 79.03
+        },
+        "pp_tok_s": {
+          "median": 60.69,
+          "min": 59.7,
+          "max": 64.97,
+          "stdev": 2.13
+        },
+        "tg_tok_s": {
+          "median": 50.79,
+          "min": 49.92,
+          "max": 53.55,
+          "stdev": 1.41
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2460.0,
+            "pp_tok_s": 61.83,
+            "tg_tok_s": 49.92,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.312
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2541.8,
+            "pp_tok_s": 59.7,
+            "tg_tok_s": 50.4,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.326
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2527.2,
+            "pp_tok_s": 60.03,
+            "tg_tok_s": 50.79,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.343
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2362.1,
+            "pp_tok_s": 64.97,
+            "tg_tok_s": 53.55,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.356
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2550.6,
+            "pp_tok_s": 60.69,
+            "tg_tok_s": 51.03,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.373
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "nadia_p2_ngram_mod_q4_fresh",
+        "config": "nadia_p2_ngram_mod_q4",
+        "workload": "fresh",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18504 -t 6 -c 4096 -fa on -ctk q4_0 -ctv q4_0 -np 1 --no-repack --spec-type ngram-mod",
+        "status": "PASS",
+        "load_ms": 1587.9,
+        "rss_peak_gib": 2.216,
+        "ttft_ms": {
+          "median": 1108.7,
+          "min": 1090.5,
+          "max": 1245.1,
+          "stdev": 62.66
+        },
+        "pp_tok_s": {
+          "median": 89.74,
+          "min": 83.64,
+          "max": 92.03,
+          "stdev": 3.27
+        },
+        "tg_tok_s": {
+          "median": 27.22,
+          "min": 20.84,
+          "max": 28.71,
+          "stdev": 3.68
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1090.5,
+            "pp_tok_s": 89.74,
+            "tg_tok_s": 27.57,
+            "draft_n": 64,
+            "draft_n_accepted": 23,
+            "rss_gib": 2.191
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1108.7,
+            "pp_tok_s": 92.03,
+            "tg_tok_s": 21.58,
+            "draft_n": 128,
+            "draft_n_accepted": 23,
+            "rss_gib": 2.197
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1143.8,
+            "pp_tok_s": 89.57,
+            "tg_tok_s": 27.22,
+            "draft_n": 64,
+            "draft_n_accepted": 23,
+            "rss_gib": 2.203
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1245.1,
+            "pp_tok_s": 83.64,
+            "tg_tok_s": 28.71,
+            "draft_n": 64,
+            "draft_n_accepted": 44,
+            "rss_gib": 2.21
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 1105.0,
+            "pp_tok_s": 91.08,
+            "tg_tok_s": 20.84,
+            "draft_n": 128,
+            "draft_n_accepted": 23,
+            "rss_gib": 2.216
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "nadia_p2_ngram_mod_q4_code",
+        "config": "nadia_p2_ngram_mod_q4",
+        "workload": "code",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18514 -t 6 -c 4096 -fa on -ctk q4_0 -ctv q4_0 -np 1 --no-repack --spec-type ngram-mod",
+        "status": "PASS",
+        "load_ms": 2175.3,
+        "rss_peak_gib": 2.228,
+        "ttft_ms": {
+          "median": 2406.5,
+          "min": 2335.0,
+          "max": 2515.2,
+          "stdev": 69.44
+        },
+        "pp_tok_s": {
+          "median": 63.43,
+          "min": 60.49,
+          "max": 65.6,
+          "stdev": 1.95
+        },
+        "tg_tok_s": {
+          "median": 36.08,
+          "min": 28.87,
+          "max": 44.67,
+          "stdev": 6.51
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2335.0,
+            "pp_tok_s": 65.6,
+            "tg_tok_s": 29.13,
+            "draft_n": 128,
+            "draft_n_accepted": 77,
+            "rss_gib": 2.196
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2515.2,
+            "pp_tok_s": 60.49,
+            "tg_tok_s": 28.87,
+            "draft_n": 128,
+            "draft_n_accepted": 77,
+            "rss_gib": 2.202
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2363.3,
+            "pp_tok_s": 64.8,
+            "tg_tok_s": 36.08,
+            "draft_n": 120,
+            "draft_n_accepted": 98,
+            "rss_gib": 2.212
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2406.5,
+            "pp_tok_s": 63.42,
+            "tg_tok_s": 44.67,
+            "draft_n": 122,
+            "draft_n_accepted": 122,
+            "rss_gib": 2.22
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2430.0,
+            "pp_tok_s": 63.43,
+            "tg_tok_s": 36.73,
+            "draft_n": 128,
+            "draft_n_accepted": 106,
+            "rss_gib": 2.228
+          }
+        ],
+        "errors": []
+      }
+    ],
+    "ollama": {
+      "version": "0.40.26",
+      "fresh": {
+        "case": "ollama_v0.40.26_fresh",
+        "config": "ollama_v0.40.26",
+        "workload": "fresh",
+        "status": "PASS",
+        "load_ms": 2372.9,
+        "rss_peak_gib": 2.565,
+        "ttft_ms": {
+          "median": 1306.9,
+          "min": 1266.8,
+          "max": 1542.1,
+          "stdev": 111.3
+        },
+        "pp_tok_s": {
+          "median": 69.73,
+          "min": 67.67,
+          "max": 70.08,
+          "stdev": 0.99
+        },
+        "tg_tok_s": {
+          "median": 23.31,
+          "min": 22.97,
+          "max": 24.36,
+          "stdev": 0.6
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 1542.1,
+            "pp_tok_s": 69.14,
+            "tg_tok_s": 24.36,
+            "rss_gib": 2.478
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 1266.8,
+            "pp_tok_s": 70.08,
+            "tg_tok_s": 23.95,
+            "rss_gib": 2.499
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 1290.0,
+            "pp_tok_s": 69.73,
+            "tg_tok_s": 23.31,
+            "rss_gib": 2.521
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 1332.9,
+            "pp_tok_s": 67.67,
+            "tg_tok_s": 23.05,
+            "rss_gib": 2.543
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 1306.9,
+            "pp_tok_s": 69.94,
+            "tg_tok_s": 22.97,
+            "rss_gib": 2.565
+          }
+        ],
+        "errors": []
+      },
+      "code": {
+        "case": "ollama_v0.40.26_code",
+        "config": "ollama_v0.40.26",
+        "workload": "code",
+        "status": "PASS",
+        "load_ms": 4.0,
+        "rss_peak_gib": 2.729,
+        "ttft_ms": {
+          "median": 3318.5,
+          "min": 3054.3,
+          "max": 3348.2,
+          "stdev": 121.53
+        },
+        "pp_tok_s": {
+          "median": 47.33,
+          "min": 47.26,
+          "max": 47.47,
+          "stdev": 0.08
+        },
+        "tg_tok_s": {
+          "median": 23.24,
+          "min": 22.48,
+          "max": 24.34,
+          "stdev": 0.68
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 3054.3,
+            "pp_tok_s": 47.47,
+            "tg_tok_s": 23.16,
+            "rss_gib": 2.617
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 3318.5,
+            "pp_tok_s": 47.28,
+            "tg_tok_s": 24.34,
+            "rss_gib": 2.645
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 3348.2,
+            "pp_tok_s": 47.26,
+            "tg_tok_s": 23.55,
+            "rss_gib": 2.673
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 3318.9,
+            "pp_tok_s": 47.34,
+            "tg_tok_s": 22.48,
+            "rss_gib": 2.701
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 3311.2,
+            "pp_tok_s": 47.33,
+            "tg_tok_s": 23.24,
+            "rss_gib": 2.729
+          }
+        ],
+        "errors": []
+      }
+    },
+    "phase2_ngram_sweep_3b_code": [
+      {
+        "case": "3B_code_none",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18421 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack",
+        "status": "PASS",
+        "load_ms": 1579.4,
+        "rss_peak_gib": 2.298,
+        "ttft_ms": {
+          "median": 2318.4,
+          "min": 2265.2,
+          "max": 2429.1,
+          "stdev": 70.87
+        },
+        "pp_tok_s": {
+          "median": 63.09,
+          "min": 60.58,
+          "max": 64.72,
+          "stdev": 1.94
+        },
+        "tg_tok_s": {
+          "median": 33.14,
+          "min": 31.02,
+          "max": 33.38,
+          "stdev": 0.99
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2265.2,
+            "pp_tok_s": 64.72,
+            "tg_tok_s": 33.14,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.238
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2318.4,
+            "pp_tok_s": 63.09,
+            "tg_tok_s": 32.92,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.253
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2429.1,
+            "pp_tok_s": 61.0,
+            "tg_tok_s": 33.33,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.268
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2301.0,
+            "pp_tok_s": 64.55,
+            "tg_tok_s": 31.02,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.283
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2408.3,
+            "pp_tok_s": 60.58,
+            "tg_tok_s": 33.38,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.298
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "3B_code_ngram_cache",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18422 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --spec-type ngram-cache",
+        "status": "PASS",
+        "load_ms": 1596.1,
+        "rss_peak_gib": 2.306,
+        "ttft_ms": {
+          "median": 2333.4,
+          "min": 2245.5,
+          "max": 2419.4,
+          "stdev": 65.95
+        },
+        "pp_tok_s": {
+          "median": 64.06,
+          "min": 61.19,
+          "max": 66.46,
+          "stdev": 2.04
+        },
+        "tg_tok_s": {
+          "median": 39.84,
+          "min": 39.73,
+          "max": 42.84,
+          "stdev": 1.35
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2419.4,
+            "pp_tok_s": 61.19,
+            "tg_tok_s": 39.84,
+            "draft_n": 120,
+            "draft_n_accepted": 111,
+            "rss_gib": 2.246
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2384.8,
+            "pp_tok_s": 62.14,
+            "tg_tok_s": 39.73,
+            "draft_n": 120,
+            "draft_n_accepted": 111,
+            "rss_gib": 2.261
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2333.4,
+            "pp_tok_s": 64.17,
+            "tg_tok_s": 39.82,
+            "draft_n": 120,
+            "draft_n_accepted": 111,
+            "rss_gib": 2.276
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2245.5,
+            "pp_tok_s": 66.46,
+            "tg_tok_s": 42.84,
+            "draft_n": 120,
+            "draft_n_accepted": 111,
+            "rss_gib": 2.291
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2328.2,
+            "pp_tok_s": 64.06,
+            "tg_tok_s": 39.95,
+            "draft_n": 120,
+            "draft_n_accepted": 111,
+            "rss_gib": 2.306
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "3B_code_ngram_mod",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18423 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --spec-type ngram-mod",
+        "status": "PASS",
+        "load_ms": 1600.7,
+        "rss_peak_gib": 2.37,
+        "ttft_ms": {
+          "median": 2304.8,
+          "min": 2234.9,
+          "max": 2357.9,
+          "stdev": 47.92
+        },
+        "pp_tok_s": {
+          "median": 64.61,
+          "min": 63.59,
+          "max": 66.63,
+          "stdev": 1.2
+        },
+        "tg_tok_s": {
+          "median": 50.71,
+          "min": 50.58,
+          "max": 51.05,
+          "stdev": 0.21
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2311.8,
+            "pp_tok_s": 64.61,
+            "tg_tok_s": 50.66,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.312
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2304.8,
+            "pp_tok_s": 64.42,
+            "tg_tok_s": 51.05,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.325
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2357.9,
+            "pp_tok_s": 63.59,
+            "tg_tok_s": 51.01,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.34
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2259.7,
+            "pp_tok_s": 65.82,
+            "tg_tok_s": 50.58,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.357
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2234.9,
+            "pp_tok_s": 66.63,
+            "tg_tok_s": 50.71,
+            "draft_n": 115,
+            "draft_n_accepted": 115,
+            "rss_gib": 2.37
+          }
+        ],
+        "errors": []
+      },
+      {
+        "case": "3B_code_ngram_simple",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18424 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --spec-type ngram-simple",
+        "status": "PASS",
+        "load_ms": 1572.7,
+        "rss_peak_gib": 2.299,
+        "ttft_ms": {
+          "median": 2380.3,
+          "min": 2311.1,
+          "max": 2485.0,
+          "stdev": 79.85
+        },
+        "pp_tok_s": {
+          "median": 62.18,
+          "min": 60.24,
+          "max": 65.34,
+          "stdev": 2.26
+        },
+        "tg_tok_s": {
+          "median": 33.58,
+          "min": 30.3,
+          "max": 33.73,
+          "stdev": 1.46
+        },
+        "runs": [
+          {
+            "iter": 1,
+            "ttft_ms": 2316.6,
+            "pp_tok_s": 65.34,
+            "tg_tok_s": 33.58,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.239
+          },
+          {
+            "iter": 2,
+            "ttft_ms": 2311.1,
+            "pp_tok_s": 64.22,
+            "tg_tok_s": 33.19,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.254
+          },
+          {
+            "iter": 3,
+            "ttft_ms": 2380.3,
+            "pp_tok_s": 62.18,
+            "tg_tok_s": 33.65,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.269
+          },
+          {
+            "iter": 4,
+            "ttft_ms": 2459.1,
+            "pp_tok_s": 60.45,
+            "tg_tok_s": 30.3,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.284
+          },
+          {
+            "iter": 5,
+            "ttft_ms": 2485.0,
+            "pp_tok_s": 60.24,
+            "tg_tok_s": 33.73,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "rss_gib": 2.299
+          }
+        ],
+        "errors": []
+      }
+    ]
+  }
+}

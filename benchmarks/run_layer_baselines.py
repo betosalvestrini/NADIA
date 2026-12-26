@@ -782,7 +782,90 @@ def bench_layer6_voice() -> dict[str, Any]:
     return out
 
 
+def export_per_layer_json(record: dict[str, Any]) -> list[Path]:
+    """Split aggregate baseline JSON (+ Phase 2 E2E if present) into per-layer raw snapshots."""
+    layers_dir = REPO_ROOT / "docs" / "benchmarks" / "results" / "layers"
+    layers_dir.mkdir(parents=True, exist_ok=True)
+    p2_e2e_path = (
+        REPO_ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_phase2_e2e.json"
+    )
+    p2_e2e = json.loads(p2_e2e_path.read_text(encoding="utf-8")) if p2_e2e_path.exists() else {}
+
+    meta = {
+        "schema_version": record.get("schema_version", "1.0"),
+        "timestamp_utc": record.get("timestamp_utc"),
+        "git_commit": record.get("git_commit"),
+        "power_scheme": record.get("power_scheme"),
+        "device": record.get("device"),
+        "models": record.get("models"),
+    }
+    payloads: dict[str, dict[str, Any]] = {
+        "layer1_profiler.json": {
+            **meta,
+            "layer": "layer1_profiler",
+            "repo": "nadia-profiler",
+            "data": record.get("layer1_profiler"),
+        },
+        "layer2_router.json": {
+            **meta,
+            "layer": "layer2_router",
+            "repo": "nadia-router",
+            "data": record.get("layer2_router"),
+        },
+        "layer3_compute.json": {
+            **meta,
+            "layer": "layer3_compute",
+            "repo": "nadia-compute",
+            "data": {
+                **(record.get("layer3_compute_parity") or {}),
+                "phase2_ngram_sweep_3b_code": p2_e2e.get("ngram_sweep_3b_code"),
+            },
+        },
+        "layer4_memory.json": {
+            **meta,
+            "layer": "layer4_memory",
+            "repo": "nadia-memory",
+            "data": {
+                **(record.get("layer4_memory") or {}),
+                "phase2_gateway_e2e_q8_ngram_cache": p2_e2e.get("gateway_e2e_kv_session"),
+                "phase2_gateway_e2e_q4_ngram_mod": p2_e2e.get(
+                    "gateway_e2e_kv_session_q4_ngram_mod"
+                ),
+                "phase2_kv_quant_slot_comparison": p2_e2e.get("kv_quant_slot_comparison"),
+            },
+        },
+        "layer5_vision.json": {
+            **meta,
+            "layer": "layer5_vision",
+            "repo": "nadia-vision",
+            "data": record.get("layer5_vision"),
+        },
+        "layer6_voice.json": {
+            **meta,
+            "layer": "layer6_voice",
+            "repo": "nadia-voice",
+            "data": record.get("layer6_voice"),
+        },
+    }
+    written: list[Path] = []
+    for fname, body in payloads.items():
+        target = layers_dir / fname
+        target.write_text(json.dumps(body, indent=2), encoding="utf-8")
+        written.append(target)
+    return written
+
+
 def main() -> None:
+    import sys
+
+    if "--export-layers-only" in sys.argv:
+        if not OUT_JSON.exists():
+            raise FileNotFoundError(f"Baseline JSON not found: {OUT_JSON}")
+        record = json.loads(OUT_JSON.read_text(encoding="utf-8"))
+        for p in export_per_layer_json(record):
+            print(f"EXPORTED: {p}")
+        return
+
     vm = psutil.virtual_memory()
     print("=== Layers 1, 2, 5, 6 Baselines ===")
     l1 = bench_layer1_profiler()
@@ -896,6 +979,8 @@ def main() -> None:
     }
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    for p in export_per_layer_json(record):
+        print(f"EXPORTED: {p}")
     print(f"SAVED: {OUT_JSON}")
 
 

@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T19:31:03.023646+00:00",
+  "git_commit": "b04c32c",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 8.516,
+    "temperature_c": null
+  },
+  "models": {
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "layer": "layer4_memory",
+  "repo": "nadia-memory",
+  "data": {
+    "residency_policy_latency_ms": {
+      "median": 0.01,
+      "min": 0.01,
+      "max": 0.03,
+      "stdev": 0.01
+    },
+    "residency_policies": [
+      {
+        "case": "sim_4gb_hdd",
+        "latency_ms": 0.033,
+        "use_mmap": true,
+        "use_mlock": false,
+        "moe_cache_mib": null,
+        "moe_cache_cpu_share": null,
+        "admitted": true,
+        "reason": "Dense model loaded via mmap (mlock disabled).",
+        "warnings": []
+      },
+      {
+        "case": "sim_8gb_sata",
+        "latency_ms": 0.01,
+        "use_mmap": true,
+        "use_mlock": true,
+        "moe_cache_mib": null,
+        "moe_cache_cpu_share": null,
+        "admitted": true,
+        "reason": "Dense model pinned via mlock + mmap.",
+        "warnings": []
+      },
+      {
+        "case": "sim_16gb_nvme_moe",
+        "latency_ms": 0.006,
+        "use_mmap": true,
+        "use_mlock": false,
+        "moe_cache_mib": null,
+        "moe_cache_cpu_share": null,
+        "admitted": true,
+        "reason": "MoE CPU-only residency via OS mmap (mlock disabled; GPU expert cache flags omitted without GPU layers).",
+        "warnings": []
+      }
+    ],
+    "kvtc_synthetic_baseline": [
+      {
+        "rank_ratio": 0.25,
+        "bits": 8,
+        "raw_bytes": 1048576,
+        "compressed_bytes": 33636,
+        "compression_ratio": 31.17,
+        "rank": 32,
+        "compress_ms": 60.0,
+        "mse": 0.002055,
+        "cosine_similarity": 0.99992
+      },
+      {
+        "rank_ratio": 0.125,
+        "bits": 4,
+        "raw_bytes": 1048576,
+        "compressed_bytes": 16134,
+        "compression_ratio": 64.99,
+        "rank": 16,
+        "compress_ms": 42.98,
+        "mse": 0.524815,
+        "cosine_similarity": 0.98019
+      }
+    ],
+    "ollama_4k_cold_restart": {
+      "status": "PASS",
+      "cold_prefill_wall_ms": 130626.8,
+      "cold_prompt_tokens": 3944,
+      "cold_pp_tok_s": 30.83,
+      "rss_s1_gib": 2.516,
+      "after_restart_wall_ms": 138085.3,
+      "after_restart_prompt_tokens": 4009,
+      "rss_s2_gib": 2.514,
+      "rss_peak_gib": 2.516,
+      "speedup_ratio": 0.95,
+      "recall_score": 3,
+      "recall_hits": {
+        "BUILD_CODE": true,
+        "TELEMETRY_PORT": true,
+        "LATENCY_TARGET": true
+      },
+      "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+    },
+    "phase2_gateway_e2e_q8_ngram_cache": {
+      "status": "PASS",
+      "command": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Scripts\\nadia.exe serve llama-3.2-3b-q4 --spec-type ngram-cache --kv-quant q8_0 --repack off --host 127.0.0.1 --port 18085 --backend-port 18185",
+      "session_id": "p2-e2e",
+      "spec_type": "ngram-cache",
+      "kv_quant": "q8_0",
+      "session_deleted": true,
+      "server1_ready_ms": 6664.1,
+      "server2_ready_ms": 6585.0,
+      "cold_prefill_wall_ms": 55015.4,
+      "cold_usage": {
+        "completion_tokens": 8,
+        "prompt_tokens": 3944,
+        "total_tokens": 3952,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "cold_pp_tok_s": 73.09,
+      "save_api_wall_ms": 9203.4,
+      "save_stats": {
+        "session_id": "p2-e2e",
+        "method": "byte_shuffle(2)+zlib(L1)",
+        "raw_bytes": 240790468,
+        "compressed_bytes": 232754610,
+        "compression_ratio": 1.035,
+        "compress_ms": 7496.63,
+        "sha256_raw": "e9e9ab59af810615c24a32c262ecd0daa95274470b6652c71faa54cf3e45fdf8",
+        "shuffle_stride": 2
+      },
+      "raw_slot_mib": 229.64,
+      "nkv_mib": 221.97,
+      "raw_bin_removed": true,
+      "session_listed": true,
+      "listed_sessions_count": 1,
+      "restore_api_wall_ms": 3570.4,
+      "decompress_ms": 1719.8,
+      "warm_restored_wall_ms": 5854.1,
+      "warm_pp_tok_s": 31.53,
+      "warm_tg_tok_s": 11.52,
+      "speedup_ratio": 9.4,
+      "recall_score": 3,
+      "recall_hits": {
+        "BUILD_CODE": true,
+        "TELEMETRY_PORT": true,
+        "LATENCY_TARGET": true
+      },
+      "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms.",
+      "telemetry_cold": {
+        "gateway_rss_mb": 70.66,
+        "backend_rss_gb": 2.325,
+        "total_rss_gb": 2.394,
+        "system_available_ram_gb": 5.63,
+        "system_ram_percent": 63.9,
+        "swap_used_mb": 1229.72,
+        "swap_percent": 17.8,
+        "swap_pressure_warning": false,
+        "active_backend": "ik_llama",
+        "active_model": "llama-3.2-3b-q4",
+        "requests_served": 1,
+        "last_tok_s": 11.08
+      },
+      "telemetry_warm": {
+        "gateway_rss_mb": 71.68,
+        "backend_rss_gb": 2.282,
+        "total_rss_gb": 2.352,
+        "system_available_ram_gb": 5.86,
+        "system_ram_percent": 62.4,
+        "swap_used_mb": 1229.72,
+        "swap_percent": 17.8,
+        "swap_pressure_warning": false,
+        "active_backend": "ik_llama",
+        "active_model": "llama-3.2-3b-q4",
+        "requests_served": 1,
+        "last_tok_s": 11.52
+      },
+      "rss_s1_tree_gib": 2.414,
+      "rss_s2_tree_gib": 2.372
+    },
+    "phase2_gateway_e2e_q4_ngram_mod": {
+      "status": "PASS",
+      "command": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Scripts\\nadia.exe serve llama-3.2-3b-q4 --spec-type ngram-mod --kv-quant q4_0 --repack off --host 127.0.0.1 --port 18086 --backend-port 18186",
+      "session_id": "p2-e2e-q4",
+      "spec_type": "ngram-mod",
+      "kv_quant": "q4_0",
+      "session_deleted": true,
+      "server1_ready_ms": 6679.6,
+      "server2_ready_ms": 8604.7,
+      "cold_prefill_wall_ms": 54852.2,
+      "cold_usage": {
+        "completion_tokens": 8,
+        "prompt_tokens": 3944,
+        "total_tokens": 3952,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "cold_pp_tok_s": 74.79,
+      "save_api_wall_ms": 5272.3,
+      "save_stats": {
+        "session_id": "p2-e2e-q4",
+        "method": "byte_shuffle(2)+zlib(L1)",
+        "raw_bytes": 127507396,
+        "compressed_bytes": 118918194,
+        "compression_ratio": 1.072,
+        "compress_ms": 4228.66,
+        "sha256_raw": "24a841d22bda1206974682ee6f4b0dd40270e3ef6a68fc4708aa51c3717e3bbf",
+        "shuffle_stride": 2
+      },
+      "raw_slot_mib": 121.6,
+      "nkv_mib": 113.41,
+      "raw_bin_removed": true,
+      "session_listed": true,
+      "listed_sessions_count": 1,
+      "restore_api_wall_ms": 2422.3,
+      "decompress_ms": 1156.47,
+      "warm_restored_wall_ms": 7844.9,
+      "warm_pp_tok_s": 22.47,
+      "warm_tg_tok_s": 8.6,
+      "speedup_ratio": 6.99,
+      "recall_score": 3,
+      "recall_hits": {
+        "BUILD_CODE": true,
+        "TELEMETRY_PORT": true,
+        "LATENCY_TARGET": true
+      },
+      "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms.",
+      "telemetry_cold": {
+        "gateway_rss_mb": 70.66,
+        "backend_rss_gb": 2.231,
+        "total_rss_gb": 2.3,
+        "system_available_ram_gb": 5.62,
+        "system_ram_percent": 64.0,
+        "swap_used_mb": 1229.7,
+        "swap_percent": 17.8,
+        "swap_pressure_warning": false,
+        "active_backend": "ik_llama",
+        "active_model": "llama-3.2-3b-q4",
+        "requests_served": 1,
+        "last_tok_s": 4.26
+      },
+      "telemetry_warm": {
+        "gateway_rss_mb": 71.68,
+        "backend_rss_gb": 2.18,
+        "total_rss_gb": 2.25,
+        "system_available_ram_gb": 5.64,
+        "system_ram_percent": 63.8,
+        "swap_used_mb": 1232.38,
+        "swap_percent": 17.8,
+        "swap_pressure_warning": false,
+        "active_backend": "ik_llama",
+        "active_model": "llama-3.2-3b-q4",
+        "requests_served": 1,
+        "last_tok_s": 8.6
+      },
+      "rss_s1_tree_gib": 2.321,
+      "rss_s2_tree_gib": 2.27
+    },
+    "phase2_kv_quant_slot_comparison": {
+      "q8_0": {
+        "kv_type": "q8_0",
+        "status": "PASS",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack --slots --slot-save-path C:\\Users\\betos\\AppData\\Local\\Temp\\tmp4a984zuh\\slots --host 127.0.0.1",
+        "raw_slot_bytes": 240790468,
+        "raw_slot_mib": 229.64,
+        "nkv_bytes": 232754610,
+        "nkv_mib": 221.97,
+        "compression_ratio": 1.035,
+        "compress_ms": 7392.23,
+        "decompress_ms": 1504.46,
+        "restore_api_ms": 273.4,
+        "cold_prefill_wall_ms": 53495.8,
+        "cold_pp_tok_s": 74.74,
+        "warm_restored_wall_ms": 5327.8,
+        "speedup_ratio": 10.04,
+        "rss_peak_gib": 2.266,
+        "recall_score": 3,
+        "recall_hits": {
+          "BUILD_CODE": true,
+          "TELEMETRY_PORT": true,
+          "LATENCY_TARGET": true
+        },
+        "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+      },
+      "q4_0": {
+        "kv_type": "q4_0",
+        "status": "PASS",
+        "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf -t 6 -c 4096 -fa on -ctk q4_0 -ctv q4_0 -np 1 --no-repack --slots --slot-save-path C:\\Users\\betos\\AppData\\Local\\Temp\\tmpgcfo6elb\\slots --host 127.0.0.1",
+        "raw_slot_bytes": 127507396,
+        "raw_slot_mib": 121.6,
+        "nkv_bytes": 118918194,
+        "nkv_mib": 113.41,
+        "compression_ratio": 1.072,
+        "compress_ms": 4241.67,
+        "decompress_ms": 799.91,
+        "restore_api_ms": 245.4,
+        "cold_prefill_wall_ms": 54190.9,
+        "cold_pp_tok_s": 73.71,
+        "warm_restored_wall_ms": 5316.1,
+        "speedup_ratio": 10.19,
+        "rss_peak_gib": 2.157,
+        "recall_score": 3,
+        "recall_hits": {
+          "BUILD_CODE": true,
+          "TELEMETRY_PORT": true,
+          "LATENCY_TARGET": true
+        },
+        "answer": "The build verification code is ZEBRA-7491-DELTA, the internal telemetry collector listens on TCP port 49283, and the thermal soak p95 latency target is 142.7 ms."
+      },
+      "raw_reduction_q4_vs_q8_pct": 47.05,
+      "raw_ratio_q8_over_q4": 1.888,
+      "nkv_reduction_q4_vs_q8_pct": 48.91,
+      "nkv_ratio_q8_over_q4": 1.957
+    }
+  }
+}

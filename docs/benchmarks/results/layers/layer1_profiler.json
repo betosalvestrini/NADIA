@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T19:31:03.023646+00:00",
+  "git_commit": "b04c32c",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 8.516,
+    "temperature_c": null
+  },
+  "models": {
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "layer": "layer1_profiler",
+  "repo": "nadia-profiler",
+  "data": {
+    "probe_latency_ms": {
+      "median": 3951.55,
+      "min": 3768.71,
+      "max": 4031.85,
+      "stdev": 134.86
+    },
+    "budget_latency_ms": {
+      "median": 0.01,
+      "min": 0.01,
+      "max": 0.02,
+      "stdev": 0.0
+    },
+    "ram_tier": "16gb",
+    "total_ram_gb": 15.6,
+    "available_ram_gb": 8.55,
+    "physical_cores": 8,
+    "storage_class": "sata_ssd",
+    "accelerators": [
+      {
+        "kind": "vulkan_igpu",
+        "name": "Qualcomm(R) Adreno(TM) X1-45 GPU",
+        "vendor": "Qualcomm Incorporated",
+        "supports_prefill_offload": true
+      },
+      {
+        "kind": "snapdragon_npu",
+        "name": "Snapdragon(R) X Plus - X1P42100 - Qualcomm(R) Hexagon(TM) NPU",
+        "vendor": "qualcomm",
+        "supports_prefill_offload": true
+      }
+    ],
+    "budget": {
+      "ram_tier": "16gb",
+      "os_reserved_gb": 8.08,
+      "total_model_budget_gb": 7.52,
+      "active_weights_gb": 6.22,
+      "kv_cache_gb": 0.8,
+      "static_scratch_gb": 0.5,
+      "default_ctx_tokens": 4096,
+      "kv_quant_default": "q8_0",
+      "allow_mlock": false,
+      "warnings": [
+        "Single-channel RAM detected: sequential memory bandwidth and tok/s are roughly halved compared to dual-channel.",
+        "SATA SSD detected: MoE cold-expert cache misses may stall generation compared to NVMe."
+      ]
+    }
+  }
+}

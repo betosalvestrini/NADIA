@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T19:31:03.023646+00:00",
+  "git_commit": "b04c32c",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 8.516,
+    "temperature_c": null
+  },
+  "models": {
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "layer": "layer5_vision",
+  "repo": "nadia-vision",
+  "data": {
+    "eval_type": "text_index_retrieval_eval (summary/tag match only; NO image OCR)",
+    "corpus_pages": 15,
+    "queries_total": 20,
+    "recall_at_3": 1.0,
+    "precision_at_3": 0.714,
+    "abstention_accuracy": 1.0,
+    "latency_ms": {
+      "median": 0.11,
+      "min": 0.11,
+      "max": 6.76,
+      "stdev": 1.49
+    }
+  }
+}

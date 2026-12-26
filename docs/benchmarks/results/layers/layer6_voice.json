@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T19:31:03.023646+00:00",
+  "git_commit": "b04c32c",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 8.516,
+    "temperature_c": null
+  },
+  "models": {
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "layer": "layer6_voice",
+  "repo": "nadia-voice",
+  "data": {
+    "eval_type": "contracts_and_sidecar_selection (no live STT/TTS audio yet)",
+    "stack_selection_latency_ms": {
+      "median": 22.59,
+      "min": 22.46,
+      "max": 27.21,
+      "stdev": 2.7
+    },
+    "tiers": [
+      {
+        "ram_gb": 4.0,
+        "stack_latency_ms": 27.209,
+        "vad": "silero-vad",
+        "stt": "tstt",
+        "tts": "chotu-tts",
+        "ocr": "indra-ocr",
+        "llm": "bitnet-b1.58-2b4t",
+        "contract_gate_overall_pass": true
+      },
+      {
+        "ram_gb": 8.0,
+        "stack_latency_ms": 22.464,
+        "vad": "silero-vad",
+        "stt": "tstt",
+        "tts": "chotu-tts",
+        "ocr": "indra-ocr",
+        "llm": "bitnet-b1.58-2b4t",
+        "contract_gate_overall_pass": true
+      },
+      {
+        "ram_gb": 16.0,
+        "stack_latency_ms": 22.594,
+        "vad": "silero-vad",
+        "stt": "tstt",
+        "tts": "chotu-tts",
+        "ocr": "indra-ocr",
+        "llm": "bitnet-b1.58-2b4t",
+        "contract_gate_overall_pass": true
+      }
+    ]
+  }
+}

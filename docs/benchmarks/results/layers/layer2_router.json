@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T19:31:03.023646+00:00",
+  "git_commit": "b04c32c",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 8.516,
+    "temperature_c": null
+  },
+  "models": {
+    "llama_3_2_3b_q4": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "layer": "layer2_router",
+  "repo": "nadia-router",
+  "data": {
+    "dispatch_latency_ms": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.02,
+      "stdev": 0.01
+    },
+    "decisions": [
+      {
+        "profile": "sim_4gb",
+        "model_id": "llama-3.2-3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "CPU execution selected (safe default for backend/hardware combination).",
+        "latency_ms": 0.022
+      },
+      {
+        "profile": "sim_4gb",
+        "model_id": "qwen2.5-1.5b-qnn",
+        "backend": "qnn",
+        "requested_offload": "npu",
+        "device": "cpu",
+        "reason": "Backend 'qnn' does not support NPU offload.",
+        "latency_ms": 0.008
+      },
+      {
+        "profile": "sim_4gb",
+        "model_id": "qwen3-30b-a3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "CPU execution selected (safe default for backend/hardware combination).",
+        "latency_ms": 0.005
+      },
+      {
+        "profile": "sim_8gb",
+        "model_id": "llama-3.2-3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "CPU execution selected (safe default for backend/hardware combination).",
+        "latency_ms": 0.003
+      },
+      {
+        "profile": "sim_8gb",
+        "model_id": "qwen2.5-1.5b-qnn",
+        "backend": "qnn",
+        "requested_offload": "npu",
+        "device": "cpu",
+        "reason": "Backend 'qnn' does not support NPU offload.",
+        "latency_ms": 0.004
+      },
+      {
+        "profile": "sim_8gb",
+        "model_id": "qwen3-30b-a3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "CPU execution selected (safe default for backend/hardware combination).",
+        "latency_ms": 0.003
+      },
+      {
+        "profile": "sim_16gb",
+        "model_id": "llama-3.2-3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "CPU execution selected (safe default for backend/hardware combination).",
+        "latency_ms": 0.003
+      },
+      {
+        "profile": "sim_16gb",
+        "model_id": "qwen2.5-1.5b-qnn",
+        "backend": "qnn",
+        "requested_offload": "npu",
+        "device": "cpu",
+        "reason": "Backend 'qnn' does not support NPU offload.",
+        "latency_ms": 0.003
+      },
+      {
+        "profile": "sim_16gb",
+        "model_id": "qwen3-30b-a3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "CPU execution selected (safe default for backend/hardware combination).",
+        "latency_ms": 0.003
+      },
+      {
+        "profile": "live_host",
+        "model_id": "llama-3.2-3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "Integrated GPU shares system RAM bandwidth with CPU; defaulting to CPU. Use --offload igpu to benchmark Vulkan/SYCL explicitly.",
+        "latency_ms": 0.013
+      },
+      {
+        "profile": "live_host",
+        "model_id": "qwen2.5-1.5b-qnn",
+        "backend": "qnn",
+        "requested_offload": "npu",
+        "device": "npu",
+        "reason": "Routing inference to NPU via qnn.",
+        "latency_ms": 0.007
+      },
+      {
+        "profile": "live_host",
+        "model_id": "qwen3-30b-a3b-q4",
+        "backend": "ik_llama",
+        "requested_offload": "auto",
+        "device": "cpu",
+        "reason": "CPU execution selected (safe default for backend/hardware combination).",
+        "latency_ms": 0.007
+      }
+    ],
+    "verify_qnn_htp_ep": {
+      "ort_version": "1.32.0",
+      "available_providers": [
+        "AzureExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "qnn_htp_path": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Lib\\site-packages\\onnxruntime_qnn\\QnnHtp.dll",
+      "htp_dll_present": true,
+      "ep_devices": [
+        {
+          "ep_name": "CPUExecutionProvider",
+          "ep_vendor": "Microsoft"
+        },
+        {
+          "ep_name": "QNNExecutionProvider",
+          "ep_vendor": "Qualcomm"
+        },
+        {
+          "ep_name": "QNNExecutionProvider",
+          "ep_vendor": "Qualcomm"
+        }
+      ],
+      "htp_ready": true,
+      "qnn_library_path": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Lib\\site-packages\\onnxruntime_qnn\\onnxruntime_providers_qnn.dll"
+    },
+    "qnn_1_5b_providers": [
+      "qnn"
+    ]
+  }
+}
