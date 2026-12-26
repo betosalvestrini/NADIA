@@ -158,3 +158,85 @@ def test_cli_setup_dry_run() -> None:
     assert res.exit_code == 0, res.output
     assert "N.A.D.I.A. Zero-Config Setup" in res.output
     assert "Next steps:" in res.output
+
+
+def test_qnn_gateway_serializes_concurrent_requests_and_recovers(tmp_path: Path) -> None:
+    spec_qnn = find_model("qwen2.5-1.5b-qnn")
+    assert spec_qnn is not None
+    profile = simulate_profile(16.0, StorageClass.NVME, channels=2)
+    plan = create_deployment_plan(spec_qnn, profile, mode="serve", model_path=tmp_path)
+    plan = plan.model_copy(update={"backend": "qnn"})
+    fastapi_app = create_app(plan=plan, profile=profile, optical_archive_dir=tmp_path / "opt")
+    chat_ep = _get_endpoint(fastapi_app, "/v1/chat/completions", "POST")
+
+    active = 0
+    max_active = 0
+    call_num = 0
+
+    def _fake_run(**kwargs):
+        nonlocal active, max_active, call_num
+        call_num += 1
+        active += 1
+        max_active = max(max_active, active)
+        try:
+            if call_num == 1:
+                raise RuntimeError("transient qnn error")
+            return {
+                "text": f"ok-{call_num}",
+                "prompt_tokens": 5,
+                "completion_tokens": 2,
+                "load_s": 0.0,
+                "cached": True,
+                "prompt_tok_s": 100.0,
+                "decode_tok_s": 50.0,
+                "device": "qnn_ep_configured",
+                "rss_gb": 1.9,
+            }
+        finally:
+            active -= 1
+
+    async def _inline_run_sync(fn, *args, **kwargs):
+        await asyncio.sleep(0.02)
+        return fn(*args)
+
+    # First call fails, lock must be released so subsequent concurrent calls succeed serially.
+    async def _run_full() -> None:
+        with (
+            patch("nadia.server.app.run_qnn_prompt", side_effect=_fake_run),
+            patch("nadia.server.app.anyio.to_thread.run_sync", side_effect=_inline_run_sync),
+        ):
+            try:
+                await chat_ep(
+                    _make_request(
+                        {
+                            "model": "qwen2.5-1.5b-qnn",
+                            "messages": [{"role": "user", "content": "fail"}],
+                        }
+                    )
+                )
+            except RuntimeError:
+                pass
+
+            res_a, res_b = await asyncio.gather(
+                chat_ep(
+                    _make_request(
+                        {
+                            "model": "qwen2.5-1.5b-qnn",
+                            "messages": [{"role": "user", "content": "b"}],
+                        }
+                    )
+                ),
+                chat_ep(
+                    _make_request(
+                        {
+                            "model": "qwen2.5-1.5b-qnn",
+                            "messages": [{"role": "user", "content": "c"}],
+                        }
+                    )
+                ),
+            )
+            assert res_a.status_code == 200
+            assert res_b.status_code == 200
+            assert max_active == 1
+
+    asyncio.run(_run_full())

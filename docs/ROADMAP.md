@@ -2,7 +2,20 @@
 
 This document tracks the **five phased implementation milestones** from the updated [N.A.D.I.A. Hypothesis](NADIA_HYPOTHESIS.md) (including **Dynamic Optical Context Recall** and **On-Demand Voice I/O**) plus the follow-up macOS platform milestone.
 
-## Phase 1: Static Runtime Core & Hardware-Aware Deployer (Current)
+## Status Ladder (Implementation vs. Acceptance)
+
+Every phase and package distinguishes **code existence** from **validated acceptance**:
+
+- `IMPLEMENTED`: Code and public interfaces exist.
+- `UNIT_TESTED`: Automated unit/package tests pass.
+- `INTEGRATION_TESTED`: Dependencies and real runtime integrations pass on a dev host.
+- `HARDWARE_VALIDATED`: Controlled repeated runs verified on specified reference hardware.
+- `SUSTAINED_VALIDATED`: Long-duration (10–30 min) thermal and memory soak test passed.
+- `ACCEPTANCE_PASSED`: Every phase validation gate passed on the required target hardware.
+
+> **Current overall status (2026-12-26):** Phase 1 and Phase 1.5 are **`IMPLEMENTED`, `UNIT_TESTED`, and `INTEGRATION_TESTED` (Windows 11 ARM64)**. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a **physical 4 GB Linux machine**. `nadia-vision` currently provides a **text-index retrieval store** (no real image OCR yet), and `nadia-voice` currently provides **contracts and Gate 6 evaluator** (no live STT/TTS pipeline yet).
+
+## Phase 1: Static Runtime Core & Hardware-Aware Deployer (`INTEGRATION_TESTED` — Acceptance Pending)
 
 - [x] Cross-platform Layer 1 Hardware Probe (`Linux` and `Windows`): RAM tier (`4gb`, `8gb`, `16gb`, `16gb+`), channel topology & bandwidth estimation, optional sequential bandwidth micro-benchmark, CPU physical cores & SIMD ISA, storage class (`NVMe`/`SATA SSD`/`HDD`), and Vulkan/SYCL/OpenVINO/NPU discovery.
 - [x] Deterministic Memory Governor (`compute_memory_budget`) enforcing 4/8/16 GB OS headroom floors and KV-cache budgets.

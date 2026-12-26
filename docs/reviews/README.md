@@ -6,6 +6,8 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 
 - [SERVICE_ARCHITECTURE_REVIEW.md](SERVICE_ARCHITECTURE_REVIEW.md) — Service-Oriented Architecture Review (dated 2026-12-26; design review of Architecture v2 and repository documentation).
 - [FINDINGS_AND_SUGGESTIONS.md](FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions (dated 2026-12-26; review of commit `1f22410`).
+- [PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md](PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md) — Project Review and Benchmark Methodology (dated 2026-12-26; methodology, maturity ladder, claim discipline, and Phase 1.5 acceptance guidance).
+- [PROJECT_FEEDBACK.md](PROJECT_FEEDBACK.md) — Project and Testing Feedback (dated 2026-12-26; review of commit `9ded11c` with claim corrections and test procedure).
 
 ---
 
@@ -48,6 +50,17 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 - **Fixed**: Added `-np 1` (single-slot edge default instead of auto 4 slots) and `--no-repack` on tight free RAM (`disk_gb * 2.0 > available_ram_gb`). Model load time dropped from `>45s` to **`14.2s`**.
 - **Verified**: `nadia serve` -> `/health` -> `/v1/models` -> `/nadia/telemetry` -> `/v1/chat/completions` returned a real answer: *"RAM bandwidth refers to the rate at which data can be transferred between the CPU and RAM, measured in gigabytes per second (GB/s)."*
 - **Measured reality**: On a Qualcomm Snapdragon ARM64 laptop with **92.7% RAM used (`1.14 GB` free after load, `backend_rss_gb: 3.90 GB`)**, prompt eval measured **15.60 tok/s** and decode measured **0.31-0.66 tok/s**. `nadia bench` correctly returned **FAIL** on the `>= 6.0 tok/s` and RSS budget gates instead of falsely passing!
+
+### P3 — Methodology, Claim Discipline & Validation (from 2026-12-26 Reviews)
+
+- [x] **`nadia-compute` (`qnn.py`)**: `htp_ready` is now True ONLY when a QNN execution provider is actually registered/reported by ONNX Runtime (`htp_dll_present` reported separately).
+- [x] **`nadia-compute` (`qnn.py`)**: Added `inspect_qnn_model_providers()` so benchmark outputs report configured providers honestly instead of blindly labeling results as NPU.
+- [x] **`NADIA/tests/test_phase15.py`**: Added concurrency serialization (`qnn_lock`) and error-recovery tests for `/v1/chat/completions`.
+- [x] **`NADIA/benchmarks/run_suite.py`**: Committed single reproducible benchmark script (SHA-256, power scheme, git commit, 1 warm-up + 5 measured runs, median/min/max/stdev, single-variable ablation, single-client Ollama comparison, and 20-question text-index retrieval + abstention eval).
+- [x] **Claim & status corrections**: Distinguished implementation status vs. validation/acceptance status in `ROADMAP.md`, restored the simulated low-RAM 3B failure, removed cross-model/cross-tool Ollama comparisons, attributed `--no-repack` RAM savings accurately, and labeled `OpticalMemoryIndex` tests as text-index retrieval (no image OCR yet).
+- [ ] **Physical 4 GB Linux acceptance gate**: Sustain `>= 6 tok/s` for 30 minutes on genuine 4 GB Linux hardware with zero OOM kills or swap stalls (required before marking Phase 1 `ACCEPTANCE_PASSED`).
+- [ ] **Real image/OCR & voice end-to-end pipelines**: Phase 4 work beyond current contracts and text-index retrieval.
+- [ ] **Version tags (`v0.1.0`)**: Tag all 7 repos for reproducible downstream installs.
 
 ### Already Addressed Since Commit `1f22410` (in `28ba0bf`)
 

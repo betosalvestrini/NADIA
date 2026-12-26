@@ -1,0 +1,811 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T17:55:32.923882+00:00",
+  "git_commit": "99ef845",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "cpu_physical_cores": 8,
+    "cpu_logical_cores": 8,
+    "ram_total_bytes": 16749838336,
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 9.621,
+    "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+    "temperature_c": null
+  },
+  "runtime": {
+    "llama_server_version": "version: 1.2.0-dev (build 13721, commit 9835ebd03)\nbuilt with Clang 22.1.8 for Windows arm64",
+    "warmup_runs": 1,
+    "measured_runs": 5,
+    "max_new_tokens": 128
+  },
+  "model_3b": {
+    "path": "C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+    "size_bytes": 2019377696,
+    "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff"
+  },
+  "ablation_3b_single_client": [
+    {
+      "case": "A0_baseline_raw",
+      "note": "Raw baseline: -t 8, f16 KV, FA off, 4 slots, repack on",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18201 -t 8 -c 4096 -fa off -ctk f16 -ctv f16 -np 4",
+      "status": "PASS",
+      "load_ms": 2366.2,
+      "sys_avail_before_gib": 9.665,
+      "sys_avail_min_during_gib": 5.395,
+      "rss_idle_gib": 4.281,
+      "rss_peak_gib": 4.399,
+      "ttft_ms": {
+        "median": 699.7,
+        "min": 684.0,
+        "max": 707.8,
+        "stdev": 10.74
+      },
+      "pp_tok_s": {
+        "median": 149.63,
+        "min": 144.27,
+        "max": 150.68,
+        "stdev": 2.96
+      },
+      "tg_tok_s": {
+        "median": 35.61,
+        "min": 33.04,
+        "max": 38.07,
+        "stdev": 1.83
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 707.8,
+          "wall_ms": 4551.6,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 145.6,
+          "tg_tok_s": 33.04,
+          "rss_gib": 4.313
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 699.7,
+          "wall_ms": 4035.8,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 150.68,
+          "tg_tok_s": 38.07,
+          "rss_gib": 4.334
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 685.2,
+          "wall_ms": 4251.3,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 149.63,
+          "tg_tok_s": 35.61,
+          "rss_gib": 4.356
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 702.9,
+          "wall_ms": 4289.1,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 144.27,
+          "tg_tok_s": 35.41,
+          "rss_gib": 4.378
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 684.0,
+          "wall_ms": 4166.5,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 150.39,
+          "tg_tok_s": 36.47,
+          "rss_gib": 4.399
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "A1_only_np1",
+      "note": "Single-variable delta vs A0: -np 1",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18202 -t 8 -c 4096 -fa off -ctk f16 -ctv f16 -np 1",
+      "status": "PASS",
+      "load_ms": 2260.5,
+      "sys_avail_before_gib": 9.911,
+      "sys_avail_min_during_gib": 5.393,
+      "rss_idle_gib": 4.28,
+      "rss_peak_gib": 4.398,
+      "ttft_ms": {
+        "median": 725.0,
+        "min": 698.8,
+        "max": 761.6,
+        "stdev": 24.29
+      },
+      "pp_tok_s": {
+        "median": 144.94,
+        "min": 133.32,
+        "max": 146.95,
+        "stdev": 5.49
+      },
+      "tg_tok_s": {
+        "median": 35.32,
+        "min": 29.76,
+        "max": 35.99,
+        "stdev": 2.6
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 730.0,
+          "wall_ms": 4274.8,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 143.88,
+          "tg_tok_s": 35.83,
+          "rss_gib": 4.311
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 698.8,
+          "wall_ms": 4351.3,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 146.95,
+          "tg_tok_s": 34.77,
+          "rss_gib": 4.333
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 761.6,
+          "wall_ms": 4357.6,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 133.32,
+          "tg_tok_s": 35.32,
+          "rss_gib": 4.355
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 725.0,
+          "wall_ms": 4253.7,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 145.59,
+          "tg_tok_s": 35.99,
+          "rss_gib": 4.377
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 707.4,
+          "wall_ms": 4975.2,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 144.94,
+          "tg_tok_s": 29.76,
+          "rss_gib": 4.398
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "A2_add_q8_fa",
+      "note": "Single-variable delta vs A1: -fa on -ctk q8_0 -ctv q8_0",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18203 -t 8 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1",
+      "status": "PASS",
+      "load_ms": 2271.0,
+      "sys_avail_before_gib": 9.722,
+      "sys_avail_min_during_gib": 5.54,
+      "rss_idle_gib": 4.078,
+      "rss_peak_gib": 4.147,
+      "ttft_ms": {
+        "median": 710.9,
+        "min": 709.1,
+        "max": 776.1,
+        "stdev": 35.61
+      },
+      "pp_tok_s": {
+        "median": 145.86,
+        "min": 137.34,
+        "max": 146.32,
+        "stdev": 4.08
+      },
+      "tg_tok_s": {
+        "median": 29.34,
+        "min": 27.83,
+        "max": 30.27,
+        "stdev": 1.0
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 710.6,
+          "wall_ms": 5274.3,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 146.32,
+          "tg_tok_s": 27.83,
+          "rss_gib": 4.1
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 776.1,
+          "wall_ms": 5105.2,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 140.33,
+          "tg_tok_s": 29.34,
+          "rss_gib": 4.112
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 774.3,
+          "wall_ms": 5165.8,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 137.34,
+          "tg_tok_s": 28.92,
+          "rss_gib": 4.124
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 709.1,
+          "wall_ms": 4922.0,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 145.9,
+          "tg_tok_s": 30.15,
+          "rss_gib": 4.135
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 710.9,
+          "wall_ms": 4906.3,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 145.86,
+          "tg_tok_s": 30.27,
+          "rss_gib": 4.147
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "A3_add_t6",
+      "note": "Single-variable delta vs A2: -t 6 (repack on)",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18204 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1",
+      "status": "PASS",
+      "load_ms": 2307.3,
+      "sys_avail_before_gib": 9.73,
+      "sys_avail_min_during_gib": 5.706,
+      "rss_idle_gib": 4.078,
+      "rss_peak_gib": 4.146,
+      "ttft_ms": {
+        "median": 619.8,
+        "min": 606.3,
+        "max": 665.6,
+        "stdev": 24.06
+      },
+      "pp_tok_s": {
+        "median": 176.06,
+        "min": 156.43,
+        "max": 176.73,
+        "stdev": 8.61
+      },
+      "tg_tok_s": {
+        "median": 34.54,
+        "min": 33.94,
+        "max": 35.54,
+        "stdev": 0.58
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 621.7,
+          "wall_ms": 4363.4,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 170.91,
+          "tg_tok_s": 33.94,
+          "rss_gib": 4.1
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 619.8,
+          "wall_ms": 4299.7,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 176.12,
+          "tg_tok_s": 34.51,
+          "rss_gib": 4.111
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 608.2,
+          "wall_ms": 4285.0,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 176.06,
+          "tg_tok_s": 34.54,
+          "rss_gib": 4.123
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 665.6,
+          "wall_ms": 4310.6,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 156.43,
+          "tg_tok_s": 34.84,
+          "rss_gib": 4.135
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 606.3,
+          "wall_ms": 4180.5,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 176.73,
+          "tg_tok_s": 35.54,
+          "rss_gib": 4.146
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "A4_add_norepack",
+      "note": "Single-variable delta vs A3: --no-repack",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\llama-3.2-3b-q4\\Llama-3.2-3B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18205 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack",
+      "status": "PASS",
+      "load_ms": 1582.6,
+      "sys_avail_before_gib": 9.848,
+      "sys_avail_min_during_gib": 7.583,
+      "rss_idle_gib": 2.206,
+      "rss_peak_gib": 2.275,
+      "ttft_ms": {
+        "median": 1321.6,
+        "min": 1276.0,
+        "max": 1448.9,
+        "stdev": 71.95
+      },
+      "pp_tok_s": {
+        "median": 68.52,
+        "min": 61.13,
+        "max": 70.86,
+        "stdev": 4.37
+      },
+      "tg_tok_s": {
+        "median": 34.96,
+        "min": 34.91,
+        "max": 35.09,
+        "stdev": 0.09
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 1410.8,
+          "wall_ms": 5043.8,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 62.45,
+          "tg_tok_s": 34.96,
+          "rss_gib": 2.228
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 1448.9,
+          "wall_ms": 5068.9,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 61.13,
+          "tg_tok_s": 35.09,
+          "rss_gib": 2.24
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 1276.0,
+          "wall_ms": 4912.1,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 70.86,
+          "tg_tok_s": 34.93,
+          "rss_gib": 2.251
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 1321.6,
+          "wall_ms": 4940.8,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 69.33,
+          "tg_tok_s": 35.09,
+          "rss_gib": 2.263
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 1317.3,
+          "wall_ms": 4955.9,
+          "prompt_tokens": null,
+          "completion_tokens": 128,
+          "pp_tok_s": 68.52,
+          "tg_tok_s": 34.91,
+          "rss_gib": 2.275
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "ollama_3b_single_client": {
+    "case": "ollama_v0.40.26",
+    "note": "Identical GGUF imported via Modelfile with num_ctx=4096; streaming /api/chat",
+    "command": "C:\\Users\\betos\\.nadia\\tools\\ollama\\ollama.exe serve (OLLAMA_HOST=127.0.0.1:11437)",
+    "status": "PASS",
+    "load_ms": 2065.1,
+    "sys_avail_before_gib": 9.848,
+    "sys_avail_min_during_gib": 7.268,
+    "rss_peak_gib": 2.588,
+    "ttft_ms": {
+      "median": 1280.5,
+      "min": 1267.0,
+      "max": 1298.5,
+      "stdev": 15.1
+    },
+    "pp_tok_s": {
+      "median": 68.3,
+      "min": 68.28,
+      "max": 68.4,
+      "stdev": 0.05
+    },
+    "tg_tok_s": {
+      "median": 22.01,
+      "min": 21.64,
+      "max": 23.3,
+      "stdev": 0.66
+    },
+    "runs": [
+      {
+        "iter": 1,
+        "ttft_ms": 1298.5,
+        "wall_ms": 7114.7,
+        "prompt_tokens": 74,
+        "completion_tokens": 128,
+        "pp_tok_s": 68.31,
+        "tg_tok_s": 22.01,
+        "rss_gib": 2.502
+      },
+      {
+        "iter": 2,
+        "ttft_ms": 1280.5,
+        "wall_ms": 6774.1,
+        "prompt_tokens": 74,
+        "completion_tokens": 128,
+        "pp_tok_s": 68.3,
+        "tg_tok_s": 23.3,
+        "rss_gib": 2.524
+      },
+      {
+        "iter": 3,
+        "ttft_ms": 1267.0,
+        "wall_ms": 7182.4,
+        "prompt_tokens": 74,
+        "completion_tokens": 128,
+        "pp_tok_s": 68.28,
+        "tg_tok_s": 21.64,
+        "rss_gib": 2.546
+      },
+      {
+        "iter": 4,
+        "ttft_ms": 1296.7,
+        "wall_ms": 7076.2,
+        "prompt_tokens": 74,
+        "completion_tokens": 128,
+        "pp_tok_s": 68.4,
+        "tg_tok_s": 22.15,
+        "rss_gib": 2.568
+      },
+      {
+        "iter": 5,
+        "ttft_ms": 1268.0,
+        "wall_ms": 7147.1,
+        "prompt_tokens": 74,
+        "completion_tokens": 128,
+        "pp_tok_s": 68.28,
+        "tg_tok_s": 21.77,
+        "rss_gib": 2.588
+      }
+    ],
+    "errors": []
+  },
+  "qnn_1_5b_5run": {
+    "model": "qwen2.5-1.5b-qnn",
+    "verify_qnn_htp_ep": {
+      "ort_version": "1.32.0",
+      "available_providers": [
+        "AzureExecutionProvider",
+        "CPUExecutionProvider"
+      ],
+      "qnn_htp_path": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Lib\\site-packages\\onnxruntime_qnn\\QnnHtp.dll",
+      "htp_dll_present": true,
+      "ep_devices": [
+        {
+          "ep_name": "CPUExecutionProvider",
+          "ep_vendor": "Microsoft"
+        },
+        {
+          "ep_name": "QNNExecutionProvider",
+          "ep_vendor": "Qualcomm"
+        },
+        {
+          "ep_name": "QNNExecutionProvider",
+          "ep_vendor": "Qualcomm"
+        }
+      ],
+      "htp_ready": true,
+      "qnn_library_path": "C:\\Users\\betos\\.gemini\\antigravity\\scratch\\NADIA\\.venv\\Lib\\site-packages\\onnxruntime_qnn\\onnxruntime_providers_qnn.dll"
+    },
+    "provider_configured": [
+      "qnn"
+    ],
+    "cold_run": {
+      "prompt_tokens": 42,
+      "completion_tokens": 128,
+      "load_s": 2.55,
+      "cached": false,
+      "template": "chatml",
+      "max_ctx": 32768,
+      "ttft_ms": 62.7,
+      "prompt_tok_s": 672.33,
+      "decode_tok_s": 61.11,
+      "provider_configured": [
+        "qnn"
+      ],
+      "device": "qnn_ep_configured",
+      "rss_gb": 1.933
+    },
+    "warm_ttft_ms": {
+      "median": 70.3,
+      "min": 68.0,
+      "max": 71.7,
+      "stdev": 1.36
+    },
+    "warm_pp_tok_s": {
+      "median": 685.4,
+      "min": 671.9,
+      "max": 708.66,
+      "stdev": 13.52
+    },
+    "warm_tg_tok_s": {
+      "median": 61.39,
+      "min": 61.33,
+      "max": 62.09,
+      "stdev": 0.32
+    },
+    "warm_rss_gib": {
+      "median": 1.93,
+      "min": 1.93,
+      "max": 1.93,
+      "stdev": 0.0
+    },
+    "runs": [
+      {
+        "iter": 1,
+        "ttft_ms": 71.7,
+        "prompt_tokens": 48,
+        "completion_tokens": 128,
+        "pp_tok_s": 671.9,
+        "tg_tok_s": 61.34,
+        "rss_gib": 1.933
+      },
+      {
+        "iter": 2,
+        "ttft_ms": 70.3,
+        "prompt_tokens": 48,
+        "completion_tokens": 128,
+        "pp_tok_s": 685.4,
+        "tg_tok_s": 61.33,
+        "rss_gib": 1.932
+      },
+      {
+        "iter": 3,
+        "ttft_ms": 69.4,
+        "prompt_tokens": 48,
+        "completion_tokens": 128,
+        "pp_tok_s": 693.71,
+        "tg_tok_s": 62.09,
+        "rss_gib": 1.932
+      },
+      {
+        "iter": 4,
+        "ttft_ms": 70.3,
+        "prompt_tokens": 48,
+        "completion_tokens": 128,
+        "pp_tok_s": 684.83,
+        "tg_tok_s": 61.64,
+        "rss_gib": 1.933
+      },
+      {
+        "iter": 5,
+        "ttft_ms": 68.0,
+        "prompt_tokens": 48,
+        "completion_tokens": 128,
+        "pp_tok_s": 708.66,
+        "tg_tok_s": 61.39,
+        "rss_gib": 1.933
+      }
+    ]
+  },
+  "text_index_20q_eval": {
+    "eval_type": "text_index_retrieval_eval (summary/tag match only; NO image OCR)",
+    "corpus_pages": 15,
+    "queries_total": 20,
+    "recall_at_3": 1.0,
+    "precision_at_3": 0.682,
+    "abstention_accuracy": 1.0,
+    "latency_ms": {
+      "median": 0.12,
+      "min": 0.11,
+      "max": 8.95,
+      "stdev": 1.97
+    },
+    "details": [
+      {
+        "query": "zebra verification code",
+        "expected": "p01",
+        "retrieved": [
+          "p01"
+        ],
+        "pass": true
+      },
+      {
+        "query": "telemetry collector port",
+        "expected": "p02",
+        "retrieved": [
+          "p02",
+          "p15"
+        ],
+        "pass": true
+      },
+      {
+        "query": "thermal soak latency",
+        "expected": "p03",
+        "retrieved": [
+          "p03"
+        ],
+        "pass": true
+      },
+      {
+        "query": "linux swappiness setting",
+        "expected": "p04",
+        "retrieved": [
+          "p04"
+        ],
+        "pass": true
+      },
+      {
+        "query": "default kv quantization",
+        "expected": "p05",
+        "retrieved": [
+          "p05",
+          "p09",
+          "p11"
+        ],
+        "pass": true
+      },
+      {
+        "query": "onnxruntime_providers_qnn dll",
+        "expected": "p06",
+        "retrieved": [
+          "p06"
+        ],
+        "pass": true
+      },
+      {
+        "query": "adreno opencl vulkan",
+        "expected": "p07",
+        "retrieved": [
+          "p07"
+        ],
+        "pass": true
+      },
+      {
+        "query": "gemma ple dense",
+        "expected": "p08",
+        "retrieved": [
+          "p08",
+          "p15"
+        ],
+        "pass": true
+      },
+      {
+        "query": "single slot np 1",
+        "expected": "p09",
+        "retrieved": [
+          "p09",
+          "p01",
+          "p03"
+        ],
+        "pass": true
+      },
+      {
+        "query": "adaptive no-repack threshold",
+        "expected": "p10",
+        "retrieved": [
+          "p10"
+        ],
+        "pass": true
+      },
+      {
+        "query": "prompt cache cram 512",
+        "expected": "p11",
+        "retrieved": [
+          "p11",
+          "p05"
+        ],
+        "pass": true
+      },
+      {
+        "query": "mascot shiba 80",
+        "expected": "p12",
+        "retrieved": [
+          "p12"
+        ],
+        "pass": true
+      },
+      {
+        "query": "silero vad voice",
+        "expected": "p13",
+        "retrieved": [
+          "p13"
+        ],
+        "pass": true
+      },
+      {
+        "query": "mit license repositories",
+        "expected": "p14",
+        "retrieved": [
+          "p14"
+        ],
+        "pass": true
+      },
+      {
+        "query": "macos metal milestone",
+        "expected": "p15",
+        "retrieved": [
+          "p15"
+        ],
+        "pass": true
+      },
+      {
+        "query": "kubernetes ingress tls certificate",
+        "expected": null,
+        "retrieved": [],
+        "pass": true
+      },
+      {
+        "query": "sourdough starter hydration ratio",
+        "expected": null,
+        "retrieved": [],
+        "pass": true
+      },
+      {
+        "query": "postgresql vacuum freeze tuning",
+        "expected": null,
+        "retrieved": [],
+        "pass": true
+      },
+      {
+        "query": "terraform aws vpc peering",
+        "expected": null,
+        "retrieved": [],
+        "pass": true
+      },
+      {
+        "query": "quantum entanglement bell inequality",
+        "expected": null,
+        "retrieved": [],
+        "pass": true
+      }
+    ]
+  }
+}

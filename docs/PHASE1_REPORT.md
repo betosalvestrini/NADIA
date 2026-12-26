@@ -6,6 +6,8 @@
 
 ---
 
+> **Status note (2026-12-26):** Phase 1 and Phase 1.5 are **`IMPLEMENTED`, `UNIT_TESTED`, and `INTEGRATION_TESTED` (Windows 11 ARM64)**. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a physical 4 GB Linux device. See [docs/reviews/PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md](reviews/PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md) and [docs/reviews/PROJECT_FEEDBACK.md](reviews/PROJECT_FEEDBACK.md).
+
 ## 1. Executive Answer: Where We Stand Today
 
 **Yes — Phase 1 is the only full phase implemented and stabilized so far**, with a few early slices of Phases 3 and 4 pulled forward to validate real hardware acceleration and recall on this machine. **Phase 2 has not started yet** (only typed protocol contracts exist).
@@ -30,7 +32,7 @@ All throughput and memory figures below are **real measured runs** on the same S
 
 | Dimension | N.A.D.I.A. (`-t 6 q8_0 -fa on -np 1 --no-repack`) | Raw `llama-server` Default (`f16`, 4 slots, `-t 8`) | Verdict |
 | :--- | ---: | ---: | :--- |
-| **4K Recall Peak RSS (`Llama 3.2 3B`)** | **`2.266 GB`** | `4.342 GB` | **NADIA wins (`-48%` RAM / `2.08 GB` saved)** |
+| **4K Recall Peak RSS (`Llama 3.2 3B`)** | **`2.275 GiB`** (`--no-repack`, `4.146 GiB` repacked) | `4.399 GiB` | **NADIA `--no-repack` saves `~48%` (`~5.7%` with repack ON)** |
 | **Model Load Time** | **`1.59 s`** | `2.36 s` | **NADIA wins (`1.48×` faster)** |
 | **4K Recall Prefill (`3,992` tok)** | `74.36 tok/s` | **`126.09 tok/s`** | Raw wins when `>= 7 GB` free RAM exists (repacked weights) |
 | **4K Recall Decode (`3,992` tok)** | `12.51 tok/s` | **`15.38 tok/s`** | Raw wins by `23%` with repacking enabled |
@@ -68,6 +70,15 @@ All throughput and memory figures below are **real measured runs** on the same S
 - **Where desktop apps lead**: Polished graphical chat UI and one-click model discovery — which N.A.D.I.A. plans to close in **Phase 4.5** with the lightweight (`<= 80 MB`) animated customizable mascot companion.
 
 ---
+
+## 2.1 Controlled 5-Run Corrections (from `benchmarks/run_suite.py`)
+
+- **Why `--no-repack` saves RAM**: Single-variable ablation (`A0`→`A4`) proves the `~48%` RAM reduction (`4.399` → `2.275 GiB`) comes from standard `llama.cpp` flag `--no-repack` (saving `~5.7%` with repacking on).
+- **Why decode dipped before `-t 6`**: `q8_0` KV + Flash Attention (`A2`) cut RSS by `0.25 GiB` **and** caused the decode drop at `-t 8` (`35.32` → `29.34 tok/s`). Moving to `-t 6` (`A3`) recovered decode to `34.54 tok/s` and hit `176.06 tok/s` prefill.
+- **Same-client Ollama `v0.40.26` comparison (`Llama 3.2 3B`, identical GGUF SHA-256, `1` warm-up + `5` measured runs)**: `A4_add_norepack` outperformed the tested Ollama configuration on cold load (`1.58` vs `2.07 s`), peak RSS (`2.275` vs `2.588 GiB`), and median decode (`34.96` vs `22.01 tok/s`) at nearly identical prompt throughput (`68.52` vs `68.30 tok/s`).
+- **QNN honesty & reconciliation**: `verify_qnn_htp_ep()` no longer sets `htp_ready=True` from DLL existence alone, and `inspect_qnn_model_providers()` verifies `provider_configured = ['qnn']`. Earlier `13.9–24.6 tok/s` runs occurred under higher background memory pressure (`~3.9–4.0 GB` free RAM, single uncached web-search turns); 5-run controlled medians stabilized at `61.39 tok/s` (`61.33–62.09`).
+- **Text-index retrieval (no image OCR yet)**: `OpticalMemoryIndex` is a summary/tag text index, not OCR. On a 20-question evaluation (15 answerable + 5 abstention), it scored `recall@3 = 1.000`, `precision@3 = 0.682`, `abstention_accuracy = 1.000`, and `0.12 ms` median latency.
+- **Simulated low-RAM failure restored**: Under `~3.8–4.1 GiB` free RAM on this `15.60 GiB` host (NOT a physical 4 GB device), `llama-3.2-3b-q4` hit `3.90 GiB` RSS (`92.7%` used) and honestly failed `nadia bench` (`0.31 tok/s`, single chat reply `0.66 tok/s`).
 
 ## 3. Prioritized Improvements Before Starting Phase 2
 
