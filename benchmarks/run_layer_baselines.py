@@ -800,6 +800,10 @@ def export_per_layer_json(record: dict[str, Any]) -> list[Path]:
     p12 = json.loads(p12_path.read_text(encoding="utf-8")) if p12_path.exists() else {}
     p3_path = REPO_ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_phase3.json"
     p3 = json.loads(p3_path.read_text(encoding="utf-8")) if p3_path.exists() else {}
+    p3c_path = (
+        REPO_ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_phase3_compare.json"
+    )
+    p3c = json.loads(p3c_path.read_text(encoding="utf-8")) if p3c_path.exists() else {}
 
     meta = {
         "schema_version": record.get("schema_version", "1.0"),
@@ -842,6 +846,8 @@ def export_per_layer_json(record: dict[str, Any]) -> list[Path]:
                 "phase2_qwen3_8b_speculation_sweep": p12.get("qwen3_8b_speculation_sweep"),
                 "phase3_olmoe_1b_7b_sweep": p3.get("olmoe_1b_7b_sweep"),
                 "phase3_qwen3_30b_a3b_sweep": p3.get("qwen3_30b_a3b_sweep"),
+                "phase3_olmoe_compare": p3c.get("olmoe_comparison"),
+                "phase3_qwen3_30b_compare": p3c.get("qwen3_30b_comparison"),
             },
         },
         "layer4_memory.json": {

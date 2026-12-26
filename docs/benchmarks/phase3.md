@@ -35,4 +35,11 @@
 - **SATA-conservative `-ub 256` improved stability & decode** on both MoE models (`86.31` → `89.97` on `OLMoE`; `30.70` → `31.99`, σ `3.52` → `1.53` on `Qwen3-30B-A3B`).
 - **Upstream OpenCL Adreno limitation documented**: Both MoE models crashed inside `ggml-opencl/repack.cpp` in `llama.cpp b13721`, confirming `nadia-router`'s decision to default shared-RAM iGPU auto-routing to CPU until upstream `ggml-opencl` fixes MoE repacking.
 
-*Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · See [Phase 3 Report](../PHASE3_REPORT.md).*
+*Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · See [Phase 3 Comparative Report](../PHASE3_REPORT.md) · Head-to-head JSON: [snapdragon_x_plus_phase3_compare.json](results/snapdragon_x_plus_phase3_compare.json).*
+
+## 4. Same-GGUF Head-to-Head vs. Raw `llama.cpp` & Portable Ollama `v0.40.26`
+
+| Model | Raw `llama.cpp` (`-t 8 f16 -np 4`) | **N.A.D.I.A. Phase 3 (`-ub 256`)** | Ollama `v0.40.26` |
+| :--- | :--- | :--- | :--- |
+| **`OLMoE-1B-7B`** (`128` tok) | `5.43 s` load · `8.391 GiB` · `81.57 tok/s` | **`0.87 s` load · `4.182 GiB` · `75.09 tok/s`** | `2.32 s` load · `4.637 GiB` · `60.50 tok/s` |
+| **`Qwen3-30B-A3B Q2_K`** (`64` tok) | `4.37 s` load · `8.658 GiB` · `30.73 tok/s` | **`3.00 s` load · `8.229 GiB` · `29.68 tok/s`** | `14.18 s` load · **`7.725 GiB`** · `19.73 tok/s` |

@@ -1,0 +1,399 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-26T21:14:07.695128+00:00",
+  "git_commit": "f52461e",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 9.674,
+    "temperature_c": null
+  },
+  "models": {
+    "olmoe_1b_7b_q4": "4ddc0e53159ed512b8dd67914a66e27bc618f694672ba43a9a0454eabd9c684f",
+    "qwen3_30b_a3b_q2": "db3ce897ccc9e7d9dbf17fe083cae7880a2092aa473b45eba8b77715aa9ca170"
+  },
+  "olmoe_comparison": [
+    {
+      "case": "raw_llama_olmoe",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18901 -t 8 -c 4096 -fa off -ctk f16 -ctv f16 -np 4",
+      "status": "PASS",
+      "load_ms": 5429.2,
+      "rss_peak_gib": 8.391,
+      "ttft_ms": {
+        "median": 403.3,
+        "min": 397.8,
+        "max": 635.1,
+        "stdev": 101.61
+      },
+      "pp_tok_s": {
+        "median": 263.2,
+        "min": 130.41,
+        "max": 269.41,
+        "stdev": 59.97
+      },
+      "tg_tok_s": {
+        "median": 81.57,
+        "min": 70.87,
+        "max": 84.79,
+        "stdev": 5.87
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 635.1,
+          "pp_tok_s": 130.41,
+          "tg_tok_s": 76.37,
+          "rss_gib": 8.301
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 400.8,
+          "pp_tok_s": 265.21,
+          "tg_tok_s": 84.79,
+          "rss_gib": 8.323
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 467.2,
+          "pp_tok_s": 204.93,
+          "tg_tok_s": 70.87,
+          "rss_gib": 8.346
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 403.3,
+          "pp_tok_s": 263.2,
+          "tg_tok_s": 84.14,
+          "rss_gib": 8.369
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 397.8,
+          "pp_tok_s": 269.41,
+          "tg_tok_s": 81.57,
+          "rss_gib": 8.391
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "nadia_p3_olmoe",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\olmoe-1b-7b-q4\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 18902 -t 6 -c 4096 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack -ub 256",
+      "status": "PASS",
+      "load_ms": 866.3,
+      "rss_peak_gib": 4.182,
+      "ttft_ms": {
+        "median": 578.0,
+        "min": 525.7,
+        "max": 598.1,
+        "stdev": 34.2
+      },
+      "pp_tok_s": {
+        "median": 155.47,
+        "min": 151.9,
+        "max": 169.31,
+        "stdev": 8.13
+      },
+      "tg_tok_s": {
+        "median": 75.09,
+        "min": 60.66,
+        "max": 82.5,
+        "stdev": 9.35
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 528.2,
+          "pp_tok_s": 168.38,
+          "tg_tok_s": 82.5,
+          "rss_gib": 4.105
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 525.7,
+          "pp_tok_s": 169.31,
+          "tg_tok_s": 63.07,
+          "rss_gib": 4.141
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 587.9,
+          "pp_tok_s": 151.9,
+          "tg_tok_s": 60.66,
+          "rss_gib": 4.154
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 578.0,
+          "pp_tok_s": 155.47,
+          "tg_tok_s": 75.09,
+          "rss_gib": 4.17
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 598.1,
+          "pp_tok_s": 155.35,
+          "tg_tok_s": 76.76,
+          "rss_gib": 4.182
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "ollama_olmoe",
+      "ollama_version": "0.40.26",
+      "status": "PASS",
+      "load_ms": 2316.5,
+      "rss_peak_gib": 4.637,
+      "ttft_ms": {
+        "median": 658.6,
+        "min": 645.3,
+        "max": 695.8,
+        "stdev": 19.43
+      },
+      "pp_tok_s": {
+        "median": 121.0,
+        "min": 114.63,
+        "max": 121.45,
+        "stdev": 2.85
+      },
+      "tg_tok_s": {
+        "median": 60.5,
+        "min": 57.34,
+        "max": 60.53,
+        "stdev": 1.41
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 695.8,
+          "pp_tok_s": 114.63,
+          "tg_tok_s": 57.34,
+          "rss_gib": 4.548
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 653.2,
+          "pp_tok_s": 119.0,
+          "tg_tok_s": 60.53,
+          "rss_gib": 4.57
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 658.6,
+          "pp_tok_s": 121.05,
+          "tg_tok_s": 60.5,
+          "rss_gib": 4.593
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 665.8,
+          "pp_tok_s": 121.0,
+          "tg_tok_s": 60.53,
+          "rss_gib": 4.615
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 645.3,
+          "pp_tok_s": 121.45,
+          "tg_tok_s": 60.4,
+          "rss_gib": 4.637
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "qwen3_30b_comparison": [
+    {
+      "case": "raw_llama_qwen30b",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf --host 127.0.0.1 --port 18911 -t 8 -c 2048 -fa off -ctk f16 -ctv f16 -np 4 --reasoning-budget 0",
+      "status": "PASS",
+      "load_ms": 4366.9,
+      "rss_peak_gib": 8.658,
+      "ttft_ms": {
+        "median": 1221.2,
+        "min": 1181.9,
+        "max": 1518.3,
+        "stdev": 149.79
+      },
+      "pp_tok_s": {
+        "median": 56.39,
+        "min": 45.66,
+        "max": 58.59,
+        "stdev": 5.46
+      },
+      "tg_tok_s": {
+        "median": 30.73,
+        "min": 19.64,
+        "max": 33.72,
+        "stdev": 5.58
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 1518.3,
+          "pp_tok_s": 45.66,
+          "tg_tok_s": 19.64,
+          "rss_gib": 8.414
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 1406.4,
+          "pp_tok_s": 51.52,
+          "tg_tok_s": 29.71,
+          "rss_gib": 8.458
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 1221.2,
+          "pp_tok_s": 56.39,
+          "tg_tok_s": 33.72,
+          "rss_gib": 8.488
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 1181.9,
+          "pp_tok_s": 58.59,
+          "tg_tok_s": 32.38,
+          "rss_gib": 8.623
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 1196.4,
+          "pp_tok_s": 58.11,
+          "tg_tok_s": 30.73,
+          "rss_gib": 8.658
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "nadia_p3_qwen30b",
+      "command": "C:\\Users\\betos\\.nadia\\bin\\ik_llama\\llama-server.exe -m C:\\Users\\betos\\.nadia\\models\\qwen3-30b-a3b-q2\\Qwen3-30B-A3B-Q2_K.gguf --host 127.0.0.1 --port 18912 -t 6 -c 2048 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack -ub 256 --reasoning-budget 0",
+      "status": "PASS",
+      "load_ms": 3003.3,
+      "rss_peak_gib": 8.229,
+      "ttft_ms": {
+        "median": 1435.1,
+        "min": 1403.7,
+        "max": 1687.6,
+        "stdev": 118.13
+      },
+      "pp_tok_s": {
+        "median": 46.6,
+        "min": 39.07,
+        "max": 47.78,
+        "stdev": 3.56
+      },
+      "tg_tok_s": {
+        "median": 29.68,
+        "min": 26.68,
+        "max": 32.27,
+        "stdev": 2.33
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 1687.6,
+          "pp_tok_s": 39.07,
+          "tg_tok_s": 29.68,
+          "rss_gib": 7.964
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 1415.9,
+          "pp_tok_s": 47.0,
+          "tg_tok_s": 28.51,
+          "rss_gib": 8.172
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 1435.1,
+          "pp_tok_s": 46.37,
+          "tg_tok_s": 31.84,
+          "rss_gib": 8.216
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 1452.1,
+          "pp_tok_s": 46.6,
+          "tg_tok_s": 26.68,
+          "rss_gib": 8.214
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 1403.7,
+          "pp_tok_s": 47.78,
+          "tg_tok_s": 32.27,
+          "rss_gib": 8.229
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "ollama_qwen30b",
+      "ollama_version": "0.40.26",
+      "status": "PASS",
+      "load_ms": 14182.8,
+      "rss_peak_gib": 7.725,
+      "ttft_ms": {
+        "median": 1981.1,
+        "min": 1972.6,
+        "max": 2197.0,
+        "stdev": 97.77
+      },
+      "pp_tok_s": {
+        "median": 31.9,
+        "min": 29.68,
+        "max": 32.07,
+        "stdev": 1.0
+      },
+      "tg_tok_s": {
+        "median": 19.73,
+        "min": 19.45,
+        "max": 19.87,
+        "stdev": 0.18
+      },
+      "runs": [
+        {
+          "iter": 1,
+          "ttft_ms": 2197.0,
+          "pp_tok_s": 29.68,
+          "tg_tok_s": 19.5,
+          "rss_gib": 7.57
+        },
+        {
+          "iter": 2,
+          "ttft_ms": 1972.6,
+          "pp_tok_s": 32.07,
+          "tg_tok_s": 19.45,
+          "rss_gib": 7.633
+        },
+        {
+          "iter": 3,
+          "ttft_ms": 1981.1,
+          "pp_tok_s": 31.9,
+          "tg_tok_s": 19.87,
+          "rss_gib": 7.661
+        },
+        {
+          "iter": 4,
+          "ttft_ms": 1975.4,
+          "pp_tok_s": 31.93,
+          "tg_tok_s": 19.73,
+          "rss_gib": 7.693
+        },
+        {
+          "iter": 5,
+          "ttft_ms": 1985.6,
+          "pp_tok_s": 31.63,
+          "tg_tok_s": 19.76,
+          "rss_gib": 7.725
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
