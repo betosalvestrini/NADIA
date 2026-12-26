@@ -13,6 +13,11 @@ from fastapi.responses import JSONResponse
 
 from nadia import __version__
 from nadia.catalog.recommender import load_catalog, recommend_models
+from nadia.catalog.sidecars import (
+    SidecarKind,
+    recommend_full_stack,
+    recommend_sidecars,
+)
 from nadia.deploy.planner import DeploymentPlan
 from nadia.hardware.governor import compute_memory_budget
 from nadia.hardware.models import HardwareProfile
@@ -158,6 +163,28 @@ def create_app(
             "count": len(recs),
             "recommendations": [r.model_dump(mode="json") for r in recs],
         }
+
+    @app.get("/nadia/sidecars")
+    async def nadia_sidecars(
+        kind: str | None = None,
+        include_incompatible: bool = False,
+    ) -> dict[str, Any]:
+        kind_enum = SidecarKind(kind.strip().lower()) if kind else None
+        recs = recommend_sidecars(
+            host_profile,
+            kind=kind_enum,
+            include_incompatible=include_incompatible,
+        )
+        return {
+            "ram_tier": host_profile.ram_tier.value,
+            "count": len(recs),
+            "sidecars": [r.model_dump(mode="json") for r in recs],
+        }
+
+    @app.get("/nadia/stack")
+    async def nadia_stack(task: str | None = None) -> dict[str, Any]:
+        stack = recommend_full_stack(host_profile, task=task)
+        return stack.model_dump(mode="json")
 
     @app.get("/nadia/telemetry")
     async def nadia_telemetry() -> dict[str, Any]:

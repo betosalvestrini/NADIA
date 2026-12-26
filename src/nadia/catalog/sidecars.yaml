@@ -1,0 +1,212 @@
+# N.A.D.I.A. Curated Multimodal Sidecar Catalog (Layer 5 Optical Recall & Layer 6 Voice I/O)
+# Aligned with updated docs/NADIA_HYPOTHESIS.md Sections 5, 6.2, 6.4, and 7.2.
+
+sidecars:
+  # --- Layer 5: On-Disk Dynamic Optical Recall (OCR) ---
+  - id: indra-ocr
+    name: Indra OCR
+    kind: ocr
+    runtime: ONNX Runtime (CPU)
+    min_tier: 4gb
+    disk_gb: 0.02
+    ram_gb: 0.12
+    zero_residency: true
+    realtime_factor_hint: "~44 pages/s (32 cores)"
+    upstream_repo: https://github.com/datalab-to/indra
+    notes: "1M-parameter OCR (no PyTorch/GPU); 80+ languages, handwriting, and rotated scans."
+
+  - id: myna-ocr
+    name: Myna OCR
+    kind: ocr
+    runtime: ONNX Runtime (CPU)
+    min_tier: 4gb
+    disk_gb: 0.03
+    ram_gb: 0.14
+    zero_residency: true
+    realtime_factor_hint: "2.41 pages/s (1 thread)"
+    upstream_repo: https://github.com/BevinV/myna-ocr
+    notes: "<1M-parameter ONNX networks covering layout, tables, math-to-LaTeX, and 26 scripts."
+
+  - id: franken-ocr
+    name: franken_ocr
+    kind: ocr
+    runtime: Rust int8 SIMD (zero Python)
+    min_tier: 8gb
+    disk_gb: 0.08
+    ram_gb: 0.18
+    zero_residency: true
+    realtime_factor_hint: "fast CPU SIMD"
+    upstream_repo: https://github.com/Dicklesworthstone/franken_ocr
+    notes: "Pure-Rust CPU-only OCR engine with custom int8 SIMD kernels and zero GPU dependency."
+
+  - id: rapidocr
+    name: RapidOCR
+    kind: ocr
+    runtime: ONNX Runtime / OpenVINO
+    min_tier: 16gb
+    disk_gb: 0.12
+    ram_gb: 0.20
+    zero_residency: true
+    realtime_factor_hint: "fast CPU/iGPU"
+    upstream_repo: https://github.com/RapidAI/RapidOCR
+    notes: "Lightweight OCR toolkit supporting ONNX Runtime and OpenVINO acceleration."
+
+  - id: paddleocr
+    name: PaddleOCR
+    kind: ocr
+    runtime: Python / C++ (CPU)
+    min_tier: 16gb
+    disk_gb: 0.25
+    ram_gb: 0.35
+    zero_residency: true
+    realtime_factor_hint: "balanced CPU"
+    upstream_repo: https://github.com/PaddlePaddle/PaddleOCR
+    notes: "Production-grade lightweight OCR covering 100+ languages, layout, and tables."
+
+  # --- Layer 6: Voice Activity Detection (VAD) ---
+  - id: silero-vad
+    name: Silero VAD
+    kind: vad
+    runtime: ONNX Runtime (CPU)
+    min_tier: 4gb
+    disk_gb: 0.002
+    ram_gb: 0.03
+    zero_residency: false
+    realtime_factor_hint: ">>100x real time"
+    upstream_repo: https://github.com/snakers4/silero-vad
+    notes: "Tiny always-on speech gatekeeper preventing STT hallucinations on silence."
+
+  # --- Layer 6: Speech-to-Text (STT) ---
+  - id: tstt
+    name: tstt
+    kind: stt
+    runtime: C99 mmap int8 (NEON/AVX2/VNNI)
+    min_tier: 4gb
+    disk_gb: 0.08
+    ram_gb: 0.14
+    zero_residency: true
+    realtime_factor_hint: "real time on CPU"
+    upstream_repo: https://github.com/spelabs-ai/tstt
+    notes: "~300 KB dependency-free C99 STT engine running mmap int8 weights at 138 MiB peak RAM."
+
+  - id: whisper-cpp-tiny
+    name: whisper.cpp Tiny (39M)
+    kind: stt
+    runtime: ggml (C/C++, AVX/NEON)
+    min_tier: 4gb
+    disk_gb: 0.08
+    ram_gb: 0.18
+    zero_residency: true
+    realtime_factor_hint: "faster than real time"
+    upstream_repo: https://github.com/ggml-org/whisper.cpp
+    notes: "Compact Whisper Tiny 39M quantized STT with ARM NEON and x86 AVX kernels."
+
+  - id: whisper-cpp-base
+    name: whisper.cpp Base (74M)
+    kind: stt
+    runtime: ggml (C/C++, AVX/NEON)
+    min_tier: 8gb
+    disk_gb: 0.15
+    ram_gb: 0.30
+    zero_residency: true
+    realtime_factor_hint: "faster than real time"
+    upstream_repo: https://github.com/ggml-org/whisper.cpp
+    notes: "Higher-accuracy Whisper Base 74M quantized STT for 8 GB+ hosts."
+
+  - id: moonshine
+    name: Moonshine (27M-245M)
+    kind: stt
+    runtime: ONNX Runtime (CPU)
+    min_tier: 8gb
+    disk_gb: 0.18
+    ram_gb: 0.35
+    zero_residency: true
+    realtime_factor_hint: "5x faster than Whisper"
+    upstream_repo: https://github.com/moonshine-ai/moonshine
+    notes: "Ultra-low-latency CPU STT beating Whisper accuracy at ~5x speed via ONNX."
+
+  - id: faster-whisper
+    name: Faster Whisper
+    kind: stt
+    runtime: CTranslate2 INT8/INT16
+    min_tier: 8gb
+    disk_gb: 0.25
+    ram_gb: 0.45
+    zero_residency: true
+    realtime_factor_hint: "4x faster than Whisper"
+    upstream_repo: https://github.com/SYSTRAN/faster-whisper
+    notes: "CTranslate2-accelerated Whisper STT up to 4x faster on CPU."
+
+  - id: vibevoice-asr
+    name: VibeVoice (VibeASR.cpp)
+    kind: stt
+    runtime: BitNet C++ (CPU)
+    min_tier: 16gb
+    disk_gb: 1.58
+    ram_gb: 1.80
+    zero_residency: true
+    realtime_factor_hint: "real time (3+ threads)"
+    upstream_repo: https://github.com/microsoft/VibeVoice
+    notes: "7B ASR compressed to 1.58 GB running real-time on 3+ CPU threads."
+
+  # --- Layer 6: Text-to-Speech (TTS) ---
+  - id: chotu-tts
+    name: Chotu-TTS
+    kind: tts
+    runtime: ONNX / WASM
+    min_tier: 4gb
+    disk_gb: 0.001
+    ram_gb: 0.04
+    zero_residency: false
+    realtime_factor_hint: "~100x RT (~5 ms first audio)"
+    upstream_repo: https://github.com/zhu-j-faceonlive/Chotu-TTS
+    notes: "0.99 MB single-file ONNX streaming English TTS on 1 CPU core."
+
+  - id: piper-tts
+    name: Piper TTS (piper1-gpl)
+    kind: tts
+    runtime: C++ / ONNX
+    min_tier: 4gb
+    disk_gb: 0.02
+    ram_gb: 0.08
+    zero_residency: false
+    realtime_factor_hint: "fast CPU streaming"
+    upstream_repo: https://github.com/OHF-Voice/piper1-gpl
+    notes: "Open Home Foundation fork of Piper with 5-20 MB local CPU voice models."
+
+  - id: paradee
+    name: Paradee (8M int8)
+    kind: tts
+    runtime: ONNX / WASM
+    min_tier: 8gb
+    disk_gb: 0.009
+    ram_gb: 0.06
+    zero_residency: false
+    realtime_factor_hint: "~62x RT (1 thread)"
+    upstream_repo: https://github.com/sahilmahendrakar/paradee
+    notes: "8M-parameter multilingual TTS distilled from Kokoro-82M into an 8.5 MB int8 ONNX file."
+
+  - id: pocket-tts
+    name: Pocket TTS (100M)
+    kind: tts
+    runtime: Python / CPU
+    min_tier: 16gb
+    disk_gb: 0.25
+    ram_gb: 0.45
+    zero_residency: false
+    realtime_factor_hint: "~6x RT (~200 ms stream)"
+    upstream_repo: https://github.com/kyutai-labs/pocket-tts
+    notes: "100M-parameter CPU-first TTS with streaming latency and local voice cloning."
+
+  # --- Layer 6: Unified Voice Suite ---
+  - id: speech-cpp
+    name: speech.cpp (Unified Suite)
+    kind: voice_suite
+    runtime: ggml (C++, CPU/Vulkan)
+    min_tier: 16gb
+    disk_gb: 0.35
+    ram_gb: 0.60
+    zero_residency: false
+    realtime_factor_hint: "real time CPU/Vulkan"
+    upstream_repo: https://github.com/nyosegawa/speech.cpp
+    notes: "Unified zero-Python ggml runtime combining TTS, ASR, Silero VAD, and denoising."

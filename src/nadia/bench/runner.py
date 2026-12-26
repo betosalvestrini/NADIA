@@ -25,6 +25,116 @@ class BenchmarkResult(BaseModel):
     notes: list[str] = []
 
 
+class OpticalRecallGateResult(BaseModel):
+    """Phase 4 Gate 5 scorecard: zero-residency OCR worker RAM bounds."""
+
+    engine_id: str
+    transient_ram_mb: float
+    leaked_ram_mb: float
+    max_transient_mb: float = 200.0
+    max_leak_mb: float = 5.0
+    passed_transient_cap: bool
+    passed_reclamation: bool
+    overall_pass: bool
+    notes: list[str] = []
+
+
+class VoiceLoopGateResult(BaseModel):
+    """Phase 4 Gate 6 scorecard: real-time CPU voice loop within RAM ceiling."""
+
+    stt_id: str
+    tts_id: str
+    first_audio_ms: float
+    stt_rtf: float
+    tts_rtf: float
+    peak_total_ram_gb: float
+    budget_gb: float
+    max_first_audio_ms: float = 1000.0
+    passed_latency: bool
+    passed_realtime: bool
+    passed_memory_budget: bool
+    overall_pass: bool
+    notes: list[str] = []
+
+
+def evaluate_optical_recall_gate(
+    engine_id: str,
+    transient_ram_mb: float,
+    leaked_ram_mb: float,
+    max_transient_mb: float = 200.0,
+    max_leak_mb: float = 5.0,
+) -> OpticalRecallGateResult:
+    """Evaluate Gate 5: transient OCR spike <= 200 MB and full RAM reclamation."""
+    passed_cap = transient_ram_mb <= max_transient_mb
+    passed_reclaim = leaked_ram_mb <= max_leak_mb
+    notes: list[str] = []
+    if not passed_cap:
+        notes.append(
+            f"Transient OCR RAM ({transient_ram_mb:.1f} MB) exceeded {max_transient_mb:.1f} MB."
+        )
+    if not passed_reclaim:
+        notes.append(
+            f"OCR worker retained {leaked_ram_mb:.1f} MB after exit "
+            f"(threshold <= {max_leak_mb:.1f} MB)."
+        )
+    return OpticalRecallGateResult(
+        engine_id=engine_id,
+        transient_ram_mb=round(transient_ram_mb, 2),
+        leaked_ram_mb=round(leaked_ram_mb, 2),
+        max_transient_mb=max_transient_mb,
+        max_leak_mb=max_leak_mb,
+        passed_transient_cap=passed_cap,
+        passed_reclamation=passed_reclaim,
+        overall_pass=passed_cap and passed_reclaim,
+        notes=notes,
+    )
+
+
+def evaluate_voice_loop_gate(
+    stt_id: str,
+    tts_id: str,
+    first_audio_ms: float,
+    stt_rtf: float,
+    tts_rtf: float,
+    peak_total_ram_gb: float,
+    budget_gb: float,
+    max_first_audio_ms: float = 1000.0,
+) -> VoiceLoopGateResult:
+    """Evaluate Gate 6: < 1 s first-audio turnaround, RTF < 1.0, within RAM budget."""
+    passed_latency = first_audio_ms <= max_first_audio_ms
+    passed_rt = stt_rtf < 1.0 and tts_rtf < 1.0
+    passed_mem = peak_total_ram_gb <= budget_gb
+    notes: list[str] = []
+    if not passed_latency:
+        notes.append(
+            f"First-audio latency {first_audio_ms:.0f} ms exceeded "
+            f"{max_first_audio_ms:.0f} ms target."
+        )
+    if not passed_rt:
+        notes.append(
+            f"Voice loop not faster than real time (stt_rtf={stt_rtf:.2f}, tts_rtf={tts_rtf:.2f})."
+        )
+    if not passed_mem:
+        notes.append(
+            f"Peak voice+LLM RAM ({peak_total_ram_gb:.2f} GB) exceeded budget ({budget_gb:.2f} GB)."
+        )
+    return VoiceLoopGateResult(
+        stt_id=stt_id,
+        tts_id=tts_id,
+        first_audio_ms=round(first_audio_ms, 1),
+        stt_rtf=round(stt_rtf, 3),
+        tts_rtf=round(tts_rtf, 3),
+        peak_total_ram_gb=round(peak_total_ram_gb, 2),
+        budget_gb=round(budget_gb, 2),
+        max_first_audio_ms=max_first_audio_ms,
+        passed_latency=passed_latency,
+        passed_realtime=passed_rt,
+        passed_memory_budget=passed_mem,
+        overall_pass=passed_latency and passed_rt and passed_mem,
+        notes=notes,
+    )
+
+
 def evaluate_falsifiability_gates(
     model_id: str,
     tok_per_sec: float,

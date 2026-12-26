@@ -30,6 +30,11 @@ from nadia.catalog.schema import (
     ModelSpec,
     QuantTier,
 )
+from nadia.catalog.sidecars import (
+    SidecarKind,
+    recommend_full_stack,
+    recommend_sidecars,
+)
 from nadia.deploy.downloader import ensure_model_downloaded
 from nadia.deploy.planner import create_deployment_plan
 from nadia.hardware.governor import (
@@ -52,11 +57,15 @@ app = typer.Typer(
 models_app = typer.Typer(
     help="List, inspect, and register deployable models.", no_args_is_help=True
 )
+sidecars_app = typer.Typer(
+    help="List hardware-matched OCR and Voice (VAD/STT/TTS) sidecars.", no_args_is_help=True
+)
 backend_app = typer.Typer(
     help="Inspect, install, or register native runtimes.", no_args_is_help=True
 )
 
 app.add_typer(models_app, name="models")
+app.add_typer(sidecars_app, name="sidecars")
 app.add_typer(backend_app, name="backend")
 
 console = Console()
@@ -373,6 +382,137 @@ def models_add(
     stored, warnings = add_custom_model(spec)
     console.print(f"[green]Registered custom model:[/green] {stored.id} -> {stored.local_path}")
     for warn in warnings:
+        console.print(f"[yellow]WARN:[/yellow] {warn}")
+
+
+@sidecars_app.command("list")
+def sidecars_list(
+    kind: str | None = typer.Option(
+        None, "--kind", help="Filter by kind (ocr, vad, stt, tts, voice_suite)."
+    ),
+    show_all: bool = typer.Option(False, "--all", help="Include incompatible sidecars."),
+    json_output: bool = typer.Option(False, "--json", help="Emit JSON output."),
+    simulate_ram: float | None = typer.Option(
+        None, "--simulate-ram", help="Simulate host total RAM in GB (e.g. 4, 8, 16)."
+    ),
+    simulate_storage: str | None = typer.Option(
+        None, "--simulate-storage", help="Simulate storage class (nvme, sata_ssd, hdd)."
+    ),
+    simulate_channels: int | None = typer.Option(
+        None, "--simulate-channels", help="Simulate RAM channel count (1 or 2)."
+    ),
+) -> None:
+    """List hardware-matched OCR and Voice (VAD/STT/TTS) sidecars."""
+    profile = _resolve_profile(
+        simulate_ram=simulate_ram,
+        simulate_storage=simulate_storage,
+        simulate_channels=simulate_channels,
+    )
+    kind_enum = SidecarKind(kind.strip().lower()) if kind else None
+    recs = recommend_sidecars(profile, kind=kind_enum, include_incompatible=show_all)
+
+    if json_output:
+        console.print_json(
+            json.dumps(
+                {
+                    "hardware": profile.model_dump(mode="json"),
+                    "sidecars": [r.model_dump(mode="json") for r in recs],
+                }
+            )
+        )
+        return
+
+    sim_note = " (SIMULATED)" if profile.is_simulated else ""
+    console.print(
+        f"[bold cyan]Host:[/bold cyan] {profile.total_ram_gb:.1f} GB RAM "
+        f"(tier={profile.ram_tier.value}){sim_note}"
+    )
+    table = Table(title="Multimodal Sidecars (OCR & Voice)", show_lines=False, pad_edge=False)
+    table.add_column("Status", no_wrap=True)
+    table.add_column("Sidecar ID", style="bold", no_wrap=True)
+    table.add_column("Kind", no_wrap=True)
+    table.add_column("Disk", justify="right", no_wrap=True)
+    table.add_column("RAM", justify="right", no_wrap=True)
+    table.add_column("Policy")
+    table.add_column("Runtime")
+    for rec in recs:
+        sc = rec.sidecar
+        disk_label = f"{sc.disk_gb * 1024:.0f}M" if sc.disk_gb < 1.0 else f"{sc.disk_gb:.2f}G"
+        ram_label = f"{sc.ram_gb * 1024:.0f}M" if sc.ram_gb < 1.0 else f"{sc.ram_gb:.2f}G"
+        table.add_row(
+            _STATUS_STYLE[rec.status],
+            sc.id,
+            sc.kind.value,
+            disk_label,
+            ram_label,
+            rec.execution_policy,
+            sc.runtime,
+        )
+    console.print(table)
+
+
+@sidecars_app.command("stack")
+def sidecars_stack(
+    task: str | None = typer.Option(None, "--task", help="Optional LLM task filter."),
+    json_output: bool = typer.Option(False, "--json", help="Emit JSON output."),
+    simulate_ram: float | None = typer.Option(
+        None, "--simulate-ram", help="Simulate host total RAM in GB (e.g. 4, 8, 16)."
+    ),
+    simulate_storage: str | None = typer.Option(
+        None, "--simulate-storage", help="Simulate storage class (nvme, sata_ssd, hdd)."
+    ),
+    simulate_channels: int | None = typer.Option(
+        None, "--simulate-channels", help="Simulate RAM channel count (1 or 2)."
+    ),
+) -> None:
+    """Recommend a complete 6-layer local stack (LLM + OCR + VAD + STT + TTS)."""
+    profile = _resolve_profile(
+        simulate_ram=simulate_ram,
+        simulate_storage=simulate_storage,
+        simulate_channels=simulate_channels,
+    )
+    stack = recommend_full_stack(profile, task=task)
+    if json_output:
+        console.print_json(json.dumps(stack.model_dump(mode="json")))
+        return
+
+    body = Table(show_header=False, box=None, padding=(0, 2))
+    body.add_column("Layer", style="bold cyan")
+    body.add_column("Selection")
+    body.add_row(
+        "LLM Core",
+        f"{stack.llm.model.id} (~{stack.llm.est_tok_s:.1f} tok/s)" if stack.llm else "none",
+    )
+    body.add_row(
+        "OCR Recall (L5)",
+        f"{stack.ocr.sidecar.id} ({stack.ocr.execution_policy})" if stack.ocr else "none",
+    )
+    body.add_row(
+        "VAD (L6)",
+        f"{stack.vad.sidecar.id} ({stack.vad.execution_policy})" if stack.vad else "none",
+    )
+    body.add_row(
+        "STT (L6)",
+        f"{stack.stt.sidecar.id} ({stack.stt.execution_policy})" if stack.stt else "none",
+    )
+    body.add_row(
+        "TTS (L6)",
+        f"{stack.tts.sidecar.id} ({stack.tts.execution_policy})" if stack.tts else "none",
+    )
+    body.add_row("Total Disk", f"{stack.total_disk_gb:.2f} GB")
+    body.add_row(
+        "Steady-State RAM",
+        f"{stack.steady_state_ram_gb:.2f} GB / {stack.budget_gb:.2f} GB",
+    )
+    body.add_row("Peak Transient RAM", f"{stack.peak_transient_ram_gb:.2f} GB (with STT/OCR)")
+    fit_label = "[green]YES[/green]" if stack.fits_steady_state_budget else "[yellow]TIGHT[/yellow]"
+    body.add_row("Fits Steady Budget", fit_label)
+
+    title = f"N.A.D.I.A. Recommended 6-Layer Stack ({stack.ram_tier.value})"
+    if profile.is_simulated:
+        title += " (SIMULATED)"
+    console.print(Panel(body, title=title, border_style="cyan"))
+    for warn in stack.warnings:
         console.print(f"[yellow]WARN:[/yellow] {warn}")
 
 
