@@ -111,7 +111,7 @@
           <!-- Centered Hero Empty State (Odysseus-inspired) -->
           <div class="chat-hero" id="chatHero">
             <div class="hero-glow"></div>
-            <canvas id="heroMascotCanvas" width="120" height="120" title="Click to pet or wake!"></canvas>
+            <canvas id="heroMascotCanvas" width="160" height="160" title="Click to pet or wake!"></canvas>
             <h2 class="hero-title" id="heroTitle">Mochi</h2>
             <p class="hero-subtitle">Local-first · Private · Running on your device</p>
             <div class="hero-status-pill" id="heroModelPill">Checking local model…</div>
@@ -342,7 +342,7 @@
       <div class="mascot-card" id="mascotCard" title="Click to pet or wake!">
         <div class="state-badge" id="stateBadge">idle</div>
         <div class="canvas-wrap" id="canvasWrap">
-          <canvas id="mascotCanvas" width="160" height="160"></canvas>
+          <canvas id="mascotCanvas" width="200" height="200"></canvas>
         </div>
         <p class="status-line" id="statusLine">Ready on your device.</p>
         <div class="meter-wrap" aria-label="Voice activity level">
@@ -361,12 +361,35 @@
     </aside>
   </div>
 
-  <!-- Always-Visible Floating Mascot Buddy (shown when right dock is closed) -->
-  <div class="floating-mascot hidden" id="floatingMascot" title="Click to pet or wake!">
+  <!-- Always-Visible Draggable Floating Mascot Buddy (shown on non-Chat tabs) -->
+  <div class="floating-mascot hidden" id="floatingMascot" title="Drag to move · Click to quick-chat!">
     <span class="float-state-badge" id="floatStateBadge">idle</span>
     <canvas id="floatMascotCanvas" width="76" height="76"></canvas>
-    <button type="button" id="btnFloatOpenDock" class="float-dock-btn" title="Open Companion &amp; Widgets dock">Dock</button>
+    <span class="float-ask-label">Ask</span>
   </div>
+
+  <!-- Floating Quick-Chat Window (for Calendar / Tasks / Tools / Models / Memory tabs) -->
+  <section class="floating-chat-pop hidden" id="floatingChatPop" aria-label="Quick assistant chat">
+    <div class="float-chat-head">
+      <strong id="floatChatTitle">Quick Ask · Mochi</strong>
+      <div class="head-actions">
+        <button type="button" id="btnFloatOpenFullChat" class="widget-mini-btn" title="Open full Chat tab">Full Chat ↗</button>
+        <button type="button" id="btnCloseFloatChat" class="icon-btn" aria-label="Close quick chat">✕</button>
+      </div>
+    </div>
+    <div class="float-chat-log" id="floatChatLog" role="log" aria-live="polite"></div>
+    <form class="float-chat-form" id="floatChatForm">
+      <button type="button" id="btnFloatMic" class="pill-toggle mic-pill" title="Speak to add event, task, or note">Talk</button>
+      <input
+        type="text"
+        id="floatChatInput"
+        class="search-input"
+        placeholder="Add event, task, note, or ask…"
+        autocomplete="off"
+      />
+      <button type="submit" id="btnFloatSend" class="send-arrow-btn float-send-btn" aria-label="Send">↑</button>
+    </form>
+  </section>
 
   <!-- Expandable Floating Widget Window (Calendar / Tasks / Weather) -->
   <aside class="drawer drawer-wide hidden" id="widgetExpandDrawer" aria-label="Expanded widget">

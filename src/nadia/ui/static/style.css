@@ -474,8 +474,43 @@ button:active { transform: scale(0.97); }
   justify-content: space-between;
   gap: 10px;
 }
-.task-item { background: var(--bg); }
+.task-item {
+  background: var(--bg);
+  align-items: flex-start;
+}
 .task-item.done .task-text { text-decoration: line-through; opacity: 0.55; }
+.task-item.expandable .task-main { cursor: pointer; }
+.task-text {
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.task-item.expanded .task-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.task-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.task-full-body {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.55;
+  font-size: 13.5px;
+}
 .task-check-btn {
   width: 24px;
   height: 24px;
@@ -537,8 +572,8 @@ button:active { transform: scale(0.97); }
   pointer-events: none;
 }
 #heroMascotCanvas {
-  width: 116px;
-  height: 116px;
+  width: 148px;
+  height: 148px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   cursor: pointer;
@@ -858,8 +893,8 @@ button:active { transform: scale(0.97); }
   padding: 4px 0 2px;
 }
 #mascotCanvas {
-  width: 136px;
-  height: 136px;
+  width: 176px;
+  height: 176px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -1301,31 +1336,34 @@ button:active { transform: scale(0.97); }
 }
 .group-header:first-child { margin-top: 0; padding-top: 2px; }
 
-/* ---------- Always-Visible Floating Mascot ---------- */
+/* ---------- Always-Visible Draggable Floating Mascot & Quick-Chat ---------- */
 .floating-mascot {
   position: fixed;
   right: 18px;
   bottom: 18px;
-  z-index: 35;
+  z-index: 36;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 6px 8px 7px;
+  padding: 6px 8px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
-  cursor: pointer;
+  cursor: grab;
   user-select: none;
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  touch-action: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
-.floating-mascot:hover { border-color: var(--accent); transform: translateY(-2px); }
+.floating-mascot:hover { border-color: var(--accent); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5); }
+.floating-mascot.dragging { cursor: grabbing; border-color: var(--accent); opacity: 0.94; }
 #floatMascotCanvas {
   width: 68px;
   height: 68px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  pointer-events: none;
 }
 .float-state-badge {
   position: absolute;
@@ -1339,18 +1377,69 @@ button:active { transform: scale(0.97); }
   letter-spacing: 0.4px;
   padding: 1px 6px;
   border-radius: 999px;
+  pointer-events: none;
 }
-.float-dock-btn {
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 1px 8px;
+.float-ask-label {
   font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  pointer-events: none;
 }
-.float-dock-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.floating-chat-pop {
+  position: fixed;
+  right: 18px;
+  bottom: 112px;
+  width: min(360px, calc(100vw - 24px));
+  height: min(420px, calc(100vh - 110px));
+  z-index: 38;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.float-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-alt);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.float-chat-log {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.float-chat-log .msg {
+  max-width: 92%;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  border-radius: 12px;
+}
+.float-chat-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+.float-chat-form .search-input { flex: 1 1 auto; min-width: 0; font-size: 12.5px; padding: 6px 10px; }
+.float-send-btn { width: 30px; height: 30px; font-size: 15px; flex-shrink: 0; }
+.widget-clickable { cursor: pointer; }
 
 /* ---------- Android-Style Weather Forecast ---------- */
 .wx-mini-strip {

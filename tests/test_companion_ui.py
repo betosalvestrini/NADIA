@@ -498,8 +498,19 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
             "calViewModeBar",
             "btnCalToggleCreate",
             "calCreatePanel",
+            "floatingChatPop",
+            "floatChatLog",
+            "floatChatInput",
+            "btnFloatMic",
+            "btnFloatSend",
+            'width="200" height="200"',
         ):
             assert marker in html, f"missing marker {marker}"
+
+        js_src = client.get("/ui/static/app.js").text
+        assert r"\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)" in js_src
+        assert "nadia_float_mascot_pos" in js_src
+        assert "openItemDetailDrawer" in js_src
 
         # Layout prefs + always_show_mascot persist
         lp = client.post(

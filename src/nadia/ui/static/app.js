@@ -23,7 +23,7 @@
     { id: "weather", category: "Weather & Time", name: "Weather", desc: "Live temperature, rain chance, pixel-art icon & 5-day forecast.", defaultSpan: 2 },
     { id: "location", category: "Weather & Time", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1 },
     { id: "calendar_next", category: "Productivity & Schedule", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2 },
-    { id: "tasks", category: "Productivity & Schedule", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 1 },
+    { id: "tasks", category: "Productivity & Schedule", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 2 },
   ];
 
   const TOOL_GROUPS = [
@@ -152,14 +152,86 @@
     }
   };
 
+  const FLOAT_POS_KEY = "nadia_float_mascot_pos";
+
+  const clampFloatPos = (left, top) => {
+    const el = $("floatingMascot");
+    const w = (el && el.offsetWidth) || 86;
+    const h = (el && el.offsetHeight) || 96;
+    return {
+      left: Math.max(8, Math.min(window.innerWidth - w - 8, left)),
+      top: Math.max(56, Math.min(window.innerHeight - h - 8, top)),
+    };
+  };
+
+  const positionFloatChatNearMascot = () => {
+    const pop = $("floatingChatPop");
+    const buddy = $("floatingMascot");
+    if (!pop || !buddy || pop.classList.contains("hidden")) return;
+    const br = buddy.getBoundingClientRect();
+    const pw = Math.min(360, window.innerWidth - 24);
+    const ph = Math.min(420, window.innerHeight - 110);
+    let left = br.right - pw;
+    if (left < 12) left = Math.min(window.innerWidth - pw - 12, br.left);
+    let top = br.top - ph - 10;
+    if (top < 56) top = Math.min(window.innerHeight - ph - 12, br.bottom + 10);
+    pop.style.left = `${Math.max(12, Math.min(window.innerWidth - pw - 12, left))}px`;
+    pop.style.top = `${Math.max(56, Math.min(window.innerHeight - ph - 12, top))}px`;
+    pop.style.right = "auto";
+    pop.style.bottom = "auto";
+  };
+
+  const applySavedFloatPos = () => {
+    const el = $("floatingMascot");
+    if (!el) return;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(FLOAT_POS_KEY) || "null"); } catch (_) {}
+    if (saved && typeof saved.left === "number" && typeof saved.top === "number") {
+      const c = clampFloatPos(saved.left, saved.top);
+      el.style.left = `${c.left}px`;
+      el.style.top = `${c.top}px`;
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+    } else {
+      const rightOffset = state.rightDockOpen && window.innerWidth > 960 ? 320 : 18;
+      el.style.left = "auto";
+      el.style.top = "auto";
+      el.style.right = `${rightOffset}px`;
+      el.style.bottom = "18px";
+    }
+    positionFloatChatNearMascot();
+  };
+
   const renderMessageText = (container, text) => {
     container.textContent = "";
-    const parts = String(text || "").split(/(https?:\/\/[^\s<>)"'`]+|`[^`]+`)/g);
-    parts.forEach((part) => {
-      if (!part) return;
-      if (part.startsWith("http://") || part.startsWith("https://")) {
-        const cleanUrl = part.replace(/[.,;!?]+$/, "");
-        const trail = part.slice(cleanUrl.length);
+    const tokenRe = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|(https?:\/\/[^\s<>[\]()'"`]+)/g;
+    const src = String(text || "");
+    let lastIdx = 0;
+    let m;
+    while ((m = tokenRe.exec(src)) !== null) {
+      if (m.index > lastIdx) {
+        container.appendChild(document.createTextNode(src.slice(lastIdx, m.index)));
+      }
+      if (m[1] && m[2]) {
+        // Markdown link: [label](https://...)
+        const a = document.createElement("a");
+        a.className = "chat-link";
+        a.href = m[2].replace(/[.,;!?]+$/, "");
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = m[1];
+        container.appendChild(a);
+      } else if (m[3]) {
+        const code = document.createElement("code");
+        code.textContent = m[3];
+        container.appendChild(code);
+      } else if (m[4]) {
+        const strong = document.createElement("strong");
+        strong.textContent = m[4];
+        container.appendChild(strong);
+      } else if (m[5]) {
+        const cleanUrl = m[5].replace(/[.,;!?]+$/, "");
+        const trail = m[5].slice(cleanUrl.length);
         const a = document.createElement("a");
         a.className = "chat-link";
         a.href = cleanUrl;
@@ -168,14 +240,12 @@
         a.textContent = cleanUrl;
         container.appendChild(a);
         if (trail) container.appendChild(document.createTextNode(trail));
-      } else if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
-        const code = document.createElement("code");
-        code.textContent = part.slice(1, -1);
-        container.appendChild(code);
-      } else {
-        container.appendChild(document.createTextNode(part));
       }
-    });
+      lastIdx = tokenRe.lastIndex;
+    }
+    if (lastIdx < src.length) {
+      container.appendChild(document.createTextNode(src.slice(lastIdx)));
+    }
   };
 
   const setPressed = (btn, val) => { if (btn) btn.setAttribute("aria-pressed", val ? "true" : "false"); };
@@ -208,8 +278,10 @@
   const applyLayoutState = () => {
     $("companionDock").classList.toggle("collapsed", !state.rightDockOpen);
     $("leftRail").classList.toggle("collapsed", Boolean(state.leftRailCollapsed));
-    const showFloat = state.alwaysShowMascot && !state.rightDockOpen;
+    const showFloat = state.alwaysShowMascot && state.activeView !== "chat";
     if ($("floatingMascot")) $("floatingMascot").classList.toggle("hidden", !showFloat);
+    if (!showFloat && $("floatingChatPop")) $("floatingChatPop").classList.add("hidden");
+    if (showFloat) applySavedFloatPos();
     setPressed($("btnAlwaysMascot"), state.alwaysShowMascot);
     setPressed($("btnAlwaysMascotWidgets"), state.alwaysShowMascot);
   };
@@ -269,6 +341,7 @@
     const clean = (name || "Mochi").trim();
     $("personaTitle").textContent = clean;
     if ($("heroTitle")) $("heroTitle").textContent = clean;
+    if ($("floatChatTitle")) $("floatChatTitle").textContent = `Quick Ask · ${clean}`;
     $("promptInput").placeholder = `Message ${clean}… (or paste a calendar .ics link)`;
   };
 
@@ -346,6 +419,7 @@
     else if (target === "tools") { $("convTitle").textContent = "Hot / Cold Tools"; renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true); }
     else if (target === "models") { $("convTitle").textContent = "Models Cookbook"; loadModelsInto($("viewModelsList"), $("viewModelsNote")); }
     else if (target === "memory") { $("convTitle").textContent = "Optical Memory"; loadMemoryView(); }
+    applyLayoutState();
   };
 
   // --- Conversations ---
@@ -620,6 +694,76 @@
     renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), true);
   };
 
+  const openItemDetailDrawer = (item) => {
+    closeAllDrawers();
+    const drawer = $("widgetExpandDrawer");
+    const titleEl = $("widgetExpandTitle");
+    const actionBtn = $("widgetExpandAction");
+    const body = $("widgetExpandBody");
+    titleEl.textContent = item.kind === "note" ? `Note #${item.id}` : `${item.label} #${item.id}`;
+    actionBtn.textContent = "Open Tasks →";
+    actionBtn.classList.remove("hidden");
+    actionBtn.onclick = () => { closeAllDrawers(); switchView("tasks"); };
+    body.innerHTML = "";
+
+    const meta = document.createElement("div");
+    meta.className = "chip-strip";
+    const kBadge = document.createElement("span");
+    kBadge.className = "mini-badge cold";
+    kBadge.textContent = item.kind === "note" ? "Note" : item.label;
+    meta.appendChild(kBadge);
+    if (item.kind !== "note") {
+      const sBadge = document.createElement("span");
+      sBadge.className = `mini-badge ${item.done ? "ok" : ""}`;
+      sBadge.textContent = item.done ? "done" : "pending";
+      meta.appendChild(sBadge);
+    }
+    if (item.when || item.created_at) {
+      const dBadge = document.createElement("span");
+      dBadge.className = "hint";
+      dBadge.textContent = item.when ? `When: ${item.when}` : String(item.created_at).replace("T", " ");
+      meta.appendChild(dBadge);
+    }
+    body.appendChild(meta);
+
+    const fullBox = document.createElement("div");
+    fullBox.className = "task-full-body";
+    renderMessageText(fullBox, item.text || "");
+    body.appendChild(fullBox);
+
+    const btnRow = document.createElement("div");
+    btnRow.className = "cal-btn-row";
+    if (item.kind !== "note") {
+      const tog = document.createElement("button");
+      tog.type = "button";
+      tog.className = "pill-btn primary-soft";
+      tog.textContent = item.done ? "Mark Pending" : "Mark Done";
+      tog.addEventListener("click", async () => {
+        await fetch("/nadia/ui/tasks/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: item.kind, id: item.id }) });
+        item.done = !item.done;
+        openItemDetailDrawer(item);
+        if (state.activeView === "tasks") loadTasksView();
+        pollWidgets();
+      });
+      btnRow.appendChild(tog);
+    }
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "pill-btn";
+    del.textContent = "Delete";
+    del.addEventListener("click", async () => {
+      await fetch(`/nadia/ui/tasks/${encodeURIComponent(item.kind)}/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      closeAllDrawers();
+      if (state.activeView === "tasks") loadTasksView();
+      pollWidgets();
+    });
+    btnRow.appendChild(del);
+    body.appendChild(btnRow);
+
+    drawer.classList.remove("hidden");
+    $("drawerBackdrop").classList.remove("hidden");
+  };
+
   // --- Expandable Floating Widget Windows (Calendar / Tasks / Weather) ---
   const openWidgetExpand = async (kind) => {
     closeAllDrawers();
@@ -762,13 +906,14 @@
       }
       combined.forEach((it) => {
         const row = document.createElement("div");
-        row.className = "task-item" + (it.done ? " done" : "");
+        row.className = "task-item expandable" + (it.done ? " done" : "");
         const chk = document.createElement("button");
         chk.type = "button";
         chk.className = "task-check-btn";
         setPressed(chk, Boolean(it.done));
         chk.textContent = it.done ? "✓" : "";
-        chk.addEventListener("click", async () => {
+        chk.addEventListener("click", async (e) => {
+          e.stopPropagation();
           await fetch("/nadia/ui/tasks/toggle", {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: it.kind, id: it.id }),
           });
@@ -776,18 +921,27 @@
           pollWidgets();
         });
         const main = document.createElement("div"); main.className = "task-main";
-        const txt = document.createElement("div"); txt.className = "task-text"; txt.textContent = it.text || "";
-        const badge = document.createElement("span"); badge.className = "mini-badge"; badge.textContent = it.label;
+        const txt = document.createElement("div"); txt.className = "task-text"; renderMessageText(txt, it.text || "");
+        const badge = document.createElement("span"); badge.className = "mini-badge"; badge.textContent = it.when ? `${it.label} · ${it.when}` : it.label;
         main.appendChild(txt); main.appendChild(badge);
-        row.appendChild(chk); row.appendChild(main);
+        main.addEventListener("click", () => row.classList.toggle("expanded"));
+        const exp = document.createElement("button"); exp.type = "button"; exp.className = "widget-mini-btn"; exp.textContent = "View";
+        exp.addEventListener("click", (e) => { e.stopPropagation(); openItemDetailDrawer(it); });
+        row.appendChild(chk); row.appendChild(main); row.appendChild(exp);
         body.appendChild(row);
       });
       if ((data.notes || []).length) {
         const hdr = document.createElement("div"); hdr.className = "group-header"; hdr.textContent = "Notes";
         body.appendChild(hdr);
-        data.notes.slice(-5).reverse().forEach((n) => {
-          const row = document.createElement("div"); row.className = "tool-row";
-          row.textContent = n.text || "";
+        data.notes.slice().reverse().forEach((n) => {
+          const row = document.createElement("div"); row.className = "task-item expandable";
+          const main = document.createElement("div"); main.className = "task-main";
+          const txt = document.createElement("div"); txt.className = "task-text"; renderMessageText(txt, n.text || "");
+          main.appendChild(txt);
+          main.addEventListener("click", () => row.classList.toggle("expanded"));
+          const exp = document.createElement("button"); exp.type = "button"; exp.className = "widget-mini-btn"; exp.textContent = "View";
+          exp.addEventListener("click", (e) => { e.stopPropagation(); openItemDetailDrawer({ ...n, kind: "note", label: "Note" }); });
+          row.appendChild(main); row.appendChild(exp);
           body.appendChild(row);
         });
       }
@@ -1111,40 +1265,55 @@
       tList.innerHTML = "";
       if (!combined.length) tList.innerHTML = "<p class='hint'>No tasks or reminders yet. Add one above!</p>";
       else combined.forEach((it) => {
-        const row = document.createElement("div"); row.className = "task-item" + (it.done ? " done" : "");
+        const row = document.createElement("div"); row.className = "task-item expandable" + (it.done ? " done" : "");
         const chk = document.createElement("button"); chk.type = "button"; chk.className = "task-check-btn";
         setPressed(chk, Boolean(it.done)); chk.textContent = it.done ? "✓" : "";
-        chk.addEventListener("click", async () => {
+        chk.addEventListener("click", async (e) => {
+          e.stopPropagation();
           await fetch("/nadia/ui/tasks/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: it.kind, id: it.id }) });
           loadTasksView(); pollWidgets();
         });
         const main = document.createElement("div"); main.className = "task-main";
-        const txt = document.createElement("div"); txt.className = "task-text"; txt.textContent = it.text || "";
+        const txt = document.createElement("div"); txt.className = "task-text"; renderMessageText(txt, it.text || "");
         const badge = document.createElement("span"); badge.className = "mini-badge"; badge.textContent = it.when ? `${it.label} · ${it.when}` : it.label;
         main.appendChild(txt); main.appendChild(badge);
+        main.title = "Click to expand / collapse";
+        main.addEventListener("click", () => row.classList.toggle("expanded"));
+        const acts = document.createElement("div"); acts.className = "task-actions";
+        const exp = document.createElement("button"); exp.type = "button"; exp.className = "widget-mini-btn"; exp.textContent = "Expand";
+        exp.addEventListener("click", (e) => { e.stopPropagation(); openItemDetailDrawer(it); });
         const del = document.createElement("button"); del.type = "button"; del.className = "icon-btn"; del.textContent = "✕";
-        del.addEventListener("click", async () => {
+        del.addEventListener("click", async (e) => {
+          e.stopPropagation();
           await fetch(`/nadia/ui/tasks/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.id)}`, { method: "DELETE" });
           loadTasksView(); pollWidgets();
         });
-        row.appendChild(chk); row.appendChild(main); row.appendChild(del); tList.appendChild(row);
+        acts.appendChild(exp); acts.appendChild(del);
+        row.appendChild(chk); row.appendChild(main); row.appendChild(acts); tList.appendChild(row);
       });
 
       nList.innerHTML = "";
       const notes = data.notes || [];
       if (!notes.length) nList.innerHTML = "<p class='hint'>No saved notes yet.</p>";
       else notes.slice().reverse().forEach((n) => {
-        const row = document.createElement("div"); row.className = "task-item";
+        const row = document.createElement("div"); row.className = "task-item expandable";
         const main = document.createElement("div"); main.className = "task-main";
-        const txt = document.createElement("div"); txt.className = "task-text"; txt.textContent = n.text || "";
+        const txt = document.createElement("div"); txt.className = "task-text"; renderMessageText(txt, n.text || "");
         const sub = document.createElement("div"); sub.className = "hint"; sub.textContent = (n.created_at || "").replace("T", " ");
         main.appendChild(txt); if (sub.textContent) main.appendChild(sub);
+        main.title = "Click to expand / collapse";
+        main.addEventListener("click", () => row.classList.toggle("expanded"));
+        const acts = document.createElement("div"); acts.className = "task-actions";
+        const exp = document.createElement("button"); exp.type = "button"; exp.className = "widget-mini-btn"; exp.textContent = "Expand";
+        exp.addEventListener("click", (e) => { e.stopPropagation(); openItemDetailDrawer({ ...n, kind: "note", label: "Note" }); });
         const del = document.createElement("button"); del.type = "button"; del.className = "icon-btn"; del.textContent = "✕";
-        del.addEventListener("click", async () => {
+        del.addEventListener("click", async (e) => {
+          e.stopPropagation();
           await fetch(`/nadia/ui/tasks/note/${encodeURIComponent(n.id)}`, { method: "DELETE" });
           loadTasksView(); pollWidgets();
         });
-        row.appendChild(main); row.appendChild(del); nList.appendChild(row);
+        acts.appendChild(exp); acts.appendChild(del);
+        row.appendChild(main); row.appendChild(acts); nList.appendChild(row);
       });
     } catch (_) { tList.innerHTML = "<p class='hint'>Could not load tasks.</p>"; }
   };
@@ -1373,6 +1542,13 @@
         bar.appendChild(fill); card.appendChild(bar);
       }
       if (extra.bodyEl) card.appendChild(extra.bodyEl);
+      if (typeof extra.onBodyClick === "function") {
+        card.classList.add("widget-clickable");
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button") || e.target.closest(".widget-resize-handle")) return;
+          extra.onBodyClick();
+        });
+      }
       attachResizeHandle(card, wid, span);
       dock.appendChild(card);
     };
@@ -1418,7 +1594,7 @@
             });
             outer.appendChild(strip);
           }
-          makeCard(wid, w.city || "Weather", null, null, { span2: true, actionEl: mkMiniBtn("Expand", () => openWidgetExpand("weather")), bodyEl: outer });
+          makeCard(wid, w.city || "Weather", null, null, { span2: true, actionEl: mkMiniBtn("Expand", () => openWidgetExpand("weather")), bodyEl: outer, onBodyClick: () => openWidgetExpand("weather") });
         }
       } else if (wid === "location" && data.location) {
         makeCard(wid, "Location", data.location.time, `${data.location.city} · ${data.location.date}`);
@@ -1438,7 +1614,7 @@
         const acts = document.createElement("span"); acts.style.display = "inline-flex"; acts.style.gap = "4px";
         acts.appendChild(mkMiniBtn("Expand", () => openWidgetExpand("calendar")));
         acts.appendChild(mkMiniBtn("Open", () => switchView("calendar")));
-        makeCard(wid, `Calendar (${cal.sources_count})`, null, null, { span2: true, actionEl: acts, bodyEl: wrap });
+        makeCard(wid, `Calendar (${cal.sources_count})`, null, null, { span2: true, actionEl: acts, bodyEl: wrap, onBodyClick: () => openWidgetExpand("calendar") });
       } else if (wid === "tasks" && data.tasks) {
         const t = data.tasks;
         const wrap = document.createElement("div"); wrap.className = "widget-events";
@@ -1455,7 +1631,7 @@
         const acts = document.createElement("span"); acts.style.display = "inline-flex"; acts.style.gap = "4px";
         acts.appendChild(mkMiniBtn("Expand", () => openWidgetExpand("tasks")));
         acts.appendChild(mkMiniBtn("Open", () => switchView("tasks")));
-        makeCard(wid, "Tasks", `${t.reminders} rem · ${t.checklists_pending} todo`, `${t.notes} note(s)`, { actionEl: acts, ...(wrap.childNodes.length ? { bodyEl: wrap } : {}) });
+        makeCard(wid, "Tasks", `${t.reminders} rem · ${t.checklists_pending} todo`, `${t.notes} note(s)`, { span2: true, actionEl: acts, onBodyClick: () => openWidgetExpand("tasks"), ...(wrap.childNodes.length ? { bodyEl: wrap } : {}) });
       } else if (wid === "tools_status" && data.tools_status) {
         const ts = data.tools_status;
         const actWrap = document.createElement("span"); actWrap.style.display = "inline-flex"; actWrap.style.gap = "4px";
@@ -1640,16 +1816,190 @@
     if (qp.get("ask")) sendMessage(qp.get("ask"));
   };
 
-  // --- Wire Navigation, Mascot, Calendar, Tasks, Tools & Drawers ---
+  // --- Floating Quick-Chat Window (Non-Chat Tabs) ---
+  const appendFloatMsg = (role, text, meta) => {
+    const log = $("floatChatLog");
+    const div = document.createElement("div");
+    div.className = `msg ${role}`;
+    if (role === "assistant" && text) renderMessageText(div, text);
+    else div.textContent = text;
+    if (meta) appendMeta(div, meta);
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  };
+
+  const toggleFloatingChat = () => {
+    const pop = $("floatingChatPop");
+    if (!pop) return;
+    const willOpen = pop.classList.contains("hidden");
+    pop.classList.toggle("hidden", !willOpen);
+    if (willOpen) {
+      positionFloatChatNearMascot();
+      const log = $("floatChatLog");
+      if (!log.children.length) {
+        appendFloatMsg("system-note", "Quick-add events, tasks, reminders, or notes without leaving this page.");
+      }
+      $("floatChatInput").focus();
+    }
+  };
+
+  const sendQuickMessage = async (rawText) => {
+    const text = (rawText || "").trim();
+    if (!text || state.busy) return;
+    state.lastActivity = Date.now();
+    state.previewing = false;
+    state.busy = true;
+    appendFloatMsg("user", text);
+    const msgsToSend = [...state.messages, { role: "user", content: text }];
+    state.messages.push({ role: "user", content: text });
+    const aEl = appendFloatMsg("assistant", "");
+    const tNode = document.createTextNode("");
+    aEl.textContent = "";
+    aEl.appendChild(tNode);
+    setMascotState("thinking");
+    let full = "";
+    try {
+      const resp = await fetch("/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: ($("telModel") && $("telModel").textContent) || state.activeModel || "local",
+          messages: msgsToSend,
+          stream: true,
+          web_search: state.searchMode,
+          assistant_tools: true,
+          use_default_prompt: true,
+          nadia_ui_events: true,
+        }),
+      });
+      if (!resp.ok || !resp.body) { tNode.nodeValue = `Error (${resp.status})`; return; }
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let pending = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split("\n");
+        pending = lines.pop() || "";
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6).trim();
+          if (payload === "[DONE]") continue;
+          let obj = null;
+          try { obj = JSON.parse(payload); } catch (_) { continue; }
+          if (obj.nadia_state) { setMascotState(obj.nadia_state, obj.detail); continue; }
+          if (obj.nadia_meta) { appendMeta(aEl, obj.nadia_meta); continue; }
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content;
+          if (delta) { full += delta; tNode.nodeValue = full; $("floatChatLog").scrollTop = $("floatChatLog").scrollHeight; }
+        }
+      }
+      if (full) {
+        const metaEl = aEl.querySelector(".msg-meta");
+        renderMessageText(aEl, full);
+        if (metaEl) aEl.appendChild(metaEl);
+        state.messages.push({ role: "assistant", content: full });
+        await persistCurrentConversation();
+        // Refresh the current tab live behind the quick-chat window!
+        if (state.activeView === "calendar") loadCalendarView();
+        else if (state.activeView === "tasks") loadTasksView();
+        else if (state.activeView === "memory") loadMemoryView();
+        pollWidgets();
+      }
+    } catch (err) {
+      tNode.nodeValue = `Error: ${err.message}`;
+    } finally {
+      state.busy = false;
+      state.lastActivity = Date.now();
+      if (!state.speakingAudio && !mic.recording) setMascotState("idle");
+    }
+  };
+
+  // --- Wire Navigation, Draggable Mascot, Quick-Chat, Calendar, Tasks & Drawers ---
   document.querySelectorAll(".rail-nav .rail-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
   $("btnToggleLeftRail").addEventListener("click", () => { state.leftRailCollapsed = !state.leftRailCollapsed; applyLayoutState(); persistLayoutPrefs(); });
   $("btnMobileMenu").addEventListener("click", () => $("leftRail").classList.toggle("mobile-open"));
   $("btnToggleRightDock").addEventListener("click", () => { state.rightDockOpen = !state.rightDockOpen; applyLayoutState(); persistLayoutPrefs(); });
   $("btnCloseRightDock").addEventListener("click", () => { state.rightDockOpen = false; applyLayoutState(); persistLayoutPrefs(); });
-  $("btnFloatOpenDock").addEventListener("click", (e) => { e.stopPropagation(); state.rightDockOpen = true; applyLayoutState(); persistLayoutPrefs(); });
   const toggleAlwaysMascot = async () => { state.alwaysShowMascot = !state.alwaysShowMascot; applyLayoutState(); await persistLayoutPrefs(); };
   $("btnAlwaysMascot").addEventListener("click", toggleAlwaysMascot);
   $("btnAlwaysMascotWidgets").addEventListener("click", toggleAlwaysMascot);
+
+  // Draggable floating mascot (drag > 6px moves & persists; click toggles floating quick-chat!)
+  if ($("floatingMascot")) {
+    const buddy = $("floatingMascot");
+    buddy.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const rect = buddy.getBoundingClientRect();
+      let moved = false;
+      buddy.setPointerCapture(e.pointerId);
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 6) {
+          moved = true;
+          buddy.classList.add("dragging");
+        }
+        if (moved) {
+          const c = clampFloatPos(rect.left + dx, rect.top + dy);
+          buddy.style.left = `${c.left}px`;
+          buddy.style.top = `${c.top}px`;
+          buddy.style.right = "auto";
+          buddy.style.bottom = "auto";
+          positionFloatChatNearMascot();
+        }
+      };
+      const onUp = (ev) => {
+        buddy.removeEventListener("pointermove", onMove);
+        buddy.removeEventListener("pointerup", onUp);
+        buddy.removeEventListener("pointercancel", onUp);
+        buddy.classList.remove("dragging");
+        try { buddy.releasePointerCapture(ev.pointerId); } catch (_) {}
+        if (moved) {
+          const r = buddy.getBoundingClientRect();
+          try { localStorage.setItem(FLOAT_POS_KEY, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (_) {}
+        } else {
+          petMascot();
+          toggleFloatingChat();
+        }
+      };
+      buddy.addEventListener("pointermove", onMove);
+      buddy.addEventListener("pointerup", onUp);
+      buddy.addEventListener("pointercancel", onUp);
+    });
+    window.addEventListener("resize", () => { if (!buddy.classList.contains("hidden")) applySavedFloatPos(); });
+  }
+
+  $("btnCloseFloatChat").addEventListener("click", () => $("floatingChatPop").classList.add("hidden"));
+  $("btnFloatOpenFullChat").addEventListener("click", () => { $("floatingChatPop").classList.add("hidden"); switchView("chat"); });
+  $("floatChatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = $("floatChatInput").value;
+    $("floatChatInput").value = "";
+    sendQuickMessage(v);
+  });
+  $("btnFloatMic").addEventListener("click", async () => {
+    const btn = $("btnFloatMic");
+    if (!mic.recording) {
+      speech.stop();
+      try { await mic.start(); btn.classList.add("recording"); btn.textContent = "Stop"; setMascotState("listening"); }
+      catch (err) { appendFloatMsg("system-note", `Mic error: ${err.message}`); }
+      return;
+    }
+    btn.classList.remove("recording"); btn.textContent = "Talk"; setMascotState("thinking", "Transcribing…");
+    const wav = await mic.stop(); if (!wav) return setMascotState("idle");
+    try {
+      const r = await fetch("/nadia/voice/transcribe-bytes", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
+      const data = await r.json();
+      if (!r.ok) { appendFloatMsg("system-note", `STT unavailable: ${data.detail || r.status}`); return setMascotState("idle"); }
+      if (!data.speech_detected || !data.text) return setMascotState("idle", "No speech detected.");
+      sendQuickMessage(data.text);
+    } catch (err) { appendFloatMsg("system-note", `STT error: ${err.message}`); setMascotState("idle"); }
+  });
 
   $("btnQuickTheme").addEventListener("click", async () => {
     if (!state.themes.length) return;
@@ -1783,7 +2133,6 @@
   };
   $("mascotCard").addEventListener("click", petMascot);
   if ($("heroMascotCanvas")) $("heroMascotCanvas").addEventListener("click", petMascot);
-  if ($("floatingMascot")) $("floatingMascot").addEventListener("click", petMascot);
 
   // Drawers
   const openCustomize = () => { closeAllDrawers(); $("drawer").classList.remove("hidden"); $("drawerBackdrop").classList.remove("hidden"); };
