@@ -195,7 +195,7 @@ def test_multiturn_injects_context_before_latest_user_message() -> None:
 
     with (
         patch("nadia.server.app.search_web_live", return_value=fake_hits),
-        patch("nadia.server.app.httpx.AsyncClient", return_value=mock_client),
+        patch("nadia.server.chat_proxy.httpx.AsyncClient", return_value=mock_client),
     ):
         resp = client.post(
             "/v1/chat/completions",

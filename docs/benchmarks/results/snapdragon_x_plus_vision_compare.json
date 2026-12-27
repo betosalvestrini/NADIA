@@ -1,0 +1,659 @@
+{
+  "timestamp_utc": "2026-12-27T01:49:33.392405+00:00",
+  "git_commit": "6965b61",
+  "source_note": "Axis A baseline recall/latencies from task-3046 (same run/weights/doc); steady RSS & nadia_vision_ctx4096 + Axis B + Axis C measured live immediately after fixing gate.overall_pass typo.",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+  },
+  "model": {
+    "id": "llama-3.2-3b-q4",
+    "file": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+    "size_gib": 1.881,
+    "note": "Non-thinking model chosen for fair apples-to-apples cross-tool comparison."
+  },
+  "tesseract_installed": false,
+  "axis_a_long_memory_recall": [
+    {
+      "config": "raw_llamacpp_ctx4096",
+      "engine": "raw_llamacpp",
+      "ctx_size": 4096,
+      "kv_type": "f16",
+      "full_doc_tokens": 6400,
+      "prompt_tokens_sent": 3459,
+      "overflow_truncated": true,
+      "recall_passed": 5,
+      "recall_total": 10,
+      "early_pages_1_to_3_passed": 0,
+      "steady_rss_gib": 4.287,
+      "cold_prefill_s": 25.93,
+      "warm_latency_s": {
+        "median": 0.72,
+        "min": 0.59,
+        "max": 0.9,
+        "stdev": 0.1
+      },
+      "latency_s": {
+        "median": 0.78,
+        "min": 0.59,
+        "max": 25.93,
+        "stdev": 7.96
+      },
+      "total_time_s": 32.76,
+      "details": [
+        {
+          "page_id": "page_01",
+          "topic": "telemetry",
+          "expected": "ORION-714",
+          "passed": false,
+          "latency_s": 25.93,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_02",
+          "topic": "hydraulics",
+          "expected": "BOREAL-209",
+          "passed": false,
+          "latency_s": 0.69,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_03",
+          "topic": "avionics",
+          "expected": "CYGNUS-481",
+          "passed": false,
+          "latency_s": 0.7,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_04",
+          "topic": "cryogenics",
+          "expected": "DRACO-632",
+          "passed": false,
+          "latency_s": 0.7,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_05",
+          "topic": "optics",
+          "expected": "ERIDAN-158",
+          "passed": false,
+          "latency_s": 0.59,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_06",
+          "topic": "acoustics",
+          "expected": "FORNAX-890",
+          "passed": true,
+          "latency_s": 0.9,
+          "answer": "FORNAX-890"
+        },
+        {
+          "page_id": "page_07",
+          "topic": "metallurgy",
+          "expected": "GEMINI-347",
+          "passed": true,
+          "latency_s": 0.84,
+          "answer": "GEMINI-347"
+        },
+        {
+          "page_id": "page_08",
+          "topic": "photonics",
+          "expected": "HYDRA-516",
+          "passed": true,
+          "latency_s": 0.84,
+          "answer": "HYDRA-516"
+        },
+        {
+          "page_id": "page_09",
+          "topic": "robotics",
+          "expected": "INDUS-723",
+          "passed": true,
+          "latency_s": 0.72,
+          "answer": "INDUS-723"
+        },
+        {
+          "page_id": "page_10",
+          "topic": "propulsion",
+          "expected": "ZEPHYR-982",
+          "passed": true,
+          "latency_s": 0.85,
+          "answer": "ZEPHYR-982"
+        }
+      ]
+    },
+    {
+      "config": "raw_llamacpp_ctx8192",
+      "engine": "raw_llamacpp",
+      "ctx_size": 8192,
+      "kv_type": "f16",
+      "full_doc_tokens": 6400,
+      "prompt_tokens_sent": 6400,
+      "overflow_truncated": false,
+      "recall_passed": 9,
+      "recall_total": 10,
+      "early_pages_1_to_3_passed": 2,
+      "steady_rss_gib": 4.725,
+      "cold_prefill_s": 68.99,
+      "warm_latency_s": {
+        "median": 1.4,
+        "min": 1.21,
+        "max": 1.48,
+        "stdev": 0.09
+      },
+      "latency_s": {
+        "median": 1.42,
+        "min": 1.21,
+        "max": 68.99,
+        "stdev": 21.38
+      },
+      "total_time_s": 81.51,
+      "details": [
+        {
+          "page_id": "page_01",
+          "topic": "telemetry",
+          "expected": "ORION-714",
+          "passed": true,
+          "latency_s": 68.99,
+          "answer": "ORION-714"
+        },
+        {
+          "page_id": "page_02",
+          "topic": "hydraulics",
+          "expected": "BOREAL-209",
+          "passed": false,
+          "latency_s": 1.48,
+          "answer": "BORERAL-209."
+        },
+        {
+          "page_id": "page_03",
+          "topic": "avionics",
+          "expected": "CYGNUS-481",
+          "passed": true,
+          "latency_s": 1.45,
+          "answer": "CYGNUS-481"
+        },
+        {
+          "page_id": "page_04",
+          "topic": "cryogenics",
+          "expected": "DRACO-632",
+          "passed": true,
+          "latency_s": 1.47,
+          "answer": "DRACO-632"
+        },
+        {
+          "page_id": "page_05",
+          "topic": "optics",
+          "expected": "ERIDAN-158",
+          "passed": true,
+          "latency_s": 1.32,
+          "answer": "ERIDAN-158"
+        },
+        {
+          "page_id": "page_06",
+          "topic": "acoustics",
+          "expected": "FORNAX-890",
+          "passed": true,
+          "latency_s": 1.44,
+          "answer": "FORNAX-890"
+        },
+        {
+          "page_id": "page_07",
+          "topic": "metallurgy",
+          "expected": "GEMINI-347",
+          "passed": true,
+          "latency_s": 1.39,
+          "answer": "GEMINI-347"
+        },
+        {
+          "page_id": "page_08",
+          "topic": "photonics",
+          "expected": "HYDRA-516",
+          "passed": true,
+          "latency_s": 1.36,
+          "answer": "HYDRA-516"
+        },
+        {
+          "page_id": "page_09",
+          "topic": "robotics",
+          "expected": "INDUS-723",
+          "passed": true,
+          "latency_s": 1.21,
+          "answer": "INDUS-723"
+        },
+        {
+          "page_id": "page_10",
+          "topic": "propulsion",
+          "expected": "ZEPHYR-982",
+          "passed": true,
+          "latency_s": 1.4,
+          "answer": "ZEPHYR-982"
+        }
+      ]
+    },
+    {
+      "config": "ollama_ctx4096",
+      "engine": "ollama (Warning: could not connect to a running Ollama instance\nWarning: client version is 0.40.26)",
+      "status": "OK",
+      "ctx_size": 4096,
+      "kv_type": "ollama_default_f16",
+      "overflow_truncated": true,
+      "overflow_error": "{\"error\":\"request (6456 tokens) exceeds the available context size (4096 tokens), try increasing it\"}",
+      "prompt_eval_count_last": 3470,
+      "recall_passed": 5,
+      "recall_total": 10,
+      "early_pages_1_to_3_passed": 0,
+      "steady_rss_gib": 2.448,
+      "cold_prefill_s": 109.33,
+      "warm_latency_s": {
+        "median": 1.4,
+        "min": 1.11,
+        "max": 1.63,
+        "stdev": 0.19
+      },
+      "latency_s": {
+        "median": 1.46,
+        "min": 1.11,
+        "max": 109.33,
+        "stdev": 34.13
+      },
+      "total_time_s": 121.82,
+      "details": [
+        {
+          "page_id": "page_01",
+          "topic": "telemetry",
+          "expected": "ORION-714",
+          "passed": false,
+          "latency_s": 109.33,
+          "prompt_eval_count": 3470,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_02",
+          "topic": "hydraulics",
+          "expected": "BOREAL-209",
+          "passed": false,
+          "latency_s": 1.22,
+          "prompt_eval_count": 3472,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_03",
+          "topic": "avionics",
+          "expected": "CYGNUS-481",
+          "passed": false,
+          "latency_s": 1.28,
+          "prompt_eval_count": 3472,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_04",
+          "topic": "cryogenics",
+          "expected": "DRACO-632",
+          "passed": false,
+          "latency_s": 1.21,
+          "prompt_eval_count": 3472,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_05",
+          "topic": "optics",
+          "expected": "ERIDAN-158",
+          "passed": false,
+          "latency_s": 1.11,
+          "prompt_eval_count": 3470,
+          "answer": "NOT FOUND"
+        },
+        {
+          "page_id": "page_06",
+          "topic": "acoustics",
+          "expected": "FORNAX-890",
+          "passed": true,
+          "latency_s": 1.63,
+          "prompt_eval_count": 3472,
+          "answer": "FORNAX-890"
+        },
+        {
+          "page_id": "page_07",
+          "topic": "metallurgy",
+          "expected": "GEMINI-347",
+          "passed": true,
+          "latency_s": 1.51,
+          "prompt_eval_count": 3471,
+          "answer": "GEMINI-347"
+        },
+        {
+          "page_id": "page_08",
+          "topic": "photonics",
+          "expected": "HYDRA-516",
+          "passed": true,
+          "latency_s": 1.53,
+          "prompt_eval_count": 3471,
+          "answer": "HYDRA-516"
+        },
+        {
+          "page_id": "page_09",
+          "topic": "robotics",
+          "expected": "INDUS-723",
+          "passed": true,
+          "latency_s": 1.4,
+          "prompt_eval_count": 3470,
+          "answer": "INDUS-723"
+        },
+        {
+          "page_id": "page_10",
+          "topic": "propulsion",
+          "expected": "ZEPHYR-982",
+          "passed": true,
+          "latency_s": 1.6,
+          "prompt_eval_count": 3470,
+          "answer": "ZEPHYR-982"
+        }
+      ]
+    },
+    {
+      "config": "ollama_ctx8192",
+      "engine": "ollama (Warning: could not connect to a running Ollama instance\nWarning: client version is 0.40.26)",
+      "status": "OK",
+      "ctx_size": 8192,
+      "kv_type": "ollama_default_f16",
+      "overflow_truncated": false,
+      "overflow_error": null,
+      "prompt_eval_count_last": 6476,
+      "recall_passed": 9,
+      "recall_total": 10,
+      "early_pages_1_to_3_passed": 2,
+      "steady_rss_gib": 2.886,
+      "cold_prefill_s": 224.58,
+      "warm_latency_s": {
+        "median": 2.54,
+        "min": 2.22,
+        "max": 2.72,
+        "stdev": 0.16
+      },
+      "latency_s": {
+        "median": 2.57,
+        "min": 2.22,
+        "max": 224.58,
+        "stdev": 70.21
+      },
+      "total_time_s": 247.49,
+      "details": [
+        {
+          "page_id": "page_01",
+          "topic": "telemetry",
+          "expected": "ORION-714",
+          "passed": true,
+          "latency_s": 224.58,
+          "prompt_eval_count": 6476,
+          "answer": "ORION-714"
+        },
+        {
+          "page_id": "page_02",
+          "topic": "hydraulics",
+          "expected": "BOREAL-209",
+          "passed": false,
+          "latency_s": 2.54,
+          "prompt_eval_count": 6478,
+          "answer": "BORERAL-209"
+        },
+        {
+          "page_id": "page_03",
+          "topic": "avionics",
+          "expected": "CYGNUS-481",
+          "passed": true,
+          "latency_s": 2.68,
+          "prompt_eval_count": 6478,
+          "answer": "CYGNUS-481"
+        },
+        {
+          "page_id": "page_04",
+          "topic": "cryogenics",
+          "expected": "DRACO-632",
+          "passed": true,
+          "latency_s": 2.71,
+          "prompt_eval_count": 6478,
+          "answer": "DRACO-632"
+        },
+        {
+          "page_id": "page_05",
+          "topic": "optics",
+          "expected": "ERIDAN-158",
+          "passed": true,
+          "latency_s": 2.41,
+          "prompt_eval_count": 6476,
+          "answer": "ERIDAN-158"
+        },
+        {
+          "page_id": "page_06",
+          "topic": "acoustics",
+          "expected": "FORNAX-890",
+          "passed": true,
+          "latency_s": 2.72,
+          "prompt_eval_count": 6478,
+          "answer": "FORNAX-890"
+        },
+        {
+          "page_id": "page_07",
+          "topic": "metallurgy",
+          "expected": "GEMINI-347",
+          "passed": true,
+          "latency_s": 2.51,
+          "prompt_eval_count": 6477,
+          "answer": "GEMINI-347"
+        },
+        {
+          "page_id": "page_08",
+          "topic": "photonics",
+          "expected": "HYDRA-516",
+          "passed": true,
+          "latency_s": 2.52,
+          "prompt_eval_count": 6477,
+          "answer": "HYDRA-516"
+        },
+        {
+          "page_id": "page_09",
+          "topic": "robotics",
+          "expected": "INDUS-723",
+          "passed": true,
+          "latency_s": 2.22,
+          "prompt_eval_count": 6476,
+          "answer": "INDUS-723"
+        },
+        {
+          "page_id": "page_10",
+          "topic": "propulsion",
+          "expected": "ZEPHYR-982",
+          "passed": true,
+          "latency_s": 2.6,
+          "prompt_eval_count": 6476,
+          "answer": "ZEPHYR-982"
+        }
+      ]
+    },
+    {
+      "config": "nadia_vision_ctx4096",
+      "engine": "nadia-vision (SubprocessOcrWorker + WinRT) + ik_llama (-t 6 -fa on -ctk q8_0 -ctv q8_0 -np 1 --no-repack)",
+      "ctx_size": 4096,
+      "kv_type": "q8_0_fa_np1_norepack",
+      "zero_codes_in_index_metadata": true,
+      "ocr_exact_passed": 10,
+      "recall_passed": 10,
+      "recall_total": 10,
+      "early_pages_1_to_3_passed": 3,
+      "steady_rss_gib": 2.293,
+      "transient_ocr_peak_mb": 51.43,
+      "parent_ram_leak_mb": 0.0,
+      "median_ocr_ms": 38.09,
+      "latency_s": {
+        "median": 1.68,
+        "min": 1.38,
+        "max": 1.8,
+        "stdev": 0.12
+      },
+      "total_time_s": 16.67,
+      "details": [
+        {
+          "page_id": "page_01",
+          "topic": "telemetry",
+          "expected": "ORION-714",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 39.07,
+          "llm_s": 1.1,
+          "total_latency_s": 1.38,
+          "answer": "ORION-714"
+        },
+        {
+          "page_id": "page_02",
+          "topic": "hydraulics",
+          "expected": "BOREAL-209",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 39.08,
+          "llm_s": 1.47,
+          "total_latency_s": 1.75,
+          "answer": "BOREAL-209"
+        },
+        {
+          "page_id": "page_03",
+          "topic": "avionics",
+          "expected": "CYGNUS-481",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 38.1,
+          "llm_s": 1.45,
+          "total_latency_s": 1.73,
+          "answer": "CYGNUS-481"
+        },
+        {
+          "page_id": "page_04",
+          "topic": "cryogenics",
+          "expected": "DRACO-632",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 39.04,
+          "llm_s": 1.5,
+          "total_latency_s": 1.8,
+          "answer": "DRACO-632"
+        },
+        {
+          "page_id": "page_05",
+          "topic": "optics",
+          "expected": "ERIDAN-158",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 37.4,
+          "llm_s": 1.35,
+          "total_latency_s": 1.62,
+          "answer": "ERIDAN-158"
+        },
+        {
+          "page_id": "page_06",
+          "topic": "acoustics",
+          "expected": "FORNAX-890",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 38.81,
+          "llm_s": 1.46,
+          "total_latency_s": 1.74,
+          "answer": "FORNAX-890"
+        },
+        {
+          "page_id": "page_07",
+          "topic": "metallurgy",
+          "expected": "GEMINI-347",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 38.84,
+          "llm_s": 1.4,
+          "total_latency_s": 1.68,
+          "answer": "GEMINI-347"
+        },
+        {
+          "page_id": "page_08",
+          "topic": "photonics",
+          "expected": "HYDRA-516",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 38.11,
+          "llm_s": 1.4,
+          "total_latency_s": 1.68,
+          "answer": "HYDRA-516"
+        },
+        {
+          "page_id": "page_09",
+          "topic": "robotics",
+          "expected": "INDUS-723",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 38.92,
+          "llm_s": 1.29,
+          "total_latency_s": 1.57,
+          "answer": "INDUS-723"
+        },
+        {
+          "page_id": "page_10",
+          "topic": "propulsion",
+          "expected": "ZEPHYR-982",
+          "ocr_found": true,
+          "llm_passed": true,
+          "ocr_ms": 37.72,
+          "llm_s": 1.41,
+          "total_latency_s": 1.68,
+          "answer": "ZEPHYR-982"
+        }
+      ]
+    }
+  ],
+  "axis_b_ocr_residency": {
+    "engine_note": "Both modes use native offline Windows.Media.Ocr (WinRT). tesseract is not installed on this host and pyclipper/PaddleOCR lack win_arm64 wheels.",
+    "pages": 10,
+    "subprocess_zero_residency": {
+      "engine": "winrt",
+      "ocr_exact_passed": 10,
+      "ocr_elapsed_ms": {
+        "median": 38.09,
+        "min": 37.22,
+        "max": 39.75,
+        "stdev": 0.85
+      },
+      "total_wall_ms_with_spawn": 2832.18,
+      "peak_child_rss_mb": 51.43,
+      "parent_retained_delta_mb": 0.0,
+      "max_per_call_leak_mb": 0.64,
+      "gate_5_pass": true
+    },
+    "in_process_persistent": {
+      "engine": "winrt",
+      "ocr_elapsed_ms": {
+        "median": 12.21,
+        "min": 11.78,
+        "max": 34.6,
+        "stdev": 10.08
+      },
+      "total_wall_ms": 183.34,
+      "rss_before_mb": 35.77,
+      "peak_rss_mb": 49.19,
+      "rss_after_idle_mb": 49.19,
+      "retained_delta_mb": 13.42
+    }
+  },
+  "axis_c_footprint": {
+    "plaintext_utf8_kb": 27.58,
+    "full_doc_tokens": 6400,
+    "png_archive_total_kb": 149.17,
+    "png_archive_avg_kb_per_page": 14.92,
+    "theoretical_llama32_3b_kv_f16_mib_for_doc": 700.0,
+    "theoretical_llama32_3b_kv_q4_mib_for_doc": 196.88,
+    "theoretical_kv_f16_mib_at_ctx4096": 448.0,
+    "theoretical_kv_f16_mib_at_ctx8192": 896.0,
+    "theoretical_kv_q4_mib_at_ctx4096": 126.0,
+    "measured_raw_llamacpp_8k_minus_4k_rss_mib": 448.5,
+    "measured_ollama_8k_minus_4k_rss_mib": 448.5,
+    "f16_kv_doc_to_png_disk_ratio": 4805.3
+  }
+}

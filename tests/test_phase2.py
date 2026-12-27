@@ -134,7 +134,7 @@ def test_gateway_kv_session_save_list_restore(tmp_path: Path) -> None:
     fake_client.__aexit__ = _fake_aexit
 
     async def _run() -> None:
-        with patch("nadia.server.app.httpx.AsyncClient", return_value=fake_client):
+        with patch("nadia.server.routes_sessions.httpx.AsyncClient", return_value=fake_client):
             saved = await save_ep("demo")
             assert saved["status"] == "saved"
             assert "L1" in saved["stats"]["method"]
@@ -232,7 +232,7 @@ def test_gateway_kvtc_slot_save_and_restore(tmp_path: Path) -> None:
     fake_client.post = _fake_post
 
     async def _run() -> None:
-        with patch("nadia.server.app.httpx.AsyncClient", return_value=fake_client):
+        with patch("nadia.server.routes_sessions.httpx.AsyncClient", return_value=fake_client):
             saved = await save_ep("kvtc-sess", level=1, codec="kvtc", rank_ratio=0.125, bits=4)
             assert saved["status"] == "saved"
             assert saved["stats"]["method"].startswith("kvtc-slot(")
@@ -296,7 +296,7 @@ def test_gateway_async_kv_save_progress_and_cancel(tmp_path: Path) -> None:
     fake_client.post = _fake_post
 
     async def _run() -> None:
-        with patch("nadia.server.app.httpx.AsyncClient", return_value=fake_client):
+        with patch("nadia.server.routes_sessions.httpx.AsyncClient", return_value=fake_client):
             queued = await save_ep(
                 "async-ok",
                 level=1,

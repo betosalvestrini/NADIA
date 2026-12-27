@@ -128,8 +128,8 @@ def test_optical_recall_gateway_and_qnn_sse_streaming(tmp_path: Path) -> None:
             return fn(*args)
 
         with (
-            patch("nadia.server.app.stream_qnn_prompt", side_effect=_fake_stream),
-            patch("nadia.server.app.anyio.to_thread.run_sync", side_effect=_inline_run_sync),
+            patch("nadia.server.chat_proxy.stream_qnn_prompt", side_effect=_fake_stream),
+            patch("nadia.server.chat_proxy.anyio.to_thread.run_sync", side_effect=_inline_run_sync),
         ):
             resp = await chat_ep(
                 _make_request(
@@ -202,8 +202,8 @@ def test_qnn_gateway_serializes_concurrent_requests_and_recovers(tmp_path: Path)
     # First call fails, lock must be released so subsequent concurrent calls succeed serially.
     async def _run_full() -> None:
         with (
-            patch("nadia.server.app.run_qnn_prompt", side_effect=_fake_run),
-            patch("nadia.server.app.anyio.to_thread.run_sync", side_effect=_inline_run_sync),
+            patch("nadia.server.chat_proxy.run_qnn_prompt", side_effect=_fake_run),
+            patch("nadia.server.chat_proxy.anyio.to_thread.run_sync", side_effect=_inline_run_sync),
         ):
             try:
                 await chat_ep(

@@ -144,7 +144,7 @@ def test_gateway_endpoints_and_no_think_injection() -> None:
     req = _make_json_request(
         {"model": "qwen3-8b-q4", "messages": [{"role": "user", "content": "hi"}]}
     )
-    with patch("nadia.server.app.httpx.AsyncClient", return_value=mock_client):
+    with patch("nadia.server.chat_proxy.httpx.AsyncClient", return_value=mock_client):
         resp = _run_coro(routes["/v1/chat/completions"](req))
 
     assert resp.status_code == 200

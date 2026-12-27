@@ -114,7 +114,7 @@ def test_gateway_search_and_chat_web_search_injection() -> None:
                 "web_search": True,
             }
         )
-        with patch("nadia.server.app.httpx.AsyncClient", return_value=mock_client):
+        with patch("nadia.server.chat_proxy.httpx.AsyncClient", return_value=mock_client):
             chat_resp = _run_coro(routes["/v1/chat/completions"](req))
 
     assert chat_resp.status_code == 200

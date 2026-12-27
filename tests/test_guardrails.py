@@ -97,8 +97,8 @@ def test_allowlist_side_effect_opt_in_truncation_and_audit(tmp_path) -> None:
     # Allowed with explicit opt-in (mocked browser & DNS)
     pol_opt = pol_safe.model_copy(update={"allow_side_effects": True})
     with (
-        patch("nadia.tools.guardrails.validate_public_url", return_value="https://example.com"),
-        patch("nadia.tools.guardrails.webbrowser.open", return_value=True) as mock_open,
+        patch("nadia.tools.sandbox_tools.validate_public_url", return_value="https://example.com"),
+        patch("nadia.tools.sandbox_tools.webbrowser.open", return_value=True) as mock_open,
     ):
         r_ok = execute_guarded_tool("open_url", {"url": "https://example.com"}, policy=pol_opt)
         assert r_ok.ok is True
@@ -168,7 +168,7 @@ def test_gateway_multihop_tool_call_loop_and_audit(tmp_path) -> None:
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=None)
 
-    with patch("nadia.server.app.httpx.AsyncClient", return_value=mock_client):
+    with patch("nadia.server.chat_proxy.httpx.AsyncClient", return_value=mock_client):
         r = client.post(
             "/v1/chat/completions",
             json={
@@ -242,7 +242,8 @@ def test_gateway_streaming_passthrough_and_tool_call(tmp_path) -> None:
         {"choices": [{"delta": {"content": "Hello "}}]},
         {"choices": [{"delta": {"content": "world!"}}]},
     ])
-    with patch("nadia.server.app.httpx.AsyncClient", return_value=_make_client([normal_lines])):
+    mock_client = _make_client([normal_lines])
+    with patch("nadia.server.chat_proxy.httpx.AsyncClient", return_value=mock_client):
         r = client.post(
             "/v1/chat/completions",
             json={
@@ -263,7 +264,7 @@ def test_gateway_streaming_passthrough_and_tool_call(tmp_path) -> None:
         {"choices": [{"delta": {"content": "Forty-two (42)."}}]},
     ])
     with patch(
-        "nadia.server.app.httpx.AsyncClient",
+        "nadia.server.chat_proxy.httpx.AsyncClient",
         return_value=_make_client([tc_lines, final_lines]),
     ):
         r2 = client.post(

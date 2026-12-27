@@ -3,19 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 import time
-from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
 import anyio
-import httpx
 import psutil
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
-from nadia_compute import run_qnn_prompt, stream_qnn_prompt
 from nadia_memory import ClassLruTracker, KvSessionStore
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
 from nadia_vision import OpticalMemoryIndex, SubprocessOcrWorker
@@ -24,9 +19,16 @@ from nadia import __version__
 from nadia.catalog.recommender import load_catalog, recommend_models
 from nadia.catalog.sidecars import SidecarKind, recommend_full_stack, recommend_sidecars
 from nadia.deploy.planner import DeploymentPlan
+from nadia.server.chat_proxy import (
+    handle_qnn_chat,
+    inject_before_last_user,
+    last_user_text,
+    proxy_chat_stream,
+    proxy_chat_sync,
+    read_rss_gb,
+)
 from nadia.server.routes_multimodal import register_multimodal_routes
 from nadia.server.routes_sessions import register_session_routes
-from nadia.tools.agent_loop import parse_tool_call, strip_tool_call_markup
 from nadia.tools.assistant_prompt import (
     build_nadia_system_prompt,
     normalize_stt_query,
@@ -34,34 +36,14 @@ from nadia.tools.assistant_prompt import (
     should_auto_web_search,
 )
 from nadia.tools.assistant_tools import route_assistant_tool
-from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool
+from nadia.tools.guardrails import ToolPolicy
 from nadia.tools.web_search import format_search_context, search_web_live
 
-
-def _read_rss_gb(pid: int | None) -> float | None:
-    if pid is None:
-        return None
-    try:
-        return round(psutil.Process(pid).memory_info().rss / (1024**3), 3)
-    except (psutil.Error, OSError):
-        return None
-
-
-def _last_user_text(messages: list[dict[str, Any]]) -> str:
-    for msg in reversed(messages):
-        if msg.get("role") == "user":
-            return str(msg.get("content") or "").strip()
-    return ""
-
-
-def _inject_before_last_user(messages: list[dict[str, Any]], block: str) -> list[dict[str, Any]]:
-    updated = list(messages)
-    for i in range(len(updated) - 1, -1, -1):
-        if updated[i].get("role") == "user":
-            orig = str(updated[i].get("content") or "")
-            updated[i] = {**updated[i], "content": f"{block}\n\n{orig}"}
-            break
-    return updated
+# Re-export helpers for backward compatibility
+_read_rss_gb = read_rss_gb
+_last_user_text = last_user_text
+_inject_before_last_user = inject_before_last_user
+_handle_qnn_chat = handle_qnn_chat
 
 
 def create_app(
@@ -211,7 +193,7 @@ def create_app(
         search_hits = []
         tool_result = None
         messages = list(payload.get("messages") or [])
-        user_query = _last_user_text(messages)
+        user_query = last_user_text(messages)
         context_blocks: list[str] = []
 
         has_system = any(m.get("role") == "system" for m in messages)
@@ -247,7 +229,7 @@ def create_app(
                 recalled_pages = optical_index.search(user_query, limit=3)
                 snippet_lines = [f"- {p.summary}" for p in recalled_pages if p.summary]
             if recalled_pages and snippet_lines:
-                messages = _inject_before_last_user(
+                messages = inject_before_last_user(
                     messages, "Archived snippets:\n" + "\n".join(snippet_lines)
                 )
 
@@ -291,9 +273,7 @@ def create_app(
             joined_ctx = "\n\n".join(context_blocks)
             has_prior_assistant = any(m.get("role") == "assistant" for m in messages)
             if has_prior_assistant:
-                # In multi-turn chats, place fresh tool/search facts right on the active turn
-                # so small 2B-3B models never overlook them behind earlier conversation history.
-                messages = _inject_before_last_user(messages, joined_ctx)
+                messages = inject_before_last_user(messages, joined_ctx)
             elif messages and messages[0].get("role") == "system":
                 messages[0] = {
                     **messages[0],
@@ -304,7 +284,7 @@ def create_app(
         payload["messages"] = messages
 
         if in_process_qnn and plan is not None:
-            return await _handle_qnn_chat(
+            return await handle_qnn_chat(
                 plan=plan,
                 payload=payload,
                 qnn_lock=qnn_lock,
@@ -330,209 +310,25 @@ def create_app(
         target = f"{upstream_url.rstrip('/')}/v1/chat/completions"
 
         if payload.get("stream") is True:
-            async def _stream_proxy() -> AsyncIterator[bytes]:
-                metrics["requests"] = int(metrics["requests"]) + 1
-                seen_calls: set[str] = set()
-                cur_payload = dict(payload)
-                async with httpx.AsyncClient(timeout=300.0) as client:
-                    for hop in range(active_tool_policy.max_tool_hops + 1):
-                        if not use_tools or hop >= active_tool_policy.max_tool_hops:
-                            async with client.stream("POST", target, json=cur_payload) as resp:
-                                async for chunk in resp.aiter_bytes():
-                                    yield chunk
-                            return
+            return await proxy_chat_stream(
+                target=target,
+                payload=payload,
+                model_id=plan.model.id if plan else "local",
+                use_tools=use_tools,
+                active_tool_policy=active_tool_policy,
+                metrics=metrics,
+            )
 
-                        # Peek initial text buffer so normal replies stream immediately while
-                        # <tool_call> directives are intercepted and executed under guardrails.
-                        buf_lines: list[bytes] = []
-                        buf_text = ""
-                        intercepting = False
-                        passthrough = False
-                        done_early = False
-                        async with client.stream("POST", target, json=cur_payload) as resp:
-                            async for raw_line in resp.aiter_lines():
-                                line_bytes = (raw_line + "\n").encode("utf-8")
-                                if passthrough:
-                                    yield line_bytes
-                                    continue
-                                if not raw_line.startswith("data: "):
-                                    if not intercepting:
-                                        buf_lines.append(line_bytes)
-                                    continue
-                                data_str = raw_line[6:].strip()
-                                if data_str == "[DONE]":
-                                    done_early = True
-                                    if not intercepting:
-                                        buf_lines.append(line_bytes)
-                                    break
-                                try:
-                                    obj = json.loads(data_str)
-                                    delta = (
-                                        (obj.get("choices") or [{}])[0]
-                                        .get("delta", {})
-                                        .get("content")
-                                        or ""
-                                    )
-                                except ValueError:
-                                    delta = ""
-                                buf_text += str(delta)
-                                if not intercepting:
-                                    stripped = buf_text.lstrip()
-                                    if stripped.startswith("<tool_call"):
-                                        intercepting = True
-                                        continue
-                                    # Wait while empty (role chunk) or prefix could match.
-                                    if not stripped or (
-                                        "<tool_call".startswith(stripped.lower())
-                                        and len(stripped) < 12
-                                    ):
-                                        buf_lines.append(line_bytes)
-                                        continue
-                                    for b_line in buf_lines:
-                                        yield b_line
-                                    buf_lines.clear()
-                                    yield line_bytes
-                                    passthrough = True
-
-                        if passthrough:
-                            return
-                        if not intercepting:
-                            for b_line in buf_lines:
-                                yield b_line
-                            if not done_early:
-                                yield b"data: [DONE]\n\n"
-                            return
-
-                        parsed = parse_tool_call(buf_text)
-                        if parsed is None:
-                            clean_txt = strip_tool_call_markup(buf_text)
-                            ev = {
-                                "id": f"chatcmpl-tool-{int(time.time())}",
-                                "object": "chat.completion.chunk",
-                                "created": int(time.time()),
-                                "model": plan.model.id if plan else "local",
-                                "choices": [
-                                    {
-                                        "index": 0,
-                                        "delta": {"content": clean_txt},
-                                        "finish_reason": "stop",
-                                    }
-                                ],
-                            }
-                            yield f"data: {json.dumps(ev)}\n\n".encode()
-                            yield b"data: [DONE]\n\n"
-                            return
-
-                        t_name, t_args = parsed
-                        sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
-                        if sig in seen_calls:
-                            break
-                        seen_calls.add(sig)
-                        res = await anyio.to_thread.run_sync(
-                            lambda n=t_name, a=t_args: execute_guarded_tool(
-                                n, a, policy=active_tool_policy
-                            )
-                        )
-                        cur_msgs = list(cur_payload.get("messages") or [])
-                        cur_msgs.append({"role": "assistant", "content": buf_text})
-                        cur_msgs.append(
-                            {
-                                "role": "user",
-                                "content": (
-                                    f"[TOOL RESULT - {res.tool}]\n{res.summary}\n\n"
-                                    "Now answer the user directly and naturally using this result."
-                                ),
-                            }
-                        )
-                        cur_payload["messages"] = cur_msgs
-
-                yield b"data: [DONE]\n\n"
-
-            return StreamingResponse(_stream_proxy(), media_type="text/event-stream")
-
-        start = time.perf_counter()
-        model_tool_calls: list[dict[str, Any]] = []
-        seen_calls_sync: set[str] = set()
-        cur_payload_sync = dict(payload)
-        body: Any = None
-        resp_status = 200
-        try:
-            async with httpx.AsyncClient(timeout=300.0) as client:
-                max_hops = active_tool_policy.max_tool_hops if use_tools else 0
-                for hop in range(max_hops + 1):
-                    resp = await client.post(target, json=cur_payload_sync)
-                    resp_status = resp.status_code
-                    try:
-                        body = resp.json()
-                    except ValueError as exc:
-                        raise HTTPException(
-                            status_code=502, detail="Upstream backend returned non-JSON response."
-                        ) from exc
-                    if not isinstance(body, dict) or not use_tools or hop >= max_hops:
-                        break
-                    msg_txt = str(
-                        ((body.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-                    )
-                    parsed = parse_tool_call(msg_txt)
-                    if parsed is None:
-                        break
-                    t_name, t_args = parsed
-                    sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
-                    if sig in seen_calls_sync:
-                        break
-                    seen_calls_sync.add(sig)
-                    t_res = await anyio.to_thread.run_sync(
-                        lambda n=t_name, a=t_args: execute_guarded_tool(
-                            n, a, policy=active_tool_policy
-                        )
-                    )
-                    model_tool_calls.append(t_res.model_dump(mode="json"))
-                    cur_msgs = list(cur_payload_sync.get("messages") or [])
-                    cur_msgs.append({"role": "assistant", "content": msg_txt})
-                    cur_msgs.append(
-                        {
-                            "role": "user",
-                            "content": (
-                                f"[TOOL RESULT - {t_res.tool}]\n{t_res.summary}\n\n"
-                                "Now answer the user directly and naturally using this result."
-                            ),
-                        }
-                    )
-                    cur_payload_sync["messages"] = cur_msgs
-        except httpx.HTTPError as exc:
-            raise HTTPException(
-                status_code=502,
-                detail=f"Upstream backend request failed: {exc}",
-            ) from exc
-
-        elapsed = max(time.perf_counter() - start, 1e-6)
-        metrics["requests"] = int(metrics["requests"]) + 1
-
-        if isinstance(body, dict):
-            choices = body.get("choices") or []
-            if choices and isinstance(choices[0], dict):
-                msg_obj = choices[0].get("message")
-                if isinstance(msg_obj, dict) and "<tool_call" in str(msg_obj.get("content") or ""):
-                    msg_obj["content"] = strip_tool_call_markup(str(msg_obj["content"]))
-            timings = body.get("timings")
-            pred_tps = timings.get("predicted_per_second") if isinstance(timings, dict) else None
-            usage = body.get("usage")
-            if isinstance(pred_tps, (int, float)) and pred_tps > 0:
-                metrics["last_tok_s"] = round(float(pred_tps), 2)
-            elif isinstance(usage, dict) and isinstance(
-                usage.get("completion_tokens"), (int, float)
-            ):
-                metrics["last_tok_s"] = round(float(usage["completion_tokens"]) / elapsed, 2)
-            if search_hits:
-                body["nadia_sources"] = [r.model_dump() for r in search_hits]
-            if recalled_pages:
-                body["nadia_recalled_pages"] = [p.model_dump(mode="json") for p in recalled_pages]
-            if tool_result is not None:
-                body["nadia_tool_result"] = tool_result.model_dump(mode="json")
-            if model_tool_calls:
-                body["nadia_tool_calls"] = model_tool_calls
-
-        return JSONResponse(status_code=resp_status, content=body)
+        return await proxy_chat_sync(
+            target=target,
+            payload=payload,
+            use_tools=use_tools,
+            active_tool_policy=active_tool_policy,
+            metrics=metrics,
+            search_hits=search_hits,
+            recalled_pages=recalled_pages,
+            tool_result=tool_result,
+        )
 
     @app.get("/nadia/probe")
     async def nadia_probe() -> dict[str, Any]:
@@ -592,7 +388,7 @@ def create_app(
             backend_rss_gb: float | None = gw_rss_gb
             total_rss_gb = gw_rss_gb
         else:
-            backend_rss_gb = _read_rss_gb(backend_pid)
+            backend_rss_gb = read_rss_gb(backend_pid)
             total_rss_gb = round(gw_rss_gb + (backend_rss_gb or 0.0), 3)
         avail_gb = round(vm.available / (1024**3), 2)
         try:
@@ -626,107 +422,3 @@ def create_app(
         return payload_out
 
     return app
-
-
-async def _handle_qnn_chat(
-    *,
-    plan: DeploymentPlan,
-    payload: dict[str, Any],
-    qnn_lock: asyncio.Lock,
-    metrics: dict[str, float | int],
-    search_hits: list[Any],
-    recalled_pages: list[Any],
-    tool_result: Any,
-) -> Any:
-    qnn_messages = list(payload.get("messages") or [])
-    max_toks = int(payload.get("max_tokens", 128))
-    completion_id = f"chatcmpl-qnn-{int(time.time())}"
-    created_ts = int(time.time())
-
-    if payload.get("stream") is True:
-        async def _qnn_sse_stream() -> AsyncIterator[bytes]:
-            async with qnn_lock:
-                it = stream_qnn_prompt(
-                    model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
-                )
-                while True:
-                    ev = await anyio.to_thread.run_sync(lambda: next(it, None))
-                    if ev is None:
-                        break
-                    if ev["event"] == "token":
-                        chunk = {
-                            "id": completion_id,
-                            "object": "chat.completion.chunk",
-                            "created": created_ts,
-                            "model": plan.model.id,
-                            "choices": [
-                                {
-                                    "index": 0,
-                                    "delta": {"content": ev["delta"]},
-                                    "finish_reason": None,
-                                }
-                            ],
-                        }
-                        yield f"data: {json.dumps(chunk)}\n\n".encode()
-                    elif ev["event"] == "done":
-                        m = ev["metrics"]
-                        metrics["requests"] = int(metrics["requests"]) + 1
-                        metrics["last_tok_s"] = m["decode_tok_s"]
-                        final_chunk: dict[str, Any] = {
-                            "id": completion_id,
-                            "object": "chat.completion.chunk",
-                            "created": created_ts,
-                            "model": plan.model.id,
-                            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
-                            "nadia_timings": m,
-                        }
-                        if search_hits:
-                            final_chunk["nadia_sources"] = [r.model_dump() for r in search_hits]
-                        if recalled_pages:
-                            final_chunk["nadia_recalled_pages"] = [
-                                p.model_dump(mode="json") for p in recalled_pages
-                            ]
-                        if tool_result is not None:
-                            final_chunk["nadia_tool_result"] = tool_result.model_dump(mode="json")
-                        yield f"data: {json.dumps(final_chunk)}\n\n".encode()
-                yield b"data: [DONE]\n\n"
-
-        return StreamingResponse(_qnn_sse_stream(), media_type="text/event-stream")
-
-    async with qnn_lock:
-        try:
-            result = await anyio.to_thread.run_sync(
-                lambda: run_qnn_prompt(
-                    model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
-                )
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-    metrics["requests"] = int(metrics["requests"]) + 1
-    metrics["last_tok_s"] = result["decode_tok_s"]
-    body: dict[str, Any] = {
-        "id": completion_id,
-        "object": "chat.completion",
-        "created": created_ts,
-        "model": plan.model.id,
-        "choices": [
-            {
-                "index": 0,
-                "message": {"role": "assistant", "content": result["text"]},
-                "finish_reason": "stop",
-            }
-        ],
-        "usage": {
-            "prompt_tokens": result["prompt_tokens"],
-            "completion_tokens": result["completion_tokens"],
-            "total_tokens": result["prompt_tokens"] + result["completion_tokens"],
-        },
-        "nadia_timings": result,
-    }
-    if search_hits:
-        body["nadia_sources"] = [r.model_dump() for r in search_hits]
-    if recalled_pages:
-        body["nadia_recalled_pages"] = [p.model_dump(mode="json") for p in recalled_pages]
-    if tool_result is not None:
-        body["nadia_tool_result"] = tool_result.model_dump(mode="json")
-    return JSONResponse(status_code=200, content=body)

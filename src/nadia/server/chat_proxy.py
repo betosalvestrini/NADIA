@@ -1,0 +1,377 @@
+"""Chat completion proxy helpers: SSE <tool_call> interception, sync loop & QNN handler."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from collections.abc import AsyncIterator
+from typing import Any
+
+import anyio
+import httpx
+import psutil
+from fastapi import HTTPException
+from fastapi.responses import JSONResponse, StreamingResponse
+from nadia_compute import run_qnn_prompt, stream_qnn_prompt
+
+from nadia.deploy.planner import DeploymentPlan
+from nadia.tools.agent_loop import parse_tool_call, strip_tool_call_markup
+from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool
+
+
+def read_rss_gb(pid: int | None) -> float | None:
+    if pid is None:
+        return None
+    try:
+        return round(psutil.Process(pid).memory_info().rss / (1024**3), 3)
+    except (psutil.Error, OSError):
+        return None
+
+
+def last_user_text(messages: list[dict[str, Any]]) -> str:
+    for msg in reversed(messages):
+        if msg.get("role") == "user":
+            return str(msg.get("content") or "").strip()
+    return ""
+
+
+def inject_before_last_user(messages: list[dict[str, Any]], block: str) -> list[dict[str, Any]]:
+    updated = list(messages)
+    for i in range(len(updated) - 1, -1, -1):
+        if updated[i].get("role") == "user":
+            orig = str(updated[i].get("content") or "")
+            updated[i] = {**updated[i], "content": f"{block}\n\n{orig}"}
+            break
+    return updated
+
+
+async def proxy_chat_stream(
+    *,
+    target: str,
+    payload: dict[str, Any],
+    model_id: str,
+    use_tools: bool,
+    active_tool_policy: ToolPolicy,
+    metrics: dict[str, float | int],
+) -> StreamingResponse:
+    """Stream SSE chat completions while intercepting native <tool_call> directives."""
+
+    async def _stream_proxy() -> AsyncIterator[bytes]:
+        metrics["requests"] = int(metrics["requests"]) + 1
+        seen_calls: set[str] = set()
+        cur_payload = dict(payload)
+        async with httpx.AsyncClient(timeout=300.0) as client:
+            for hop in range(active_tool_policy.max_tool_hops + 1):
+                if not use_tools or hop >= active_tool_policy.max_tool_hops:
+                    async with client.stream("POST", target, json=cur_payload) as resp:
+                        async for chunk in resp.aiter_bytes():
+                            yield chunk
+                    return
+
+                buf_lines: list[bytes] = []
+                buf_text = ""
+                intercepting = False
+                passthrough = False
+                done_early = False
+                async with client.stream("POST", target, json=cur_payload) as resp:
+                    async for raw_line in resp.aiter_lines():
+                        line_bytes = (raw_line + "\n").encode("utf-8")
+                        if passthrough:
+                            yield line_bytes
+                            continue
+                        if not raw_line.startswith("data: "):
+                            if not intercepting:
+                                buf_lines.append(line_bytes)
+                            continue
+                        data_str = raw_line[6:].strip()
+                        if data_str == "[DONE]":
+                            done_early = True
+                            if not intercepting:
+                                buf_lines.append(line_bytes)
+                            break
+                        try:
+                            obj = json.loads(data_str)
+                            delta = (
+                                (obj.get("choices") or [{}])[0]
+                                .get("delta", {})
+                                .get("content")
+                                or ""
+                            )
+                        except ValueError:
+                            delta = ""
+                        buf_text += str(delta)
+                        if not intercepting:
+                            stripped = buf_text.lstrip()
+                            if stripped.startswith("<tool_call"):
+                                intercepting = True
+                                continue
+                            if not stripped or (
+                                "<tool_call".startswith(stripped.lower())
+                                and len(stripped) < 12
+                            ):
+                                buf_lines.append(line_bytes)
+                                continue
+                            for b_line in buf_lines:
+                                yield b_line
+                            buf_lines.clear()
+                            yield line_bytes
+                            passthrough = True
+
+                if passthrough:
+                    return
+                if not intercepting:
+                    for b_line in buf_lines:
+                        yield b_line
+                    if not done_early:
+                        yield b"data: [DONE]\n\n"
+                    return
+
+                parsed = parse_tool_call(buf_text)
+                if parsed is None:
+                    clean_txt = strip_tool_call_markup(buf_text)
+                    ev = {
+                        "id": f"chatcmpl-tool-{int(time.time())}",
+                        "object": "chat.completion.chunk",
+                        "created": int(time.time()),
+                        "model": model_id,
+                        "choices": [
+                            {
+                                "index": 0,
+                                "delta": {"content": clean_txt},
+                                "finish_reason": "stop",
+                            }
+                        ],
+                    }
+                    yield f"data: {json.dumps(ev)}\n\n".encode()
+                    yield b"data: [DONE]\n\n"
+                    return
+
+                t_name, t_args = parsed
+                sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
+                if sig in seen_calls:
+                    break
+                seen_calls.add(sig)
+                res = await anyio.to_thread.run_sync(
+                    lambda n=t_name, a=t_args: execute_guarded_tool(
+                        n, a, policy=active_tool_policy
+                    )
+                )
+                cur_msgs = list(cur_payload.get("messages") or [])
+                cur_msgs.append({"role": "assistant", "content": buf_text})
+                cur_msgs.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            f"[TOOL RESULT - {res.tool}]\n{res.summary}\n\n"
+                            "Now answer the user directly and naturally using this result."
+                        ),
+                    }
+                )
+                cur_payload["messages"] = cur_msgs
+
+        yield b"data: [DONE]\n\n"
+
+    return StreamingResponse(_stream_proxy(), media_type="text/event-stream")
+
+
+async def proxy_chat_sync(
+    *,
+    target: str,
+    payload: dict[str, Any],
+    use_tools: bool,
+    active_tool_policy: ToolPolicy,
+    metrics: dict[str, float | int],
+    search_hits: list[Any],
+    recalled_pages: list[Any],
+    tool_result: Any,
+) -> JSONResponse:
+    """Forward non-streaming chat completions with optional bounded <tool_call> loop."""
+    start = time.perf_counter()
+    model_tool_calls: list[dict[str, Any]] = []
+    seen_calls_sync: set[str] = set()
+    cur_payload_sync = dict(payload)
+    body: Any = None
+    resp_status = 200
+    try:
+        async with httpx.AsyncClient(timeout=300.0) as client:
+            max_hops = active_tool_policy.max_tool_hops if use_tools else 0
+            for hop in range(max_hops + 1):
+                resp = await client.post(target, json=cur_payload_sync)
+                resp_status = resp.status_code
+                try:
+                    body = resp.json()
+                except ValueError as exc:
+                    raise HTTPException(
+                        status_code=502, detail="Upstream backend returned non-JSON response."
+                    ) from exc
+                if not isinstance(body, dict) or not use_tools or hop >= max_hops:
+                    break
+                msg_txt = str(
+                    ((body.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                )
+                parsed = parse_tool_call(msg_txt)
+                if parsed is None:
+                    break
+                t_name, t_args = parsed
+                sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
+                if sig in seen_calls_sync:
+                    break
+                seen_calls_sync.add(sig)
+                t_res = await anyio.to_thread.run_sync(
+                    lambda n=t_name, a=t_args: execute_guarded_tool(
+                        n, a, policy=active_tool_policy
+                    )
+                )
+                model_tool_calls.append(t_res.model_dump(mode="json"))
+                cur_msgs = list(cur_payload_sync.get("messages") or [])
+                cur_msgs.append({"role": "assistant", "content": msg_txt})
+                cur_msgs.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            f"[TOOL RESULT - {t_res.tool}]\n{t_res.summary}\n\n"
+                            "Now answer the user directly and naturally using this result."
+                        ),
+                    }
+                )
+                cur_payload_sync["messages"] = cur_msgs
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Upstream backend request failed: {exc}",
+        ) from exc
+
+    elapsed = max(time.perf_counter() - start, 1e-6)
+    metrics["requests"] = int(metrics["requests"]) + 1
+
+    if isinstance(body, dict):
+        choices = body.get("choices") or []
+        if choices and isinstance(choices[0], dict):
+            msg_obj = choices[0].get("message")
+            if isinstance(msg_obj, dict) and "<tool_call" in str(msg_obj.get("content") or ""):
+                msg_obj["content"] = strip_tool_call_markup(str(msg_obj["content"]))
+        timings = body.get("timings")
+        pred_tps = timings.get("predicted_per_second") if isinstance(timings, dict) else None
+        usage = body.get("usage")
+        if isinstance(pred_tps, (int, float)) and pred_tps > 0:
+            metrics["last_tok_s"] = round(float(pred_tps), 2)
+        elif isinstance(usage, dict) and isinstance(
+            usage.get("completion_tokens"), (int, float)
+        ):
+            metrics["last_tok_s"] = round(float(usage["completion_tokens"]) / elapsed, 2)
+        if search_hits:
+            body["nadia_sources"] = [r.model_dump() for r in search_hits]
+        if recalled_pages:
+            body["nadia_recalled_pages"] = [p.model_dump(mode="json") for p in recalled_pages]
+        if tool_result is not None:
+            body["nadia_tool_result"] = tool_result.model_dump(mode="json")
+        if model_tool_calls:
+            body["nadia_tool_calls"] = model_tool_calls
+
+    return JSONResponse(status_code=resp_status, content=body)
+
+
+async def handle_qnn_chat(
+    *,
+    plan: DeploymentPlan,
+    payload: dict[str, Any],
+    qnn_lock: asyncio.Lock,
+    metrics: dict[str, float | int],
+    search_hits: list[Any],
+    recalled_pages: list[Any],
+    tool_result: Any,
+) -> Any:
+    """Handle in-process Qualcomm Hexagon NPU chat completions (sync or SSE)."""
+    qnn_messages = list(payload.get("messages") or [])
+    max_toks = int(payload.get("max_tokens", 128))
+    completion_id = f"chatcmpl-qnn-{int(time.time())}"
+    created_ts = int(time.time())
+
+    if payload.get("stream") is True:
+        async def _qnn_sse_stream() -> AsyncIterator[bytes]:
+            async with qnn_lock:
+                it = stream_qnn_prompt(
+                    model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
+                )
+                while True:
+                    ev = await anyio.to_thread.run_sync(lambda: next(it, None))
+                    if ev is None:
+                        break
+                    if ev["event"] == "token":
+                        chunk = {
+                            "id": completion_id,
+                            "object": "chat.completion.chunk",
+                            "created": created_ts,
+                            "model": plan.model.id,
+                            "choices": [
+                                {
+                                    "index": 0,
+                                    "delta": {"content": ev["delta"]},
+                                    "finish_reason": None,
+                                }
+                            ],
+                        }
+                        yield f"data: {json.dumps(chunk)}\n\n".encode()
+                    elif ev["event"] == "done":
+                        m = ev["metrics"]
+                        metrics["requests"] = int(metrics["requests"]) + 1
+                        metrics["last_tok_s"] = m["decode_tok_s"]
+                        final_chunk: dict[str, Any] = {
+                            "id": completion_id,
+                            "object": "chat.completion.chunk",
+                            "created": created_ts,
+                            "model": plan.model.id,
+                            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                            "nadia_timings": m,
+                        }
+                        if search_hits:
+                            final_chunk["nadia_sources"] = [r.model_dump() for r in search_hits]
+                        if recalled_pages:
+                            final_chunk["nadia_recalled_pages"] = [
+                                p.model_dump(mode="json") for p in recalled_pages
+                            ]
+                        if tool_result is not None:
+                            final_chunk["nadia_tool_result"] = tool_result.model_dump(mode="json")
+                        yield f"data: {json.dumps(final_chunk)}\n\n".encode()
+                yield b"data: [DONE]\n\n"
+
+        return StreamingResponse(_qnn_sse_stream(), media_type="text/event-stream")
+
+    async with qnn_lock:
+        try:
+            result = await anyio.to_thread.run_sync(
+                lambda: run_qnn_prompt(
+                    model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
+                )
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    metrics["requests"] = int(metrics["requests"]) + 1
+    metrics["last_tok_s"] = result["decode_tok_s"]
+    body: dict[str, Any] = {
+        "id": completion_id,
+        "object": "chat.completion",
+        "created": created_ts,
+        "model": plan.model.id,
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": result["text"]},
+                "finish_reason": "stop",
+            }
+        ],
+        "usage": {
+            "prompt_tokens": result["prompt_tokens"],
+            "completion_tokens": result["completion_tokens"],
+            "total_tokens": result["prompt_tokens"] + result["completion_tokens"],
+        },
+        "nadia_timings": result,
+    }
+    if search_hits:
+        body["nadia_sources"] = [r.model_dump() for r in search_hits]
+    if recalled_pages:
+        body["nadia_recalled_pages"] = [p.model_dump(mode="json") for p in recalled_pages]
+    if tool_result is not None:
+        body["nadia_tool_result"] = tool_result.model_dump(mode="json")
+    return JSONResponse(status_code=200, content=body)

@@ -80,4 +80,19 @@ Updated JSON: [results/snapdragon_x_plus_phase4.json](results/snapdragon_x_plus_
 
 *(Early first-clause TTS + skipping unnecessary web lookups cut Gate 6A median `llm_to_audio` from `3,801 ms` → **`1,290 ms`** (`910 ms` best — **under 1 s!**) and Gate 6B `e2e` from `4,550 ms` → **`2,042 ms`** (`1,264 ms` best, only `~97 ms` warm STT overhead!).)*
 
+## 6. Cross-Tool `nadia-vision` Comparison (`Llama-3.2-3B-Instruct-Q4_K_M`, `6,400` tok > `4K` Ctx)
+
+Raw JSON: [results/snapdragon_x_plus_vision_compare.json](results/snapdragon_x_plus_vision_compare.json) · Script: [benchmarks/run_vision_compare.py](../../benchmarks/run_vision_compare.py).
+
+| Stack / Configuration | Recall (`10Q`) | Early (`p1–p3`) | Steady RSS | Cold Prefill (`p1`) | Median / Total (`10Q`) |
+| :--- | :---: | :---: | ---: | ---: | ---: |
+| Raw `llama.cpp` (`f16`, `-c 4096`) | `5/10` | `0/3` | `4.287 GiB` | `25.93 s` | `0.78 s` / `32.76 s` |
+| Raw `llama.cpp` (`f16`, `-c 8192`) | `9/10` | `2/3` | `4.725 GiB` | `68.99 s` | `1.42 s` / `81.51 s` |
+| Ollama `0.40.26` (`num_ctx=4096`) | `5/10` | `0/3` | `2.448 GiB` | `109.33 s` | `1.46 s` / `121.82 s` |
+| Ollama `0.40.26` (`num_ctx=8192`) | `9/10` | `2/3` | `2.886 GiB` | `224.58 s` | `2.57 s` / `247.49 s` |
+| **`nadia-vision` (`-c 4096` + `q8_0 -fa on -np 1 --no-repack`)** | **`10/10`** | **`3/3`** | **`2.293 GiB`** | **`1.38 s`** | `1.68 s` / **`16.67 s`** |
+
+- **OCR Residency (`winrt`):** `SubprocessOcrWorker` kept **`0.0 MB` permanently retained RAM** (`Gate 5 PASS`, `51.43 MB` peak child, `38.1 ms`/page, `2.83 s` w/ 10 spawns) vs. persistent in-process `winrt` retaining **`+13.42 MB`** after `gc` + idle (`12.2 ms`/page, `183.3 ms`). *(`tesseract` not installed; `pyclipper`/PaddleOCR lack `win_arm64` wheels.)*
+- **Footprint Math:** `149.17 KB` PNG archive vs. **`700.0 MiB` `f16` KV RAM** (`4,805×` smaller!); measured `8K − 4K` RSS delta was **`+448.5 MiB`** on both Raw `llama.cpp` and Ollama (exact match to theoretical `448.0 MiB`).
+
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · See [Phase 4 Report](../PHASE4_REPORT.md).*

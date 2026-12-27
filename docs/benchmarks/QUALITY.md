@@ -97,4 +97,15 @@ Pure 12-prompt quality (`web_search=False, assistant_tools=False, use_default_pr
 - **Best small assistants (`4/4` assistant with native `<tool_call>`):** **`qwen3.5-2b-mtp-q4`** (`53.04 tok/s`, `1.83 GiB`), **`gemma-4-e2b`** (`47.57 tok/s`, `3.33 GiB`), and **`olmoe-1b-7b-q4`** (`94.19 tok/s`, `4.53 GiB`).
 - **Clean QNN compatibility guard:** `llama-3.2-3b-qnn` (legacy Qualcomm `past_key_%d_in` export for `onnxruntime-genai 0.6.x`) now returns a clear **HTTP `422`** diagnostic instead of an opaque `500`.
 
+---
+
+## Fair Cross-Tool Long-Memory Recall (`Llama-3.2-3B-Instruct-Q4_K_M`, `6,400` Tokens > `4K` Ctx)
+
+Raw JSON: [results/snapdragon_x_plus_vision_compare.json](results/snapdragon_x_plus_vision_compare.json) · Script: [benchmarks/run_vision_compare.py](../../benchmarks/run_vision_compare.py) · Details: [layers/layer5_vision.md](layers/layer5_vision.md).
+
+Using a **non-thinking** `12/12` model across all three engines with identical GGUF weights:
+- **`nadia-vision` (`-c 4096` + `q8_0 -fa on -np 1 --no-repack`)**: **`10/10` (`3/3` early pages)**, **`2.293 GiB` RSS**, **`16.67 s` total** (`1.38 s` first query, **`0.0 MB` retained OCR RAM**, `149.17 KB` PNGs vs `700.0 MiB` `f16` KV = **`4,805×` smaller**).
+- **Raw `llama.cpp` (`f16`, `-c 4096` / `-c 8192`)**: `5/10` (`4.287 GiB`, `32.76 s`) / `9/10` (`4.725 GiB`, `81.51 s`).
+- **Ollama `0.40.26` (`num_ctx=4096` / `8192`)**: `5/10` (`2.448 GiB`, `121.82 s`, HTTP 400 on `6,456` tok) / `9/10` (`2.886 GiB`, `247.49 s`).
+
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · [Raw Data Catalog](results/README.md).*
