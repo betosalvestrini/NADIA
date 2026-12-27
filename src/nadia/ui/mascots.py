@@ -174,6 +174,9 @@ class PixelGridConfig(BaseModel):
     frames: dict[str, list[list[str]]]
     mouth_pixels: list[list[int]] = Field(default_factory=list)
     accessory_anchor: dict[str, list[int]] = Field(default_factory=dict)
+    frame_offsets: dict[str, list[list[int]]] = Field(default_factory=dict)
+    accessory_palette: dict[str, str] = Field(default_factory=dict)
+    accessory_overlays: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class MascotPack(BaseModel):
@@ -219,6 +222,17 @@ class MascotPack(BaseModel):
                                 f"State '{st_name}' frame {fi} row {ri} has width {len(row)} "
                                 f"(expected {w})."
                             )
+            for acc_name, overlay in self.pixel_grid.accessory_overlays.items():
+                if len(overlay) != h:
+                    raise ValueError(
+                        f"Accessory overlay '{acc_name}' has {len(overlay)} rows (expected {h})."
+                    )
+                for ri, row in enumerate(overlay):
+                    if len(row) != w:
+                        raise ValueError(
+                            f"Accessory overlay '{acc_name}' row {ri} has width {len(row)} "
+                            f"(expected {w})."
+                        )
         else:
             if self.sprite_sheet is None:
                 raise ValueError("sprite_sheet config required when sprite_mode='sprite_sheet'.")

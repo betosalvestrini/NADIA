@@ -141,7 +141,9 @@ class MascotCanvas {
       }
     }
 
-    this._drawAccessoryOverlay(grid, pxW, pxH);
+    const stateOff = (grid.frame_offsets && grid.frame_offsets[this.state]) || [];
+    const off = stateOff[idx] || [0, 0];
+    this._drawAccessoryOverlay(grid, pxW, pxH, off[0] || 0, off[1] || 0);
   }
 
   _drawPixel(pxW, pxH, x, y, color) {
@@ -149,18 +151,41 @@ class MascotCanvas {
     this.ctx.fillRect(Math.floor(x * pxW), Math.floor(y * pxH), Math.ceil(pxW), Math.ceil(pxH));
   }
 
-  _drawAccessoryOverlay(grid, pxW, pxH) {
+  _drawAccessoryOverlay(grid, pxW, pxH, dx = 0, dy = 0) {
     if (!this.accessory || this.accessory === "none") return;
+    if (grid.accessory_overlays && grid.accessory_overlays[this.accessory]) {
+      const overlay = grid.accessory_overlays[this.accessory];
+      const pal = grid.accessory_palette || grid.palette || {};
+      for (let y = 0; y < grid.height; y++) {
+        const row = overlay[y];
+        if (!row) continue;
+        for (let x = 0; x < grid.width; x++) {
+          const ch = row[x];
+          if (!ch || ch === ".") continue;
+          const col = pal[ch] || grid.palette[ch];
+          if (!col || col === "transparent") continue;
+          const tx = x + dx;
+          const ty = y + dy;
+          if (tx >= 0 && tx < grid.width && ty >= 0 && ty < grid.height) {
+            this._drawPixel(pxW, pxH, tx, ty, col);
+          }
+        }
+      }
+      return;
+    }
     const anchors = grid.accessory_anchor || {};
-    const head = anchors.head || [13, 6];
-    const eyes = anchors.eyes || [9, 11];
-    const neck = anchors.neck || [13, 18];
+    const headRaw = anchors.head || [13, 6];
+    const eyesRaw = anchors.eyes || [9, 11];
+    const neckRaw = anchors.neck || [13, 18];
+    const head = [headRaw[0] + dx, headRaw[1] + dy];
+    const eyes = [eyesRaw[0] + dx, eyesRaw[1] + dy];
+    const neck = [neckRaw[0] + dx, neckRaw[1] + dy];
     const isLarge = grid.width >= 24;
 
     if (this.accessory === "visor") {
       // Iconic glowing cyan Cyber Visor straight from NADIA/assets/logo.jpg!
-      const x0 = isLarge ? 7 : 3;
-      const x1 = isLarge ? 20 : 14;
+      const x0 = (isLarge ? 7 : 3) + dx;
+      const x1 = (isLarge ? 20 : 14) + dx;
       const y = eyes[1];
       this._drawPixel(pxW, pxH, x0 - 1, y, "#0c4a6e");
       this._drawPixel(pxW, pxH, x1 + 1, y, "#0c4a6e");
@@ -194,7 +219,7 @@ class MascotCanvas {
     } else if (this.accessory === "glasses") {
       const y = eyes[1];
       const lx = eyes[0];
-      const rx = isLarge ? 17 : eyes[0] + 7;
+      const rx = (isLarge ? 17 : eyes[0] + 7 - dx) + dx;
       for (let dx = -1; dx <= 2; dx++) {
         this._drawPixel(pxW, pxH, lx + dx, y - 1, "#1e293b");
         this._drawPixel(pxW, pxH, lx + dx, y + 2, "#1e293b");
@@ -210,18 +235,18 @@ class MascotCanvas {
       }
     } else if (this.accessory === "headphones") {
       const yTop = head[1] - 1;
-      const xL = isLarge ? 6 : 2;
-      const xR = isLarge ? 21 : 15;
+      const xL = (isLarge ? 6 : 2) + dx;
+      const xR = (isLarge ? 21 : 15) + dx;
       for (let x = xL; x <= xR; x++) this._drawPixel(pxW, pxH, x, yTop, "#334155");
-      for (let y = yTop + 1; y <= (isLarge ? 13 : 10); y++) {
+      for (let y = yTop + 1; y <= (isLarge ? 13 : 10) + dy; y++) {
         this._drawPixel(pxW, pxH, xL - 1, y, "#38bdf8");
         this._drawPixel(pxW, pxH, xR + 1, y, "#38bdf8");
       }
       if (isLarge) {
-        this._drawPixel(pxW, pxH, xL, 11, "#0ea5e9");
-        this._drawPixel(pxW, pxH, xL, 12, "#0ea5e9");
-        this._drawPixel(pxW, pxH, xR, 11, "#0ea5e9");
-        this._drawPixel(pxW, pxH, xR, 12, "#0ea5e9");
+        this._drawPixel(pxW, pxH, xL, 11 + dy, "#0ea5e9");
+        this._drawPixel(pxW, pxH, xL, 12 + dy, "#0ea5e9");
+        this._drawPixel(pxW, pxH, xR, 11 + dy, "#0ea5e9");
+        this._drawPixel(pxW, pxH, xR, 12 + dy, "#0ea5e9");
       }
     } else if (this.accessory === "crown") {
       const y = head[1] - 1;

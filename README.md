@@ -21,26 +21,30 @@ N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://12
 - **Auto-Optimal Context Sizing + `nadia-vision` Auto-Compact:** Automatically computes the safest context window & KV quant (`4K` → `8K` → `16K` → `32K`) per host RAM + model `max_context`, and compacts older chat turns into tiny PNGs at `82%`.
 - **Voice Mic Silence Auto-Send:** Click the mic button beside Send — stops & sends automatically after configurable silence (`5s` default).
 
-### 10 Animated Pixel-Art Mascots & 7 Built-In Themes
+### 10 Animated Pixel-Art Mascots, Fitted Accessories & 7 Built-In Themes
 
-Every mascot ships as a crisp `28×28` animated sprite with **6 reactive states** (`idle`, `listening`, `thinking`, `searching`, `speaking` with audio lip-sync, and `sleep`), plus **7 pixel accessories** (including the Cyber Visor!). Drop custom JSON or sprite-sheet packs into `~/.nadia/mascots/` (`nadia ui mascot init my-pet`).
+Every mascot ships as a crisp `28×28` animated sprite with **6 reactive states** (`idle`, `listening`, `thinking`, `searching`, `speaking` with audio lip-sync, and `sleep`), plus **bespoke per-mascot animated accessories** (`visor`, `scarf`, `glasses`, `headphones`, `crown`, `bandana`) that track every frame via `frame_offsets`. Drop custom JSON or sprite-sheet packs into `~/.nadia/mascots/` (`nadia ui mascot init my-pet`).
 
 <p align="center">
   <img src="assets/mascots_showcase.png" alt="N.A.D.I.A. 10 Built-In Animated Pixel-Art Mascots" width="900" />
+</p>
+
+<p align="center">
+  <img src="assets/accessories_showcase.png" alt="N.A.D.I.A. Bespoke Fitted & Animated Accessories" width="840" />
 </p>
 
 | Mascot ID | Persona & Character | Default Theme |
 | :--- | :--- | :--- |
 | `shiba-default` | **Mochi** — Warm ginger Shiba Inu (repo logo default) | `pumpkin-spice-mochi` |
 | `shiba-latte` | **Latte** — Fluffy white Shiba Inu | `vanilla-latte` |
-| `cat-tuxedo` | **Oreo** — Black & white tuxedo cat | `vanilla-latte` |
+| `skull` | **Hone** (骨) — Friendly-spooky Undertale-inspired skeleton with glowing cyan eye & wide grin | `voyage-slate` |
+| `cat-tuxedo` | **Kuro** (黒) — Black & white tuxedo cat | `vanilla-latte` |
 | `capybara` | **Yuzu** — Chill capybara with orange yuzu citrus | `matcha-sage` |
-| `spider` | **Pixel** — Friendly fuzzy jumping spider | `cyber-teal` |
-| `bat` | **Nyx** — Midnight fruit bat with flapping wings | `voyage-slate` |
-| `hamster` | **Biscuit** — Round golden-cream hamster | `pumpkin-spice-mochi` |
-| `bunny` | **Clover** — Snow-white bunny with twitching ears | `paper-light` |
+| `spider` | **Kumo** (蜘蛛) — Friendly fuzzy jumping spider | `cyber-teal` |
+| `bat` | **Koumori** (蝙蝠) — Midnight fruit bat with flapping wings | `voyage-slate` |
+| `hamster` | **Kinako** (きなこ) — Round golden-cream hamster | `pumpkin-spice-mochi` |
+| `bunny` | **Usagi** (うさぎ) — Snow-white bunny with twitching ears | `paper-light` |
 | `rat` | **Remy** — Hooded grey-and-white fancy rat | `vanilla-latte` |
-| `skull` | **Bones** — Cute glowing animated skull | `voyage-slate` |
 
 <p align="center">
   <img src="assets/themes_showcase.png" alt="N.A.D.I.A. 7 Built-In Color Themes" width="900" />

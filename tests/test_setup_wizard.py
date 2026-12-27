@@ -33,29 +33,32 @@ def _sim_profile(total_gb: float = 15.6, avail_gb: float = 8.0) -> HardwareProfi
 
 def test_all_ten_builtin_mascots_valid() -> None:
     packs = discover_mascot_packs()
-    ids = {p.id for p in packs}
-    expected = {
-        "shiba-default",
-        "shiba-latte",
-        "cat-tuxedo",
-        "capybara",
-        "spider",
-        "bat",
-        "hamster",
-        "bunny",
-        "rat",
-        "skull",
+    by_id = {p.id: p for p in packs}
+    expected_names = {
+        "shiba-default": "Mochi",
+        "shiba-latte": "Latte",
+        "cat-tuxedo": "Kuro",
+        "capybara": "Yuzu",
+        "spider": "Kumo",
+        "bat": "Koumori",
+        "hamster": "Kinako",
+        "bunny": "Usagi",
+        "rat": "Remy",
+        "skull": "Hone",
     }
-    assert expected.issubset(ids)
-    for p in packs:
-        if p.id not in expected:
-            continue
+    expected_accs = {"visor", "scarf", "glasses", "headphones", "crown", "bandana"}
+    assert set(expected_names).issubset(by_id)
+    for pid, pname in expected_names.items():
+        p = by_id[pid]
+        assert p.persona_name == pname
         assert p.sprite_mode == "pixel_grid"
         grid = p.pixel_grid
         assert grid is not None
         assert grid.width == 28 and grid.height == 28
         for st in REQUIRED_MASCOT_STATES:
             assert st in grid.frames and len(grid.frames[st]) >= 2
+            assert st in grid.frame_offsets
+            assert len(grid.frame_offsets[st]) == len(grid.frames[st])
             for frame in grid.frames[st]:
                 assert len(frame) == 28
                 for row in frame:
@@ -63,6 +66,22 @@ def test_all_ten_builtin_mascots_valid() -> None:
                     for ch in row:
                         if ch != ".":
                             assert ch in grid.palette, f"{p.id} missing palette key {ch!r}"
+        if pid not in {"shiba-default", "shiba-latte"}:
+            assert expected_accs.issubset(grid.accessory_overlays)
+            for acc_id, overlay in grid.accessory_overlays.items():
+                assert len(overlay) == 28
+                for row in overlay:
+                    assert len(row) == 28
+                    for ch in row:
+                        if ch != ".":
+                            assert ch in grid.accessory_palette, (
+                                f"{pid} overlay {acc_id} missing palette key {ch!r}"
+                            )
+    mascot_js = (
+        Path(__file__).resolve().parents[1] / "src" / "nadia" / "ui" / "static" / "mascot.js"
+    ).read_text(encoding="utf-8")
+    assert "frame_offsets" in mascot_js
+    assert "accessory_overlays" in mascot_js
 
 
 def test_setup_wizard_evaluation_and_apply(tmp_path: Path) -> None:
