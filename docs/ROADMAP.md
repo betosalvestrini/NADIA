@@ -108,6 +108,8 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [ ] **Dedicated Recipes Section:** structured ingredients with measurements, step-by-step instructions, servings scaler, and one-click "add missing ingredients to shopping list".
 - [ ] **Household Budgeting & Expense Tracker:** lightweight local JSON ledger, recurring bills, monthly category breakdown, and optional receipt OCR via `nadia-vision`.
 - [ ] **Opt-In Cloud Frontier LLM API Providers:** optional connector for **OpenAI**, **Google Gemini**, **Anthropic Claude**, and custom OpenAI-compatible endpoints (BYO API key stored via env/local keyring, local-first by default) so users can route hard tasks to frontier models while keeping N.A.D.I.A.'s Household Workspace, mascots, voice, optical memory, and guardrailed tools.
+- [ ] **Self-Hosted Service Skills:** guardrailed COLD skills for popular homelab services (Nextcloud, Jellyfin, Pi-hole/AdGuard, Paperless-ngx, Mealie, etc.) with scoped read/write permissions.
+- [ ] **High-End Hardware Discovery & Scaling (`> 16 GB` RAM + Stronger CPUs/GPUs):** enhanced VRAM (CUDA/ROCm/Vulkan), high-core CPU, and `32 GB / 64 GB+` RAM tier detection so workstation/desktop hosts automatically unlock larger models (`14B–70B+` dense & full-precision MoE) and larger context windows (`32K–128K+`) while keeping `4–16 GB` defaults lightweight.
 
 **Validation Gate**: Discover and safely control at least one local Home Assistant entity (blocked without confirmation/policy flag), manage recipes + shopping lists end-to-end, and keep total UI overhead within the tiered host budget (`4 GB` Lite / `8–16 GB+` Full).
 
@@ -117,6 +119,14 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [ ] Build optional `Model Forge` CLI pipeline wrapping `ik_llama.cpp --estimate-imatrix` regex mixes and `BitDistiller` / `EfficientQAT` QAT distillation.
 
 **Validation Gate**: Pool two or more 4-8 GB legacy nodes over LAN for larger models; verify zero collapse on custom QAT-distilled checkpoints.
+
+## Phase 7: "Integrate Your Service" — Open Self-Hosted Connector Platform
+
+- [ ] **Declarative Service Connector Manifest & SDK:** allow users who already run self-hosted apps (e.g., **sure.am**, Firefly III, Mealie, n8n, or any REST/OpenAPI/MCP service) to register and integrate them into N.A.D.I.A. without modifying core code.
+- [ ] **Safe Interaction Guardrails:** scoped credentials/tokens via env or local keyring, explicit endpoint/action allowlists, read-only default with confirmation gates on writes/deletes, SSRF rules allowing explicitly trusted LAN hosts, and full audit logging in `tool_audit.jsonl`.
+- [ ] **Connector Setup Assistant:** guided in-chat & UI onboarding wizard (`Settings → Integrations → Add Service`) that validates connectivity, imports tool definitions as COLD lazy-loaded skills, and exposes optional widget cards.
+
+**Validation Gate**: Connect at least one external self-hosted service (e.g., `sure.am` or OpenAPI/MCP endpoint) purely via manifest/UI, perform a guarded read + confirmed write end-to-end, and confirm zero idle prompt/RAM bloat.
 
 ## Future Platform Milestone: macOS Support
 
