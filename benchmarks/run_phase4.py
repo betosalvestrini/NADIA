@@ -33,9 +33,11 @@ from nadia_vision import (
 from nadia_voice import (
     LocalVoiceOrchestrator,
     PiperOnnxTts,
+    SherpaOnnxTts,
     SileroVadGatekeeper,
     SubprocessSttWorker,
     VoiceSidecarManager,
+    WarmSttWorker,
     evaluate_voice_loop_gate,
 )
 
@@ -154,6 +156,8 @@ def bench_gate5_optical_ocr(llm_model_id: str = "qwen3.5-2b-mtp-q4") -> dict[str
         orig_index_bytes = (
             live_idx.index_path.read_bytes() if live_idx.index_path.is_file() else None
         )
+        # Temporarily isolate the live Gate 5 index so stale pages cannot shadow KYOTO-42.
+        live_idx.index_path.unlink(missing_ok=True)
         staged_pages = archive_conversation_turns(
             live_idx,
             session_id="gate5_live",
@@ -412,13 +416,182 @@ def bench_gate6_voice_loop(llm_model_id: str = "qwen3.5-2b-mtp-q4") -> dict[str,
     }
 
 
+def bench_gate6_voice_loop_warm(llm_model_id: str = "qwen3.5-2b-mtp-q4") -> dict[str, Any]:
+    """Gate 6B: 16 GB warm voice loop (Parakeet TDT 0.6B v3 warm + kokoro-onnx 24 kHz)."""
+    print(
+        "\n=== [3/3] Gate 6B: 16 GB Warm Voice Loop (Parakeet TDT warm + kokoro-onnx) ===",
+        flush=True,
+    )
+    mgr = VoiceSidecarManager()
+    vad_path = mgr.resolve_vad_path()
+    stt_dir = mgr.resolve_stt_dir("parakeet-tdt-0.6b-v3")
+    tts_dir = mgr.resolve_tts_dir("kokoro-onnx")
+    if stt_dir is None or tts_dir is None:
+        return {"status": "SIDECARS_MISSING"}
+
+    vad = SileroVadGatekeeper(model_path=vad_path)
+    stt = WarmSttWorker(model_dir=stt_dir, engine="nemo_transducer", num_threads=4)
+    stt._ensure_loaded()
+    tts = SherpaOnnxTts(model_dir=tts_dir, num_threads=4)
+    tts._ensure_loaded()
+
+    profile = probe_hardware()
+    budget = compute_memory_budget(profile)
+    gw_url = "http://127.0.0.1:18097"
+    prompts = [
+        "What is the capital of France?",
+        "Name three benefits of running artificial intelligence locally.",
+        "Explain what computer memory is in one sentence.",
+        "Why is privacy important for personal voice assistants?",
+        "Give me one quick tip to save laptop battery.",
+    ]
+
+    with tempfile.TemporaryDirectory(prefix="nadia_g6b_") as tmp:
+        tmp_dir = Path(tmp)
+        input_wavs: list[tuple[str, Path]] = []
+        for idx, text in enumerate(prompts):
+            p_wav = tmp_dir / f"prompt_{idx}.wav"
+            tts.synthesize(text, p_wav)
+            # Resample 24 kHz -> 16 kHz mono for Parakeet STT
+            with wave.open(str(p_wav), "rb") as wf:
+                sr = wf.getframerate()
+                raw = wf.readframes(wf.getnframes())
+            arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+            if sr != 16000 and arr.size > 0:
+                n_out = int(round(arr.size * 16000.0 / sr))
+                arr = np.interp(np.linspace(0, arr.size - 1, n_out), np.arange(arr.size), arr)
+            dst = tmp_dir / f"prompt_{idx}_16k.wav"
+            with wave.open(str(dst), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(16000)
+                wf.writeframes(np.clip(arr, -32768, 32767).astype(np.int16).tobytes())
+            input_wavs.append((text, dst))
+
+        proc = subprocess.Popen(
+            [
+                str(NADIA_EXE),
+                "serve",
+                llm_model_id,
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "18097",
+                "--backend-port",
+                "18197",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        turns: list[dict[str, Any]] = []
+        try:
+            if not wait_http(f"{gw_url}/health", timeout_s=120.0):
+                return {"status": "LLM_START_FAIL"}
+            httpx.post(
+                f"{gw_url}/v1/chat/completions",
+                json={
+                    "model": llm_model_id,
+                    "messages": [{"role": "user", "content": "Say ready."}],
+                    "max_tokens": 8,
+                    "web_search": False,
+                    "assistant_tools": False,
+                },
+                timeout=60.0,
+            )
+            orch = LocalVoiceOrchestrator(
+                vad=vad,
+                stt=stt,  # type: ignore[arg-type]
+                tts=tts,
+                llm_base_url=gw_url,
+                model_id=llm_model_id,
+                budget_gb=budget.total_model_budget_gb,
+            )
+            for idx, (expected_text, wav_in) in enumerate(input_wavs):
+                out_wav = tmp_dir / f"reply_{idx}.wav"
+                res = orch.run_turn_detailed(wav_in, out_wav, max_tokens=64)
+                overlap = _word_overlap(expected_text, res["transcript"])
+                llm_rss_gib = bytes_to_gib(proc_rss_bytes(proc.pid))
+                m = res["metrics"]
+                # Warm worker lives inside current python PID, so avoid double-counting.
+                cur_rss_gib = bytes_to_gib(proc_rss_bytes(psutil.Process().pid))
+                combined_rss_gb = round(llm_rss_gib + cur_rss_gib, 3)
+                turns.append(
+                    {
+                        "idx": idx,
+                        "expected": expected_text,
+                        "transcript": res["transcript"],
+                        "transcript_word_overlap": overlap,
+                        "reply": res["reply"],
+                        "first_audio_ms": m.get("first_audio_ms"),
+                        "end_to_end_first_audio_ms": m.get("end_to_end_first_audio_ms"),
+                        "stt_rtf": m.get("stt_rtf"),
+                        "tts_rtf": m.get("tts_rtf"),
+                        "combined_rss_gib": combined_rss_gb,
+                    }
+                )
+                print(
+                    f"[warm {idx}] overlap={overlap} first_audio={m.get('first_audio_ms')}ms "
+                    f"e2e={m.get('end_to_end_first_audio_ms')}ms "
+                    f"stt_rtf={m.get('stt_rtf')} tts_rtf={m.get('tts_rtf')} "
+                    f"comb_rss={combined_rss_gb}GiB",
+                    flush=True,
+                )
+        finally:
+            kill_proc_tree(proc.pid)
+
+    fa_vals = [float(t["first_audio_ms"]) for t in turns if t["first_audio_ms"] is not None]
+    e2e_vals = [
+        float(t["end_to_end_first_audio_ms"])
+        for t in turns
+        if t["end_to_end_first_audio_ms"] is not None
+    ]
+    stt_rtfs = [float(t["stt_rtf"]) for t in turns if t["stt_rtf"] is not None]
+    tts_rtfs = [float(t["tts_rtf"]) for t in turns if t["tts_rtf"] is not None]
+    comb_vals = [float(t["combined_rss_gib"]) for t in turns]
+    ov_vals = [float(t["transcript_word_overlap"]) for t in turns]
+
+    gate = evaluate_voice_loop_gate(
+        stt_id="parakeet-tdt-0.6b-v3",
+        tts_id="kokoro-onnx",
+        first_audio_ms=statistics.median(fa_vals) if fa_vals else 9999.0,
+        stt_rtf=statistics.median(stt_rtfs) if stt_rtfs else 9.9,
+        tts_rtf=statistics.median(tts_rtfs) if tts_rtfs else 9.9,
+        peak_total_ram_gb=max(comb_vals) if comb_vals else 0.0,
+        budget_gb=budget.total_model_budget_gb,
+    )
+    print(
+        f"[Gate 6B] overlap_med={statistics.median(ov_vals):.2f} "
+        f"llm_to_audio_med={statistics.median(fa_vals):.1f}ms "
+        f"e2e_med={statistics.median(e2e_vals):.1f}ms "
+        f"stt_rtf={statistics.median(stt_rtfs):.3f} tts_rtf={statistics.median(tts_rtfs):.3f} "
+        f"gate={'PASS' if gate.overall_pass else 'FAIL'}",
+        flush=True,
+    )
+    return {
+        "profile": "16gb_warm",
+        "llm_model_id": llm_model_id,
+        "stt_id": "parakeet-tdt-0.6b-v3",
+        "tts_id": "kokoro-onnx",
+        "transcript_word_overlap": summarize(ov_vals),
+        "llm_to_first_audio_ms": summarize(fa_vals),
+        "end_to_end_first_audio_ms": summarize(e2e_vals),
+        "stt_rtf": summarize(stt_rtfs),
+        "tts_rtf": summarize(tts_rtfs),
+        "combined_rss_gib": summarize(comb_vals),
+        "budget_gb": budget.total_model_budget_gb,
+        "gate": gate.model_dump(mode="json"),
+        "turns": turns,
+    }
+
+
 def main() -> None:
     vm = psutil.virtual_memory()
     g5 = bench_gate5_optical_ocr()
     g6 = bench_gate6_voice_loop()
+    g6b = bench_gate6_voice_loop_warm()
 
     record = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "git_commit": get_git_commit(),
         "power_scheme": get_power_scheme(),
@@ -430,6 +603,7 @@ def main() -> None:
         },
         "gate5_optical_ocr": g5,
         "gate6_voice_loop": g6,
+        "gate6b_voice_loop_16gb_warm": g6b,
     }
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(record, indent=2), encoding="utf-8")

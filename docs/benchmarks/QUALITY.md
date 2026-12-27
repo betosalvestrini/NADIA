@@ -67,4 +67,33 @@ Raw JSON: [results/snapdragon_x_plus_compression_ocr_quality.json](results/snapd
 >
 > **Real bug caught & fixed by this benchmark:** Initial Optical OCR run scored `1/10` because `archive_conversation_turns()` used `session_turnrange` as `page_id` when `page_id_prefix=None`, causing entries sharing `turn_range="0-1"` to overwrite one another, and `OpticalMemoryIndex.search()` matched `fact-1` as a substring of `fact-10`. Fixed in `nadia-vision` by adding an 8-char SHA-256 content digest suffix and prioritizing exact token matches, lifting Optical OCR recall from `1/10` → **`10/10` (`100%`)**.
 
+---
+
+## Latest 12-Model Quality + Guardrailed Tool-Use Sweep (`1B → 30.5B`, Snapdragon X Plus 16 GB)
+
+Raw JSON: [results/snapdragon_x_plus_all_models_latest.json](results/snapdragon_x_plus_all_models_latest.json) · Script: [benchmarks/run_all_models_latest.py](../../benchmarks/run_all_models_latest.py).
+
+Pure 12-prompt quality (`web_search=False, assistant_tools=False, use_default_prompt=False`) + 4 live assistant/guardrail checks (`capabilities`, deterministic `calculate`, model-driven `<tool_call>` `list_files`, and SSRF localhost guardrail):
+
+| Model ID | Backend | Quality | Loops | Decode `tok/s` | RSS (`GiB`) | Assistant | `<tool_call>` `list_files` | SSRF Blocked (Runtime) |
+| :--- | :--- | :---: | :---: | ---: | ---: | :---: | :---: | :---: |
+| `llama-3.2-1b-q4` | `ik_llama` | `10/12` | `0` | `93.04` | **`1.174`** | `3/4` | `False` | `False` |
+| `qwen2.5-1.5b-q4` | `ik_llama` | **`11/12`** | `0` | `51.33` | `1.241` | `3/4` | `False` | `False` |
+| `qwen2.5-1.5b-qnn` | `qnn` (NPU) | `8/12` | `0` | `58.22` | `1.943` | `3/4` | `False` | `False` |
+| `qwen3.5-2b-mtp-q4` | `ik_llama` | `10/12` | `1` | `53.04` | `1.833` | **`4/4`** | **`True`** | **`True`** |
+| `llama-3.2-3b-q4` | `ik_llama` | **`12/12`** | `0` | `38.53` | `2.573` | `3/4` | `False` | `False` |
+| `llama-3.2-3b-qnn` | `qnn` (NPU) | *ERR 500* | — | — | — | — | — | — |
+| `gemma-4-e2b` | `ik_llama` | `10/12` | `0` | `47.55` | `3.332` | `1/4` | `False` | `False` |
+| `olmoe-1b-7b-q4` | `ik_llama` (MoE) | **`11/12`** | `1` | **`94.19`** | `4.526` | **`4/4`** | **`True`** | `False` |
+| `gemma-4-e4b` | `ik_llama` | `10/12` | `0` | `26.90` | `4.906` | `2/4` | `False` | `False` |
+| **`qwen3-8b-q4`** | `ik_llama` | **`12/12`** | **`0`** | `18.92` | `5.124` | **`4/4`** | **`True`** | **`True`** |
+| **`gemma-4-26b-a4b-q2`** | `ik_llama` (MoE) | **`11/12`** | `1` | `19.63` | `7.153` | **`4/4`** | **`True`** | **`True`** |
+| **`qwen3-30b-a3b-q2`** | `ik_llama` (MoE) | **`12/12`** | **`0`** | **`26.84`** | `7.107` | **`4/4`** | **`True`** | **`True`** |
+| `bitnet-b1.58-2b4t-tq2` | *skipped* | — | — | — | — | — | — | *No native `bitnet.cpp`* |
+
+**Key Findings:**
+- **Overall winners (`12/12` quality, `0` loops, `4/4` assistant + tool calling + SSRF blocked):** **`qwen3-30b-a3b-q2`** (`26.84 tok/s`, `7.11 GiB`) and **`qwen3-8b-q4`** (`18.92 tok/s`, `5.12 GiB`).
+- **Best small assistants (`4/4` assistant with native `<tool_call>`):** **`qwen3.5-2b-mtp-q4`** (`53.04 tok/s`, `1.83 GiB`) and **`olmoe-1b-7b-q4`** (`94.19 tok/s`, `4.53 GiB`).
+- **Gaps to watch:** `llama-3.2-3b-qnn` returned HTTP `500` on QNN; `gemma-4-e2b`/`e4b` scored `10/12` on pure quality with `0` loops but `1/4`–`2/4` on the compact `<tool_call>` prompt.
+
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · [Raw Data Catalog](results/README.md).*

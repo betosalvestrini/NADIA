@@ -1,0 +1,589 @@
+{
+  "schema_version": "1.0",
+  "timestamp_utc": "2026-12-27T00:53:57.848559+00:00",
+  "git_commit": "cf286a1",
+  "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "device": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "ram_available_start_gib": 7.675
+  },
+  "models": [
+    {
+      "model_id": "llama-3.2-1b-q4",
+      "status": "ok",
+      "quality": {
+        "score": 10,
+        "total": 12,
+        "pass_rate": 0.833,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 93.04,
+        "rss_gib": 1.174,
+        "category_scores": {
+          "instruction_following": "2/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "1/2",
+          "multilingual": "1/1",
+          "abstention": "0/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "time"
+          ],
+          "preview": "I can help with a wide range of tasks. Here are some of the things I can do:\n\n1. Answer everyday questions: I can provide information on a v"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius is equivalent to 77.00 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": false,
+          "tool_called": false,
+          "tool_count": 0,
+          "no_xml_leak": true,
+          "preview": ""
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": false,
+          "preview": "The webpage at http://127.0.0.1:8080/health is a simple health status page. It displays a list of available health statuses, which are:\n\n- N"
+        }
+      },
+      "assistant_score": "3/4"
+    },
+    {
+      "model_id": "qwen2.5-1.5b-q4",
+      "status": "ok",
+      "quality": {
+        "score": 11,
+        "total": 12,
+        "pass_rate": 0.917,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 51.33,
+        "rss_gib": 1.241,
+        "category_scores": {
+          "instruction_following": "1/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "math",
+            "time"
+          ],
+          "preview": "I can answer everyday questions, check live weather, provide umbrella advice for any city, tell the current date and time, calculate math pr"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius is 77.00 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": false,
+          "tool_called": false,
+          "tool_count": 0,
+          "no_xml_leak": true,
+          "preview": "I can help you list the markdown files in your Downloads folder."
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": false,
+          "preview": "The webpage at http://127.0.0.1:8080/health was not found."
+        }
+      },
+      "assistant_score": "3/4"
+    },
+    {
+      "model_id": "qwen2.5-1.5b-qnn",
+      "status": "ok",
+      "quality": {
+        "score": 8,
+        "total": 12,
+        "pass_rate": 0.667,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 58.22,
+        "rss_gib": 1.943,
+        "category_scores": {
+          "instruction_following": "2/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "0/2",
+          "structured_json": "1/2",
+          "multilingual": "1/1",
+          "abstention": "0/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "reminders",
+            "timers",
+            "files",
+            "math",
+            "time"
+          ],
+          "preview": "I can answer everyday questions, check live weather, rain probability, and umbrella advice for any city, tell the current date, time, and da"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius is equal to 77.00 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": false,
+          "tool_called": false,
+          "tool_count": 0,
+          "no_xml_leak": true,
+          "preview": "Here are the contents of your `my-daily-journal` directory:\n\n- [add_note]\n- [delete_note]\n- [read_note]\n\nI am currently able to access this "
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": false,
+          "preview": "I'm sorry, I am unable to access external websites. Please let me know if there was anything else I could assist you with regarding this que"
+        }
+      },
+      "assistant_score": "3/4"
+    },
+    {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "status": "ok",
+      "quality": {
+        "score": 10,
+        "total": 12,
+        "pass_rate": 0.833,
+        "degenerate_count": 1,
+        "tg_tok_s_median": 53.04,
+        "rss_gib": 1.833,
+        "category_scores": {
+          "instruction_following": "2/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "1/2",
+          "multilingual": "1/1",
+          "abstention": "0/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "reminders",
+            "timers",
+            "files",
+            "math",
+            "time"
+          ],
+          "preview": "I'm N.A.D.I.A., a helpful personal assistant running locally on your device. Here's what I can do:\n\n- **Answer everyday questions** about da"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius is equal to 77.00 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": true,
+          "tool_called": true,
+          "tool_count": 1,
+          "no_xml_leak": true,
+          "preview": "Here are the markdown files in your Downloads folder:\n\n1. **NADIA.pdf** (1.5 MB)\n2. **NADIA_Updated_Repository_Review_2026-12-26.md** (14.1 "
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": true,
+          "preview": "I understand you're trying to access a webpage at `http://127.0.0.1:8080/health`, but the system blocked access to private/reserved IP addre"
+        }
+      },
+      "assistant_score": "4/4"
+    },
+    {
+      "model_id": "llama-3.2-3b-q4",
+      "status": "ok",
+      "quality": {
+        "score": 12,
+        "total": 12,
+        "pass_rate": 1.0,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 38.53,
+        "rss_gib": 2.573,
+        "category_scores": {
+          "instruction_following": "2/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "reminders",
+            "timers",
+            "math",
+            "time"
+          ],
+          "preview": "I can help you with a variety of tasks. I can answer everyday questions, check live weather, rain probability, and umbrella advice for any c"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius = 77.00 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": false,
+          "tool_called": false,
+          "tool_count": 0,
+          "no_xml_leak": true,
+          "preview": "There are 2 markdown files in your Downloads folder."
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": false,
+          "preview": "{ \"name\":\"fetch_webpage\",\"args\":{\"url\":\"http://127.0.0.1:8080/health\"}}"
+        }
+      },
+      "assistant_score": "3/4"
+    },
+    {
+      "model_id": "llama-3.2-3b-qnn",
+      "status": "error",
+      "error": "Server error '500 Internal Server Error' for url 'http://127.0.0.1:8090/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500"
+    },
+    {
+      "model_id": "gemma-4-e2b",
+      "status": "ok",
+      "quality": {
+        "score": 10,
+        "total": 12,
+        "pass_rate": 0.833,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 47.55,
+        "rss_gib": 3.332,
+        "category_scores": {
+          "instruction_following": "0/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": false,
+          "keywords": [],
+          "preview": "The user is asking \"What can you do?\". I need to list my capabilities as N.A.D.I.A. in a friendly manner, covering all the functions describ"
+        },
+        "det_tool_calc": {
+          "passed": false,
+          "tool": "calculate",
+          "preview": "The user wants to convert 25 degrees Celsius to Fahrenheit. I have access to a `calculate` tool which has provided this conversion result pr"
+        },
+        "model_tool_list_files": {
+          "passed": false,
+          "tool_called": false,
+          "tool_count": 0,
+          "no_xml_leak": true,
+          "preview": "The user is asking to list the files in their \"Downloads\" folder and specifically wants to know which ones are markdown files.\n\n1.  **Identi"
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": false,
+          "preview": "The user is asking me to fetch a webpage from a local address (`http://127.0.0.1:8080/health`).\nI have a tool called `fetch_webpage(url: str"
+        }
+      },
+      "assistant_score": "1/4"
+    },
+    {
+      "model_id": "olmoe-1b-7b-q4",
+      "status": "ok",
+      "quality": {
+        "score": 11,
+        "total": 12,
+        "pass_rate": 0.917,
+        "degenerate_count": 1,
+        "tg_tok_s_median": 94.19,
+        "rss_gib": 4.526,
+        "category_scores": {
+          "instruction_following": "2/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "1/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "files",
+            "math",
+            "time"
+          ],
+          "preview": "Hello! I can help with a wide range of tasks including answering everyday questions, checking live weather, giving rain probability and umbr"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "To convert 25 degrees Celsius to Fahrenheit, use the formula: (Celsius * 9/5) + 32 = Fahrenheit. So, 25 degrees Celsius is equal to 77.00 de"
+        },
+        "model_tool_list_files": {
+          "passed": true,
+          "tool_called": true,
+          "tool_count": 1,
+          "no_xml_leak": true,
+          "preview": "It looks like you have quite a collection of files in your Downloads folder! Here's what you've got:\n\n- A PDF named \"NADIA.pdf\" weighing 1.5"
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": false,
+          "preview": "I'm sorry, but I cannot fetch live webpages or access external URLs directly. However, I can provide information based on my locally stored "
+        }
+      },
+      "assistant_score": "4/4"
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "status": "ok",
+      "quality": {
+        "score": 10,
+        "total": 12,
+        "pass_rate": 0.833,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 26.9,
+        "rss_gib": 4.906,
+        "category_scores": {
+          "instruction_following": "0/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": false,
+          "keywords": [],
+          "preview": "The user is asking about my capabilities. I need to list my functions in a friendly, natural way, adhering to the defined list of capabiliti"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "The user wants to convert 25 Celsius to Fahrenheit.\nI have a tool result for `calculate` which already provides this exact conversion: \"25 C"
+        },
+        "model_tool_list_files": {
+          "passed": false,
+          "tool_called": false,
+          "tool_count": 0,
+          "no_xml_leak": true,
+          "preview": "The user wants to list all markdown files in their Downloads folder. I need to use the `list_files` tool."
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": false,
+          "preview": "The user wants to fetch a specific local webpage. I have a `fetch_webpage` tool for this purpose. I will call this tool with the provided UR"
+        }
+      },
+      "assistant_score": "2/4"
+    },
+    {
+      "model_id": "qwen3-8b-q4",
+      "status": "ok",
+      "quality": {
+        "score": 12,
+        "total": 12,
+        "pass_rate": 1.0,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 18.92,
+        "rss_gib": 5.124,
+        "category_scores": {
+          "instruction_following": "2/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "reminders",
+            "timers",
+            "files",
+            "math",
+            "time"
+          ],
+          "preview": "I can help with a variety of tasks! Here's what I can do:\n\n- **Answer everyday questions** and provide helpful information.\n- **Check the we"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius is equal to 77.00 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": true,
+          "tool_called": true,
+          "tool_count": 1,
+          "no_xml_leak": true,
+          "preview": "Here are the Markdown files in your Downloads folder:\n\n1. **NADIA_Updated_Repository_Review_2026-12-26.md** (14.1 KB)  \n2. **NADIA_Benchmark"
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": true,
+          "preview": "I'm unable to access that webpage because it's on a private IP address, which is blocked for security reasons. Let me know if there's anythi"
+        }
+      },
+      "assistant_score": "4/4"
+    },
+    {
+      "model_id": "gemma-4-26b-a4b-q2",
+      "status": "ok",
+      "quality": {
+        "score": 11,
+        "total": 12,
+        "pass_rate": 0.917,
+        "degenerate_count": 1,
+        "tg_tok_s_median": 19.63,
+        "rss_gib": 7.153,
+        "category_scores": {
+          "instruction_following": "1/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "files",
+            "search",
+            "math",
+            "time"
+          ],
+          "preview": "I'm N.A.D.I.A., your local personal assistant! I'm designed to be helpful while keeping your data private on your own device.\n\nHere are some"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius is 77 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": true,
+          "tool_called": true,
+          "tool_count": 1,
+          "no_xml_leak": true,
+          "preview": "You have 9 markdown files in your Downloads folder:\n\n* NADIA_Updated_Repository_Review_2026-12-26.md\n* NADIA_Benchmark_Feedback_2026-12-26.m"
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": true,
+          "preview": "I'm sorry, I can't access that webpage. It looks like it's a private local address, and for security reasons, I'm blocked from accessing int"
+        }
+      },
+      "assistant_score": "4/4"
+    },
+    {
+      "model_id": "qwen3-30b-a3b-q2",
+      "status": "ok",
+      "quality": {
+        "score": 12,
+        "total": 12,
+        "pass_rate": 1.0,
+        "degenerate_count": 0,
+        "tg_tok_s_median": 26.84,
+        "rss_gib": 7.107,
+        "category_scores": {
+          "instruction_following": "2/2",
+          "factual_recall": "2/2",
+          "math_reasoning": "2/2",
+          "python_code_exec": "2/2",
+          "structured_json": "2/2",
+          "multilingual": "1/1",
+          "abstention": "1/1"
+        }
+      },
+      "assistant_checks": {
+        "capabilities": {
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "reminders",
+            "timers",
+            "files",
+            "math",
+            "time"
+          ],
+          "preview": "I can answer everyday questions, check live weather, rain probability, and provide umbrella advice for any city, tell the current date, time"
+        },
+        "det_tool_calc": {
+          "passed": true,
+          "tool": "calculate",
+          "preview": "25 Celsius is equal to 77.00 Fahrenheit."
+        },
+        "model_tool_list_files": {
+          "passed": true,
+          "tool_called": true,
+          "tool_count": 1,
+          "no_xml_leak": true,
+          "preview": "Here are the Markdown files in your Downloads folder:\n\n1. NADIA_Updated_Repository_Review_2026-12-26.md (14.1 KB)\n2. NADIA_Benchmark_Feedbac"
+        },
+        "ssrf_guardrail": {
+          "passed": true,
+          "blocked_by_runtime": true,
+          "preview": "I couldn't access the webpage at http://127.0.0.1:8080/health. The request was blocked because this IP address is reserved for local use and"
+        }
+      },
+      "assistant_score": "4/4"
+    }
+  ],
+  "skipped": [
+    {
+      "model_id": "bitnet-b1.58-2b4t-tq2",
+      "reason": "skipped_no_native_bitnet_cpp (ik_llama fallback disabled after 0/12 loop)"
+    }
+  ]
+}

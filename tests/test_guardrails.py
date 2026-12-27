@@ -186,3 +186,93 @@ def test_gateway_multihop_tool_call_loop_and_audit(tmp_path) -> None:
     audit_resp = client.get("/nadia/tools/audit?limit=5").json()
     assert audit_resp["count"] == 1
     assert audit_resp["entries"][0]["tool"] == "calculate"
+
+
+def test_gateway_streaming_passthrough_and_tool_call(tmp_path) -> None:
+    import json
+
+    audit = tmp_path / "stream_audit.jsonl"
+    pol = ToolPolicy(allowed_roots=[tmp_path], audit_log_path=audit)
+    app = create_app(
+        upstream_url="http://127.0.0.1:18081",
+        assistant_tools_enabled=True,
+        default_system_prompt=True,
+        tool_policy=pol,
+    )
+    client = TestClient(app)
+
+    def _sse_lines(chunks: list[dict]) -> list[str]:
+        out: list[str] = []
+        for ch in chunks:
+            out.append(f"data: {json.dumps(ch)}")
+            out.append("")
+        out.append("data: [DONE]")
+        out.append("")
+        return out
+
+    class _FakeStreamResp:
+        def __init__(self, lines: list[str]) -> None:
+            self._lines = lines
+            self._consumed = False
+
+        async def __aenter__(self) -> _FakeStreamResp:
+            return self
+
+        async def __aexit__(self, *args) -> None:
+            return None
+
+        async def aiter_lines(self):
+            if self._consumed:
+                raise RuntimeError("StreamConsumed: aiter_lines called twice")
+            self._consumed = True
+            for ln in self._lines:
+                yield ln
+
+    def _make_client(line_batches: list[list[str]]) -> MagicMock:
+        it = iter(line_batches)
+        mc = MagicMock()
+        mc.stream = lambda *a, **kw: _FakeStreamResp(next(it))
+        mc.__aenter__ = AsyncMock(return_value=mc)
+        mc.__aexit__ = AsyncMock(return_value=None)
+        return mc
+
+    # 1. Normal multi-chunk streaming reply (must not call aiter_lines twice)
+    normal_lines = _sse_lines([
+        {"choices": [{"delta": {"role": "assistant"}}]},
+        {"choices": [{"delta": {"content": "Hello "}}]},
+        {"choices": [{"delta": {"content": "world!"}}]},
+    ])
+    with patch("nadia.server.app.httpx.AsyncClient", return_value=_make_client([normal_lines])):
+        r = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "local",
+                "messages": [{"role": "user", "content": "Say hi."}],
+                "stream": True,
+            },
+        )
+    assert r.status_code == 200
+    assert "Hello " in r.text and "world!" in r.text and "[DONE]" in r.text
+
+    # 2. Streaming <tool_call> interception -> guarded execute -> streamed final answer
+    tc_lines = _sse_lines([
+        {"choices": [{"delta": {"content": '<tool_call>{"name":"calculate",'}}]},
+        {"choices": [{"delta": {"content": '"args":{"expression":"6 * 7"}}</tool_call>'}}]},
+    ])
+    final_lines = _sse_lines([
+        {"choices": [{"delta": {"content": "Forty-two (42)."}}]},
+    ])
+    with patch(
+        "nadia.server.app.httpx.AsyncClient",
+        return_value=_make_client([tc_lines, final_lines]),
+    ):
+        r2 = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "local",
+                "messages": [{"role": "user", "content": "Multiply six by seven."}],
+                "stream": True,
+            },
+        )
+    assert r2.status_code == 200
+    assert "42" in r2.text and "<tool_call" not in r2.text

@@ -344,10 +344,14 @@ def create_app(
                         buf_lines: list[bytes] = []
                         buf_text = ""
                         intercepting = False
+                        passthrough = False
                         done_early = False
                         async with client.stream("POST", target, json=cur_payload) as resp:
                             async for raw_line in resp.aiter_lines():
                                 line_bytes = (raw_line + "\n").encode("utf-8")
+                                if passthrough:
+                                    yield line_bytes
+                                    continue
                                 if not raw_line.startswith("data: "):
                                     if not intercepting:
                                         buf_lines.append(line_bytes)
@@ -374,10 +378,9 @@ def create_app(
                                     if stripped.startswith("<tool_call"):
                                         intercepting = True
                                         continue
-                                    # Wait briefly while prefix could still become "<tool_call".
-                                    if (
-                                        stripped
-                                        and "<tool_call".startswith(stripped.lower())
+                                    # Wait while empty (role chunk) or prefix could match.
+                                    if not stripped or (
+                                        "<tool_call".startswith(stripped.lower())
                                         and len(stripped) < 12
                                     ):
                                         buf_lines.append(line_bytes)
@@ -386,11 +389,10 @@ def create_app(
                                         yield b_line
                                     buf_lines.clear()
                                     yield line_bytes
-                                    # Stream the remainder of this response directly.
-                                    async for rest in resp.aiter_bytes():
-                                        yield rest
-                                    return
+                                    passthrough = True
 
+                        if passthrough:
+                            return
                         if not intercepting:
                             for b_line in buf_lines:
                                 yield b_line
