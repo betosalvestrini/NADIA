@@ -1,0 +1,1334 @@
+{
+  "timestamp_utc": "2026-12-27T12:31:32.822256+00:00",
+  "git_commit": "ff623a8",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+  },
+  "browser_client": "C:\\Program Files (x86)\\Microsoft\\EdgeCore\\159.0.4402.78\\msedge.exe",
+  "models": [
+    {
+      "model_id": "llama-3.2-1b-q4",
+      "backend": "ik_llama",
+      "status": "OK",
+      "boot_s": 6.16,
+      "without_ui": {
+        "decode_tok_s_median": 87.83,
+        "ttft_ms_median": 292.2,
+        "wall_s_median": 1.3,
+        "gateway_rss_mb": 74.75,
+        "backend_rss_gib": 1.175,
+        "runs": [
+          {
+            "ttft_ms": 287.0,
+            "wall_s": 1.301,
+            "chunks": 89,
+            "decode_tok_s": 87.83,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 296.2,
+            "wall_s": 1.375,
+            "chunks": 89,
+            "decode_tok_s": 82.52,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 292.2,
+            "wall_s": 1.295,
+            "chunks": 89,
+            "decode_tok_s": 88.76,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 79.81,
+        "ttft_ms_median": 311.7,
+        "wall_s_median": 1.43,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 1.176,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 352.2,
+            "wall_s": 1.859,
+            "chunks": 89,
+            "decode_tok_s": 59.09,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 311.7,
+            "wall_s": 1.427,
+            "chunks": 89,
+            "decode_tok_s": 79.81,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 289.1,
+            "wall_s": 1.37,
+            "chunks": 89,
+            "decode_tok_s": 82.35,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": -9.13,
+        "ttft_delta_ms": 19.5,
+        "wall_delta_ms": 130.0,
+        "gateway_rss_delta_mb": 5.12,
+        "backend_rss_delta_mb": 1.0,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 4,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 1696.9,
+            "wall_s": 3.089,
+            "reply_preview": "To convert 25 degrees Celsius to Fahrenheit, I'll use the conversion formula: \n\nCelsius to Fahrenheit = (Celsius * 9/5) + 32\n\nPlugging in the value, I get:\n\n25 "
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 1370.8,
+            "wall_s": 3.042,
+            "reply_preview": "[TOOL RESULT - get_weather]\nCurrent weather in Madrid, Spain: Overcast, 11.8\u00b0C (53.2\u00b0F), feels like 8.7\u00b0C, wind 3.4 km/h. Today's range: -0.9\u00b0C to 13.4\u00b0C. Rain "
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 3282.7,
+            "wall_s": 3.415,
+            "reply_preview": "The capital of Japan is Tokyo."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 309.4,
+            "wall_s": 0.523,
+            "reply_preview": "```python\ndef square(n):\n    return n ** 2\n```"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "qwen2.5-1.5b-qnn",
+      "backend": "qnn",
+      "status": "OK",
+      "boot_s": 4.44,
+      "without_ui": {
+        "decode_tok_s_median": 63.8,
+        "ttft_ms_median": 67.7,
+        "wall_s_median": 1.57,
+        "gateway_rss_mb": 1987.58,
+        "backend_rss_gib": 1.941,
+        "runs": [
+          {
+            "ttft_ms": 57.8,
+            "wall_s": 1.563,
+            "chunks": 96,
+            "decode_tok_s": 63.8,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 67.7,
+            "wall_s": 1.573,
+            "chunks": 96,
+            "decode_tok_s": 63.8,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 69.3,
+            "wall_s": 1.575,
+            "chunks": 96,
+            "decode_tok_s": 63.79,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 62.63,
+        "ttft_ms_median": 66.6,
+        "wall_s_median": 1.6,
+        "gateway_rss_mb": 1991.68,
+        "backend_rss_gib": 1.945,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 67.2,
+            "wall_s": 1.624,
+            "chunks": 96,
+            "decode_tok_s": 61.68,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 66.5,
+            "wall_s": 1.579,
+            "chunks": 96,
+            "decode_tok_s": 63.48,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 66.6,
+            "wall_s": 1.6,
+            "chunks": 96,
+            "decode_tok_s": 62.63,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": -1.83,
+        "ttft_delta_ms": -1.1,
+        "wall_delta_ms": 30.0,
+        "gateway_rss_delta_mb": 4.1,
+        "backend_rss_delta_mb": 4.1,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 4,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 927.6,
+            "wall_s": 1.178,
+            "reply_preview": "25 degrees Celsius is equal to 77 degrees Fahrenheit."
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 2017.0,
+            "wall_s": 4.609,
+            "reply_preview": "The current weather in Madrid, Spain is overcast with a high chance of sunshine at 11.8\u00b0C (53.2\u00b0F), feels like 8.7\u00b0C, there will be light winds at 3.4 km/h, and"
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 3324.7,
+            "wall_s": 3.487,
+            "reply_preview": "The capital of Japan is Tokyo."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 816.7,
+            "wall_s": 1.109,
+            "reply_preview": "```python\ndef square(n):\n    return n ** 2\n```"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "backend": "ik_llama",
+      "status": "OK",
+      "boot_s": 6.69,
+      "without_ui": {
+        "decode_tok_s_median": 33.57,
+        "ttft_ms_median": 402.0,
+        "wall_s_median": 2.43,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 1.871,
+        "runs": [
+          {
+            "ttft_ms": 325.2,
+            "wall_s": 4.074,
+            "chunks": 68,
+            "decode_tok_s": 18.14,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 404.2,
+            "wall_s": 2.43,
+            "chunks": 68,
+            "decode_tok_s": 33.57,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 402.0,
+            "wall_s": 2.353,
+            "chunks": 68,
+            "decode_tok_s": 34.85,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 49.42,
+        "ttft_ms_median": 327.9,
+        "wall_s_median": 1.69,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 1.871,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 554.2,
+            "wall_s": 2.488,
+            "chunks": 68,
+            "decode_tok_s": 35.16,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 327.9,
+            "wall_s": 1.692,
+            "chunks": 68,
+            "decode_tok_s": 49.83,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 312.1,
+            "wall_s": 1.688,
+            "chunks": 68,
+            "decode_tok_s": 49.42,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": 47.21,
+        "ttft_delta_ms": -74.1,
+        "wall_delta_ms": -740.0,
+        "gateway_rss_delta_mb": 0.0,
+        "backend_rss_delta_mb": 0.0,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 4,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 2519.6,
+            "wall_s": 2.745,
+            "reply_preview": "25\u00b0C is equal to **77\u00b0F**."
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 2850.4,
+            "wall_s": 4.187,
+            "reply_preview": "The current weather in Madrid is overcast with a temperature of 11.8\u00b0C (53.2\u00b0F), which feels like 8.7\u00b0C. The wind speed is 3.4 km/h, and there is a 0% chance of"
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 5230.3,
+            "wall_s": 5.388,
+            "reply_preview": "The capital of Japan is Tokyo."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 1554.7,
+            "wall_s": 1.892,
+            "reply_preview": "```python\ndef square(n):\n    return n * n\n```"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "llama-3.2-3b-q4",
+      "backend": "ik_llama",
+      "status": "OK",
+      "boot_s": 8.25,
+      "without_ui": {
+        "decode_tok_s_median": 35.49,
+        "ttft_ms_median": 509.1,
+        "wall_s_median": 2.85,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 2.58,
+        "runs": [
+          {
+            "ttft_ms": 503.9,
+            "wall_s": 2.891,
+            "chunks": 83,
+            "decode_tok_s": 34.76,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 509.1,
+            "wall_s": 2.785,
+            "chunks": 83,
+            "decode_tok_s": 36.47,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 512.1,
+            "wall_s": 2.851,
+            "chunks": 83,
+            "decode_tok_s": 35.49,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 34.68,
+        "ttft_ms_median": 504.4,
+        "wall_s_median": 2.89,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 2.581,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 535.5,
+            "wall_s": 3.187,
+            "chunks": 83,
+            "decode_tok_s": 31.31,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 504.4,
+            "wall_s": 2.862,
+            "chunks": 83,
+            "decode_tok_s": 35.21,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 498.2,
+            "wall_s": 2.891,
+            "chunks": 83,
+            "decode_tok_s": 34.68,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": -2.28,
+        "ttft_delta_ms": -4.7,
+        "wall_delta_ms": 40.0,
+        "gateway_rss_delta_mb": 0.0,
+        "backend_rss_delta_mb": 1.0,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 4,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 4210.9,
+            "wall_s": 4.607,
+            "reply_preview": "25 C is equal to 77.00 F."
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 1697.1,
+            "wall_s": 5.251,
+            "reply_preview": "[TOOL RESULT - get_weather]\nCurrent weather in Madrid, Spain: Overcast, 11.8\u00b0C (53.2\u00b0F), feels like 8.7\u00b0C, wind 3.4 km/h. Today's range: -0.9\u00b0C to 13.4\u00b0C. Rain "
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 5716.9,
+            "wall_s": 6.006,
+            "reply_preview": "The capital of Japan is Tokyo."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 470.2,
+            "wall_s": 1.009,
+            "reply_preview": "```python\ndef square(n):\n    return n * n\n```"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "gemma-4-e2b",
+      "backend": "ik_llama",
+      "status": "OK",
+      "boot_s": 9.82,
+      "without_ui": {
+        "decode_tok_s_median": 44.55,
+        "ttft_ms_median": 269.6,
+        "wall_s_median": 1.85,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 3.333,
+        "runs": [
+          {
+            "ttft_ms": 269.6,
+            "wall_s": 1.868,
+            "chunks": 71,
+            "decode_tok_s": 44.41,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 260.0,
+            "wall_s": 1.854,
+            "chunks": 71,
+            "decode_tok_s": 44.55,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 270.6,
+            "wall_s": 1.854,
+            "chunks": 71,
+            "decode_tok_s": 44.84,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 42.15,
+        "ttft_ms_median": 286.5,
+        "wall_s_median": 2.0,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 3.333,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 314.3,
+            "wall_s": 1.999,
+            "chunks": 71,
+            "decode_tok_s": 42.15,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 286.5,
+            "wall_s": 1.898,
+            "chunks": 71,
+            "decode_tok_s": 44.06,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 265.7,
+            "wall_s": 2.487,
+            "chunks": 71,
+            "decode_tok_s": 31.96,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": -5.39,
+        "ttft_delta_ms": 16.9,
+        "wall_delta_ms": 150.0,
+        "gateway_rss_delta_mb": 0.0,
+        "backend_rss_delta_mb": 0.0,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 3,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": false,
+            "text_ok": false,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 2264.8,
+            "wall_s": 2.265,
+            "reply_preview": ""
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather",
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 2935.0,
+            "wall_s": 5.547,
+            "reply_preview": "The current weather in Madrid, Spain is Overcast with a temperature of 11.8\u00b0C (53.2\u00b0F). It feels like 8.7\u00b0C, with a wind speed of 3.4 km/h. The rain chance for "
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 3649.3,
+            "wall_s": 3.852,
+            "reply_preview": "The capital of Japan is Tokyo."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 1245.2,
+            "wall_s": 1.647,
+            "reply_preview": "```python\ndef square(n):\n    return n * n\n```"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "olmoe-1b-7b-q4",
+      "backend": "ik_llama",
+      "status": "OK",
+      "boot_s": 8.81,
+      "without_ui": {
+        "decode_tok_s_median": 87.01,
+        "ttft_ms_median": 419.5,
+        "wall_s_median": 1.36,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 4.54,
+        "runs": [
+          {
+            "ttft_ms": 419.5,
+            "wall_s": 1.371,
+            "chunks": 80,
+            "decode_tok_s": 84.07,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 440.4,
+            "wall_s": 1.36,
+            "chunks": 80,
+            "decode_tok_s": 87.01,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 368.9,
+            "wall_s": 1.264,
+            "chunks": 80,
+            "decode_tok_s": 89.37,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 70.01,
+        "ttft_ms_median": 370.4,
+        "wall_s_median": 1.51,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 4.54,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 396.2,
+            "wall_s": 1.556,
+            "chunks": 80,
+            "decode_tok_s": 68.96,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 370.4,
+            "wall_s": 1.513,
+            "chunks": 80,
+            "decode_tok_s": 70.01,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 369.6,
+            "wall_s": 1.336,
+            "chunks": 80,
+            "decode_tok_s": 82.82,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": -19.54,
+        "ttft_delta_ms": -49.1,
+        "wall_delta_ms": 150.0,
+        "gateway_rss_delta_mb": 0.0,
+        "backend_rss_delta_mb": 0.0,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 4,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 4835.4,
+            "wall_s": 5.073,
+            "reply_preview": "25 degrees Celsius is equal to 77 degrees Fahrenheit."
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 1733.1,
+            "wall_s": 3.611,
+            "reply_preview": "Current weather in Madrid, Spain: Overcast, 11.8\u00b0C (53.2\u00b0F), feels like 8.7\u00b0C, wind 3.4 km/h. Today's range: -0.9\u00b0C to 13.4\u00b0C. Rain chance today: 0% (0.0 mm exp"
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 5759.9,
+            "wall_s": 5.938,
+            "reply_preview": "Tokyo is the capital of Japan."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 514.8,
+            "wall_s": 0.784,
+            "reply_preview": "```python\ndef square(n):\n    return n * n\n```"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "qwen3-8b-q4",
+      "backend": "ik_llama",
+      "status": "OK",
+      "boot_s": 11.09,
+      "without_ui": {
+        "decode_tok_s_median": 17.1,
+        "ttft_ms_median": 1249.2,
+        "wall_s_median": 6.04,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 5.133,
+        "runs": [
+          {
+            "ttft_ms": 1249.2,
+            "wall_s": 6.847,
+            "chunks": 82,
+            "decode_tok_s": 14.65,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 1320.7,
+            "wall_s": 5.888,
+            "chunks": 82,
+            "decode_tok_s": 17.95,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 1244.7,
+            "wall_s": 6.041,
+            "chunks": 82,
+            "decode_tok_s": 17.1,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 17.68,
+        "ttft_ms_median": 1352.8,
+        "wall_s_median": 5.99,
+        "gateway_rss_mb": 79.87,
+        "backend_rss_gib": 5.132,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 1457.8,
+            "wall_s": 6.24,
+            "chunks": 82,
+            "decode_tok_s": 17.15,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 1352.8,
+            "wall_s": 5.99,
+            "chunks": 82,
+            "decode_tok_s": 17.68,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 1261.0,
+            "wall_s": 5.856,
+            "chunks": 82,
+            "decode_tok_s": 17.85,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": 3.39,
+        "ttft_delta_ms": 103.6,
+        "wall_delta_ms": -50.0,
+        "gateway_rss_delta_mb": 0.0,
+        "backend_rss_delta_mb": -1.0,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 4,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 20971.0,
+            "wall_s": 22.074,
+            "reply_preview": "25 degrees Celsius is equal to 77.00 degrees Fahrenheit."
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 5541.1,
+            "wall_s": 12.315,
+            "reply_preview": "The current weather in Madrid is overcast with a temperature of 11.8\u00b0C (53.2\u00b0F). It feels like 8.7\u00b0C, with a light wind of 3.4 km/h. There is a 0% chance of rai"
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 19158.9,
+            "wall_s": 19.702,
+            "reply_preview": "The capital of Japan is Tokyo."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 1525.6,
+            "wall_s": 2.126,
+            "reply_preview": "def square(n):\n    return n * n"
+          }
+        ]
+      }
+    },
+    {
+      "model_id": "qwen3-30b-a3b-q2",
+      "backend": "ik_llama",
+      "status": "OK",
+      "boot_s": 22.94,
+      "without_ui": {
+        "decode_tok_s_median": 27.45,
+        "ttft_ms_median": 953.4,
+        "wall_s_median": 3.86,
+        "gateway_rss_mb": 48.13,
+        "backend_rss_gib": 7.691,
+        "runs": [
+          {
+            "ttft_ms": 966.8,
+            "wall_s": 4.441,
+            "chunks": 82,
+            "decode_tok_s": 23.6,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 872.2,
+            "wall_s": 3.86,
+            "chunks": 82,
+            "decode_tok_s": 27.45,
+            "states_seen": [],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 953.4,
+            "wall_s": 3.826,
+            "chunks": 82,
+            "decode_tok_s": 28.55,
+            "states_seen": [],
+            "tools_seen": []
+          }
+        ]
+      },
+      "with_ui": {
+        "decode_tok_s_median": 27.46,
+        "ttft_ms_median": 889.1,
+        "wall_s_median": 3.88,
+        "gateway_rss_mb": 51.2,
+        "backend_rss_gib": 7.659,
+        "browser_edge_rss_mb": 0.0,
+        "ui_states_seen": [
+          "speaking"
+        ],
+        "runs": [
+          {
+            "ttft_ms": 1351.8,
+            "wall_s": 4.993,
+            "chunks": 82,
+            "decode_tok_s": 22.52,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 889.1,
+            "wall_s": 3.876,
+            "chunks": 82,
+            "decode_tok_s": 27.46,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          },
+          {
+            "ttft_ms": 861.2,
+            "wall_s": 3.599,
+            "chunks": 82,
+            "decode_tok_s": 29.96,
+            "states_seen": [
+              "speaking"
+            ],
+            "tools_seen": []
+          }
+        ]
+      },
+      "delta_with_vs_without_ui": {
+        "tok_s_delta_pct": 0.04,
+        "ttft_delta_ms": -64.3,
+        "wall_delta_ms": 20.0,
+        "gateway_rss_delta_mb": 3.07,
+        "backend_rss_delta_mb": -32.8,
+        "browser_edge_rss_mb": 0.0
+      },
+      "ui_qa": {
+        "passed": 4,
+        "total": 4,
+        "cases": [
+          {
+            "id": "unit_tool",
+            "prompt": "What is 25 C in F?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "calculate",
+            "tools_seen": [
+              "calculate"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 23091.2,
+            "wall_s": 24.816,
+            "reply_preview": "25\u00b0C is equal to 77.00\u00b0F."
+          },
+          {
+            "id": "weather_tool",
+            "prompt": "What is the current weather in Madrid?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": "get_weather",
+            "tools_seen": [
+              "get_weather"
+            ],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 5032.9,
+            "wall_s": 8.329,
+            "reply_preview": "The current weather in Madrid, Spain is overcast with a temperature of 11.8\u00b0C (53.2\u00b0F). It feels like 8.7\u00b0C, and the wind is at 3.4 km/h. There is a 0% chance o"
+          },
+          {
+            "id": "knowledge",
+            "prompt": "In one sentence, what is the capital of Japan?",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "searching",
+              "speaking"
+            ],
+            "ttft_ms": 20599.0,
+            "wall_s": 21.208,
+            "reply_preview": "The capital of Japan is Tokyo."
+          },
+          {
+            "id": "coding",
+            "prompt": "Write a Python function square(n) that returns n * n. Reply with code only.",
+            "passed": true,
+            "text_ok": true,
+            "tool_ok": true,
+            "expected_tool": null,
+            "tools_seen": [],
+            "states_seen": [
+              "speaking"
+            ],
+            "ttft_ms": 2883.7,
+            "wall_s": 4.121,
+            "reply_preview": "def square(n):\n    return n * n"
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "models_ok": 8,
+    "models_total": 8,
+    "median_tok_s_delta_pct": -2.05,
+    "median_ttft_delta_ms": -2.9,
+    "median_gateway_rss_delta_mb": 0.0,
+    "max_gateway_rss_delta_mb": 5.12,
+    "median_browser_edge_rss_mb": 0.0,
+    "total_qa_passed": 31,
+    "total_qa_cases": 32
+  },
+  "browser_client_rss_probe": {
+    "note": "Measured via PID-diff against live http://127.0.0.1:18096/ui (Edge 159 headless=new detaches launcher PID, which caused per-model launcher-PID probe to report 0.0 MB).",
+    "edge_process_count": 15,
+    "edge_total_rss_mb": 774.0
+  }
+}

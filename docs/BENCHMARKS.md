@@ -25,6 +25,7 @@ All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`
 | **Phase 2** | [docs/benchmarks/phase2.md](benchmarks/phase2.md) | `3B`/`1B`/`8B` speculation, n-gram sweep, KV store (`q8_0` vs `q4_0`) | **`ngram-mod` `1.29×` med / `1.61×` peak** (`115/115` accepted) on code; draft `1B→3B` slower (`0.56–0.68×`); **live gateway E2E `8.38×` query resume (`5.30×` w/ restore, `3/3`)**; **`q4_0` + `.nkv` `-49.0%` disk (`112.99 MiB`, `3/3`)**; synthetic `kvtc` `31–65×` |
 | **Layers 1–6** | [docs/benchmarks/LAYER_BASELINES.md](benchmarks/LAYER_BASELINES.md) | Per-layer baselines + Phase 1.5 vs Phase 2 vs Ollama parity | Fresh `33.22` (`spec=none`) vs **`50.79 tok/s`** code (`ngram-mod`, `1.55×` P1.5, **`2.19×` Ollama**); **4K restart `8.65 s` total vs Ollama `138.09 s` (`16×` faster)**; L1–L6 baselines locked |
 | **Phase 3 (MoE)** | [docs/benchmarks/phase3.md](benchmarks/phase3.md) | `OLMoE-1B-7B` (`3.92 GiB`), `Qwen3-30B-A3B-Q2_K` (`10.49 GiB`) | **`OLMoE`: `89.97 tok/s`** (`4.16 GiB`) · **`30B-A3B`: `31.99 tok/s` (`8.21 GiB`, `2.95 s` load, `1.73×` faster than dense `8B`!)** — **Phase 3 gate PASSED** |
+| **Phase 4.5 (UI Impact)** | [docs/benchmarks/phase45_ui.md](benchmarks/phase45_ui.md) | 8 models (`1B → 30.5B` + Hexagon NPU) | **`-2.05%` med `tok/s` Δ**, **`-2.9 ms` med TTFT Δ**, **`+0.0–5.1 MB` gateway Δ**, **`31/32` live UI Q&A** *(separate Edge `159` browser = `774 MB`)* |
 
 ## 20-Question Text-Index Retrieval Evaluation (`OpticalMemoryIndex`, NO Image OCR Yet)
 

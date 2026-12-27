@@ -62,6 +62,14 @@ Create `~/.nadia/mascots/<your-id>/mascot.json` (or run `nadia ui mascot init <y
 - **`sprite_sheet` mode:** Single `.png`/`.webp`/`.gif` inside the pack folder + `frame_width`, `frame_height`, and `states.{state}.{row, frames, fps}`.
 - Custom packs are discovered dynamically on `GET /nadia/ui/mascots` — **zero server restart and zero core code edits required**.
 
-## 5. What's Next
+## 5. With UI vs. Without UI Performance Impact (`8` Models, `1B → 30.5B` + Hexagon NPU)
+
+Full per-model tables & Q&A breakdown: [docs/benchmarks/phase45_ui.md](benchmarks/phase45_ui.md) · Raw JSON: [snapdragon_x_plus_phase45_ui_impact.json](benchmarks/results/snapdragon_x_plus_phase45_ui_impact.json).
+
+- **Gateway UI overhead is virtually zero:** Across all 8 models (`llama-3.2-1b-q4`, `qwen2.5-1.5b-qnn`, `qwen3.5-2b-mtp-q4`, `llama-3.2-3b-q4`, `gemma-4-e2b`, `olmoe-1b-7b-q4`, `qwen3-8b-q4`, `qwen3-30b-a3b-q2`), median throughput delta was **`-2.05%`** (`30B-A3B`: **`27.45` vs `27.46 tok/s`, `+0.0%`**; `qnn`: **`-1.8%`**; `3B`: **`-2.3%`**), median TTFT delta was **`-2.9 ms`**, and median/max gateway RSS delta was **`+0.00 MB` / `+5.12 MB`**.
+- **Interactive UI Q&A (`4` real questions × `8` models):** **`31/32` (`96.9%`) passed**, with **`7/8` models scoring `4/4`** and all models emitting live `searching`/`speaking` state transitions (`weather_tool`, `knowledge`, `coding` all **`8/8`**; `gemma-4-e2b` missed `unit_tool` text despite running `calculate`).
+- **Honest browser memory trade-off:** While N.A.D.I.A.'s server-side UI adds only `0–5 MB`, launching a **separate** headless Chromium (Edge `159`) process tree takes **`774.0 MB` across `15` processes** (`~69.5 MB` for the UI tab renderer itself). On **`4 GB` machines**, reuse an existing browser tab (or `nadia voice chat`) instead of spawning a second Chromium instance!
+
+## 6. What's Next
 - **Phase 5 — Decentralization & Model Forge:** LAN peer pooling across 4–8 GB nodes + optional offline `imatrix`/QAT recipes.
 - **Future Platform:** macOS (Apple Silicon / Metal).
