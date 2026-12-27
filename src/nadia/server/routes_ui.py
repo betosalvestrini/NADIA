@@ -29,8 +29,11 @@ from nadia.catalog.recommender import load_catalog, recommend_models
 from nadia.deploy.downloader import resolve_model_path
 from nadia.tools.calendar_tools import (
     CalendarSource,
+    create_calendar_event,
+    delete_calendar_event,
     list_calendar_events,
     load_calendar_sources,
+    merge_calendar_events,
     remove_calendar_source,
     save_calendar_source,
 )
@@ -44,7 +47,7 @@ from nadia.tools.custom_tools import (
 )
 from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER, ToolRiskTier
 from nadia.tools.lifecycle import LazyToolSpec, ToolTemperature
-from nadia.tools.personal_tools import _load_state
+from nadia.tools.personal_tools import _load_state, _save_state, add_note, add_reminder
 from nadia.ui.conversations import (
     create_conversation,
     delete_conversation,
@@ -129,6 +132,7 @@ def register_ui_routes(
     telemetry_provider: Callable[[], dict[str, Any]] | None = None,
     model_switcher: Callable[[str], dict[str, Any]] | None = None,
     runtime_ctx: dict[str, Any] | None = None,
+    optical_index: Any = None,
 ) -> None:
     """Attach Companion UI, mascot packs, prefs, conversations, widgets, models & tools."""
     ram_tier = host_profile.ram_tier.value
@@ -417,6 +421,159 @@ def register_ui_routes(
         if not remove_calendar_source(name):
             raise HTTPException(status_code=404, detail=f"Cannot remove calendar source '{name}'.")
         return {"status": "removed", "name": name}
+
+    # --- Workspace View Endpoints: Tasks/Notes, Calendar Events & Optical Memory ---
+    @app.get("/nadia/ui/tasks")
+    async def ui_tasks_list() -> dict[str, Any]:
+        st = _load_state()
+        checklists = dict(st.get("checklists") or {})
+        return {
+            "todos": list(checklists.get("todo") or []),
+            "shopping": list(checklists.get("shopping") or []),
+            "reminders": list(st.get("reminders") or []),
+            "notes": list(st.get("notes") or []),
+        }
+
+    @app.post("/nadia/ui/tasks")
+    async def ui_tasks_add(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        kind = str(body.get("kind") or "todo").strip().lower()
+        text = str(body.get("text") or "").strip()
+        when = str(body.get("when") or "").strip()
+        if not text:
+            raise HTTPException(status_code=400, detail="Provide non-empty 'text'.")
+        if kind in {"todo", "shopping"}:
+            from nadia.tools.daily_skills import manage_checklist
+
+            res = manage_checklist("add", list_name=kind, item=text)
+        elif kind == "reminder":
+            res = add_reminder(text, when=when)
+        elif kind == "note":
+            res = add_note(text)
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid kind; use 'todo', 'shopping', 'reminder', or 'note'.",
+            )
+        return {"status": "ok", "ok": res.ok, "summary": res.summary}
+
+    @app.post("/nadia/ui/tasks/toggle")
+    async def ui_tasks_toggle(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        kind = str(body.get("kind") or "todo").strip().lower()
+        item_id = int(body.get("id") or -1)
+        st = _load_state()
+        if kind in {"todo", "shopping"}:
+            checklists = dict(st.get("checklists") or {})
+            entries = list(checklists.get(kind) or [])
+            for item in entries:
+                if int(item.get("id", -1)) == item_id:
+                    item["done"] = not bool(item.get("done"))
+                    checklists[kind] = entries
+                    st["checklists"] = checklists
+                    _save_state(st)
+                    return {"status": "ok", "done": bool(item["done"])}
+        elif kind == "reminder":
+            rems = list(st.get("reminders") or [])
+            for r in rems:
+                if int(r.get("id", -1)) == item_id:
+                    r["done"] = not bool(r.get("done"))
+                    st["reminders"] = rems
+                    _save_state(st)
+                    return {"status": "ok", "done": bool(r["done"])}
+        else:
+            raise HTTPException(status_code=400, detail=f"Cannot toggle kind '{kind}'.")
+        raise HTTPException(status_code=404, detail=f"Item #{item_id} not found in '{kind}'.")
+
+    @app.delete("/nadia/ui/tasks/{kind}/{item_id}")
+    async def ui_tasks_delete(kind: str, item_id: int) -> dict[str, Any]:
+        k = kind.strip().lower()
+        st = _load_state()
+        if k in {"todo", "shopping"}:
+            checklists = dict(st.get("checklists") or {})
+            entries = list(checklists.get(k) or [])
+            kept = [it for it in entries if int(it.get("id", -1)) != item_id]
+            if len(kept) == len(entries):
+                raise HTTPException(status_code=404, detail=f"Item #{item_id} not found in '{k}'.")
+            checklists[k] = kept
+            st["checklists"] = checklists
+        elif k == "reminder":
+            entries = list(st.get("reminders") or [])
+            kept = [r for r in entries if int(r.get("id", -1)) != item_id]
+            if len(kept) == len(entries):
+                raise HTTPException(status_code=404, detail=f"Reminder #{item_id} not found.")
+            st["reminders"] = kept
+        elif k == "note":
+            entries = list(st.get("notes") or [])
+            kept = [n for n in entries if int(n.get("id", -1)) != item_id]
+            if len(kept) == len(entries):
+                raise HTTPException(status_code=404, detail=f"Note #{item_id} not found.")
+            st["notes"] = kept
+        else:
+            raise HTTPException(status_code=400, detail=f"Invalid kind '{kind}'.")
+        _save_state(st)
+        return {"status": "deleted", "kind": k, "id": item_id}
+
+    @app.get("/nadia/ui/calendar/events")
+    async def ui_calendar_events_list(range_desc: str = "upcoming") -> dict[str, Any]:
+        res = await anyio.to_thread.run_sync(lambda: list_calendar_events(range_desc))
+        sources = [s.model_dump(mode="json") for s in load_calendar_sources()]
+        return {
+            "range": res.data.get("range", range_desc),
+            "events": list(res.data.get("events") or []),
+            "warnings": list(res.data.get("warnings") or []),
+            "sources": sources,
+        }
+
+    @app.post("/nadia/ui/calendar/events")
+    async def ui_calendar_events_create(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        title = str(body.get("title") or "").strip()
+        start = str(body.get("start") or "").strip()
+        duration = int(body.get("duration_minutes") or 60)
+        location = str(body.get("location") or "").strip()
+        if not title or not start:
+            raise HTTPException(status_code=400, detail="Provide 'title' and 'start'.")
+        res = create_calendar_event(
+            title=title,
+            start=start,
+            duration_minutes=duration,
+            location=location,
+            calendar="local",
+        )
+        return {
+            "status": "ok" if res.ok else "error",
+            "ok": res.ok,
+            "summary": res.summary,
+            "event": res.data.get("event"),
+            "conflicts": list(res.data.get("conflicts") or []),
+        }
+
+    @app.post("/nadia/ui/calendar/merge")
+    async def ui_calendar_events_merge() -> dict[str, Any]:
+        res = merge_calendar_events(date_desc="upcoming")
+        return {"ok": res.ok, "summary": res.summary, "data": res.data}
+
+    @app.delete("/nadia/ui/calendar/events/{event_id}")
+    async def ui_calendar_events_delete(event_id: str) -> dict[str, Any]:
+        res = delete_calendar_event(event_id=event_id, calendar="local")
+        return {
+            "status": "deleted" if res.ok else "not_found",
+            "ok": res.ok,
+            "summary": res.summary,
+        }
+
+    @app.get("/nadia/ui/memory")
+    async def ui_memory_list() -> dict[str, Any]:
+        if optical_index is None:
+            return {"count": 0, "pages": []}
+        pages = list(optical_index.list_pages())
+        pages.reverse()
+        trimmed = pages[:40]
+        return {
+            "count": len(pages),
+            "pages": [p.model_dump(mode="json") for p in trimmed],
+        }
 
     # --- Settings: Local Models Selector ---
     @app.get("/nadia/ui/models")

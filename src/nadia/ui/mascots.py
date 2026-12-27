@@ -122,6 +122,18 @@ BUILTIN_THEMES: list[MascotTheme] = [
         muted="#6e5a49",
         border="#dccdb8",
     ),
+    MascotTheme(
+        id="voyage-slate",
+        name="Voyage Slate",
+        bg="#1e2228",
+        panel="#111318",
+        panel_alt="#262b33",
+        accent="#e06c75",
+        accent_soft="rgba(224, 108, 117, 0.16)",
+        text="#b9e6f4",
+        muted="#7896a3",
+        border="#2f4954",
+    ),
 ]
 
 BUILTIN_ACCESSORIES: list[dict[str, str]] = [
@@ -240,6 +252,8 @@ class UiPreferences(BaseModel):
     widget_sizes: dict[str, dict[str, Any]] = Field(default_factory=dict)
     widget_location: str = ""
     disabled_tools: list[str] = Field(default_factory=list)
+    right_dock_open: bool = True
+    left_rail_collapsed: bool = False
 
 
 class CompanionUiGateResult(BaseModel):

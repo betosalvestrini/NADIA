@@ -458,3 +458,92 @@ def test_ui_weather_pixel_models_tools_toggle_and_custom_tools(tmp_path: Path) -
         run_ct = execute_guarded_tool("bmi_calc", {"weight_kg": 70, "height_m": 1.75})
         assert run_ct.ok is True and "22.8571" in run_ct.summary
         assert client.delete("/nadia/ui/tools/custom/bmi_calc").status_code == 200
+
+
+def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
+    import datetime as dt
+
+    nadia_home = tmp_path / ".nadia"
+    state_dir = tmp_path / "state"
+    arch_dir = tmp_path / "archive"
+    with patch.dict(
+        "os.environ", {"NADIA_HOME": str(nadia_home), "NADIA_STATE_DIR": str(state_dir)}
+    ):
+        app = create_app(upstream_url="http://127.0.0.1:18081", optical_archive_dir=arch_dir)
+        client = TestClient(app)
+
+        # New Voyage Slate theme present
+        themes = client.get("/nadia/ui/themes").json()["themes"]
+        assert any(t["id"] == "voyage-slate" for t in themes)
+
+        # New Odysseus-inspired workspace markers & zero checkboxes
+        html = client.get("/ui").text
+        assert 'type="checkbox"' not in html
+        for marker in (
+            "leftRail",
+            "companionDock",
+            "chatHero",
+            "viewCalendar",
+            "viewTasks",
+            "viewTools",
+            "viewModels",
+            "viewMemory",
+            "btnQuickModel",
+            "heroMascotCanvas",
+            "miniMascotCanvas",
+        ):
+            assert marker in html, f"missing marker {marker}"
+
+        # Layout prefs persist
+        lp = client.post(
+            "/nadia/ui/prefs",
+            json={"right_dock_open": False, "left_rail_collapsed": True},
+        )
+        assert lp.status_code == 200
+        got_p = client.get("/nadia/ui/prefs").json()
+        assert got_p["right_dock_open"] is False
+        assert got_p["left_rail_collapsed"] is True
+
+        # Interactive Tasks & Notes endpoints
+        r_t = client.post("/nadia/ui/tasks", json={"kind": "todo", "text": "Buy dog food"})
+        r_r = client.post("/nadia/ui/tasks", json={"kind": "reminder", "text": "Call sister"})
+        r_n = client.post("/nadia/ui/tasks", json={"kind": "note", "text": "Gate code 1234"})
+        assert r_t.status_code == 200 and r_r.status_code == 200 and r_n.status_code == 200
+        tasks_data = client.get("/nadia/ui/tasks").json()
+        assert len(tasks_data["todos"]) == 1
+        assert len(tasks_data["reminders"]) == 1
+        assert len(tasks_data["notes"]) == 1
+        tid = tasks_data["todos"][0]["id"]
+        toggled = client.post("/nadia/ui/tasks/toggle", json={"kind": "todo", "id": tid}).json()
+        assert toggled["done"] is True
+        nid = tasks_data["notes"][0]["id"]
+        assert client.delete(f"/nadia/ui/tasks/todo/{tid}").status_code == 200
+        assert client.delete(f"/nadia/ui/tasks/note/{nid}").status_code == 200
+
+        # Interactive Calendar CRUD + Merge endpoint
+        tmr = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+        ev1 = client.post(
+            "/nadia/ui/calendar/events",
+            json={"title": "Meet sister", "start": f"{tmr} 12:00", "duration_minutes": 60},
+        ).json()
+        ev2 = client.post(
+            "/nadia/ui/calendar/events",
+            json={
+                "title": "Lunch with sister at her house",
+                "start": f"{tmr} 12:00",
+                "duration_minutes": 60,
+            },
+        ).json()
+        assert ev1["ok"] and ev2["ok"]
+        listed = client.get("/nadia/ui/calendar/events?range_desc=tomorrow").json()
+        assert len(listed["events"]) == 2
+        merged = client.post("/nadia/ui/calendar/merge").json()
+        assert merged["ok"] is True
+        after_merge = client.get("/nadia/ui/calendar/events?range_desc=tomorrow").json()
+        assert len(after_merge["events"]) == 1
+        eid = after_merge["events"][0]["id"]
+        assert client.delete(f"/nadia/ui/calendar/events/{eid}").status_code == 200
+
+        # Memory endpoint
+        mem = client.get("/nadia/ui/memory").json()
+        assert "count" in mem and "pages" in mem

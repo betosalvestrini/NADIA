@@ -15,7 +15,14 @@ class MascotCanvas {
     this._frameIdx = 0;
     this._lastTick = 0;
     this._rafId = null;
+    this.mirrors = [];
     this._tick = this._tick.bind(this);
+  }
+
+  addMirror(mirrorCanvas) {
+    if (mirrorCanvas && !this.mirrors.includes(mirrorCanvas)) {
+      this.mirrors.push(mirrorCanvas);
+    }
   }
 
   start() {
@@ -96,6 +103,16 @@ class MascotCanvas {
       this._renderPixelGrid(pack.pixel_grid);
     } else if (pack.sprite_mode === "sprite_sheet" && pack.sprite_sheet) {
       this._renderSpriteSheet(pack.sprite_sheet);
+    }
+
+    if (this.mirrors.length) {
+      for (const m of this.mirrors) {
+        const mctx = m.getContext("2d");
+        if (!mctx) continue;
+        mctx.clearRect(0, 0, m.width, m.height);
+        mctx.imageSmoothingEnabled = false;
+        mctx.drawImage(canvas, 0, 0, m.width, m.height);
+      }
     }
   }
 

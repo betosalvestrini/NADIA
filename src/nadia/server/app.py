@@ -140,6 +140,7 @@ def create_app(
         telemetry_provider=_collect_telemetry,
         model_switcher=model_switcher,
         runtime_ctx=ctx,
+        optical_index=optical_index,
     )
 
     @app.get("/health")
