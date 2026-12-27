@@ -259,6 +259,7 @@ class UiPreferences(BaseModel):
     chat_companion_open: bool = True
     voice_silence_s: int = Field(default=5, ge=2, le=30)
     auto_compact_pct: int = Field(default=82, ge=50, le=95)
+    allow_calendar_writes: bool = False
 
 
 class CompanionUiGateResult(BaseModel):

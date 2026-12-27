@@ -72,6 +72,7 @@
     hostRamTier: "16gb",
     voiceSilenceS: 5,
     autoCompactPct: 82,
+    allowCalendarWrites: false,
     ctxInfo: { current_ctx: 4096, current_kv_quant: "q4_0", optimal_ctx: 8192, optimal_kv_quant: "q4_0", reason: "" },
     editingItem: null,
     deleteArmed: false,
@@ -1086,13 +1087,14 @@
     $("calPopMeta").textContent = [ev.calendar || "local", ev.location || "", ev.description || ""].filter(Boolean).join(" · ");
     const actions = $("calPopActions");
     actions.innerHTML = "";
-    if ((ev.provider || "local") === "local") {
+    if ((ev.provider || "local") === "local" || (state.allowCalendarWrites && (ev.provider === "google" || ev.provider === "caldav"))) {
       const del = document.createElement("button");
       del.type = "button";
       del.className = "pill-btn";
       del.textContent = "Delete Event";
       del.addEventListener("click", async () => {
-        await fetch(`/nadia/ui/calendar/events/${encodeURIComponent(ev.id)}`, { method: "DELETE" });
+        const calQ = encodeURIComponent(ev.calendar || "local");
+        await fetch(`/nadia/ui/calendar/events/${encodeURIComponent(ev.id)}?calendar=${calQ}`, { method: "DELETE" });
         $("calEventPopover").classList.add("hidden");
         loadCalendarView();
         pollWidgets();
@@ -1858,6 +1860,8 @@
     state.effectiveUiTier = pr.effective_ui_tier || (state.uiTier === "lite" ? "lite" : "full");
     state.voiceSilenceS = Math.max(2, Math.min(30, Number(pr.voice_silence_s) || 5));
     state.autoCompactPct = Math.max(50, Math.min(95, Number(pr.auto_compact_pct) || 82));
+    state.allowCalendarWrites = Boolean(pr.allow_calendar_writes);
+    setPressed($("btnAllowCalWrites"), state.allowCalendarWrites);
     if ($("inpVoiceSilence")) $("inpVoiceSilence").value = state.voiceSilenceS;
     $("inpWidgetCity").value = pr.widget_location || "";
     $("inpSleep").value = pr.sleep_after_s || 90;
@@ -2201,6 +2205,98 @@
     if (!e.target.closest(".model-picker-wrap")) $("quickModelMenu").classList.add("hidden");
     if (!e.target.closest(".ctx-picker-wrap") && $("ctxPopover")) $("ctxPopover").classList.add("hidden");
   });
+
+  // Generic draggable header helper for floating windows (#itemEditModal & #floatingChatPop)
+  const makeDraggableWindow = (winEl, handleEl) => {
+    if (!winEl || !handleEl) return;
+    handleEl.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest("button, input, textarea, select, a")) return;
+      e.preventDefault();
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const rect = winEl.getBoundingClientRect();
+      winEl.style.transform = "none";
+      winEl.style.left = `${Math.round(rect.left)}px`;
+      winEl.style.top = `${Math.round(rect.top)}px`;
+      winEl.style.right = "auto";
+      winEl.style.bottom = "auto";
+      winEl.classList.add("dragging");
+      handleEl.setPointerCapture(e.pointerId);
+      const onMove = (ev) => {
+        const w = rect.width;
+        const nl = Math.max(8, Math.min(window.innerWidth - Math.min(w, 180) - 8, rect.left + (ev.clientX - sx)));
+        const nt = Math.max(8, Math.min(window.innerHeight - 52, rect.top + (ev.clientY - sy)));
+        winEl.style.left = `${Math.round(nl)}px`;
+        winEl.style.top = `${Math.round(nt)}px`;
+      };
+      const onUp = (ev) => {
+        handleEl.removeEventListener("pointermove", onMove);
+        handleEl.removeEventListener("pointerup", onUp);
+        handleEl.removeEventListener("pointercancel", onUp);
+        winEl.classList.remove("dragging");
+        try { handleEl.releasePointerCapture(ev.pointerId); } catch (_) {}
+      };
+      handleEl.addEventListener("pointermove", onMove);
+      handleEl.addEventListener("pointerup", onUp);
+      handleEl.addEventListener("pointercancel", onUp);
+    });
+  };
+  makeDraggableWindow($("itemEditModal"), $("itemEditHeader"));
+  makeDraggableWindow($("floatingChatPop"), $("floatingChatPop") && $("floatingChatPop").querySelector(".float-chat-head"));
+
+  // Calendar write permission toggle & Google OAuth read+write wizard
+  if ($("btnAllowCalWrites")) {
+    $("btnAllowCalWrites").addEventListener("click", async () => {
+      const nextVal = !state.allowCalendarWrites;
+      const r = await fetch("/nadia/ui/calendars/permission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ allow_writes: nextVal }),
+      });
+      if (r.ok) {
+        state.allowCalendarWrites = nextVal;
+        setPressed($("btnAllowCalWrites"), nextVal);
+      }
+    });
+  }
+  if ($("btnGcalAuthUrl")) {
+    $("btnGcalAuthUrl").addEventListener("click", async () => {
+      const cid = ($("inpGcalClientId").value || "").trim();
+      if (!cid) { $("gcalAuthStatus").textContent = "Enter your Google Desktop OAuth Client ID first."; return; }
+      const r = await fetch("/nadia/ui/calendars/google/oauth-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: cid }),
+      });
+      const d = await r.json();
+      if (r.ok && d.auth_url) renderMessageText($("gcalAuthStatus"), `Open this link, authorize, then paste the code above: ${d.auth_url}`);
+      else $("gcalAuthStatus").textContent = `Error: ${d.detail || r.status}`;
+    });
+  }
+  if ($("btnGcalExchange")) {
+    $("btnGcalExchange").addEventListener("click", async () => {
+      const client_id = ($("inpGcalClientId").value || "").trim();
+      const client_secret = ($("inpGcalClientSecret").value || "").trim();
+      const code = ($("inpGcalCode").value || "").trim();
+      if (!client_id || !client_secret || !code) {
+        $("gcalAuthStatus").textContent = "Provide Client ID, Client Secret, and the authorization code.";
+        return;
+      }
+      const r = await fetch("/nadia/ui/calendars/google/exchange", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id, client_secret, code, name: "google" }),
+      });
+      const d = await r.json();
+      if (r.ok) {
+        $("gcalAuthStatus").textContent = "Connected Google Calendar with read + write access!";
+        loadCalendarSources();
+        pollWidgets();
+      } else {
+        $("gcalAuthStatus").textContent = `Error: ${d.detail || r.status}`;
+      }
+    });
+  }
 
   // Resizable Floating Edit Modal (#itemModalResizeHandle)
   if ($("itemModalResizeHandle")) {

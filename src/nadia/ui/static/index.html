@@ -417,7 +417,7 @@
 
   <!-- Centered Floating Editable Window for Notes / Tasks / Reminders -->
   <section class="floating-modal hidden" id="itemEditModal" role="dialog" aria-label="Edit note or task">
-    <div class="drawer-head">
+    <div class="drawer-head" id="itemEditHeader" title="Drag to move window">
       <div class="head-actions">
         <h2 id="itemEditTitle">Edit Item</h2>
         <span class="mini-badge cold" id="itemEditKindBadge">Note</span>
@@ -627,12 +627,22 @@
 
       <!-- Integrations Tab -->
       <div class="tab-pane hidden" id="tabIntegrations">
+        <div class="cal-connect-form">
+          <div class="filter-row">
+            <button type="button" id="btnAllowCalWrites" class="pill-toggle" aria-pressed="false">Allow Connected Calendar Writes</button>
+          </div>
+          <p class="hint">
+            When enabled, N.A.D.I.A. can edit, merge duplicates, and delete events on connected writable calendars (Google OAuth &amp; CalDAV). Read-only <code>.ics</code> links cannot be edited by protocol.
+          </p>
+        </div>
+
+        <div class="section-label">Connected Calendars</div>
         <div id="calSourcesList" class="cal-sources"></div>
         <div class="cal-connect-form">
           <input type="text" id="inpCalName" placeholder="Alias (e.g., google-ics)" />
           <select id="selCalProvider">
             <option value="ics">ICS Feed (read-only)</option>
-            <option value="google">Google OAuth</option>
+            <option value="google">Google OAuth (read + write)</option>
             <option value="caldav">CalDAV (iCloud/Nextcloud)</option>
           </select>
           <input type="text" id="inpCalUrl" placeholder="ICS/CalDAV URL (blank for Google)" />
@@ -640,6 +650,20 @@
             <button type="button" id="btnAddCal" class="pill-btn primary-soft">Connect</button>
             <button type="button" id="btnCalGuide" class="pill-btn">Walkthrough in Chat</button>
           </div>
+        </div>
+
+        <div class="section-label">Google Calendar OAuth (Read + Write)</div>
+        <div class="cal-connect-form">
+          <input type="text" id="inpGcalClientId" placeholder="Google Desktop OAuth Client ID" />
+          <input type="password" id="inpGcalClientSecret" placeholder="Client Secret" />
+          <div class="cal-btn-row">
+            <button type="button" id="btnGcalAuthUrl" class="pill-btn">1. Generate Auth Link</button>
+          </div>
+          <input type="text" id="inpGcalCode" placeholder="2. Paste authorization code here" />
+          <div class="cal-btn-row">
+            <button type="button" id="btnGcalExchange" class="pill-btn primary-soft">3. Authorize Google Calendar</button>
+          </div>
+          <div class="hint" id="gcalAuthStatus"></div>
         </div>
       </div>
     </div>

@@ -498,7 +498,10 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
             "floatMascotCanvas",
             "widgetExpandDrawer",
             "itemEditModal",
+            "itemEditHeader",
             "itemModalResizeHandle",
+            "btnAllowCalWrites",
+            "btnGcalAuthUrl",
             "inpEditItemText",
             "btnSaveItemEdit",
             "btnCtxPill",
@@ -527,10 +530,22 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
         opt_r = client.post("/nadia/ui/context/optimize", json={}).json()
         assert opt_r["status"] in {"optimized", "recommended"}
 
+        # Calendar write permission toggle & OAuth URL helper
+        p_on = client.post("/nadia/ui/calendars/permission", json={"allow_writes": True})
+        assert p_on.status_code == 200 and p_on.json()["allow_calendar_writes"] is True
+        assert client.get("/nadia/ui/prefs").json()["allow_calendar_writes"] is True
+        ou = client.post(
+            "/nadia/ui/calendars/google/oauth-url", json={"client_id": "test-cid"}
+        ).json()
+        assert "accounts.google.com" in ou["auth_url"]
+        client.post("/nadia/ui/calendars/permission", json={"allow_writes": False})
+
         css_src = client.get("/ui/static/style.css").text
         assert "::-webkit-scrollbar" in css_src
         voice_src = client.get("/ui/static/voice.js").text
         assert "silenceTimeoutMs" in voice_src
+        js_src = client.get("/ui/static/app.js").text
+        assert "makeDraggableWindow" in js_src
 
         # Tiered UI metadata exposed via /nadia/ui/prefs
         pr_info = client.get("/nadia/ui/prefs").json()

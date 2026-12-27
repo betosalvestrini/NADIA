@@ -143,6 +143,7 @@ def create_app(
         model_switcher=model_switcher,
         runtime_ctx=ctx,
         optical_index=optical_index,
+        tool_policy=active_tool_policy,
     )
 
     @app.get("/health")

@@ -597,3 +597,106 @@ def test_external_ics_duplicate_detection_and_january_followup(
     assert "Cita medica" in res.summary
     assert "read-only" in res.summary.lower()
     assert len(res.data["external_duplicate_groups"]) == 1
+
+
+def test_writable_google_calendar_update_and_merge_with_permission(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import socket
+
+    from nadia.tools.calendar_tools import merge_calendar_events, update_calendar_event
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    save_calendar_source(
+        CalendarSource(name="google", provider="google", calendar_id="primary"),
+        state_dir=tmp_path,
+    )
+    (tmp_path / "calendar_tokens.json").write_text(
+        json.dumps({"access_token": "tok-123", "expires_at": time.time() + 3600}),
+        encoding="utf-8",
+    )
+    calls: list[tuple[str, str]] = []
+
+    class _Resp:
+        def __init__(self, data: object = None) -> None:
+            self._data = data
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> object:
+            return self._data
+
+    class _Http:
+        def __init__(self, *a: object, **kw: object) -> None:
+            pass
+
+        def __enter__(self) -> _Http:
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            return None
+
+        def get(self, url: str, **kw: object) -> _Resp:
+            calls.append(("GET", url))
+            return _Resp(
+                {
+                    "items": [
+                        {
+                            "id": "g1",
+                            "summary": "Endocrinology",
+                            "start": {"dateTime": "2027-01-12T19:00:00Z"},
+                            "end": {"dateTime": "2027-01-12T19:15:00Z"},
+                        },
+                        {
+                            "id": "g2",
+                            "summary": "Endocrinology",
+                            "start": {"dateTime": "2027-01-12T19:00:00Z"},
+                            "end": {"dateTime": "2027-01-12T19:15:00Z"},
+                        },
+                    ]
+                }
+            )
+
+        def patch(self, url: str, **kw: object) -> _Resp:
+            calls.append(("PATCH", url))
+            return _Resp({"id": "g1"})
+
+        def delete(self, url: str, **kw: object) -> _Resp:
+            calls.append(("DELETE", url))
+            return _Resp({})
+
+    fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("142.250.185.46", 443))]
+    with patch.object(socket, "getaddrinfo", return_value=fake_dns), patch.object(
+        httpx, "Client", _Http
+    ):
+        # 1. Without permission -> no PATCH/DELETE; asks user to enable write permission
+        r_no = merge_calendar_events(
+            date_desc="all", state_dir=tmp_path, policy=ToolPolicy(allow_side_effects=False)
+        )
+        assert "Allow Connected Calendar Writes" in r_no.summary
+        assert not any(m in {"PATCH", "DELETE"} for m, _ in calls)
+        with pytest.raises(PermissionError):
+            update_calendar_event(
+                "Endocrinology",
+                title="Endocrinology Checkup",
+                state_dir=tmp_path,
+                policy=ToolPolicy(allow_side_effects=False),
+            )
+
+        # 2. With permission -> merges remotely via PATCH + DELETE and updates via PATCH
+        r_yes = merge_calendar_events(
+            date_desc="all", state_dir=tmp_path, policy=ToolPolicy(allow_side_effects=True)
+        )
+        assert r_yes.ok is True and r_yes.data["remote_merged_count"] == 2
+        assert any(m == "PATCH" for m, _ in calls)
+        assert any(m == "DELETE" for m, _ in calls)
+
+        r_upd = update_calendar_event(
+            "Endocrinology",
+            title="Endocrinology Follow-Up",
+            state_dir=tmp_path,
+            policy=ToolPolicy(allow_side_effects=True),
+        )
+        assert r_upd.ok is True and "google" in r_upd.summary

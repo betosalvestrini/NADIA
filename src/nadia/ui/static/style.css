@@ -613,6 +613,16 @@ button:active { transform: scale(0.97); }
   bottom: 4px;
   opacity: 0.85;
 }
+#itemEditHeader,
+.float-chat-head {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+#itemEditModal.dragging #itemEditHeader,
+.floating-chat-pop.dragging .float-chat-head {
+  cursor: grabbing;
+}
 .modal-footer {
   display: flex;
   align-items: center;

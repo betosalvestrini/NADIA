@@ -30,8 +30,10 @@ from nadia.deploy.downloader import resolve_model_path
 from nadia.tools.calendar_tools import (
     CalendarSource,
     _fetch_all_events,
+    build_google_oauth_url,
     create_calendar_event,
     delete_calendar_event,
+    exchange_google_oauth_code,
     list_calendar_events,
     load_calendar_sources,
     merge_calendar_events,
@@ -169,6 +171,7 @@ def register_ui_routes(
     model_switcher: Callable[[str], dict[str, Any]] | None = None,
     runtime_ctx: dict[str, Any] | None = None,
     optical_index: Any = None,
+    tool_policy: Any = None,
 ) -> None:
     """Attach Companion UI, mascot packs, prefs, conversations, widgets, models & tools."""
     ram_tier = host_profile.ram_tier.value
@@ -179,6 +182,8 @@ def register_ui_routes(
     # Load persisted disabled_tools & custom tools into DEFAULT_TOOL_MANAGER once at boot.
     init_prefs = load_ui_prefs(nadia_home=nadia_home)
     DEFAULT_TOOL_MANAGER.set_disabled_tools(init_prefs.disabled_tools)
+    if tool_policy is not None and init_prefs.allow_calendar_writes:
+        tool_policy.allow_side_effects = True
     for ct in load_custom_tools():
         _register_custom_in_manager(ct)
     # Prime non-blocking CPU percent counter.
@@ -483,6 +488,53 @@ def register_ui_routes(
             raise HTTPException(status_code=404, detail=f"Cannot remove calendar source '{name}'.")
         return {"status": "removed", "name": name}
 
+    @app.post("/nadia/ui/calendars/permission")
+    async def ui_calendars_permission(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        allow = bool(body.get("allow_writes", False))
+        prefs = load_ui_prefs(nadia_home=nadia_home)
+        updated = prefs.model_copy(update={"allow_calendar_writes": allow})
+        save_ui_prefs(updated, nadia_home=nadia_home)
+        if tool_policy is not None:
+            tool_policy.allow_side_effects = allow
+        return {"status": "ok", "allow_calendar_writes": allow}
+
+    @app.post("/nadia/ui/calendars/google/oauth-url")
+    async def ui_calendars_google_oauth_url(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        client_id = str(body.get("client_id") or "").strip()
+        redirect_uri = str(body.get("redirect_uri") or "http://127.0.0.1:8085/callback").strip()
+        if not client_id:
+            raise HTTPException(status_code=400, detail="Provide 'client_id'.")
+        return {"auth_url": build_google_oauth_url(client_id, redirect_uri=redirect_uri)}
+
+    @app.post("/nadia/ui/calendars/google/exchange")
+    async def ui_calendars_google_exchange(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        client_id = str(body.get("client_id") or "").strip()
+        client_secret = str(body.get("client_secret") or "").strip()
+        code = str(body.get("code") or "").strip()
+        redirect_uri = str(body.get("redirect_uri") or "http://127.0.0.1:8085/callback").strip()
+        name = str(body.get("name") or "google").strip() or "google"
+        if not (client_id and client_secret and code):
+            raise HTTPException(
+                status_code=400, detail="Provide 'client_id', 'client_secret', and 'code'."
+            )
+        try:
+            await anyio.to_thread.run_sync(
+                lambda: exchange_google_oauth_code(
+                    code=code,
+                    client_id=client_id,
+                    client_secret=client_secret,
+                    redirect_uri=redirect_uri,
+                )
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"OAuth exchange failed: {exc}") from exc
+        src = CalendarSource(name=name, provider="google", calendar_id="primary", enabled=True)
+        save_calendar_source(src)
+        return {"status": "connected", "source": src.model_dump(mode="json")}
+
     # --- Workspace View Endpoints: Tasks/Notes, Calendar Events & Optical Memory ---
     @app.get("/nadia/ui/tasks")
     async def ui_tasks_list() -> dict[str, Any]:
@@ -662,15 +714,20 @@ def register_ui_routes(
         start = str(body.get("start") or "").strip()
         duration = int(body.get("duration_minutes") or 60)
         location = str(body.get("location") or "").strip()
+        cal_name = str(body.get("calendar") or "local").strip() or "local"
         if not title or not start:
             raise HTTPException(status_code=400, detail="Provide 'title' and 'start'.")
-        res = create_calendar_event(
-            title=title,
-            start=start,
-            duration_minutes=duration,
-            location=location,
-            calendar="local",
-        )
+        try:
+            res = create_calendar_event(
+                title=title,
+                start=start,
+                duration_minutes=duration,
+                location=location,
+                calendar=cal_name,
+                policy=tool_policy,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
         return {
             "status": "ok" if res.ok else "error",
             "ok": res.ok,
@@ -681,12 +738,15 @@ def register_ui_routes(
 
     @app.post("/nadia/ui/calendar/merge")
     async def ui_calendar_events_merge() -> dict[str, Any]:
-        res = merge_calendar_events(date_desc="upcoming")
+        res = merge_calendar_events(date_desc="all", policy=tool_policy)
         return {"ok": res.ok, "summary": res.summary, "data": res.data}
 
     @app.delete("/nadia/ui/calendar/events/{event_id}")
-    async def ui_calendar_events_delete(event_id: str) -> dict[str, Any]:
-        res = delete_calendar_event(event_id=event_id, calendar="local")
+    async def ui_calendar_events_delete(event_id: str, calendar: str = "local") -> dict[str, Any]:
+        try:
+            res = delete_calendar_event(event_id=event_id, calendar=calendar, policy=tool_policy)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
         return {
             "status": "deleted" if res.ok else "not_found",
             "ok": res.ok,

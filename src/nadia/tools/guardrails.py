@@ -246,6 +246,8 @@ def execute_guarded_tool(
         "fetch_webpage",
         "open_url",
         "create_calendar_event",
+        "update_calendar_event",
+        "merge_calendar_events",
         "delete_calendar_event",
     }:
         call_args["policy"] = pol
