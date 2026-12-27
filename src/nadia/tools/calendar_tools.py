@@ -872,3 +872,212 @@ def find_free_slots(
         summary=f"Free {duration_minutes}+ min slots on {label}: " + ", ".join(slot_strs) + ".",
         data={"date": day.isoformat(), "slots": slot_strs},
     )
+
+
+def update_calendar_event(
+    event_id: str,
+    title: str = "",
+    start: str = "",
+    duration_minutes: int | None = None,
+    location: str = "",
+    state_dir: Path | None = None,
+) -> ToolExecutionResult:
+    """Update a local calendar event's title, time, duration, or location."""
+    events = _load_local_events(state_dir)
+    target_key = event_id.strip().lower()
+    target = next((e for e in events if e.id.lower() == target_key), None)
+    if target is None and target_key:
+        target = next((e for e in events if target_key in e.title.lower()), None)
+    if target is None:
+        return ToolExecutionResult(
+            tool="update_calendar_event",
+            ok=False,
+            summary=f"Event '{event_id}' not found on local calendar.",
+        )
+
+    old_start = dt.datetime.fromisoformat(target.start_iso)
+    old_end = dt.datetime.fromisoformat(target.end_iso)
+    orig_dur = max(dt.timedelta(minutes=5), old_end - old_start)
+
+    new_title = title.strip() or target.title
+    new_location = location.strip() if location.strip() else target.location
+    if start.strip():
+        new_start = parse_event_datetime(start)
+        dur = (
+            dt.timedelta(minutes=max(5, int(duration_minutes)))
+            if duration_minutes is not None
+            else orig_dur
+        )
+        new_end = new_start + dur
+    elif duration_minutes is not None:
+        new_start = old_start
+        new_end = old_start + dt.timedelta(minutes=max(5, int(duration_minutes)))
+    else:
+        new_start = old_start
+        new_end = old_end
+
+    target.title = new_title
+    target.start_iso = new_start.isoformat(timespec="minutes")
+    target.end_iso = new_end.isoformat(timespec="minutes")
+    target.location = new_location
+    _save_local_events(events, state_dir)
+    return ToolExecutionResult(
+        tool="update_calendar_event",
+        summary=(
+            f"Updated '{target.title}' on your local calendar to "
+            f"{new_start.strftime('%A, %Y-%m-%d')} from {new_start.strftime('%H:%M')} to "
+            f"{new_end.strftime('%H:%M')} (id: {target.id})."
+        ),
+        data={"event": target.model_dump(mode="json")},
+    )
+
+
+def _find_overlap_group(events: list[CalendarEvent]) -> list[CalendarEvent]:
+    """Return the first overlapping group of 2+ events sorted by start time."""
+    ordered = sorted(events, key=lambda e: e.start_iso)
+    if len(ordered) < 2:
+        return []
+    group: list[CalendarEvent] = [ordered[0]]
+    group_end = dt.datetime.fromisoformat(ordered[0].end_iso)
+    for ev in ordered[1:]:
+        ev_start = dt.datetime.fromisoformat(ev.start_iso)
+        ev_end = dt.datetime.fromisoformat(ev.end_iso)
+        if ev_start < group_end or ev.start_iso == group[0].start_iso:
+            group.append(ev)
+            if ev_end > group_end:
+                group_end = ev_end
+        elif len(group) >= 2:
+            return group
+        else:
+            group = [ev]
+            group_end = ev_end
+    return group if len(group) >= 2 else []
+
+
+def _choose_merged_title(
+    events: list[CalendarEvent], explicit_title: str = ""
+) -> tuple[str, list[str]]:
+    """Pick the most descriptive title when merging overlapping events."""
+    if explicit_title.strip():
+        target_low = explicit_title.strip().lower()
+        other_titles = [e.title for e in events if e.title.lower() != target_low]
+        return explicit_title.strip(), other_titles
+    unique_titles: list[str] = []
+    seen_low: set[str] = set()
+    for ev in events:
+        t = ev.title.strip()
+        if t and t.lower() not in seen_low:
+            unique_titles.append(t)
+            seen_low.add(t.lower())
+    if not unique_titles:
+        return "Merged Event", []
+    if len(unique_titles) == 1:
+        return unique_titles[0], []
+
+    stop_words = {"with", "the", "a", "an", "to", "at", "for", "on", "my", "her", "his", "meet"}
+    longest = max(unique_titles, key=len)
+    longest_words = {
+        w for w in re.findall(r"[a-z0-9]+", longest.lower()) if w not in stop_words
+    }
+    absorbed = True
+    for t in unique_titles:
+        if t == longest:
+            continue
+        words = {w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in stop_words}
+        if not words or not words.issubset(longest_words):
+            absorbed = False
+            break
+    if absorbed:
+        return longest, [t for t in unique_titles if t != longest]
+    return " / ".join(unique_titles), unique_titles
+
+
+def merge_calendar_events(
+    date_desc: str = "upcoming",
+    title: str = "",
+    state_dir: Path | None = None,
+) -> ToolExecutionResult:
+    """Merge overlapping local calendar events into a single combined event."""
+    all_events = _load_local_events(state_dir)
+    if len(all_events) < 2:
+        return ToolExecutionResult(
+            tool="merge_calendar_events",
+            ok=False,
+            summary="No overlapping calendar events found to merge (fewer than 2 local events).",
+        )
+
+    low_desc = (date_desc or "upcoming").strip().lower()
+    has_specific_date = bool(
+        any(k in low_desc for k in ("today", "tomorrow", *_WEEKDAYS.keys()))
+        or re.search(r"\d{4}-\d{2}-\d{2}", low_desc)
+    )
+
+    group: list[CalendarEvent] = []
+    if has_specific_date:
+        w_start, w_end, _ = _resolve_range_window(date_desc)
+        scoped = [
+            e
+            for e in all_events
+            if dt.datetime.fromisoformat(e.end_iso) >= w_start
+            and dt.datetime.fromisoformat(e.start_iso) <= w_end
+        ]
+        group = _find_overlap_group(scoped)
+    if not group:
+        # Fallback: check upcoming events first, then all local events.
+        now_min = dt.datetime.combine(dt.date.today(), dt.time.min)
+        upcoming = [e for e in all_events if dt.datetime.fromisoformat(e.end_iso) >= now_min]
+        group = _find_overlap_group(upcoming) or _find_overlap_group(all_events)
+
+    if not group:
+        return ToolExecutionResult(
+            tool="merge_calendar_events",
+            ok=False,
+            summary="No overlapping calendar events found to merge.",
+        )
+
+    merged_ids = {e.id for e in group}
+    start_dt = min(dt.datetime.fromisoformat(e.start_iso) for e in group)
+    end_dt = max(dt.datetime.fromisoformat(e.end_iso) for e in group)
+    merged_title, other_titles = _choose_merged_title(group, explicit_title=title)
+
+    locations: list[str] = []
+    for e in group:
+        loc = e.location.strip()
+        if loc and loc not in locations:
+            locations.append(loc)
+    descs: list[str] = []
+    for e in group:
+        d = e.description.strip()
+        if d and d not in descs:
+            descs.append(d)
+    if other_titles:
+        descs.append("Merged from: " + ", ".join(other_titles))
+
+    merged_ev = CalendarEvent(
+        id=uuid.uuid4().hex[:8],
+        title=merged_title,
+        start_iso=start_dt.isoformat(timespec="minutes"),
+        end_iso=end_dt.isoformat(timespec="minutes"),
+        location=", ".join(locations),
+        description=" | ".join(descs),
+        calendar="local",
+        provider="local",
+    )
+    remaining = [e for e in all_events if e.id not in merged_ids]
+    remaining.append(merged_ev)
+    remaining.sort(key=lambda e: e.start_iso)
+    _save_local_events(remaining, state_dir)
+
+    return ToolExecutionResult(
+        tool="merge_calendar_events",
+        summary=(
+            f"Merged {len(group)} overlapping events into '{merged_ev.title}' on "
+            f"{start_dt.strftime('%A, %Y-%m-%d')} from {start_dt.strftime('%H:%M')} to "
+            f"{end_dt.strftime('%H:%M')} (id: {merged_ev.id})."
+        ),
+        data={
+            "event": merged_ev.model_dump(mode="json"),
+            "merged_count": len(group),
+            "merged_titles": [e.title for e in group],
+        },
+    )

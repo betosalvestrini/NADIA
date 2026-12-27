@@ -276,6 +276,7 @@ def register_ui_routes(
         vm = psutil.virtual_memory()
         out: dict[str, Any] = {
             "enabled": list(prefs.widgets),
+            "widget_sizes": dict(prefs.widget_sizes),
             "model_speed": {
                 "model": tel.get("active_model") or "catalog",
                 "backend": tel.get("active_backend") or "—",
@@ -343,7 +344,7 @@ def register_ui_routes(
         if "calendar_next" in enabled:
             cal_sources = load_calendar_sources()
             cal_res = await anyio.to_thread.run_sync(lambda: list_calendar_events("upcoming"))
-            evs = (cal_res.data.get("events") or [])[:3]
+            evs = (cal_res.data.get("events") or [])[:6]
             out["calendar_next"] = {
                 "sources_count": sum(1 for s in cal_sources if s.enabled),
                 "events": [
@@ -358,6 +359,8 @@ def register_ui_routes(
 
         if "tasks" in enabled:
             rems = [r for r in (p_state.get("reminders") or []) if not r.get("done")]
+            todo_list = (p_state.get("checklists") or {}).get("todo") or []
+            todo_items = [str(it.get("text", "")) for it in todo_list if not it.get("done")]
             pending_chk = sum(
                 1
                 for lst in (p_state.get("checklists") or {}).values()
@@ -368,6 +371,8 @@ def register_ui_routes(
                 "reminders": len(rems),
                 "checklists_pending": pending_chk,
                 "notes": len(p_state.get("notes") or []),
+                "todo_items": todo_items[:6],
+                "reminder_items": [str(r.get("text", "")) for r in rems[:4]],
             }
 
         if "tools_status" in enabled:
@@ -477,7 +482,7 @@ def register_ui_routes(
     # --- Settings: Tools Enable/Disable, Custom Add & AI Tool Generator ---
     @app.get("/nadia/ui/tools")
     async def ui_tools_list() -> dict[str, Any]:
-        rows = DEFAULT_TOOL_MANAGER.status_snapshot()
+        rows = DEFAULT_TOOL_MANAGER.status_snapshot(include_disabled=True)
         return {
             "count": len(rows),
             "hot_count": sum(1 for r in rows if r["temperature"] == "hot"),
@@ -486,6 +491,7 @@ def register_ui_routes(
                 1 for r in rows if r["temperature"] == "cold" and r["loaded"]
             ),
             "custom_count": sum(1 for r in rows if r.get("custom")),
+            "disabled_count": sum(1 for r in rows if not r.get("enabled", True)),
             "tools": rows,
         }
 

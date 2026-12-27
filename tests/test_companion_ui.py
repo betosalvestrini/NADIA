@@ -408,12 +408,39 @@ def test_ui_weather_pixel_models_tools_toggle_and_custom_tools(tmp_path: Path) -
         assert sel["status"] in {"switched", "restart_required"}
 
         # Tool toggle disable -> execute_guarded_tool refuses with [DISABLED]
+        # and disabled tool stays visible in /nadia/ui/tools so users can re-enable it.
         t_off = client.post("/nadia/ui/tools/split_bill/toggle", json={"enabled": False})
         assert t_off.status_code == 200
+        ui_tools_after_off = client.get("/nadia/ui/tools").json()
+        split_row = next(t for t in ui_tools_after_off["tools"] if t["name"] == "split_bill")
+        assert split_row["enabled"] is False
+        assert ui_tools_after_off["disabled_count"] >= 1
         blocked = execute_guarded_tool("split_bill", {"total": 100, "people": 2})
         assert blocked.ok is False and "[DISABLED]" in blocked.summary
         client.post("/nadia/ui/tools/split_bill/toggle", json={"enabled": True})
         assert DEFAULT_TOOL_MANAGER.is_enabled("split_bill") is True
+
+        # Search bars, Settings -> Widgets tab, zero checkboxes, and resizable widget handles
+        html = client.get("/ui").text
+        assert 'type="checkbox"' not in html
+        assert "inpToolsModalSearch" in html
+        assert "inpSettingsToolsSearch" in html
+        assert "inpWidgetsSearch" in html
+        assert "tabWidgets" in html
+        assert "settingsWidgetsList" in html
+        css = client.get("/ui/static/style.css").text
+        js = client.get("/ui/static/app.js").text
+        assert "widget-resize-handle" in css
+        assert "widget-resize-handle" in js
+
+        # widget_sizes persists via /nadia/ui/prefs and appears in /nadia/ui/widgets
+        sz_save = client.post(
+            "/nadia/ui/prefs",
+            json={"widget_sizes": {"cpu": {"span": 2, "height": 110}}},
+        )
+        assert sz_save.status_code == 200
+        w_sz = client.get("/nadia/ui/widgets").json()
+        assert w_sz["widget_sizes"]["cpu"] == {"span": 2, "height": 110}
 
         # Custom formula tool add -> execute safely -> delete
         add_ct = client.post(

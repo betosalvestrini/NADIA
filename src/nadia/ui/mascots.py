@@ -237,6 +237,7 @@ class UiPreferences(BaseModel):
     widgets: list[str] = Field(
         default_factory=lambda: ["model_speed", "ram", "cpu", "calendar_next"]
     )
+    widget_sizes: dict[str, dict[str, Any]] = Field(default_factory=dict)
     widget_location: str = ""
     disabled_tools: list[str] = Field(default_factory=list)
 

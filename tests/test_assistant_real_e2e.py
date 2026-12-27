@@ -384,3 +384,79 @@ def test_integration_setup_and_honest_unconnected_google_calendar(
     assert r_ics is not None and r_ics.tool == "connect_calendar_from_chat"
     assert r_ics.ok is True
     assert "google-ics" in r_ics.summary
+
+
+def test_screenshot_regressions_connect_merge_tasks_and_basic_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nadia.tools.assistant_prompt import should_auto_web_search
+    from nadia.tools.calendar_tools import update_calendar_event
+    from nadia.tools.personal_tools import set_timer
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    state_p = tmp_path / "assistant_state.json"
+    pol = ToolPolicy(audit_log_path=tmp_path / "audit.jsonl")
+
+    # Screenshot 1: "Can you help connect you to my google calendar?"
+    q_conn = "Can you help connect you to my google calendar?"
+    assert should_auto_web_search(q_conn) is False
+    r_conn = route_assistant_tool(q_conn, state_path=state_p, policy=pol)
+    assert r_conn is not None and r_conn.tool == "integration_setup_guide"
+    assert "https://calendar.google.com/calendar/u/0/r/settings" in r_conn.summary
+
+    # Screenshot 2: conflicting events + "merge it into one" / "merge the events into one"
+    tomorrow = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+    create_calendar_event(
+        "Meet with sister", f"{tomorrow} 12:00", duration_minutes=60, state_dir=tmp_path
+    )
+    create_calendar_event(
+        "Lunch with sister at her house",
+        f"{tomorrow} 12:00",
+        duration_minutes=60,
+        state_dir=tmp_path,
+    )
+    assert should_auto_web_search("merge it into one") is False
+    assert should_auto_web_search("merge the events into one") is False
+    ctx_msgs = [
+        {"role": "user", "content": "add an event to my calendar for tomorrow at 12pm"},
+        {
+            "role": "assistant",
+            "content": "I see that you have a conflict on tomorrow from 12:00 to 13:00.",
+        },
+        {"role": "user", "content": "merge it into one"},
+    ]
+    r_merge = route_assistant_tool("merge it into one", messages=ctx_msgs, policy=pol)
+    assert r_merge is not None and r_merge.tool == "merge_calendar_events"
+    assert r_merge.ok is True
+    remaining = list_calendar_events("tomorrow", state_dir=tmp_path).data["events"]
+    assert len(remaining) == 1
+    assert remaining[0]["title"] == "Lunch with sister at her house"
+    assert "Meet with sister" in remaining[0]["description"]
+
+    # update_calendar_event reschedules cleanly
+    r_upd = update_calendar_event(
+        remaining[0]["id"], start=f"{tomorrow} 14:00", state_dir=tmp_path
+    )
+    assert r_upd.ok is True and "14:00" in r_upd.summary
+
+    # Screenshot 3: "Can create a task to order food for my dog?"
+    q_task = "Can create a task to order food for my dog?"
+    assert should_auto_web_search(q_task) is False
+    r_task = route_assistant_tool(q_task, state_path=state_p, policy=pol)
+    assert r_task is not None and r_task.tool == "manage_checklist"
+    assert "order food for my dog" in r_task.summary.lower()
+    r_list = route_assistant_tool("show my tasks", state_path=state_p, policy=pol)
+    assert r_list is not None and "order food for my dog" in r_list.summary.lower()
+    r_done = route_assistant_tool("complete task #1", state_path=state_p, policy=pol)
+    assert r_done is not None and r_done.ok is True
+
+    # Cancel timer & random_pick (coin / dice / choose)
+    set_timer(120, label="tea", state_path=state_p)
+    r_ct = route_assistant_tool("cancel timer #1", state_path=state_p, policy=pol)
+    assert r_ct is not None and r_ct.tool == "cancel_timer" and r_ct.ok is True
+    r_coin = route_assistant_tool("flip a coin", state_path=state_p, policy=pol)
+    assert r_coin is not None and r_coin.data["result"] in {"Heads", "Tails"}
+    r_dice = route_assistant_tool("roll a d20", state_path=state_p, policy=pol)
+    assert r_dice is not None and 1 <= int(r_dice.data["result"]) <= 20
+    r_pick = route_assistant_tool("pick between pizza or sushi", state_path=state_p, policy=pol)
+    assert r_pick is not None and r_pick.data["result"] in {"pizza", "sushi"}

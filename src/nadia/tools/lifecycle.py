@@ -378,8 +378,11 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             signature=(
                 "manage_checklist(action: str = 'list', list_name: str = 'todo', item: str = '')"
             ),
-            description="Manage todo, shopping, or packing checklists locally.",
-            keywords=["checklist", "shopping list", "todo list", "to-do", "packing list", "list"],
+            description="Manage tasks, todo, shopping, or packing checklists locally.",
+            keywords=[
+                "checklist", "shopping list", "todo list", "to-do", "packing list",
+                "task", "tasks", "todo", "list",
+            ],
             idle_ttl_s=120.0,
         ),
         LazyToolSpec(
@@ -450,6 +453,55 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             description="Connect an ICS calendar feed URL directly from chat.",
             keywords=[".ics", "ical", "basic.ics", "calendar.google.com/calendar/ical"],
             idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="merge_calendar_events",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.calendar_tools",
+            attr_name="merge_calendar_events",
+            signature="merge_calendar_events(date_desc: str = 'upcoming', title: str = '')",
+            description="Merge overlapping local calendar events into a single event.",
+            keywords=["merge", "combine", "conflict", "overlap", "duplicate event"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="update_calendar_event",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.calendar_tools",
+            attr_name="update_calendar_event",
+            signature=(
+                "update_calendar_event(event_id: str, title: str = '', start: str = '', "
+                "duration_minutes: int | None = None)"
+            ),
+            description="Reschedule, rename, or update a local calendar event.",
+            keywords=["reschedule", "move event", "rename event", "update event", "change event"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="cancel_timer",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="cancel_timer",
+            signature="cancel_timer(timer_id: int)",
+            description="Cancel or delete an active countdown timer by ID.",
+            keywords=["cancel timer", "delete timer", "stop timer", "remove timer"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="random_pick",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="random_pick",
+            signature="random_pick(mode: str = 'coin', choices: str = '', sides: int = 6)",
+            description="Flip a coin, roll a die, or randomly choose from options.",
+            keywords=[
+                "flip a coin", "toss a coin", "roll a dice", "roll a die", "pick between", "random",
+            ],
+            idle_ttl_s=60.0,
         ),
     ]
 
@@ -604,13 +656,18 @@ class ToolLifecycleManager:
             gc.collect()
         return removed
 
-    def status_snapshot(self, policy: ToolPolicy | None = None) -> list[dict[str, Any]]:
+    def status_snapshot(
+        self,
+        policy: ToolPolicy | None = None,
+        *,
+        include_disabled: bool = False,
+    ) -> list[dict[str, Any]]:
         """Return live per-tool temperature, residency, load state & idle time."""
         pol = policy if policy is not None else ToolPolicy()
         now = time.monotonic()
         rows: list[dict[str, Any]] = []
         for spec in self._specs.values():
-            if not self.is_enabled(spec.name):
+            if not include_disabled and not self.is_enabled(spec.name):
                 continue
             if spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
                 continue

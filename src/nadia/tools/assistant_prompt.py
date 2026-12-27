@@ -142,8 +142,8 @@ def build_nadia_system_prompt(
             "tell the current date, time, and days until dates",
             "convert currencies, do math, and convert units",
             "define words and fetch top news headlines",
-            "manage local or connected calendars, check free slots, and give daily briefings",
-            "manage checklists (shopping/todo/packing), convert timezones, and split bills",
+            "manage local or connected calendars, merge overlapping events, and give briefings",
+            "manage tasks, to-dos, checklists (shopping/todo/packing), timezones, and split bills",
             "list and read safe text files in Desktop, Documents, or Downloads",
             "fetch public web pages, manage local notes, reminders, and timers",
             "search personal notes, checklists, and calendar events",
@@ -245,6 +245,26 @@ def resolve_followup_search_query(messages: list[dict[str, Any]], user_query: st
     return f"{topic} {cleaned}"
 
 
+_CONNECT_NO_SEARCH_RE = re.compile(
+    r"\b(connect|link|sync|set\s*up|setup|configure|integrate|authorize|pair)\b"
+    r".{0,45}\b(google\s+calendar|icloud|outlook|caldav|calendar|connector|integration|"
+    r"credentials)\b",
+    re.I,
+)
+_LOCAL_ACTION_NO_SEARCH_RE = re.compile(
+    r"\b(create|add|make|new|show|list|view|complete|finish|check\s+off|delete|remove|cancel|"
+    r"set|start)\b.{0,25}\b(task|tasks|todo|to-do|note|notes|reminder|reminders|timer|timers|"
+    r"alarm|event|events|meeting|meetings|checklist)\b",
+    re.I,
+)
+_SHORT_FOLLOWUP_NO_SEARCH_RE = re.compile(
+    r"^(?:merge|combine|consolidate|delete|cancel|remove|reschedule|move|update|rename|change|"
+    r"mark|check|add|save)\s+(?:it|them|both|this|that|the\s+events?|the\s+meetings?|"
+    r"the\s+tasks?)\b",
+    re.I,
+)
+
+
 def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
     """Decide whether a prompt should trigger automatic live web search for small models."""
     if tool_handled:
@@ -259,6 +279,12 @@ def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
     if any(p in low for p in _CAPABILITY_PHRASES):
         return False
     if any(p in low for p in _CONVERSATIONAL_NO_SEARCH):
+        return False
+    if _CONNECT_NO_SEARCH_RE.search(low):
+        return False
+    if _LOCAL_ACTION_NO_SEARCH_RE.search(low):
+        return False
+    if _SHORT_FOLLOWUP_NO_SEARCH_RE.search(low):
         return False
     if low.startswith(_SKIP_SEARCH_PREFIXES):
         return False

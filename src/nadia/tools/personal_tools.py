@@ -207,6 +207,26 @@ def list_timers(state_path: Path | None = None) -> ToolExecutionResult:
     )
 
 
+def cancel_timer(timer_id: int, state_path: Path | None = None) -> ToolExecutionResult:
+    """Cancel/delete a countdown timer by ID."""
+    state = _load_state(state_path)
+    before = len(state["timers"])
+    state["timers"] = [t for t in state["timers"] if int(t.get("id", -1)) != int(timer_id)]
+    if len(state["timers"]) == before:
+        return ToolExecutionResult(
+            tool="cancel_timer",
+            ok=False,
+            summary=f"Timer #{timer_id} not found.",
+            data={"id": timer_id},
+        )
+    _save_state(state, state_path)
+    return ToolExecutionResult(
+        tool="cancel_timer",
+        summary=f"Canceled timer #{timer_id}.",
+        data={"id": timer_id},
+    )
+
+
 def get_device_status() -> ToolExecutionResult:
     """Inspect host battery, free RAM, and free disk space."""
     vm = psutil.virtual_memory()

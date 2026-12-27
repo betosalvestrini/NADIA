@@ -16,10 +16,10 @@
           <h1 id="personaTitle">N.A.D.I.A.</h1>
         </div>
         <div class="head-actions">
-          <button type="button" id="btnSettings" class="icon-btn" title="Models, Tools, Audit &amp; Integrations">
+          <button type="button" id="btnSettings" class="icon-btn" title="Models, Tools, Widgets, Audit &amp; Integrations">
             Settings
           </button>
-          <button type="button" id="btnCustomize" class="icon-btn" title="Customize Mascot, Theme &amp; Widgets">
+          <button type="button" id="btnCustomize" class="icon-btn" title="Customize Mascot, Theme &amp; Persona">
             Customize
           </button>
         </div>
@@ -129,11 +129,22 @@
       </div>
     </div>
     <div class="drawer-body">
-      <div class="segmented" id="toolsFilterBar">
-        <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
-        <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
-        <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+      <input
+        type="search"
+        id="inpToolsModalSearch"
+        class="search-input"
+        placeholder="Search tools by name, description, or tag…"
+        autocomplete="off"
+      />
+      <div class="filter-row">
+        <div class="segmented" id="toolsFilterBar">
+          <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
+          <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
+          <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+          <button type="button" class="seg-btn" data-filter="disabled" aria-pressed="false">Off</button>
+        </div>
+        <span class="hint" id="toolsModalCount"></span>
       </div>
       <div id="toolsModalList" class="tools-list"></div>
     </div>
@@ -149,6 +160,7 @@
       <div class="segmented tabs-bar" id="settingsTabs">
         <button type="button" class="seg-btn" data-tab="models" aria-pressed="true">Models</button>
         <button type="button" class="seg-btn" data-tab="tools" aria-pressed="false">Tools</button>
+        <button type="button" class="seg-btn" data-tab="widgets" aria-pressed="false">Widgets</button>
         <button type="button" class="seg-btn" data-tab="audit" aria-pressed="false">Audit</button>
         <button type="button" class="seg-btn" data-tab="integrations" aria-pressed="false">Integrations</button>
       </div>
@@ -188,7 +200,51 @@
         </div>
 
         <div class="section-label">Registered Tools (Enable / Disable)</div>
+        <input
+          type="search"
+          id="inpSettingsToolsSearch"
+          class="search-input"
+          placeholder="Search tools by name, description, or tag…"
+          autocomplete="off"
+        />
+        <div class="filter-row">
+          <div class="segmented" id="settingsToolsFilterBar">
+            <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
+            <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
+            <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+            <button type="button" class="seg-btn" data-filter="disabled" aria-pressed="false">Off</button>
+          </div>
+          <span class="hint" id="settingsToolsCount"></span>
+        </div>
         <div id="settingsToolsList" class="tools-list"></div>
+      </div>
+
+      <!-- Widgets Tab -->
+      <div class="tab-pane hidden" id="tabWidgets">
+        <p class="hint">
+          Toggle sidebar widgets, pick 1× or 2× width, or drag the bottom-right grip on any widget card to resize it.
+        </p>
+        <div class="cal-connect-form">
+          <label class="field">
+            <span>Weather &amp; Location City</span>
+            <div class="inline-row">
+              <input type="text" id="inpWidgetCity" placeholder="e.g., Madrid, New York, Tokyo" />
+              <button type="button" id="btnSaveWidgetCity" class="pill-btn primary-soft">Save City</button>
+            </div>
+          </label>
+        </div>
+        <input
+          type="search"
+          id="inpWidgetsSearch"
+          class="search-input"
+          placeholder="Search widgets…"
+          autocomplete="off"
+        />
+        <div class="cal-btn-row">
+          <button type="button" id="btnResetWidgetSizes" class="pill-btn">Reset Sizes</button>
+        </div>
+        <div id="settingsWidgetsList" class="tools-list"></div>
       </div>
 
       <!-- Audit Tab -->
@@ -269,23 +325,6 @@
           <button type="button" class="mini-btn" data-state="sleep">sleep</button>
         </div>
       </div>
-
-      <div class="section-label">Dashboard Widgets</div>
-      <div class="widget-picker" id="widgetPicker">
-        <button type="button" class="pill-toggle" data-widget="model_speed" aria-pressed="true">Model &amp; Speed</button>
-        <button type="button" class="pill-toggle" data-widget="ram" aria-pressed="true">RAM</button>
-        <button type="button" class="pill-toggle" data-widget="cpu" aria-pressed="true">CPU Usage</button>
-        <button type="button" class="pill-toggle" data-widget="weather" aria-pressed="false">Weather</button>
-        <button type="button" class="pill-toggle" data-widget="location" aria-pressed="false">Location &amp; Clock</button>
-        <button type="button" class="pill-toggle" data-widget="calendar_next" aria-pressed="true">Next Events</button>
-        <button type="button" class="pill-toggle" data-widget="tasks" aria-pressed="false">Tasks</button>
-        <button type="button" class="pill-toggle" data-widget="tools_status" aria-pressed="false">Hot/Cold Tools</button>
-      </div>
-
-      <label class="field">
-        <span>Weather &amp; Location City</span>
-        <input type="text" id="inpWidgetCity" placeholder="e.g., Madrid, New York, Tokyo" />
-      </label>
 
       <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>
       <p class="hint">

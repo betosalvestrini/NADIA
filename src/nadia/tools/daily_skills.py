@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import random
 import re
 from pathlib import Path
 from typing import Any
@@ -63,8 +64,11 @@ def _resolve_tz(label: str) -> tuple[dt.tzinfo, str]:
         return dt.timezone(dt.timedelta(hours=fallback_offset)), label.strip()
 
 
-def _split_items(raw: str) -> list[str]:
-    parts = re.split(r"\s*,\s*|\s+and\s+", raw.strip(), flags=re.I)
+def _split_items(raw: str, list_name: str = "todo") -> list[str]:
+    if list_name in {"shopping", "grocery", "packing"}:
+        parts = re.split(r"\s*,\s*|\s+and\s+", raw.strip(), flags=re.I)
+    else:
+        parts = re.split(r"\s*,\s*", raw.strip())
     return [p.strip(" .") for p in parts if p.strip(" .")]
 
 
@@ -82,7 +86,7 @@ def manage_checklist(
     entries: list[dict[str, Any]] = list(checklists.get(lname) or [])
 
     if act == "add":
-        new_items = _split_items(item)
+        new_items = _split_items(item, list_name=lname)
         if not new_items:
             return ToolExecutionResult(
                 tool="manage_checklist", ok=False, summary="No item text provided to add."
@@ -445,4 +449,45 @@ def connect_calendar_from_chat(
             "'What is on my calendar today?' or 'When am I free tomorrow?'."
         ),
         data={"source": src.model_dump(mode="json")},
+    )
+
+
+def random_pick(
+    mode: str = "coin",
+    choices: str = "",
+    sides: int = 6,
+) -> ToolExecutionResult:
+    """Lightweight offline coin flip, dice roll, or random choice picker."""
+    m = (mode or "coin").strip().lower()
+    if m == "coin":
+        result = random.choice(["Heads", "Tails"])
+        return ToolExecutionResult(
+            tool="random_pick",
+            summary=f"Flipped a coin: {result}.",
+            data={"mode": "coin", "result": result},
+        )
+    if m in {"dice", "die"}:
+        n_sides = max(2, min(int(sides), 100))
+        roll = random.randint(1, n_sides)
+        return ToolExecutionResult(
+            tool="random_pick",
+            summary=f"Rolled a d{n_sides}: {roll}.",
+            data={"mode": "dice", "sides": n_sides, "result": roll},
+        )
+    options = [
+        p.strip(" .?!")
+        for p in re.split(r"\s*,\s*|\s+or\s+", choices.strip(), flags=re.I)
+        if p.strip(" .?!")
+    ]
+    if not options:
+        return ToolExecutionResult(
+            tool="random_pick",
+            ok=False,
+            summary="Provide at least two options separated by commas or 'or'.",
+        )
+    picked = random.choice(options)
+    return ToolExecutionResult(
+        tool="random_pick",
+        summary=f"Picked: {picked} (from {', '.join(options)}).",
+        data={"mode": "choose", "options": options, "result": picked},
     )

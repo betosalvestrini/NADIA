@@ -12,6 +12,17 @@
   const mascot = new MascotCanvas($("mascotCanvas"));
   mascot.start();
 
+  const WIDGET_CATALOG = [
+    { id: "model_speed", name: "Model & Speed", desc: "Active local model, backend & tokens/sec.", defaultSpan: 1 },
+    { id: "ram", name: "RAM Free", desc: "Available system RAM and backend RSS usage.", defaultSpan: 1 },
+    { id: "cpu", name: "CPU Usage", desc: "Live CPU utilization and physical core count.", defaultSpan: 1 },
+    { id: "weather", name: "Weather", desc: "Live temperature, rain chance & pixel-art weather icon.", defaultSpan: 2 },
+    { id: "location", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1 },
+    { id: "calendar_next", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2 },
+    { id: "tasks", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 1 },
+    { id: "tools_status", name: "Hot/Cold Tools", desc: "Active tool counts with Expand & Unload actions.", defaultSpan: 2 },
+  ];
+
   const state = {
     themes: [],
     accessories: [],
@@ -25,7 +36,14 @@
     opticalRecall: false,
     opticalOcr: false,
     widgets: ["model_speed", "ram", "cpu", "calendar_next"],
+    widgetSizes: {},
+    resizingWidget: null,
+    toolsCache: [],
     toolsFilter: "all",
+    toolsModalQuery: "",
+    settingsToolsFilter: "all",
+    settingsToolsQuery: "",
+    widgetsSearchQuery: "",
     abortCtrl: null,
     lastActivity: Date.now(),
     previewing: false,
@@ -219,10 +237,18 @@
     });
   };
 
-  const syncWidgetPicker = () => {
-    $("widgetPicker").querySelectorAll(".pill-toggle").forEach((b) => {
-      setPressed(b, state.widgets.includes(b.dataset.widget));
-    });
+  const persistWidgetPrefs = async () => {
+    try {
+      await fetch("/nadia/ui/prefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          widgets: state.widgets,
+          widget_sizes: state.widgetSizes,
+          widget_location: ($("inpWidgetCity").value || "").trim(),
+        }),
+      });
+    } catch (_) {}
   };
 
   const setMascotState = (next, detail) => {
@@ -434,80 +460,103 @@
   };
 
   // --- Shared Tools List Renderer (used in Tools floating window & Settings -> Tools) ---
-  const renderToolsInto = async (container, filter = "all") => {
+  const renderToolsRows = (container, allRows, filter = "all", query = "", countEl = null) => {
+    const q = String(query || "").trim().toLowerCase();
+    const rows = allRows.filter((t) => {
+      if (filter === "hot" && t.temperature !== "hot") return false;
+      if (filter === "cold" && t.temperature !== "cold") return false;
+      if (filter === "custom" && !t.custom) return false;
+      if (filter === "disabled" && t.enabled !== false) return false;
+      if (q) {
+        const hay = `${t.name || ""} ${t.description || ""} ${t.signature || ""} ${t.temperature || ""} ${t.custom ? "custom" : ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (countEl) countEl.textContent = `${rows.length} / ${allRows.length}`;
+    container.innerHTML = "";
+    if (!rows.length) {
+      container.innerHTML = "<p class='hint'>No tools match your search or filter.</p>";
+      return;
+    }
+    rows.forEach((t) => {
+      const row = document.createElement("div");
+      row.className = "tool-row";
+      const main = document.createElement("div");
+      main.className = "tool-row-main";
+      const title = document.createElement("div");
+      title.className = "tool-row-title";
+      title.appendChild(document.createTextNode(t.name));
+      const tempB = document.createElement("span");
+      tempB.className = `mini-badge ${t.custom ? "custom" : t.temperature}`;
+      tempB.textContent = t.custom ? "custom" : t.temperature;
+      title.appendChild(tempB);
+      if (t.loaded) {
+        const ldB = document.createElement("span");
+        ldB.className = "mini-badge ok";
+        ldB.textContent = "loaded";
+        title.appendChild(ldB);
+      }
+      if (t.enabled === false) {
+        const offB = document.createElement("span");
+        offB.className = "mini-badge";
+        offB.textContent = "disabled";
+        title.appendChild(offB);
+      }
+      const desc = document.createElement("div");
+      desc.className = "tool-row-desc";
+      desc.textContent = t.description || t.signature;
+      main.appendChild(title);
+      main.appendChild(desc);
+
+      const actions = document.createElement("div");
+      actions.className = "tool-row-actions";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "pill-toggle";
+      setPressed(toggle, t.enabled !== false);
+      toggle.textContent = t.enabled !== false ? "On" : "Off";
+      toggle.addEventListener("click", async () => {
+        const nextEn = toggle.getAttribute("aria-pressed") !== "true";
+        await fetch(`/nadia/ui/tools/${encodeURIComponent(t.name)}/toggle`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: nextEn }),
+        });
+        t.enabled = nextEn;
+        setPressed(toggle, nextEn);
+        toggle.textContent = nextEn ? "On" : "Off";
+        pollWidgets();
+      });
+      actions.appendChild(toggle);
+      if (t.custom) {
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "icon-btn";
+        rm.textContent = "✕";
+        rm.addEventListener("click", async () => {
+          await fetch(`/nadia/ui/tools/custom/${encodeURIComponent(t.name)}`, { method: "DELETE" });
+          await renderToolsInto(container, filter, query, countEl, true);
+          pollWidgets();
+        });
+        actions.appendChild(rm);
+      }
+      row.appendChild(main);
+      row.appendChild(actions);
+      container.appendChild(row);
+    });
+  };
+
+  const renderToolsInto = async (container, filter = "all", query = "", countEl = null, force = true) => {
+    if (!force && state.toolsCache.length) {
+      renderToolsRows(container, state.toolsCache, filter, query, countEl);
+      return;
+    }
     container.innerHTML = "<p class='hint'>Loading tools…</p>";
     try {
       const data = await (await fetch("/nadia/ui/tools")).json();
-      container.innerHTML = "";
-      const rows = (data.tools || []).filter((t) => {
-        if (filter === "hot") return t.temperature === "hot";
-        if (filter === "cold") return t.temperature === "cold";
-        if (filter === "custom") return Boolean(t.custom);
-        return true;
-      });
-      if (!rows.length) {
-        container.innerHTML = "<p class='hint'>No tools match this filter.</p>";
-        return;
-      }
-      rows.forEach((t) => {
-        const row = document.createElement("div");
-        row.className = "tool-row";
-        const main = document.createElement("div");
-        main.className = "tool-row-main";
-        const title = document.createElement("div");
-        title.className = "tool-row-title";
-        title.appendChild(document.createTextNode(t.name));
-        const tempB = document.createElement("span");
-        tempB.className = `mini-badge ${t.custom ? "custom" : t.temperature}`;
-        tempB.textContent = t.custom ? "custom" : t.temperature;
-        title.appendChild(tempB);
-        if (t.loaded) {
-          const ldB = document.createElement("span");
-          ldB.className = "mini-badge ok";
-          ldB.textContent = "loaded";
-          title.appendChild(ldB);
-        }
-        const desc = document.createElement("div");
-        desc.className = "tool-row-desc";
-        desc.textContent = t.description || t.signature;
-        main.appendChild(title);
-        main.appendChild(desc);
-
-        const actions = document.createElement("div");
-        actions.className = "tool-row-actions";
-        const toggle = document.createElement("button");
-        toggle.type = "button";
-        toggle.className = "pill-toggle";
-        setPressed(toggle, t.enabled !== false);
-        toggle.textContent = t.enabled !== false ? "On" : "Off";
-        toggle.addEventListener("click", async () => {
-          const nextEn = toggle.getAttribute("aria-pressed") !== "true";
-          await fetch(`/nadia/ui/tools/${encodeURIComponent(t.name)}/toggle`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ enabled: nextEn }),
-          });
-          setPressed(toggle, nextEn);
-          toggle.textContent = nextEn ? "On" : "Off";
-          pollWidgets();
-        });
-        actions.appendChild(toggle);
-        if (t.custom) {
-          const rm = document.createElement("button");
-          rm.type = "button";
-          rm.className = "icon-btn";
-          rm.textContent = "✕";
-          rm.addEventListener("click", async () => {
-            await fetch(`/nadia/ui/tools/custom/${encodeURIComponent(t.name)}`, { method: "DELETE" });
-            renderToolsInto(container, filter);
-            pollWidgets();
-          });
-          actions.appendChild(rm);
-        }
-        row.appendChild(main);
-        row.appendChild(actions);
-        container.appendChild(row);
-      });
+      state.toolsCache = data.tools || [];
+      renderToolsRows(container, state.toolsCache, filter, query, countEl);
     } catch (_) {
       container.innerHTML = "<p class='hint'>Could not load tools.</p>";
     }
@@ -517,7 +566,75 @@
     closeAllDrawers();
     $("toolsDrawer").classList.remove("hidden");
     $("drawerBackdrop").classList.remove("hidden");
-    renderToolsInto($("toolsModalList"), state.toolsFilter);
+    renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), true);
+  };
+
+  // --- Settings -> Widgets Tab ---
+  const renderSettingsWidgetsTab = () => {
+    const list = $("settingsWidgetsList");
+    const q = (state.widgetsSearchQuery || "").trim().toLowerCase();
+    const items = WIDGET_CATALOG.filter((w) => {
+      if (!q) return true;
+      return `${w.name} ${w.id} ${w.desc}`.toLowerCase().includes(q);
+    });
+    list.innerHTML = "";
+    if (!items.length) {
+      list.innerHTML = "<p class='hint'>No widgets match your search.</p>";
+      return;
+    }
+    items.forEach((w) => {
+      const active = state.widgets.includes(w.id);
+      const savedSz = state.widgetSizes[w.id] || {};
+      const span = savedSz.span || w.defaultSpan || 1;
+
+      const row = document.createElement("div");
+      row.className = "tool-row";
+      const main = document.createElement("div");
+      main.className = "tool-row-main";
+      const title = document.createElement("div");
+      title.className = "tool-row-title";
+      title.appendChild(document.createTextNode(w.name));
+      const szBadge = document.createElement("span");
+      szBadge.className = "mini-badge cold";
+      szBadge.textContent = `${span}× · resizable`;
+      title.appendChild(szBadge);
+      const desc = document.createElement("div");
+      desc.className = "tool-row-desc";
+      desc.textContent = w.desc;
+      main.appendChild(title);
+      main.appendChild(desc);
+
+      const actions = document.createElement("div");
+      actions.className = "tool-row-actions";
+      const sizeBtn = document.createElement("button");
+      sizeBtn.type = "button";
+      sizeBtn.className = "pill-btn";
+      sizeBtn.textContent = span === 2 ? "2× Wide" : "1× Compact";
+      sizeBtn.addEventListener("click", async () => {
+        const nextSpan = span === 2 ? 1 : 2;
+        state.widgetSizes[w.id] = { ...(state.widgetSizes[w.id] || {}), span: nextSpan };
+        await persistWidgetPrefs();
+        renderSettingsWidgetsTab();
+        pollWidgets();
+      });
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "pill-toggle";
+      setPressed(toggle, active);
+      toggle.textContent = active ? "On" : "Off";
+      toggle.addEventListener("click", async () => {
+        if (state.widgets.includes(w.id)) state.widgets = state.widgets.filter((x) => x !== w.id);
+        else state.widgets.push(w.id);
+        await persistWidgetPrefs();
+        renderSettingsWidgetsTab();
+        pollWidgets(w.id === "weather");
+      });
+      actions.appendChild(sizeBtn);
+      actions.appendChild(toggle);
+      row.appendChild(main);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
   };
 
   // --- Unified Settings Drawer ---
@@ -667,10 +784,12 @@
     });
     $("tabModels").classList.toggle("hidden", tab !== "models");
     $("tabTools").classList.toggle("hidden", tab !== "tools");
+    $("tabWidgets").classList.toggle("hidden", tab !== "widgets");
     $("tabAudit").classList.toggle("hidden", tab !== "audit");
     $("tabIntegrations").classList.toggle("hidden", tab !== "integrations");
     if (tab === "models") loadModelsTab();
-    if (tab === "tools") renderToolsInto($("settingsToolsList"), "all");
+    if (tab === "tools") renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), true);
+    if (tab === "widgets") renderSettingsWidgetsTab();
     if (tab === "audit") loadAuditTab();
     if (tab === "integrations") loadCalendarSources();
   };
@@ -682,8 +801,62 @@
     switchSettingsTab(tab);
   };
 
-  // --- Customizable Dashboard Widgets ---
+  // --- Customizable Resizable Dashboard Widgets ---
+  const attachResizeHandle = (card, wid, initialSpan) => {
+    const handle = document.createElement("div");
+    handle.className = "widget-resize-handle";
+    handle.title = "Drag to resize width & height";
+    handle.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startH = card.getBoundingClientRect().height;
+      let curSpan = initialSpan;
+      let curH = Math.round(startH);
+      state.resizingWidget = wid;
+      card.classList.add("resizing");
+      const badge = document.createElement("span");
+      badge.className = "widget-resize-badge";
+      badge.textContent = `${curSpan}× · ${curH}px`;
+      card.appendChild(badge);
+      handle.setPointerCapture(e.pointerId);
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        curH = Math.max(66, Math.min(260, Math.round(startH + dy)));
+        card.style.minHeight = `${curH}px`;
+        if (dx > 40) curSpan = 2;
+        else if (dx < -40) curSpan = 1;
+        card.classList.toggle("span-2", curSpan === 2);
+        badge.textContent = `${curSpan}× · ${curH}px`;
+      };
+      const onUp = async (ev) => {
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onUp);
+        handle.removeEventListener("pointercancel", onUp);
+        card.classList.remove("resizing");
+        badge.remove();
+        state.resizingWidget = null;
+        try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
+        state.widgetSizes[wid] = { span: curSpan, height: curH };
+        await persistWidgetPrefs();
+        if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab();
+        pollWidgets();
+      };
+      handle.addEventListener("pointermove", onMove);
+      handle.addEventListener("pointerup", onUp);
+      handle.addEventListener("pointercancel", onUp);
+    });
+    card.appendChild(handle);
+  };
+
   const renderWidgets = (data) => {
+    if (state.resizingWidget) return;
+    if (data.widget_sizes && typeof data.widget_sizes === "object") {
+      state.widgetSizes = data.widget_sizes;
+    }
     const dock = $("widgetDock");
     const modelName = (data.model_speed && data.model_speed.model) || "local";
     dock.innerHTML = "";
@@ -693,14 +866,41 @@
     hiddenModel.textContent = modelName;
     dock.appendChild(hiddenModel);
 
-    const makeCard = (label, value, sub, extra = {}) => {
+    const makeCard = (wid, label, value, sub, extra = {}) => {
+      const savedSz = state.widgetSizes[wid] || {};
+      const span = savedSz.span || (extra.span2 ? 2 : 1);
       const card = document.createElement("div");
-      card.className = "widget-card" + (extra.span2 ? " span-2" : "");
+      card.className = "widget-card" + (span === 2 ? " span-2" : "");
+      card.dataset.widget = wid;
+      if (savedSz.height) card.style.minHeight = `${Math.max(66, Math.min(260, Number(savedSz.height)))}px`;
+
       const lbl = document.createElement("div");
       lbl.className = "widget-label";
-      lbl.appendChild(document.createTextNode(label));
-      if (extra.actionEl) lbl.appendChild(extra.actionEl);
+      const lblTxt = document.createElement("span");
+      lblTxt.className = "widget-label-text";
+      lblTxt.textContent = label;
+      lbl.appendChild(lblTxt);
+
+      const actBox = document.createElement("span");
+      actBox.className = "widget-head-actions";
+      if (extra.actionEl) actBox.appendChild(extra.actionEl);
+      const szBtn = document.createElement("button");
+      szBtn.type = "button";
+      szBtn.className = "widget-size-btn";
+      szBtn.textContent = span === 2 ? "2×" : "1×";
+      szBtn.title = "Toggle 1-col / 2-col width";
+      szBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const nextSpan = span === 2 ? 1 : 2;
+        state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: nextSpan };
+        await persistWidgetPrefs();
+        if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab();
+        pollWidgets();
+      });
+      actBox.appendChild(szBtn);
+      lbl.appendChild(actBox);
       card.appendChild(lbl);
+
       if (value !== null) {
         const val = document.createElement("div");
         val.className = "widget-value";
@@ -722,23 +922,24 @@
         card.appendChild(bar);
       }
       if (extra.bodyEl) card.appendChild(extra.bodyEl);
+      attachResizeHandle(card, wid, span);
       dock.appendChild(card);
     };
 
     state.widgets.forEach((wid) => {
       if (wid === "model_speed" && data.model_speed) {
         const ms = data.model_speed;
-        makeCard("Model", ms.model, ms.tok_s ? `${ms.tok_s} tok/s · ${ms.backend}` : ms.backend);
+        makeCard(wid, "Model", ms.model, ms.tok_s ? `${ms.tok_s} tok/s · ${ms.backend}` : ms.backend);
       } else if (wid === "ram" && data.ram) {
         const rm = data.ram;
         const sub = rm.backend_rss_gb != null ? `RSS ${rm.backend_rss_gb} GiB` : `${rm.percent}% used`;
-        makeCard("RAM Free", `${rm.available_gb} GB`, sub, { barPct: rm.percent });
+        makeCard(wid, "RAM Free", `${rm.available_gb} GB`, sub, { barPct: rm.percent });
       } else if (wid === "cpu" && data.cpu) {
-        makeCard("CPU", `${data.cpu.percent}%`, `${data.cpu.cores} physical cores`, { barPct: data.cpu.percent });
+        makeCard(wid, "CPU", `${data.cpu.percent}%`, `${data.cpu.cores} physical cores`, { barPct: data.cpu.percent });
       } else if (wid === "weather" && data.weather) {
         const w = data.weather;
         if (!w.configured) {
-          makeCard("Weather", "Set city", "Customize → City");
+          makeCard(wid, "Weather", "Set city", "Settings → Widgets");
         } else {
           const wrap = document.createElement("div");
           wrap.className = "weather-row";
@@ -758,10 +959,10 @@
           info.appendChild(sub);
           wrap.appendChild(cv);
           wrap.appendChild(info);
-          makeCard(w.city || "Weather", null, null, { span2: true, bodyEl: wrap });
+          makeCard(wid, w.city || "Weather", null, null, { span2: true, bodyEl: wrap });
         }
       } else if (wid === "location" && data.location) {
-        makeCard("Location", data.location.time, `${data.location.city} · ${data.location.date}`);
+        makeCard(wid, "Location", data.location.time, `${data.location.city} · ${data.location.date}`);
       } else if (wid === "calendar_next" && data.calendar_next) {
         const cal = data.calendar_next;
         const wrap = document.createElement("div");
@@ -772,7 +973,9 @@
           empty.textContent = "No upcoming events";
           wrap.appendChild(empty);
         } else {
-          cal.events.forEach((ev) => {
+          const savedH = Number((state.widgetSizes[wid] || {}).height || 0);
+          const maxShow = savedH >= 130 ? 6 : 3;
+          cal.events.slice(0, maxShow).forEach((ev) => {
             const line = document.createElement("div");
             line.className = "widget-ev";
             const tm = document.createElement("span");
@@ -785,10 +988,34 @@
             wrap.appendChild(line);
           });
         }
-        makeCard(`Calendar (${cal.sources_count})`, null, null, { span2: true, bodyEl: wrap });
+        makeCard(wid, `Calendar (${cal.sources_count})`, null, null, { span2: true, bodyEl: wrap });
       } else if (wid === "tasks" && data.tasks) {
         const t = data.tasks;
-        makeCard("Tasks", `${t.reminders} rem · ${t.checklists_pending} todo`, `${t.notes} note(s)`);
+        const wrap = document.createElement("div");
+        wrap.className = "widget-events";
+        const todos = Array.isArray(t.todo_items) ? t.todo_items : [];
+        const savedSz = state.widgetSizes[wid] || {};
+        if (todos.length && (savedSz.span === 2 || Number(savedSz.height || 0) >= 110)) {
+          todos.slice(0, 4).forEach((txt) => {
+            const line = document.createElement("div");
+            line.className = "widget-ev";
+            const dot = document.createElement("span");
+            dot.className = "widget-ev-time";
+            dot.textContent = "□";
+            const ti = document.createElement("span");
+            ti.textContent = txt;
+            line.appendChild(dot);
+            line.appendChild(ti);
+            wrap.appendChild(line);
+          });
+        }
+        makeCard(
+          wid,
+          "Tasks",
+          `${t.reminders} rem · ${t.checklists_pending} todo`,
+          `${t.notes} note(s)`,
+          wrap.childNodes.length ? { bodyEl: wrap } : {},
+        );
       } else if (wid === "tools_status" && data.tools_status) {
         const ts = data.tools_status;
         const actWrap = document.createElement("span");
@@ -809,7 +1036,7 @@
         });
         actWrap.appendChild(expBtn);
         actWrap.appendChild(unBtn);
-        makeCard("Tools", `${ts.hot} HOT · ${ts.cold} COLD`, `${ts.cold_loaded} cold loaded`, {
+        makeCard(wid, "Tools", `${ts.hot} HOT · ${ts.cold} COLD`, `${ts.cold_loaded} cold loaded`, {
           span2: true,
           actionEl: actWrap,
         });
@@ -964,6 +1191,7 @@
       optical_ocr: state.opticalOcr,
       sleep_after_s: Number($("inpSleep").value) || 90,
       widgets: state.widgets,
+      widget_sizes: state.widgetSizes,
       widget_location: ($("inpWidgetCity").value || "").trim(),
     };
     const r = await fetch("/nadia/ui/prefs", {
@@ -1006,6 +1234,7 @@
     state.widgets = Array.isArray(pr.widgets) && pr.widgets.length
       ? pr.widgets
       : ["model_speed", "ram", "cpu", "calendar_next"];
+    state.widgetSizes = (pr.widget_sizes && typeof pr.widget_sizes === "object") ? pr.widget_sizes : {};
     $("inpWidgetCity").value = pr.widget_location || "";
     $("inpSleep").value = pr.sleep_after_s || 90;
 
@@ -1013,7 +1242,6 @@
     setPressed($("btnOptical"), state.opticalRecall);
     setPressed($("btnOcr"), state.opticalOcr);
     setSearchMode(pr.web_search_mode || "auto");
-    syncWidgetPicker();
 
     applyTheme($("selTheme").value);
     mascot.setAccessory($("selAccessory").value);
@@ -1054,14 +1282,35 @@
   $("btnOptical").addEventListener("click", () => { state.opticalRecall = !state.opticalRecall; setPressed($("btnOptical"), state.opticalRecall); });
   $("btnOcr").addEventListener("click", () => { state.opticalOcr = !state.opticalOcr; setPressed($("btnOcr"), state.opticalOcr); });
   $("segSearch").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => setSearchMode(b.dataset.mode)));
-  $("widgetPicker").querySelectorAll(".pill-toggle").forEach((b) => {
+  $("inpToolsModalSearch").addEventListener("input", () => {
+    state.toolsModalQuery = $("inpToolsModalSearch").value;
+    renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), false);
+  });
+  $("inpSettingsToolsSearch").addEventListener("input", () => {
+    state.settingsToolsQuery = $("inpSettingsToolsSearch").value;
+    renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), false);
+  });
+  $("settingsToolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => {
     b.addEventListener("click", () => {
-      const wid = b.dataset.widget;
-      if (state.widgets.includes(wid)) state.widgets = state.widgets.filter((x) => x !== wid);
-      else state.widgets.push(wid);
-      syncWidgetPicker();
-      pollWidgets();
+      state.settingsToolsFilter = b.dataset.filter;
+      $("settingsToolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.settingsToolsFilter));
+      renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), false);
     });
+  });
+  $("inpWidgetsSearch").addEventListener("input", () => {
+    state.widgetsSearchQuery = $("inpWidgetsSearch").value;
+    renderSettingsWidgetsTab();
+  });
+  $("btnSaveWidgetCity").addEventListener("click", async () => {
+    await persistWidgetPrefs();
+    pollWidgets(true);
+    addMessage("system-note", `Weather city updated to '${($("inpWidgetCity").value || "").trim() || "auto"}'.`);
+  });
+  $("btnResetWidgetSizes").addEventListener("click", async () => {
+    state.widgetSizes = {};
+    await persistWidgetPrefs();
+    renderSettingsWidgetsTab();
+    pollWidgets();
   });
 
   $("btnMic").addEventListener("click", async () => {
@@ -1124,12 +1373,12 @@
     b.addEventListener("click", () => {
       state.toolsFilter = b.dataset.filter;
       $("toolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.toolsFilter));
-      renderToolsInto($("toolsModalList"), state.toolsFilter);
+      renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), false);
     });
   });
   $("btnUnloadAllModal").addEventListener("click", async () => {
     await fetch("/nadia/tools/unload", { method: "POST" });
-    renderToolsInto($("toolsModalList"), state.toolsFilter);
+    renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), true);
     pollWidgets();
   });
   $("btnOpenAddTool").addEventListener("click", () => openSettings("tools"));
@@ -1153,7 +1402,10 @@
     });
     const d = await r.json();
     $("genToolStatus").textContent = r.ok ? `Saved custom tool '${d.tool.name}'!` : `Error: ${d.detail}`;
-    if (r.ok) { renderToolsInto($("settingsToolsList"), "all"); pollWidgets(); }
+    if (r.ok) {
+      renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), true);
+      pollWidgets();
+    }
   });
 
   $("btnGenTool").addEventListener("click", async () => {

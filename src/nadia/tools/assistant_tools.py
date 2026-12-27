@@ -13,6 +13,7 @@ from nadia.tools.personal_tools import (
     _save_state,
     add_note,
     add_reminder,
+    cancel_timer,
     complete_reminder,
     default_state_path,
     delete_note,
@@ -50,6 +51,7 @@ __all__ = [
     "add_note",
     "add_reminder",
     "calculate",
+    "cancel_timer",
     "complete_reminder",
     "convert_currency",
     "days_until",
@@ -67,6 +69,26 @@ __all__ = [
     "route_assistant_tool",
     "set_timer",
 ]
+
+
+_CONNECT_INTENT_RE = re.compile(
+    r"\b(connect|link|sync|set\s*up|setup|configure|integrate|authorize|pair)\b"
+    r".{0,45}\b(google\s+calendar|icloud|outlook|caldav|calendar|connector|integration|"
+    r"credentials)\b",
+    re.I,
+)
+_HAS_CONNECTOR_RE = re.compile(
+    r"\b(do you (?:have|support)|how (?:do i|can i|to) (?:connect|link|sync|set\s*up)|"
+    r"give you my credentials)\b"
+    r".{0,45}\b(google\s+calendar|icloud|outlook|caldav|calendar|connector|integration|"
+    r"credentials)\b",
+    re.I,
+)
+_MERGE_INTENT_RE = re.compile(
+    r"\b(?:merge|combine|consolidate|deduplicate)\b.{0,30}"
+    r"\b(?:events?|meetings?|them|it|both|into\s+one)\b",
+    re.I,
+)
 
 
 def route_assistant_tool(
@@ -105,35 +127,7 @@ def route_assistant_tool(
         )
 
     # 0a2. Integration / connector setup guidance (MUST run before m_cal_add!)
-    if any(
-        p in low
-        for p in (
-            "google calendar connector",
-            "calendar connector",
-            "set up the connector",
-            "set up connector",
-            "setup connector",
-            "connect to my google calendar",
-            "connect my google calendar",
-            "connect to google calendar",
-            "connect google calendar",
-            "connect my calendar",
-            "connect to my calendar",
-            "connect icloud",
-            "connect to my icloud",
-            "connect outlook",
-            "connect to my outlook",
-            "connect caldav",
-            "set up google calendar",
-            "setup google calendar",
-            "do you have a google calendar",
-            "do you support google calendar",
-            "do you have a calendar connector",
-            "how do i connect",
-            "give you my credentials",
-            "connect the credentials",
-        )
-    ):
+    if _CONNECT_INTENT_RE.search(low) or _HAS_CONNECTOR_RE.search(low):
         from nadia.tools.daily_skills import integration_setup_guide
 
         return integration_setup_guide(service=raw)
@@ -227,6 +221,111 @@ def route_assistant_tool(
 
         ln = m_chk_list.group(1).lower().replace("to-do", "todo")
         return manage_checklist("list", list_name=ln, state_path=state_path)
+
+    # Natural task / to-do routing ("Can create a task to order food for my dog?")
+    m_task_add = re.search(
+        r"\b(?:create|add|make|new)\s+(?:me\s+)?(?:a\s+)?(?:task|to-?do(?:\s+item)?)"
+        r"\s*(?:to|for|:|-)?\s+(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_task_add:
+        from nadia.tools.daily_skills import manage_checklist
+
+        task_txt = m_task_add.group(1).strip(" ?.!")
+        if task_txt:
+            return manage_checklist("add", list_name="todo", item=task_txt, state_path=state_path)
+
+    if re.search(
+        r"\b(?:show|list|view|read|check|what(?:'s| are))\s+(?:all\s+)?(?:my\s+)?"
+        r"(?:tasks|to-?dos?)\b",
+        low,
+    ):
+        from nadia.tools.daily_skills import manage_checklist
+
+        return manage_checklist("list", list_name="todo", state_path=state_path)
+
+    m_task_done = re.search(
+        r"\b(?:complete|finish|check\s+off|mark\s+done|done\s+with)\s+(?:the\s+)?"
+        r"(?:task|to-?do)\s+#?(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_task_done:
+        from nadia.tools.daily_skills import manage_checklist
+
+        return manage_checklist(
+            "check",
+            list_name="todo",
+            item=m_task_done.group(1).strip(" ?.!'"),
+            state_path=state_path,
+        )
+
+    m_task_del = re.search(
+        r"\b(?:delete|remove)\s+(?:the\s+)?(?:task|to-?do)\s+#?(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_task_del:
+        from nadia.tools.daily_skills import manage_checklist
+
+        return manage_checklist(
+            "remove",
+            list_name="todo",
+            item=m_task_del.group(1).strip(" ?.!'"),
+            state_path=state_path,
+        )
+
+    # Calendar conflict merge & reschedule routing
+    if _MERGE_INTENT_RE.search(low):
+        recent_ctx = " ".join(str(m.get("content") or "") for m in (messages or [])[-6:]).lower()
+        cal_words = ("event", "meeting", "calendar", "conflict", "overlap", "schedule")
+        if any(w in low for w in ("event", "meeting", "calendar")) or any(
+            w in recent_ctx for w in cal_words
+        ):
+            from nadia.tools.guardrails import execute_guarded_tool
+
+            hint = "upcoming"
+            for probe in (low, recent_ctx):
+                if "tomorrow" in probe:
+                    hint = "tomorrow"
+                    break
+                if "today" in probe:
+                    hint = "today"
+                    break
+                m_iso = re.search(r"\b(\d{4}-\d{2}-\d{2})\b", probe)
+                if m_iso:
+                    hint = m_iso.group(1)
+                    break
+            return execute_guarded_tool(
+                "merge_calendar_events", {"date_desc": hint}, policy=policy
+            )
+
+    m_cal_upd = re.match(
+        r"^(?:reschedule|move|rename|update)\s+(?:the\s+)?(?:event|meeting)\s+"
+        r"['\"]?([^'\"]+?)['\"]?\s+(?:to\s+)(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_cal_upd:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        ev_ref = m_cal_upd.group(1).strip()
+        target_val = m_cal_upd.group(2).strip(" .")
+        is_time = bool(
+            re.search(
+                r"\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+                r"\d{4}-\d{2}-\d{2}|\d{1,2}(?::\d{2})?\s*(?:am|pm)|[01]?\d:[0-5]\d)\b",
+                target_val,
+                flags=re.I,
+            )
+        )
+        upd_args = (
+            {"event_id": ev_ref, "start": target_val}
+            if is_time and not low.startswith("rename")
+            else {"event_id": ev_ref, "title": target_val}
+        )
+        return execute_guarded_tool("update_calendar_event", upd_args, policy=policy)
 
     # Calendar CRUD & free-slot queries
     if re.search(r"\b(when am i free|free slots?|availability|open slots?)\b", low):
@@ -507,7 +606,9 @@ def route_assistant_tool(
     if m_done_rem:
         return complete_reminder(int(m_done_rem.group(1)), state_path=state_path)
 
-    if re.search(r"\b(set|start)\s+(?:a\s+)?timer\b", low):
+    if re.search(r"\b(?:set|start)\s+(?:a\s+|an\s+)?(?:timer|alarm)\b", low) or re.search(
+        r"\bwake\s+me\s+(?:up\s+)?in\b", low
+    ):
         secs = _parse_duration_seconds(raw)
         if secs:
             m_lbl = re.search(r"\bfor\s+([a-zA-Z][\w\s]{1,30})$", raw, flags=re.I)
@@ -517,6 +618,26 @@ def route_assistant_tool(
             return set_timer(secs, label=lbl, state_path=state_path)
     if re.search(r"\b(list|show|check|get)\s+(?:my\s+)?timers\b", low):
         return list_timers(state_path=state_path)
+    m_cancel_timer = re.search(r"\b(?:cancel|delete|stop|remove)\s+timer\s+#?(\d+)\b", low)
+    if m_cancel_timer:
+        return cancel_timer(int(m_cancel_timer.group(1)), state_path=state_path)
+
+    # Lightweight everyday random helpers (coin flip, dice roll, random choice)
+    if re.search(r"\b(?:flip|toss)\s+(?:a\s+)?coin\b", low):
+        from nadia.tools.daily_skills import random_pick
+
+        return random_pick(mode="coin")
+    m_dice = re.search(r"\broll\s+(?:a\s+)?(?:d(\d+)|dice|die)\b", low)
+    if m_dice:
+        from nadia.tools.daily_skills import random_pick
+
+        sides = int(m_dice.group(1)) if m_dice.group(1) else 6
+        return random_pick(mode="dice", sides=sides)
+    m_pick = re.search(r"\b(?:pick|choose)\s+(?:randomly\s+)?(?:between|from)\s+(.+)$", raw, re.I)
+    if m_pick:
+        from nadia.tools.daily_skills import random_pick
+
+        return random_pick(mode="choose", choices=m_pick.group(1))
 
     status_phrases = (
         "battery level",
@@ -569,8 +690,20 @@ def list_available_tools() -> list[dict[str, Any]]:
             "description": "Persistent local reminders.",
         },
         {
-            "name": "set_timer / list_timers",
-            "description": "Persistent countdown timers.",
+            "name": "set_timer / list_timers / cancel_timer",
+            "description": "Persistent countdown timers and alarms.",
+        },
+        {
+            "name": "manage_checklist (tasks / shopping / packing)",
+            "description": "Create, list, check off, and remove tasks and checklists.",
+        },
+        {
+            "name": "calendar (list / create / update / merge / delete / free slots)",
+            "description": "Manage local and connected calendars, including merging overlaps.",
+        },
+        {
+            "name": "random_pick",
+            "description": "Offline coin flip, dice roll, and random option picker.",
         },
         {
             "name": "get_device_status",
