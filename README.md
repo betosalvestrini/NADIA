@@ -21,6 +21,13 @@ N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://12
 - **Auto-Optimal Context Sizing + `nadia-vision` Auto-Compact:** Automatically computes the safest context window & KV quant (`4K` → `8K` → `16K` → `32K`) per host RAM + model `max_context`, and compacts older chat turns into tiny PNGs at `82%`.
 - **Voice Mic Silence Auto-Send:** Click the mic button beside Send — stops & sends automatically after configurable silence (`5s` default).
 
+### UI Screenshots (`Full` vs. `Lite`)
+
+| Full Household Workspace (`8–16 GB+`) | Lite Companion UI (`4 GB`) |
+| :---: | :---: |
+| <img src="assets/ui_full_workspace.png" alt="N.A.D.I.A. Full Household Workspace UI" width="460" /> | <img src="assets/ui_lite_workspace.png" alt="N.A.D.I.A. Lite Companion UI" width="460" /> |
+| *All 6 workspace views (Chat, Calendar, Tasks, Tools, Models, Memory) + smart dense widget grid.* | *Streamlined left rail (Chat & Tools), no floating overlays, and lightweight `15s` polling.* |
+
 ### 10 Animated Pixel-Art Mascots, Fitted Accessories & 7 Built-In Themes
 
 Every mascot ships as a crisp `28×28` animated sprite with **6 reactive states** (`idle`, `listening`, `thinking`, `searching`, `speaking` with audio lip-sync, and `sleep`), plus **bespoke per-mascot animated accessories** (`visor`, `scarf`, `glasses`, `headphones`, `crown`, `bandana`) that track every frame via `frame_offsets`. Drop custom JSON or sprite-sheet packs into `~/.nadia/mascots/` (`nadia ui mascot init my-pet`).
