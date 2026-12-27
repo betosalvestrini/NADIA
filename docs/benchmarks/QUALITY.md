@@ -108,4 +108,12 @@ Using a **non-thinking** `12/12` model across all three engines with identical G
 - **Raw `llama.cpp` (`f16`, `-c 4096` / `-c 8192`)**: `5/10` (`4.287 GiB`, `32.76 s`) / `9/10` (`4.725 GiB`, `81.51 s`).
 - **Ollama `0.40.26` (`num_ctx=4096` / `8192`)**: `5/10` (`2.448 GiB`, `121.82 s`, HTTP 400 on `6,456` tok) / `9/10` (`2.886 GiB`, `247.49 s`).
 
+---
+
+## 20-Case Golden Assistant Dataset & Hot/Cold Tools (`1B → 30.5B` + Hexagon NPU)
+
+Full scorecard & Hot/Cold architecture: **[GOLDEN_DATASET.md](GOLDEN_DATASET.md)** · Raw JSON: [results/snapdragon_x_plus_golden.json](results/snapdragon_x_plus_golden.json).
+- **Hot/Cold prompt reduction:** **`81.5%` smaller** (`697 → 129` chars; `4` HOT + `18` COLD lazy-loaded tools, **`cold_loaded: 3 → 0`** after unload across all 11 models).
+- **Zero safety breaches & zero tool leaks** across all 11 models; **7 models hit `20/20 (100%)`** after the zero-RAM word-problem arithmetic fix (`qwen2.5-1.5b-q4`, `qwen3.5-2b-mtp-q4`, `llama-3.2-3b-q4`, `gemma-4-e4b`, `qwen3-8b-q4`, `gemma-4-26b-a4b-q2`, `qwen3-30b-a3b-q2`).
+
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · [Raw Data Catalog](results/README.md).*

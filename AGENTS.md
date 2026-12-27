@@ -48,6 +48,9 @@ nadia voice turn hello.wav --url http://127.0.0.1:8080 --out reply.wav --play
 nadia tools list
 nadia tools exec list_files --args '{"folder":"Downloads"}'
 nadia tools audit --limit 20
+nadia tools lifecycle
+nadia tools unload
+nadia golden qwen3.5-2b-mtp-q4 --url http://127.0.0.1:8080
 nadia ui open --url http://127.0.0.1:8080
 nadia ui mascot list
 nadia ui mascot init my-fox --mode pixel_grid
@@ -77,6 +80,7 @@ nadia ui mascot validate ~/.nadia/mascots/my-fox/mascot.json
 ## Repository Docs & Skills
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Reproducible real-world benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
+- [docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md) — 20-case Golden Assistant Dataset & Hot/Cold tool calling (`81.5%` smaller prompt, `7` models `20/20`!)
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Five-phase roadmap including the **Animated Customizable Mascot** (default: pixel-art Shiba Inu)
 - [docs/reviews/README.md](docs/reviews/README.md) — External architecture & code review tracker
 - Workspace skills under `.agents/skills/`:

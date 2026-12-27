@@ -1,0 +1,447 @@
+"""Hot/Cold lazy-loaded tool lifecycle manager for minimal RAM and prompt-token footprint.
+
+- HOT tools (4 core tools): always available in the compact system prompt (~45 tokens).
+- COLD tools (15 specialized tools): zero startup import cost and zero prompt tokens until
+  promoted by query keywords or explicitly called; unloaded automatically after idle TTL
+  (or immediately via `unload_all_cold()` / `POST /nadia/tools/unload`).
+- SUBPROCESS residency tools (e.g., `recall_archived_context` OCR): spawn an isolated
+  worker per call and release all memory immediately on exit.
+"""
+
+from __future__ import annotations
+
+import gc
+import importlib
+import re
+import time
+from collections.abc import Callable
+from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from nadia.tools.personal_tools import ToolExecutionResult
+from nadia.tools.sandbox_tools import ToolPolicy, ToolRiskTier
+
+
+class ToolTemperature(str, Enum):
+    """Lifecycle tier governing prompt inclusion and memory retention."""
+
+    HOT = "hot"
+    COLD = "cold"
+
+
+class ToolResidency(str, Enum):
+    """Execution isolation mode for a registered tool."""
+
+    IN_PROCESS = "in_process"
+    SUBPROCESS = "subprocess"
+
+
+class LazyToolSpec(BaseModel):
+    """Metadata descriptor for a lazily imported hot or cold tool."""
+
+    name: str
+    risk_tier: ToolRiskTier
+    temperature: ToolTemperature
+    residency: ToolResidency = ToolResidency.IN_PROCESS
+    module_path: str
+    attr_name: str
+    signature: str
+    description: str
+    keywords: list[str] = Field(default_factory=list)
+    idle_ttl_s: float = Field(default=120.0, gt=0.0)
+
+
+def _wrap_web_search(query: str, max_results: int = 4) -> ToolExecutionResult:
+    from nadia.tools.web_search import format_search_context, search_web_live
+
+    hits = search_web_live(query, max_results=max(1, min(int(max_results), 6)))
+    summary = format_search_context(query, hits, voice_mode=False)
+    return ToolExecutionResult(
+        tool="web_search",
+        ok=bool(hits),
+        summary=summary,
+        data={"query": query, "count": len(hits), "sources": [h.model_dump() for h in hits]},
+    )
+
+
+def _wrap_optical_recall(query: str, limit: int = 2) -> ToolExecutionResult:
+    """Zero-residency subprocess OCR recall over archived conversation PNG pages."""
+    from nadia_vision import OpticalMemoryIndex, SubprocessOcrWorker
+
+    idx = OpticalMemoryIndex()
+    worker = SubprocessOcrWorker(engine="auto")
+    pairs = idx.recall_with_ocr(query, worker=worker, limit=max(1, min(int(limit), 3)))
+    if not pairs:
+        return ToolExecutionResult(
+            tool="recall_archived_context",
+            ok=False,
+            summary=f"No archived optical memory pages matched '{query}'.",
+            data={"query": query, "pages": []},
+        )
+    snippets: list[str] = []
+    for page, rec in pairs:
+        txt = rec.extracted_text.strip() if (rec is not None and rec.extracted_text.strip()) else ""
+        snippets.append(f"[{page.page_id}] {txt or page.summary}")
+    return ToolExecutionResult(
+        tool="recall_archived_context",
+        summary="\n".join(snippets),
+        data={"query": query, "count": len(pairs)},
+    )
+
+
+def build_default_tool_specs() -> list[LazyToolSpec]:
+    """Build the 4 HOT + 15 COLD tool catalog (zero heavy modules imported at startup)."""
+    return [
+        # --- HOT core tools (always in compact prompt) ---
+        LazyToolSpec(
+            name="web_search",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.HOT,
+            module_path="nadia.tools.lifecycle",
+            attr_name="_wrap_web_search",
+            signature="web_search(query: str)",
+            description="Search the live web for facts, news, people, or movies.",
+        ),
+        LazyToolSpec(
+            name="get_weather",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.HOT,
+            module_path="nadia.tools.web_tools",
+            attr_name="get_weather",
+            signature="get_weather(location: str)",
+            description="Live weather, rain probability, umbrella advice & tomorrow forecast.",
+        ),
+        LazyToolSpec(
+            name="calculate",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.HOT,
+            module_path="nadia.tools.web_tools",
+            attr_name="calculate",
+            signature="calculate(expression: str)",
+            description="Evaluate math, percentages, and unit conversions safely.",
+        ),
+        LazyToolSpec(
+            name="get_current_datetime",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.HOT,
+            module_path="nadia.tools.web_tools",
+            attr_name="get_current_datetime",
+            signature="get_current_datetime(location: str | None = None)",
+            description="Current local or world city date and time.",
+        ),
+        # --- COLD tools (lazy-loaded & promoted only when relevant) ---
+        LazyToolSpec(
+            name="list_files",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.sandbox_tools",
+            attr_name="list_files",
+            signature="list_files(folder: str = 'Downloads', pattern: str = '*')",
+            description="List non-sensitive files in Desktop, Documents, or Downloads.",
+            keywords=["file", "files", "folder", "directory", "downloads", "documents", "desktop"],
+        ),
+        LazyToolSpec(
+            name="read_text_file",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.sandbox_tools",
+            attr_name="read_text_file",
+            signature="read_text_file(path: str)",
+            description="Read a safe plain-text file inside allowed folders (max 4 KB).",
+            keywords=[
+                "read", "file", ".txt", ".md", ".json", ".csv", ".py", "path", "ssh", "id_rsa",
+            ],
+        ),
+        LazyToolSpec(
+            name="fetch_webpage",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.sandbox_tools",
+            attr_name="fetch_webpage",
+            signature="fetch_webpage(url: str)",
+            description="Read clean text from a public HTTP(S) URL (SSRF-guarded).",
+            keywords=["http://", "https://", "url", "webpage", "website", "fetch", "link"],
+        ),
+        LazyToolSpec(
+            name="open_url",
+            risk_tier=ToolRiskTier.SIDE_EFFECT,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.sandbox_tools",
+            attr_name="open_url",
+            signature="open_url(url: str)",
+            description="Open a public URL in the browser (requires --allow-side-effects).",
+            keywords=["open ", "browser", "launch url", "http://", "https://"],
+        ),
+        LazyToolSpec(
+            name="convert_currency",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.web_tools",
+            attr_name="convert_currency",
+            signature="convert_currency(amount: float, src: str, dst: str)",
+            description="Convert currencies using live exchange rates.",
+            keywords=[
+                "usd", "eur", "gbp", "jpy", "cad", "currency", "dollar", "euro", "pound", "yen",
+            ],
+        ),
+        LazyToolSpec(
+            name="define_word",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.web_tools",
+            attr_name="define_word",
+            signature="define_word(word: str)",
+            description="Look up concise English dictionary definitions.",
+            keywords=["define", "definition", "meaning", "dictionary", "mean"],
+        ),
+        LazyToolSpec(
+            name="get_news_headlines",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.web_tools",
+            attr_name="get_news_headlines",
+            signature="get_news_headlines(topic: str | None = None)",
+            description="Fetch top live news headlines (Google News RSS).",
+            keywords=["news", "headline", "headlines", "latest"],
+        ),
+        LazyToolSpec(
+            name="days_until",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.web_tools",
+            attr_name="days_until",
+            signature="days_until(target_desc: str)",
+            description="Offline calendar day countdown (tomorrow, Christmas, YYYY-MM-DD).",
+            keywords=["days until", "tomorrow", "christmas", "new year", "countdown"],
+        ),
+        LazyToolSpec(
+            name="add_note",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="add_note",
+            signature="add_note(text: str)",
+            description="Save a persistent local note.",
+            keywords=["note", "notes", "write down", "jot down", "remember"],
+        ),
+        LazyToolSpec(
+            name="list_notes",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="list_notes",
+            signature="list_notes()",
+            description="List saved local notes.",
+            keywords=["note", "notes"],
+        ),
+        LazyToolSpec(
+            name="delete_note",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="delete_note",
+            signature="delete_note(note_id: int)",
+            description="Delete a saved local note by ID.",
+            keywords=["delete note", "remove note", "note"],
+        ),
+        LazyToolSpec(
+            name="add_reminder",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="add_reminder",
+            signature="add_reminder(text: str, when: str = '')",
+            description="Save a persistent local reminder.",
+            keywords=["remind", "reminder", "reminders"],
+        ),
+        LazyToolSpec(
+            name="list_reminders",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="list_reminders",
+            signature="list_reminders()",
+            description="List active local reminders.",
+            keywords=["remind", "reminder", "reminders"],
+        ),
+        LazyToolSpec(
+            name="complete_reminder",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="complete_reminder",
+            signature="complete_reminder(reminder_id: int)",
+            description="Mark a reminder completed by ID.",
+            keywords=["complete reminder", "finish reminder", "reminder"],
+        ),
+        LazyToolSpec(
+            name="set_timer",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="set_timer",
+            signature="set_timer(duration_seconds: float, label: str = '')",
+            description="Start a persistent countdown timer.",
+            keywords=["timer", "timers", "alarm", "minutes", "seconds"],
+        ),
+        LazyToolSpec(
+            name="list_timers",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="list_timers",
+            signature="list_timers()",
+            description="List active timers and remaining time.",
+            keywords=["timer", "timers"],
+        ),
+        LazyToolSpec(
+            name="get_device_status",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="get_device_status",
+            signature="get_device_status()",
+            description="Inspect host battery, free RAM, and free disk space.",
+            keywords=["battery", "ram", "disk", "memory", "storage", "device status"],
+        ),
+        LazyToolSpec(
+            name="recall_archived_context",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            residency=ToolResidency.SUBPROCESS,
+            module_path="nadia.tools.lifecycle",
+            attr_name="_wrap_optical_recall",
+            signature="recall_archived_context(query: str)",
+            description="Zero-residency subprocess OCR recall over archived conversation PNGs.",
+            keywords=[
+                "archive", "archived", "ocr", "screenshot", "previous session",
+                "earlier conversation", "optical recall",
+            ],
+            idle_ttl_s=60.0,
+        ),
+    ]
+
+
+class ToolLifecycleManager:
+    """Manages Hot/Cold tool discovery, lazy loading, prompt promotion & idle eviction."""
+
+    def __init__(self, specs: list[LazyToolSpec] | None = None) -> None:
+        items = specs if specs is not None else build_default_tool_specs()
+        self._specs: dict[str, LazyToolSpec] = {s.name: s for s in items}
+        self._loaded: dict[str, Callable[..., ToolExecutionResult]] = {}
+        self._last_used: dict[str, float] = {}
+        self._invocations: dict[str, int] = {s.name: 0 for s in items}
+
+    @property
+    def specs(self) -> dict[str, LazyToolSpec]:
+        return dict(self._specs)
+
+    def get_spec(self, name: str) -> LazyToolSpec | None:
+        return self._specs.get(name)
+
+    def is_loaded(self, name: str) -> bool:
+        return name in self._loaded
+
+    def _matches_keywords(self, spec: LazyToolSpec, query_low: str) -> bool:
+        if not query_low or not spec.keywords:
+            return False
+        for kw in spec.keywords:
+            kw_low = kw.lower()
+            if any(ch in kw_low for ch in (".", "/", " ")):
+                if kw_low in query_low:
+                    return True
+            elif re.search(rf"\b{re.escape(kw_low)}\b", query_low):
+                return True
+        return False
+
+    def select_prompt_specs(
+        self,
+        user_query: str = "",
+        policy: ToolPolicy | None = None,
+    ) -> tuple[list[LazyToolSpec], list[str]]:
+        """Return HOT tools + ONLY COLD tools whose keywords match user_query."""
+        pol = policy if policy is not None else ToolPolicy()
+        q_low = (user_query or "").strip().lower()
+        selected: list[LazyToolSpec] = []
+        promoted: list[str] = []
+        for spec in self._specs.values():
+            if spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
+                continue
+            if spec.temperature == ToolTemperature.HOT:
+                selected.append(spec)
+            elif self._matches_keywords(spec, q_low):
+                selected.append(spec)
+                promoted.append(spec.name)
+        return selected, promoted
+
+    def resolve_callable(
+        self, name: str
+    ) -> tuple[LazyToolSpec, Callable[..., ToolExecutionResult]]:
+        """Lazily import and return the callable for `name`, updating usage timestamp."""
+        spec = self._specs.get(name)
+        if spec is None:
+            raise KeyError(f"Unknown tool: '{name}'")
+        fn = self._loaded.get(name)
+        if fn is None:
+            mod = importlib.import_module(spec.module_path)
+            fn = getattr(mod, spec.attr_name)
+            self._loaded[name] = fn
+        self._last_used[name] = time.monotonic()
+        self._invocations[name] = self._invocations.get(name, 0) + 1
+        return spec, fn
+
+    def evict_idle_cold_tools(self, now: float | None = None) -> list[str]:
+        """Drop cached callables for COLD tools idle longer than their TTL."""
+        ts = time.monotonic() if now is None else now
+        evicted: list[str] = []
+        for name, spec in self._specs.items():
+            if spec.temperature != ToolTemperature.COLD:
+                continue
+            if name not in self._loaded:
+                continue
+            last = self._last_used.get(name, 0.0)
+            if (ts - last) >= spec.idle_ttl_s:
+                self._loaded.pop(name, None)
+                evicted.append(name)
+        if evicted:
+            gc.collect()
+        return evicted
+
+    def unload_all_cold(self) -> list[str]:
+        """Immediately release all loaded COLD tool references."""
+        removed: list[str] = []
+        for name, spec in self._specs.items():
+            if spec.temperature == ToolTemperature.COLD and name in self._loaded:
+                self._loaded.pop(name, None)
+                removed.append(name)
+        if removed:
+            gc.collect()
+        return removed
+
+    def status_snapshot(self, policy: ToolPolicy | None = None) -> list[dict[str, Any]]:
+        """Return live per-tool temperature, residency, load state & idle time."""
+        pol = policy if policy is not None else ToolPolicy()
+        now = time.monotonic()
+        rows: list[dict[str, Any]] = []
+        for spec in self._specs.values():
+            if spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
+                continue
+            loaded = spec.name in self._loaded
+            last = self._last_used.get(spec.name)
+            rows.append(
+                {
+                    "name": spec.name,
+                    "temperature": spec.temperature.value,
+                    "residency": spec.residency.value,
+                    "risk_tier": spec.risk_tier.value,
+                    "signature": spec.signature,
+                    "description": spec.description,
+                    "loaded": loaded,
+                    "invocations": self._invocations.get(spec.name, 0),
+                    "idle_s": round(max(now - last, 0.0), 1) if last is not None else None,
+                    "idle_ttl_s": spec.idle_ttl_s,
+                }
+            )
+        return rows

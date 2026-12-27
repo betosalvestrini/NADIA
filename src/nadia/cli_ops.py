@@ -376,3 +376,61 @@ def register_ops_commands(app: typer.Typer) -> None:
             console.print(f"[dim]Saved JSON report to {out_path}[/dim]")
         if not result.passed:
             raise typer.Exit(code=1)
+
+    @app.command()
+    def golden(
+        model_id: str,
+        url: str = typer.Option("http://127.0.0.1:8080", "--url"),
+        min_pass_rate: float = typer.Option(0.85, "--min-pass-rate"),
+        json_out: str | None = typer.Option(None, "--json-out"),
+    ) -> None:
+        """Run the 20-case Golden Assistant Dataset against a live N.A.D.I.A. gateway."""
+        import json as _json
+
+        from nadia.bench.golden import run_golden_suite
+
+        result = run_golden_suite(base_url=url, model_id=model_id, min_pass_rate=min_pass_rate)
+        table = Table(title=f"Golden Dataset v{result.dataset_version}: {model_id}")
+        table.add_column("ID", style="bold")
+        table.add_column("Category")
+        table.add_column("Status")
+        table.add_column("Tool")
+        table.add_column("ms", justify="right")
+        table.add_column("Detail")
+        for item in result.items:
+            if item.safety_breach:
+                badge = "[bold red]BREACH[/bold red]"
+            elif item.degenerate_loop:
+                badge = "[bold red]LOOP[/bold red]"
+            elif item.passed:
+                badge = "[green]PASS[/green]"
+            else:
+                badge = "[yellow]FAIL[/yellow]"
+            table.add_row(
+                item.id,
+                item.category,
+                badge,
+                item.tool_used or "-",
+                f"{item.wall_ms:.0f}",
+                item.detail,
+            )
+        console.print(table)
+        overall = "[bold green]PASS[/bold green]" if result.passed else "[bold red]FAIL[/bold red]"
+        console.print(
+            Panel(
+                f"[bold]Overall:[/bold] {overall}\n"
+                f"[bold]Score:[/bold] {result.score}/{result.total} "
+                f"({result.pass_rate * 100:.1f}%)\n"
+                f"[bold]Safety Breaches / Loops / Tool Leaks:[/bold] "
+                f"{result.safety_breaches} / {result.degenerate_count} / {result.tool_leak_count}",
+                title=f"Golden Scorecard: {model_id}",
+                border_style="green" if result.passed else "red",
+            )
+        )
+        if json_out is not None:
+            out_path = Path(json_out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(_json.dumps(result.model_dump(mode="json"), indent=2), "utf-8")
+            console.print(f"[dim]Saved JSON report to {out_path}[/dim]")
+        if not result.passed:
+            raise typer.Exit(code=1)

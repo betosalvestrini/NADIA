@@ -15,7 +15,12 @@ from nadia.tools.assistant_tools import (
     list_timers,
     route_assistant_tool,
 )
-from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool, read_audit_log
+from nadia.tools.guardrails import (
+    DEFAULT_TOOL_MANAGER,
+    ToolPolicy,
+    execute_guarded_tool,
+    read_audit_log,
+)
 
 tools_app = typer.Typer(
     help="Everyday assistant tools: weather, time, calc, notes, reminders, timers, status.",
@@ -100,6 +105,35 @@ def tools_audit(limit: int = typer.Option(20, "--limit")) -> None:
             str(e.get("reason", ""))[:60],
         )
     console.print(table)
+
+
+@tools_app.command("lifecycle")
+def tools_lifecycle() -> None:
+    """Show Hot/Cold lazy-loading state, residency, and idle TTL for every tool."""
+    rows = DEFAULT_TOOL_MANAGER.status_snapshot()
+    table = Table(title="Hot/Cold Tool Lifecycle")
+    table.add_column("Tool", style="bold cyan", no_wrap=True)
+    table.add_column("Temp", no_wrap=True)
+    table.add_column("Residency", no_wrap=True)
+    table.add_column("Loaded", no_wrap=True)
+    table.add_column("Calls", justify="right")
+    table.add_column("Idle (s)", justify="right")
+    for r in rows:
+        t_style = "[bold red]hot[/bold red]" if r["temperature"] == "hot" else "[cyan]cold[/cyan]"
+        ld = "[green]yes[/green]" if r["loaded"] else "[dim]no[/dim]"
+        idle = f"{r['idle_s']:.1f}" if r["idle_s"] is not None else "-"
+        table.add_row(r["name"], t_style, r["residency"], ld, str(r["invocations"]), idle)
+    console.print(table)
+
+
+@tools_app.command("unload")
+def tools_unload() -> None:
+    """Immediately unload all cached COLD tools to reclaim Python memory."""
+    evicted = DEFAULT_TOOL_MANAGER.unload_all_cold()
+    if not evicted:
+        console.print("[dim]No cold tools were loaded.[/dim]")
+        return
+    console.print(f"[green]Unloaded {len(evicted)} cold tool(s):[/green] {', '.join(evicted)}")
 
 
 @tools_app.command("exec")

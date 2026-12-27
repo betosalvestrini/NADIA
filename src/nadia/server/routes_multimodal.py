@@ -22,8 +22,13 @@ from nadia_voice import (
     infer_stt_engine,
 )
 
-from nadia.tools.assistant_tools import list_available_tools, route_assistant_tool
-from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool, read_audit_log
+from nadia.tools.assistant_tools import route_assistant_tool
+from nadia.tools.guardrails import (
+    DEFAULT_TOOL_MANAGER,
+    ToolPolicy,
+    execute_guarded_tool,
+    read_audit_log,
+)
 
 
 def register_multimodal_routes(
@@ -41,8 +46,22 @@ def register_multimodal_routes(
 
     @app.get("/nadia/tools")
     async def nadia_tools_list() -> dict[str, Any]:
-        tools = list_available_tools()
-        return {"count": len(tools), "tools": tools}
+        rows = DEFAULT_TOOL_MANAGER.status_snapshot(policy=pol)
+        hot_count = sum(1 for r in rows if r["temperature"] == "hot")
+        cold_count = sum(1 for r in rows if r["temperature"] == "cold")
+        cold_loaded = sum(1 for r in rows if r["temperature"] == "cold" and r["loaded"])
+        return {
+            "count": len(rows),
+            "hot_count": hot_count,
+            "cold_count": cold_count,
+            "cold_loaded_count": cold_loaded,
+            "tools": rows,
+        }
+
+    @app.post("/nadia/tools/unload")
+    async def nadia_tools_unload() -> dict[str, Any]:
+        evicted = DEFAULT_TOOL_MANAGER.unload_all_cold()
+        return {"status": "ok", "unloaded": evicted, "count": len(evicted)}
 
     @app.get("/nadia/tools/audit")
     async def nadia_tools_audit(limit: int = 20) -> dict[str, Any]:

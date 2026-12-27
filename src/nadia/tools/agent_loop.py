@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any
 
-from nadia.tools.guardrails import ToolPolicy, list_registry_specs
+from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER, ToolPolicy
 
 _TOOL_CALL_RE = re.compile(
     r"<tool_call>\s*(?:```(?:json)?\s*)?(\{.*?\})(?:\s*```)?\s*(?:</tool_call>|$)",
@@ -42,9 +42,19 @@ def strip_tool_call_markup(text: str) -> str:
     return re.sub(r"\s+", " ", _STRIP_RE.sub("", text)).strip()
 
 
-def format_compact_tool_prompt(policy: ToolPolicy | None = None) -> str:
-    """Emit a compact (~120-token) tool-calling block tuned for 2B-4B local models."""
-    specs = list_registry_specs(policy)
+def format_compact_tool_prompt(
+    policy: ToolPolicy | None = None,
+    *,
+    user_query: str = "",
+    tool_already_ran: bool = False,
+) -> str:
+    """Emit a selective Hot/Cold compact tool prompt tuned for 1B-4B local models."""
+    if tool_already_ran:
+        return (
+            "A tool result is already provided in [TOOL RESULT]. "
+            "Answer the user directly and naturally using that result—do NOT emit <tool_call> tags."
+        )
+    specs, _promoted = DEFAULT_TOOL_MANAGER.select_prompt_specs(user_query, policy)
     sigs = ", ".join(s.signature for s in specs)
     return (
         "Tools available (call ONLY when you genuinely need live info or a local file/action "

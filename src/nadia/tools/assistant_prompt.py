@@ -101,6 +101,8 @@ def build_nadia_system_prompt(
     model_id: str | None = None,
     enable_model_tool_calls: bool = False,
     tool_policy: Any = None,
+    user_query: str = "",
+    tool_already_ran: bool = False,
 ) -> str:
     """Build a crisp, grounded system prompt so 1B-8B local models stay genuinely helpful."""
     today = dt.datetime.now().strftime("%A, %B %d, %Y")
@@ -138,7 +140,9 @@ def build_nadia_system_prompt(
     if enable_model_tool_calls and tools_enabled:
         from nadia.tools.agent_loop import format_compact_tool_prompt
 
-        tool_block = " " + format_compact_tool_prompt(tool_policy)
+        tool_block = " " + format_compact_tool_prompt(
+            tool_policy, user_query=user_query, tool_already_ran=tool_already_ran
+        )
     return (
         f"You are N.A.D.I.A., a helpful, privacy-first personal assistant running locally "
         f"on the user's device{model_note}. Today is {today}. "
@@ -225,6 +229,13 @@ def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
     if any(p in low for p in _CONVERSATIONAL_NO_SEARCH):
         return False
     if low.startswith(_SKIP_SEARCH_PREFIXES):
+        return False
+    # Self-contained arithmetic word problems ("has 8 GB ... uses 2.5 GB ... remain?")
+    if (
+        re.search(r"\bhas\s+\d+(?:\.\d+)?\b", low)
+        and re.search(r"\buse[sd]?\s+\d+(?:\.\d+)?\b", low)
+        and any(w in low for w in ("remain", "remains", "remaining", "left", "free"))
+    ):
         return False
     if len(low.split()) <= 1:
         return False

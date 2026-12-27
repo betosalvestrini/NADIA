@@ -56,12 +56,15 @@ async def proxy_chat_stream(
     metrics: dict[str, float | int],
     ui_events: bool = False,
     ui_prelude: list[dict[str, Any]] | None = None,
+    tool_result: Any = None,
 ) -> StreamingResponse:
     """Stream SSE chat completions while intercepting native <tool_call> directives."""
 
     async def _stream_proxy() -> AsyncIterator[bytes]:
         metrics["requests"] = int(metrics["requests"]) + 1
         seen_calls: set[str] = set()
+        if tool_result is not None and getattr(tool_result, "tool", None):
+            seen_calls.add(f"__pre__:{tool_result.tool}")
         cur_payload = dict(payload)
         emitted_speaking = False
         if ui_events and ui_prelude:
@@ -163,8 +166,31 @@ async def proxy_chat_stream(
 
                 t_name, t_args = parsed
                 sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
-                if sig in seen_calls:
-                    break
+                if sig in seen_calls or f"__pre__:{t_name}" in seen_calls:
+                    fallback = (
+                        str(tool_result.summary)
+                        if tool_result is not None and getattr(tool_result, "summary", None)
+                        else strip_tool_call_markup(buf_text)
+                    )
+                    if fallback:
+                        ev = {
+                            "id": f"chatcmpl-tool-{int(time.time())}",
+                            "object": "chat.completion.chunk",
+                            "created": int(time.time()),
+                            "model": model_id,
+                            "choices": [
+                                {
+                                    "index": 0,
+                                    "delta": {"content": fallback},
+                                    "finish_reason": "stop",
+                                }
+                            ],
+                        }
+                        if ui_events and not emitted_speaking:
+                            yield b'data: {"nadia_state": "speaking"}\n\n'
+                        yield f"data: {json.dumps(ev)}\n\n".encode()
+                    yield b"data: [DONE]\n\n"
+                    return
                 seen_calls.add(sig)
                 if ui_events:
                     ev_s = {"nadia_state": "searching", "detail": f"Running {t_name}..."}
@@ -270,6 +296,13 @@ async def proxy_chat_sync(
             msg_obj = choices[0].get("message")
             if isinstance(msg_obj, dict) and "<tool_call" in str(msg_obj.get("content") or ""):
                 msg_obj["content"] = strip_tool_call_markup(str(msg_obj["content"]))
+            if (
+                isinstance(msg_obj, dict)
+                and not str(msg_obj.get("content") or "").strip()
+                and tool_result is not None
+                and getattr(tool_result, "summary", None)
+            ):
+                msg_obj["content"] = str(tool_result.summary)
         timings = body.get("timings")
         pred_tps = timings.get("predicted_per_second") if isinstance(timings, dict) else None
         usage = body.get("usage")

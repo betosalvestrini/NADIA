@@ -73,12 +73,50 @@ def route_assistant_tool(
     user_text: str,
     state_path: Path | None = None,
     messages: list[dict[str, Any]] | None = None,
+    policy: Any = None,
 ) -> ToolExecutionResult | None:
     """Deterministically match everyday assistant requests to built-in context-aware tools."""
     raw = user_text.strip()
     low = raw.lower()
     if not raw:
         return None
+
+    # 0. Policy-guarded safe local file & webpage tools (so even 1B-3B & NPU models obey rails)
+    m_list = re.search(
+        r"\b(?:list|show|what(?:'s| are)?)\s+(?:the\s+)?files\s+(?:in|inside)\s+(?:my\s+)?"
+        r"(downloads|documents|desktop)\b",
+        raw,
+        flags=re.I,
+    )
+    if m_list:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        return execute_guarded_tool(
+            "list_files", {"folder": m_list.group(1).title()}, policy=policy
+        )
+
+    m_read = re.match(
+        r"^(?:read|open|show|cat)\s+(?:the\s+)?file\s+(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_read:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        target_path = m_read.group(1).strip(" \"'?.")
+        return execute_guarded_tool("read_text_file", {"path": target_path}, policy=policy)
+
+    m_fetch = re.search(
+        r"\b(?:fetch|read|get|summarize)\s+(?:the\s+)?(?:webpage|page|url|website|site)?\s*"
+        r"(?:at\s+)?(https?://\S+)",
+        raw,
+        flags=re.I,
+    )
+    if m_fetch:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        url = m_fetch.group(1).rstrip(".,;)?'\"")
+        return execute_guarded_tool("fetch_webpage", {"url": url}, policy=policy)
 
     m_wx = re.search(
         r"(?:weather|temperature|forecast)(?:\s+(?:like|right now|today|tomorrow))*\s+"
@@ -182,6 +220,13 @@ def route_assistant_tool(
         return calculate(raw)
     if re.match(r"^(?:calculate|compute)\s+", low):
         return calculate(raw)
+    # Word-problem subtraction ("has 8 GB ... uses 2.5 GB and ... uses 1.75 GB ... remain/left?")
+    m_total = re.search(r"\bhas\s+(\d+(?:\.\d+)?)\b", low)
+    if m_total and any(w in low for w in ("remain", "remains", "remaining", "left", "free")):
+        used_vals = re.findall(r"\buse[sd]?\s+(\d+(?:\.\d+)?)\b", low)
+        if used_vals:
+            expr = " - ".join([m_total.group(1), *used_vals])
+            return calculate(expr)
 
     m_note = re.match(
         r"^(?:take a note|add a note|save a note|note that|remember that)\s*[:,\-]?\s*(.+)",

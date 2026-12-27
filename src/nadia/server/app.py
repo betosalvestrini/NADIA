@@ -204,6 +204,16 @@ def create_app(
         user_query = last_user_text(messages)
         context_blocks: list[str] = []
 
+        if use_tools and user_query:
+            tool_query = normalize_stt_query(user_query)
+            tool_result = await anyio.to_thread.run_sync(
+                lambda: route_assistant_tool(
+                    tool_query, messages=messages, policy=active_tool_policy
+                )
+            )
+            if tool_result is not None:
+                context_blocks.append(f"[TOOL RESULT - {tool_result.tool}]\n{tool_result.summary}")
+
         has_system = any(m.get("role") == "system" for m in messages)
         if use_default_prompt and not has_system:
             sys_prompt = build_nadia_system_prompt(
@@ -214,6 +224,8 @@ def create_app(
                 model_id=plan.model.id if plan else None,
                 enable_model_tool_calls=use_tools,
                 tool_policy=active_tool_policy,
+                user_query=user_query,
+                tool_already_ran=(tool_result is not None),
             )
             messages = [{"role": "system", "content": sys_prompt}, *messages]
 
@@ -240,14 +252,6 @@ def create_app(
                 messages = inject_before_last_user(
                     messages, "Archived snippets:\n" + "\n".join(snippet_lines)
                 )
-
-        if use_tools and user_query:
-            tool_query = normalize_stt_query(user_query)
-            tool_result = await anyio.to_thread.run_sync(
-                lambda: route_assistant_tool(tool_query, messages=messages)
-            )
-            if tool_result is not None:
-                context_blocks.append(f"[TOOL RESULT - {tool_result.tool}]\n{tool_result.summary}")
 
         if isinstance(req_ws, bool):
             do_search = req_ws
@@ -353,6 +357,7 @@ def create_app(
                 metrics=metrics,
                 ui_events=ui_events,
                 ui_prelude=ui_prelude,
+                tool_result=tool_result,
             )
 
         return await proxy_chat_sync(
