@@ -94,7 +94,22 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [x] Expanded Golden Dataset to **`v2.0` (`30` cases / `10` categories)**, added `test_assistant_real_e2e.py`, and ran live across 6 models (`gemma-4-e2b` **`30/30`**, `qwen3-30b-a3b-q2` **`30/30`**, `qwen3.5-2b-mtp-q4` **`29/30`**, `llama-3.2-3b-q4` **`28/30`**, `qwen2.5-1.5b-q4` **`27/30`**, `qwen2.5-1.5b-qnn` `24/30`, **`0` breaches, `0` leaks, `cold_loaded: 4 → 0`**).
 - [x] Added `.agents/skills/nadia-daily-assistant/SKILL.md` and `.agents/skills/nadia-calendar-connector/SKILL.md`.
 
-## Phase 5: Decentralization & Model Forge
+## Phase 4.7: Self-Hosted Household Workspace & Tiered UI (`IN PROGRESS` — Branch `ui/odysseus-rehaul`)
+
+- [x] Built a lightweight offline multi-view workspace (**`199.8 KB`** total static HTML/CSS/JS, `0` npm/React, `0` external CDNs): built-in Chat mascot + drag-resizable widgets, Google Calendar default UI (`Month`/`Week`/`Day`/`Schedule`, hidden `+ Create`), floating editable Notes/Tasks modal, draggable quick-chat mascot on non-Chat tabs, grouped Tools/Widgets, and Android-style 5-day pixel-art weather forecast.
+- [x] Added structured recipe saving (`save_recipe` requiring complete ingredients + step-by-step instructions), intelligent fuzzy edit/merge for calendar events, notes, reminders, and tasks, and delete-only verification guardrails.
+- [x] Added **Hardware-Tiered UI Deployment (`Auto | Lite | Full`)** so `4 GB` hosts automatically run the streamlined Lite Companion UI (Chat + Mascot + core widgets + 15s polling) while `8–16 GB+` hosts unlock the full household workspace.
+
+## Phase 5: Self-Hosted Smart Home & Household Operations
+
+- [ ] **Home Assistant Connector:** opt-in local REST/WebSocket skill with side-effect guardrails (toggle lights, scenes, climate, sensors, and automations).
+- [ ] **Local Network & Self-Hosted Service Discovery:** lightweight mDNS/Zeroconf + LAN discovery for Home Assistant, Ollama/`llama.cpp` nodes, CalDAV/Nextcloud, Pi-hole, Jellyfin, and other local services.
+- [ ] **Dedicated Recipes Section:** structured ingredients with measurements, step-by-step instructions, servings scaler, and one-click "add missing ingredients to shopping list".
+- [ ] **Household Budgeting & Expense Tracker:** lightweight local JSON ledger, recurring bills, monthly category breakdown, and optional receipt OCR via `nadia-vision`.
+
+**Validation Gate**: Discover and safely control at least one local Home Assistant entity (blocked without confirmation/policy flag), manage recipes + shopping lists end-to-end, and keep total UI overhead within the tiered host budget (`4 GB` Lite / `8–16 GB+` Full).
+
+## Phase 6: Decentralization & Model Forge
 
 - [ ] Build `Cascadia`-style OpenVINO peer-pooling coordinator over LAN for clusters of 4-8 GB legacy nodes.
 - [ ] Build optional `Model Forge` CLI pipeline wrapping `ik_llama.cpp --estimate-imatrix` regex mixes and `BitDistiller` / `EfficientQAT` QAT distillation.

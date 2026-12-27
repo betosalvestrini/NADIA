@@ -76,6 +76,7 @@ def manage_checklist(
     action: str = "list",
     list_name: str = "todo",
     item: str = "",
+    new_text: str = "",
     state_path: Path | None = None,
 ) -> ToolExecutionResult:
     """Manage named checklists (todo, shopping, packing) inside assistant_state.json."""
@@ -104,6 +105,38 @@ def manage_checklist(
             tool="manage_checklist",
             summary=f"Added {', '.join(added_names)} to your {lname} list.",
             data={"list": lname, "added": added_names, "count": len(entries)},
+        )
+
+    if act in {"edit", "update", "rename"}:
+        target_key = item.strip().lower().lstrip("#")
+        replacement = new_text.strip()
+        if not replacement:
+            return ToolExecutionResult(
+                tool="manage_checklist", ok=False, summary="No new text provided to update item."
+            )
+        hit = next(
+            (
+                e
+                for e in entries
+                if str(e.get("id")) == target_key
+                or (target_key and target_key in str(e.get("text", "")).lower())
+            ),
+            None,
+        )
+        if hit is None:
+            return ToolExecutionResult(
+                tool="manage_checklist",
+                ok=False,
+                summary=f"Could not find '{item}' on your {lname} list.",
+            )
+        hit["text"] = replacement
+        checklists[lname] = entries
+        state["checklists"] = checklists
+        _save_state(state, state_path)
+        return ToolExecutionResult(
+            tool="manage_checklist",
+            summary=f"Updated #{hit['id']} on your {lname} list to '{replacement}'.",
+            data={"list": lname, "item": hit},
         )
 
     if act in {"check", "done", "complete"}:
@@ -490,4 +523,44 @@ def random_pick(
         tool="random_pick",
         summary=f"Picked: {picked} (from {', '.join(options)}).",
         data={"mode": "choose", "options": options, "result": picked},
+    )
+
+
+def save_recipe(
+    title: str,
+    ingredients: str,
+    instructions: str,
+    prep_time: str = "",
+    state_path: Path | None = None,
+) -> ToolExecutionResult:
+    """Save a complete structured recipe (ingredients + step-by-step instructions) as a note."""
+    from nadia.tools.personal_tools import add_note
+
+    clean_title = title.strip() or "Untitled Recipe"
+    clean_ing = ingredients.strip()
+    clean_inst = instructions.strip()
+    if len(clean_ing) < 10 or len(clean_inst) < 15:
+        return ToolExecutionResult(
+            tool="save_recipe",
+            ok=False,
+            summary=(
+                "Cannot save incomplete recipe. Please provide BOTH full Ingredients with "
+                "measurements AND numbered step-by-step Instructions."
+            ),
+        )
+    parts = [f"Recipe: {clean_title}"]
+    if prep_time.strip():
+        parts.append(f"Prep/Cook: {prep_time.strip()}")
+    parts.append(f"Ingredients:\n{clean_ing}")
+    parts.append(f"Instructions:\n{clean_inst}")
+    formatted = "\n\n".join(parts)
+    saved = add_note(formatted, state_path=state_path)
+    return ToolExecutionResult(
+        tool="save_recipe",
+        ok=saved.ok,
+        summary=(
+            f"Saved complete recipe '{clean_title}' as note #{saved.data['note']['id']} "
+            "(with full ingredients and step-by-step instructions)."
+        ),
+        data={"note": saved.data.get("note"), "title": clean_title},
     )

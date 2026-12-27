@@ -98,74 +98,111 @@
         </div>
         <div class="topbar-right">
           <button type="button" id="btnArchive" class="pill-btn subtle" title="Archive chat turns as tiny PNGs">Archive</button>
-          <button type="button" id="btnToggleRightDock" class="pill-btn dock-toggle-btn" title="Toggle Companion &amp; Widgets dock">
+          <button type="button" id="btnChatDockShow" class="pill-btn dock-toggle-btn hidden" title="Show Mascot &amp; Widgets in Chat">
             <canvas id="miniMascotCanvas" width="24" height="24"></canvas>
-            <span class="dock-toggle-label">Companion</span>
+            <span class="dock-toggle-label">Show Mascot</span>
           </button>
         </div>
       </header>
 
-      <!-- View 1: Chat -->
+      <!-- View 1: Chat (with built-in Companion Mascot & Widgets pane) -->
       <section class="workspace-view active" id="viewChat" aria-label="Chat view">
-        <div class="chat-scroll" id="chatScroll">
-          <!-- Centered Hero Empty State (Odysseus-inspired) -->
-          <div class="chat-hero" id="chatHero">
-            <div class="hero-glow"></div>
-            <canvas id="heroMascotCanvas" width="160" height="160" title="Click to pet or wake!"></canvas>
-            <h2 class="hero-title" id="heroTitle">Mochi</h2>
-            <p class="hero-subtitle">Local-first · Private · Running on your device</p>
-            <div class="hero-status-pill" id="heroModelPill">Checking local model…</div>
-            <div class="starter-grid">
-              <button type="button" class="starter-chip" data-prompt="What's the weather in Madrid right now?">Check Madrid weather</button>
-              <button type="button" class="starter-chip" data-prompt="What is on my calendar this week?">What's on my calendar?</button>
-              <button type="button" class="starter-chip" data-prompt="Create a task to order food for my dog">Create a task</button>
-              <button type="button" class="starter-chip" data-prompt="Can you help connect you to my google calendar?">Connect Google Calendar</button>
+        <div class="chat-workspace-split">
+          <div class="chat-main-col">
+            <div class="chat-scroll" id="chatScroll">
+              <!-- Centered Hero Empty State -->
+              <div class="chat-hero" id="chatHero">
+                <div class="hero-glow"></div>
+                <canvas id="heroMascotCanvas" width="160" height="160" title="Click to pet or wake!"></canvas>
+                <h2 class="hero-title" id="heroTitle">Mochi</h2>
+                <p class="hero-subtitle">Local-first · Private · Running on your device</p>
+                <div class="hero-status-pill" id="heroModelPill">Checking local model…</div>
+                <div class="starter-grid">
+                  <button type="button" class="starter-chip" data-prompt="What's the weather in Madrid right now?">Check Madrid weather</button>
+                  <button type="button" class="starter-chip" data-prompt="What is on my calendar this week?">What's on my calendar?</button>
+                  <button type="button" class="starter-chip" data-prompt="Create a task to order food for my dog">Create a task</button>
+                  <button type="button" class="starter-chip" data-prompt="Can you help connect you to my google calendar?">Connect Google Calendar</button>
+                </div>
+              </div>
+
+              <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+            </div>
+
+            <!-- Floating Odysseus-Style Pill Composer -->
+            <div class="composer-shell">
+              <form class="composer-card" id="chatForm">
+                <div class="composer-top">
+                  <textarea
+                    id="promptInput"
+                    rows="1"
+                    placeholder="Message Mochi… (or paste a calendar .ics link)"
+                    autocomplete="off"
+                  ></textarea>
+                  <div class="model-picker-wrap">
+                    <button type="button" id="btnQuickModel" class="model-chip-btn" title="Switch active local model">
+                      <span class="model-chip-dot"></span>
+                      <span id="quickModelLabel">local</span>
+                      <span class="caret">⌄</span>
+                    </button>
+                    <div class="model-popover hidden" id="quickModelMenu" role="menu"></div>
+                  </div>
+                </div>
+                <div class="composer-bottom">
+                  <div class="composer-tools">
+                    <button type="button" id="btnMic" class="pill-toggle mic-pill" title="Talk (click start / stop)">
+                      Talk
+                    </button>
+                    <div class="segmented" role="group" aria-label="Web search mode" id="segSearch">
+                      <span class="seg-label">Search</span>
+                      <button type="button" class="seg-btn" data-mode="auto" aria-pressed="true">Auto</button>
+                      <button type="button" class="seg-btn" data-mode="always" aria-pressed="false">On</button>
+                      <button type="button" class="seg-btn" data-mode="off" aria-pressed="false">Off</button>
+                    </div>
+                    <button type="button" id="btnOptical" class="pill-toggle" aria-pressed="false">Optical</button>
+                    <button type="button" id="btnOcr" class="pill-toggle" aria-pressed="false">OCR</button>
+                    <button type="button" id="btnAutoSpeak" class="pill-toggle" aria-pressed="false">Speak</button>
+                  </div>
+                  <div class="composer-send-group">
+                    <button type="button" id="btnStop" class="stop-btn hidden" title="Stop reply &amp; speech">Stop</button>
+                    <button type="submit" id="btnSend" class="send-arrow-btn" title="Send message" aria-label="Send message">↑</button>
+                  </div>
+                </div>
+              </form>
             </div>
           </div>
 
-          <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
-        </div>
+          <!-- Built-In Chat Companion Mascot & Resizable Widgets Pane -->
+          <aside class="companion-dock" id="companionDock" aria-label="Chat companion dock">
+            <div class="dock-header">
+              <div class="brand-title">
+                <h1 id="personaTitle">Mochi</h1>
+              </div>
+              <div class="head-actions">
+                <button type="button" id="btnDockWidgets" class="icon-btn" title="Manage widgets in Settings">Widgets</button>
+                <button type="button" id="btnCloseRightDock" class="icon-btn" title="Hide mascot pane">Hide</button>
+              </div>
+            </div>
 
-        <!-- Floating Odysseus-Style Pill Composer -->
-        <div class="composer-shell">
-          <form class="composer-card" id="chatForm">
-            <div class="composer-top">
-              <textarea
-                id="promptInput"
-                rows="1"
-                placeholder="Message Mochi… (or paste a calendar .ics link)"
-                autocomplete="off"
-              ></textarea>
-              <div class="model-picker-wrap">
-                <button type="button" id="btnQuickModel" class="model-chip-btn" title="Switch active local model">
-                  <span class="model-chip-dot"></span>
-                  <span id="quickModelLabel">local</span>
-                  <span class="caret">⌄</span>
-                </button>
-                <div class="model-popover hidden" id="quickModelMenu" role="menu"></div>
+            <div class="mascot-card" id="mascotCard" title="Click to pet or wake!">
+              <div class="state-badge" id="stateBadge">idle</div>
+              <div class="canvas-wrap" id="canvasWrap">
+                <canvas id="mascotCanvas" width="200" height="200"></canvas>
+              </div>
+              <p class="status-line" id="statusLine">Ready on your device.</p>
+              <div class="meter-wrap" aria-label="Voice activity level">
+                <div class="meter-bar" id="meterBar"></div>
               </div>
             </div>
-            <div class="composer-bottom">
-              <div class="composer-tools">
-                <button type="button" id="btnMic" class="pill-toggle mic-pill" title="Talk (click start / stop)">
-                  Talk
-                </button>
-                <div class="segmented" role="group" aria-label="Web search mode" id="segSearch">
-                  <span class="seg-label">Search</span>
-                  <button type="button" class="seg-btn" data-mode="auto" aria-pressed="true">Auto</button>
-                  <button type="button" class="seg-btn" data-mode="always" aria-pressed="false">On</button>
-                  <button type="button" class="seg-btn" data-mode="off" aria-pressed="false">Off</button>
-                </div>
-                <button type="button" id="btnOptical" class="pill-toggle" aria-pressed="false">Optical</button>
-                <button type="button" id="btnOcr" class="pill-toggle" aria-pressed="false">OCR</button>
-                <button type="button" id="btnAutoSpeak" class="pill-toggle" aria-pressed="false">Speak</button>
-              </div>
-              <div class="composer-send-group">
-                <button type="button" id="btnStop" class="stop-btn hidden" title="Stop reply &amp; speech">Stop</button>
-                <button type="submit" id="btnSend" class="send-arrow-btn" title="Send message" aria-label="Send message">↑</button>
-              </div>
+
+            <section class="widget-dock" id="widgetDock" aria-label="Companion widgets">
+              <span id="telModel" class="hidden">…</span>
+            </section>
+
+            <div class="quick-actions">
+              <button type="button" id="btnClear" class="chip-btn accent-outline" title="Start a fresh conversation">+ New Chat</button>
+              <button type="button" id="btnCustomizeDock" class="chip-btn" title="Customize mascot &amp; theme">Customize</button>
             </div>
-          </form>
+          </aside>
         </div>
       </section>
 
@@ -326,39 +363,6 @@
         </div>
       </section>
     </main>
-
-    <!-- Collapsible Right Companion & Resizable Widgets Dock -->
-    <aside class="companion-dock" id="companionDock" aria-label="Companion dock">
-      <div class="dock-header">
-        <div class="brand-title">
-          <h1 id="personaTitle">Mochi</h1>
-        </div>
-        <div class="head-actions">
-          <button type="button" id="btnDockWidgets" class="icon-btn" title="Manage widgets in Settings">Widgets</button>
-          <button type="button" id="btnCloseRightDock" class="icon-btn" title="Hide companion dock">✕</button>
-        </div>
-      </div>
-
-      <div class="mascot-card" id="mascotCard" title="Click to pet or wake!">
-        <div class="state-badge" id="stateBadge">idle</div>
-        <div class="canvas-wrap" id="canvasWrap">
-          <canvas id="mascotCanvas" width="200" height="200"></canvas>
-        </div>
-        <p class="status-line" id="statusLine">Ready on your device.</p>
-        <div class="meter-wrap" aria-label="Voice activity level">
-          <div class="meter-bar" id="meterBar"></div>
-        </div>
-      </div>
-
-      <section class="widget-dock" id="widgetDock" aria-label="Companion widgets">
-        <span id="telModel" class="hidden">…</span>
-      </section>
-
-      <div class="quick-actions">
-        <button type="button" id="btnClear" class="chip-btn accent-outline" title="Start a fresh conversation">+ New Chat</button>
-        <button type="button" id="btnCustomizeDock" class="chip-btn" title="Customize mascot &amp; theme">Customize</button>
-      </div>
-    </aside>
   </div>
 
   <!-- Always-Visible Draggable Floating Mascot Buddy (shown on non-Chat tabs) -->
@@ -389,6 +393,38 @@
       />
       <button type="submit" id="btnFloatSend" class="send-arrow-btn float-send-btn" aria-label="Send">↑</button>
     </form>
+  </section>
+
+  <!-- Centered Floating Editable Window for Notes / Tasks / Reminders -->
+  <section class="floating-modal hidden" id="itemEditModal" role="dialog" aria-label="Edit note or task">
+    <div class="drawer-head">
+      <div class="head-actions">
+        <h2 id="itemEditTitle">Edit Item</h2>
+        <span class="mini-badge cold" id="itemEditKindBadge">Note</span>
+      </div>
+      <div class="head-actions">
+        <button type="button" id="btnItemEditOpenTab" class="pill-btn subtle">Open Tasks →</button>
+        <button type="button" id="btnCloseItemEdit" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="hint" id="itemEditMeta"></div>
+      <label class="field">
+        <span>Content</span>
+        <textarea id="inpEditItemText" rows="10" placeholder="Write or edit full content…"></textarea>
+      </label>
+      <label class="field hidden" id="lblEditItemWhen">
+        <span>When (optional)</span>
+        <input type="text" id="inpEditItemWhen" placeholder="e.g., tomorrow 09:00" />
+      </label>
+      <div class="modal-footer">
+        <div class="head-actions">
+          <button type="button" id="btnSaveItemEdit" class="pill-btn primary-soft">Save Changes</button>
+          <button type="button" id="btnToggleItemEditDone" class="pill-btn hidden">Mark Done</button>
+        </div>
+        <button type="button" id="btnDeleteItemEdit" class="pill-btn danger-outline">Delete</button>
+      </div>
+    </div>
   </section>
 
   <!-- Expandable Floating Widget Window (Calendar / Tasks / Weather) -->
@@ -522,9 +558,18 @@
       <!-- Widgets Tab -->
       <div class="tab-pane hidden" id="tabWidgets">
         <p class="hint">
-          Toggle Companion dock widgets, pick 1× or 2× width, or drag the bottom-right grip on any widget card to resize it.
+          Toggle Chat dock widgets, pick 1× or 2× width, or drag the bottom-right grip on any widget card to resize it.
         </p>
         <div class="cal-connect-form">
+          <div class="filter-row">
+            <div class="segmented" id="segUiTier" role="group" aria-label="UI deployment tier">
+              <span class="seg-label">UI Tier</span>
+              <button type="button" class="seg-btn" data-tier="auto" aria-pressed="true">Auto</button>
+              <button type="button" class="seg-btn" data-tier="lite" aria-pressed="false">Lite</button>
+              <button type="button" class="seg-btn" data-tier="full" aria-pressed="false">Full</button>
+            </div>
+            <span class="hint" id="uiTierHint">Detecting host RAM tier…</span>
+          </div>
           <label class="field">
             <span>Weather &amp; Location City</span>
             <div class="inline-row">

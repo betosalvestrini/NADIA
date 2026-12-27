@@ -480,6 +480,7 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
         html = client.get("/ui").text
         assert 'type="checkbox"' not in html
         assert "btnMergeCalEvents" not in html
+        assert "btnToggleRightDock" not in html
         for marker in (
             "leftRail",
             "companionDock",
@@ -495,6 +496,10 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
             "floatingMascot",
             "floatMascotCanvas",
             "widgetExpandDrawer",
+            "itemEditModal",
+            "inpEditItemText",
+            "btnSaveItemEdit",
+            "segUiTier",
             "calViewModeBar",
             "btnCalToggleCreate",
             "calCreatePanel",
@@ -506,6 +511,14 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
             'width="200" height="200"',
         ):
             assert marker in html, f"missing marker {marker}"
+
+        # Tiered UI metadata exposed via /nadia/ui/prefs
+        pr_info = client.get("/nadia/ui/prefs").json()
+        assert pr_info["effective_ui_tier"] in {"lite", "full"}
+        assert "host_ram_tier" in pr_info
+        client.post("/nadia/ui/prefs", json={"ui_tier": "lite"})
+        assert client.get("/nadia/ui/prefs").json()["effective_ui_tier"] == "lite"
+        client.post("/nadia/ui/prefs", json={"ui_tier": "auto"})
 
         js_src = client.get("/ui/static/app.js").text
         assert r"\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)" in js_src
@@ -590,6 +603,12 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
         toggled = client.post("/nadia/ui/tasks/toggle", json={"kind": "todo", "id": tid}).json()
         assert toggled["done"] is True
         nid = tasks_data["notes"][0]["id"]
+        edited = client.put(
+            f"/nadia/ui/tasks/note/{nid}",
+            json={"text": "Gate code 5678 (updated)"},
+        )
+        assert edited.status_code == 200
+        assert edited.json()["item"]["text"] == "Gate code 5678 (updated)"
         assert client.delete(f"/nadia/ui/tasks/todo/{tid}").status_code == 200
         assert client.delete(f"/nadia/ui/tasks/note/{nid}").status_code == 200
 

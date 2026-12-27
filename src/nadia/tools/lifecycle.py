@@ -376,12 +376,13 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             module_path="nadia.tools.daily_skills",
             attr_name="manage_checklist",
             signature=(
-                "manage_checklist(action: str = 'list', list_name: str = 'todo', item: str = '')"
+                "manage_checklist(action: str = 'list', list_name: str = 'todo', "
+                "item: str = '', new_text: str = '')"
             ),
             description="Manage tasks, todo, shopping, or packing checklists locally.",
             keywords=[
                 "checklist", "shopping list", "todo list", "to-do", "packing list",
-                "task", "tasks", "todo", "list",
+                "task", "tasks", "todo", "edit task", "update task", "list",
             ],
             idle_ttl_s=120.0,
         ),
@@ -503,6 +504,41 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             ],
             idle_ttl_s=60.0,
         ),
+        LazyToolSpec(
+            name="save_recipe",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="save_recipe",
+            signature=(
+                "save_recipe(title: str, ingredients: str, instructions: str, prep_time: str = '')"
+            ),
+            description="Save a complete recipe with ingredients and instructions as a note.",
+            keywords=["recipe", "recipes", "ingredients", "bake", "cook"],
+            idle_ttl_s=120.0,
+        ),
+        LazyToolSpec(
+            name="update_note",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="update_note",
+            signature="update_note(note_ref: str, new_text: str)",
+            description="Edit or update an existing local note by ID or keyword.",
+            keywords=["edit note", "update note", "change note", "modify note", "note"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="update_reminder",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="update_reminder",
+            signature="update_reminder(reminder_ref: str, text: str = '', when: str = '')",
+            description="Edit or update an existing reminder by ID or keyword.",
+            keywords=["edit reminder", "update reminder", "change reminder", "reminder"],
+            idle_ttl_s=90.0,
+        ),
     ]
 
 
@@ -538,6 +574,9 @@ _TOOL_CATEGORIES: dict[str, str] = {
     "morning_briefing": "Productivity & Tasks",
     "split_bill": "Productivity & Tasks",
     "random_pick": "Productivity & Tasks",
+    "save_recipe": "Productivity & Tasks",
+    "update_note": "Productivity & Tasks",
+    "update_reminder": "Productivity & Tasks",
     "list_files": "Files & Memory",
     "read_text_file": "Files & Memory",
     "search_personal_memory": "Files & Memory",

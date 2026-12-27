@@ -460,3 +460,74 @@ def test_screenshot_regressions_connect_merge_tasks_and_basic_tools(
     assert r_dice is not None and 1 <= int(r_dice.data["result"]) <= 20
     r_pick = route_assistant_tool("pick between pizza or sushi", state_path=state_p, policy=pol)
     assert r_pick is not None and r_pick.data["result"] in {"pizza", "sushi"}
+
+
+def test_recipes_smart_edits_duplicate_merge_and_delete_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nadia.tools.assistant_prompt import should_auto_web_search
+    from nadia.tools.daily_skills import save_recipe
+    from nadia.tools.personal_tools import add_note, add_reminder, list_notes
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    state_p = tmp_path / "assistant_state.json"
+    pol = ToolPolicy(audit_log_path=tmp_path / "audit.jsonl")
+
+    # 1. Recipe save rejects short teaser & stores complete ingredients + instructions
+    assert should_auto_web_search("can you add an english muffin recipe to my notes?") is False
+    bad = save_recipe("English Muffins", "flour", "bake it", state_path=state_p)
+    assert bad.ok is False
+    good = save_recipe(
+        "English Muffins",
+        "2 cups bread flour, 1 tsp yeast, 1 cup warm milk, 1 tbsp sugar, 1 tsp salt",
+        "1. Mix dough. 2. Rise 1 hour. 3. Shape rounds. 4. Griddle 6 min per side.",
+        prep_time="1h 30m",
+        state_path=state_p,
+    )
+    assert good.ok is True
+    assert "Ingredients:" in list_notes(state_path=state_p).summary
+    assert "Instructions:" in list_notes(state_path=state_p).summary
+
+    # 2. Duplicate same-title events merge cleanly; when none exist, lists actual events
+    tomorrow = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+    create_calendar_event("Dentist", f"{tomorrow} 10:00", duration_minutes=30, state_dir=tmp_path)
+    create_calendar_event("Dentist", f"{tomorrow} 15:00", duration_minutes=30, state_dir=tmp_path)
+    assert should_auto_web_search("can you merge my duplicated events") is False
+    r_dup = route_assistant_tool("can you merge my duplicated events", policy=pol)
+    assert r_dup is not None and r_dup.tool == "merge_calendar_events" and r_dup.ok is True
+    assert len(list_calendar_events("tomorrow", state_dir=tmp_path).data["events"]) == 1
+    r_none = route_assistant_tool("can you merge my duplicated events", policy=pol)
+    assert r_none is not None and r_none.ok is False and "Dentist" in r_none.summary
+
+    # 3. Non-destructive edits work immediately without confirmation
+    add_note("Buy milk", state_path=state_p)
+    add_reminder("Call Bob", when="tomorrow", state_path=state_p)
+    manage_checklist("add", "todo", "Clean desk", state_path=state_p)
+    r_en = route_assistant_tool("edit note #2 to Buy oat milk", state_path=state_p, policy=pol)
+    assert r_en is not None and r_en.tool == "update_note" and r_en.ok is True
+    r_et = route_assistant_tool(
+        "edit task #1 to Clean desk and vacuum", state_path=state_p, policy=pol
+    )
+    assert r_et is not None and r_et.tool == "manage_checklist" and r_et.ok is True
+    r_er = route_assistant_tool(
+        "update reminder #1 to Call Bob at 5pm", state_path=state_p, policy=pol
+    )
+    assert r_er is not None and r_er.tool == "update_reminder" and r_er.ok is True
+
+    # 4. Bulk delete requires confirmation first; confirming deletes cleanly
+    q_del = "Can you delete all my notes and todos?"
+    assert should_auto_web_search(q_del) is False
+    r_ask = route_assistant_tool(q_del, state_path=state_p, policy=pol)
+    assert r_ask is not None and r_ask.tool == "confirm_delete" and r_ask.ok is False
+    assert r_ask.data["needs_confirmation"] is True
+    assert len(list_notes(state_path=state_p).data["notes"]) == 2
+    msgs_confirm = [
+        {"role": "user", "content": q_del},
+        {"role": "assistant", "content": r_ask.summary},
+        {"role": "user", "content": "yes, confirm delete"},
+    ]
+    r_do = route_assistant_tool(
+        "yes, confirm delete", messages=msgs_confirm, state_path=state_p, policy=pol
+    )
+    assert r_do is not None and r_do.tool == "confirm_delete" and r_do.ok is True
+    assert len(list_notes(state_path=state_p).data["notes"]) == 0

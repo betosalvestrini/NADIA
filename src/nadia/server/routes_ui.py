@@ -227,7 +227,16 @@ def register_ui_routes(
 
     @app.get("/nadia/ui/prefs")
     async def ui_get_prefs() -> dict[str, Any]:
-        return load_ui_prefs(nadia_home=nadia_home).model_dump(mode="json")
+        prefs = load_ui_prefs(nadia_home=nadia_home)
+        eff_tier = (
+            "lite"
+            if (prefs.ui_tier == "lite" or (prefs.ui_tier == "auto" and ram_tier == "4gb"))
+            else "full"
+        )
+        out = prefs.model_dump(mode="json")
+        out["host_ram_tier"] = ram_tier
+        out["effective_ui_tier"] = eff_tier
+        return out
 
     @app.post("/nadia/ui/prefs")
     async def ui_save_prefs(request: Request) -> dict[str, Any]:
@@ -497,6 +506,52 @@ def register_ui_routes(
         else:
             raise HTTPException(status_code=400, detail=f"Cannot toggle kind '{kind}'.")
         raise HTTPException(status_code=404, detail=f"Item #{item_id} not found in '{kind}'.")
+
+    @app.put("/nadia/ui/tasks/{kind}/{item_id}")
+    async def ui_tasks_update(kind: str, item_id: int, request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        k = kind.strip().lower()
+        new_text = body.get("text")
+        new_when = body.get("when")
+        new_done = body.get("done")
+        st = _load_state()
+        target: dict[str, Any] | None = None
+        if k in {"todo", "shopping"}:
+            checklists = dict(st.get("checklists") or {})
+            entries = list(checklists.get(k) or [])
+            target = next((it for it in entries if int(it.get("id", -1)) == item_id), None)
+            if target is not None:
+                if new_text is not None:
+                    target["text"] = str(new_text).strip()
+                if new_done is not None:
+                    target["done"] = bool(new_done)
+                checklists[k] = entries
+                st["checklists"] = checklists
+        elif k == "reminder":
+            entries = list(st.get("reminders") or [])
+            target = next((r for r in entries if int(r.get("id", -1)) == item_id), None)
+            if target is not None:
+                if new_text is not None:
+                    target["text"] = str(new_text).strip()
+                if new_when is not None:
+                    target["when"] = str(new_when).strip()
+                if new_done is not None:
+                    target["done"] = bool(new_done)
+                st["reminders"] = entries
+        elif k == "note":
+            entries = list(st.get("notes") or [])
+            target = next((n for n in entries if int(n.get("id", -1)) == item_id), None)
+            if target is not None:
+                if new_text is not None:
+                    target["text"] = str(new_text).strip()
+                target["updated_at"] = dt.datetime.now().isoformat(timespec="seconds")
+                st["notes"] = entries
+        else:
+            raise HTTPException(status_code=400, detail=f"Invalid kind '{kind}'.")
+        if target is None:
+            raise HTTPException(status_code=404, detail=f"Item #{item_id} not found in '{k}'.")
+        _save_state(st)
+        return {"status": "ok", "kind": k, "item": target}
 
     @app.delete("/nadia/ui/tasks/{kind}/{item_id}")
     async def ui_tasks_delete(kind: str, item_id: int) -> dict[str, Any]:

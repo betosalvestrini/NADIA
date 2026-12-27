@@ -888,6 +888,19 @@ def update_calendar_event(
     target = next((e for e in events if e.id.lower() == target_key), None)
     if target is None and target_key:
         target = next((e for e in events if target_key in e.title.lower()), None)
+    if target is None and target_key:
+        q_words = set(re.findall(r"[a-z0-9]+", target_key))
+        best_score = 0.0
+        for ev in events:
+            ew = set(re.findall(r"[a-z0-9]+", ev.title.lower()))
+            if not q_words or not ew:
+                continue
+            score = len(q_words & ew) / len(q_words | ew)
+            if score > best_score:
+                best_score = score
+                target = ev
+        if best_score < 0.3:
+            target = None
     if target is None:
         return ToolExecutionResult(
             tool="update_calendar_event",
@@ -932,11 +945,17 @@ def update_calendar_event(
     )
 
 
+def _title_tokens(title: str) -> set[str]:
+    stop = {"with", "the", "a", "an", "to", "at", "for", "on", "my", "her", "his", "meet"}
+    return {w for w in re.findall(r"[a-z0-9]+", title.lower()) if w not in stop}
+
+
 def _find_overlap_group(events: list[CalendarEvent]) -> list[CalendarEvent]:
-    """Return the first overlapping group of 2+ events sorted by start time."""
+    """Return the first overlapping or duplicate-title group of 2+ events."""
     ordered = sorted(events, key=lambda e: e.start_iso)
     if len(ordered) < 2:
         return []
+    # 1. Time-overlapping group
     group: list[CalendarEvent] = [ordered[0]]
     group_end = dt.datetime.fromisoformat(ordered[0].end_iso)
     for ev in ordered[1:]:
@@ -951,7 +970,26 @@ def _find_overlap_group(events: list[CalendarEvent]) -> list[CalendarEvent]:
         else:
             group = [ev]
             group_end = ev_end
-    return group if len(group) >= 2 else []
+    if len(group) >= 2:
+        return group
+    # 2. Exact duplicate or same-day highly similar titles
+    for i in range(len(ordered)):
+        a = ordered[i]
+        ta = _title_tokens(a.title)
+        a_day = a.start_iso[:10]
+        dup_group = [a]
+        for j in range(i + 1, len(ordered)):
+            b = ordered[j]
+            tb = _title_tokens(b.title)
+            if a.title.strip().lower() == b.title.strip().lower():
+                dup_group.append(b)
+            elif a_day == b.start_iso[:10] and ta and tb:
+                overlap = len(ta & tb) / len(ta | tb)
+                if overlap >= 0.6:
+                    dup_group.append(b)
+        if len(dup_group) >= 2:
+            return dup_group
+    return []
 
 
 def _choose_merged_title(
@@ -997,13 +1035,25 @@ def merge_calendar_events(
     title: str = "",
     state_dir: Path | None = None,
 ) -> ToolExecutionResult:
-    """Merge overlapping local calendar events into a single combined event."""
+    """Merge overlapping or duplicate local calendar events into single combined events."""
     all_events = _load_local_events(state_dir)
-    if len(all_events) < 2:
+    if not all_events:
         return ToolExecutionResult(
             tool="merge_calendar_events",
             ok=False,
-            summary="No overlapping calendar events found to merge (fewer than 2 local events).",
+            summary="No local calendar events exist yet to merge.",
+        )
+    if len(all_events) == 1:
+        only = all_events[0]
+        return ToolExecutionResult(
+            tool="merge_calendar_events",
+            ok=False,
+            summary=(
+                "No duplicate or overlapping events found to merge. "
+                f"You currently have 1 local event: {only.start_iso[:16].replace('T', ' ')}-"
+                f"{only.end_iso[11:16]} '{only.title}'."
+            ),
+            data={"merged_count": 0, "events": [only.model_dump(mode="json")]},
         )
 
     low_desc = (date_desc or "upcoming").strip().lower()
@@ -1012,72 +1062,92 @@ def merge_calendar_events(
         or re.search(r"\d{4}-\d{2}-\d{2}", low_desc)
     )
 
-    group: list[CalendarEvent] = []
-    if has_specific_date:
-        w_start, w_end, _ = _resolve_range_window(date_desc)
-        scoped = [
-            e
-            for e in all_events
-            if dt.datetime.fromisoformat(e.end_iso) >= w_start
-            and dt.datetime.fromisoformat(e.start_iso) <= w_end
-        ]
-        group = _find_overlap_group(scoped)
-    if not group:
-        # Fallback: check upcoming events first, then all local events.
-        now_min = dt.datetime.combine(dt.date.today(), dt.time.min)
-        upcoming = [e for e in all_events if dt.datetime.fromisoformat(e.end_iso) >= now_min]
-        group = _find_overlap_group(upcoming) or _find_overlap_group(all_events)
+    merged_events: list[CalendarEvent] = []
+    total_merged_from = 0
+    while True:
+        group: list[CalendarEvent] = []
+        if has_specific_date:
+            w_start, w_end, _ = _resolve_range_window(date_desc)
+            scoped = [
+                e
+                for e in all_events
+                if dt.datetime.fromisoformat(e.end_iso) >= w_start
+                and dt.datetime.fromisoformat(e.start_iso) <= w_end
+            ]
+            group = _find_overlap_group(scoped)
+        if not group:
+            now_min = dt.datetime.combine(dt.date.today(), dt.time.min)
+            upcoming = [e for e in all_events if dt.datetime.fromisoformat(e.end_iso) >= now_min]
+            group = _find_overlap_group(upcoming) or _find_overlap_group(all_events)
+        if not group:
+            break
 
-    if not group:
+        merged_ids = {e.id for e in group}
+        start_dt = min(dt.datetime.fromisoformat(e.start_iso) for e in group)
+        end_dt = max(dt.datetime.fromisoformat(e.end_iso) for e in group)
+        merged_title, other_titles = _choose_merged_title(group, explicit_title=title)
+
+        locations: list[str] = []
+        for e in group:
+            loc = e.location.strip()
+            if loc and loc not in locations:
+                locations.append(loc)
+        descs: list[str] = []
+        for e in group:
+            d = e.description.strip()
+            if d and d not in descs:
+                descs.append(d)
+        if other_titles:
+            descs.append("Merged from: " + ", ".join(other_titles))
+
+        merged_ev = CalendarEvent(
+            id=uuid.uuid4().hex[:8],
+            title=merged_title,
+            start_iso=start_dt.isoformat(timespec="minutes"),
+            end_iso=end_dt.isoformat(timespec="minutes"),
+            location=", ".join(locations),
+            description=" | ".join(descs),
+            calendar="local",
+            provider="local",
+        )
+        all_events = [e for e in all_events if e.id not in merged_ids]
+        all_events.append(merged_ev)
+        all_events.sort(key=lambda e: e.start_iso)
+        merged_events.append(merged_ev)
+        total_merged_from += len(group)
+        if title.strip():
+            break
+
+    if not merged_events:
+        cur_list = "; ".join(
+            f"{e.start_iso[:16].replace('T', ' ')}-{e.end_iso[11:16]} '{e.title}'"
+            for e in all_events[:6]
+        )
         return ToolExecutionResult(
             tool="merge_calendar_events",
             ok=False,
-            summary="No overlapping calendar events found to merge.",
+            summary=(
+                f"No duplicate or overlapping events found to merge. "
+                f"Your current local events ({len(all_events)}): {cur_list}."
+            ),
+            data={"merged_count": 0},
         )
 
-    merged_ids = {e.id for e in group}
-    start_dt = min(dt.datetime.fromisoformat(e.start_iso) for e in group)
-    end_dt = max(dt.datetime.fromisoformat(e.end_iso) for e in group)
-    merged_title, other_titles = _choose_merged_title(group, explicit_title=title)
-
-    locations: list[str] = []
-    for e in group:
-        loc = e.location.strip()
-        if loc and loc not in locations:
-            locations.append(loc)
-    descs: list[str] = []
-    for e in group:
-        d = e.description.strip()
-        if d and d not in descs:
-            descs.append(d)
-    if other_titles:
-        descs.append("Merged from: " + ", ".join(other_titles))
-
-    merged_ev = CalendarEvent(
-        id=uuid.uuid4().hex[:8],
-        title=merged_title,
-        start_iso=start_dt.isoformat(timespec="minutes"),
-        end_iso=end_dt.isoformat(timespec="minutes"),
-        location=", ".join(locations),
-        description=" | ".join(descs),
-        calendar="local",
-        provider="local",
-    )
-    remaining = [e for e in all_events if e.id not in merged_ids]
-    remaining.append(merged_ev)
-    remaining.sort(key=lambda e: e.start_iso)
-    _save_local_events(remaining, state_dir)
-
+    _save_local_events(all_events, state_dir)
+    last_ev = merged_events[-1]
+    st_dt = dt.datetime.fromisoformat(last_ev.start_iso)
+    en_dt = dt.datetime.fromisoformat(last_ev.end_iso)
     return ToolExecutionResult(
         tool="merge_calendar_events",
         summary=(
-            f"Merged {len(group)} overlapping events into '{merged_ev.title}' on "
-            f"{start_dt.strftime('%A, %Y-%m-%d')} from {start_dt.strftime('%H:%M')} to "
-            f"{end_dt.strftime('%H:%M')} (id: {merged_ev.id})."
+            f"Merged {total_merged_from} overlapping/duplicate event(s) into "
+            f"{len(merged_events)} event(s): '{last_ev.title}' on "
+            f"{st_dt.strftime('%A, %Y-%m-%d')} from {st_dt.strftime('%H:%M')} to "
+            f"{en_dt.strftime('%H:%M')} (id: {last_ev.id})."
         ),
         data={
-            "event": merged_ev.model_dump(mode="json"),
-            "merged_count": len(group),
-            "merged_titles": [e.title for e in group],
+            "event": last_ev.model_dump(mode="json"),
+            "merged_count": total_merged_from,
+            "merged_titles": [e.title for e in merged_events],
         },
     )

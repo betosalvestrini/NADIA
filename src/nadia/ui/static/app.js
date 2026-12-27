@@ -64,8 +64,15 @@
     lastWidgetData: null,
     resizingWidget: null,
     rightDockOpen: true,
+    chatCompanionOpen: true,
     leftRailCollapsed: false,
     alwaysShowMascot: true,
+    uiTier: "auto",
+    effectiveUiTier: "full",
+    hostRamTier: "16gb",
+    editingItem: null,
+    deleteArmed: false,
+    pollTimerId: null,
     toolsCache: [],
     toolsFilter: "all",
     toolsModalQuery: "",
@@ -267,8 +274,10 @@
           widget_sizes: state.widgetSizes,
           widget_location: ($("inpWidgetCity").value || "").trim(),
           right_dock_open: state.rightDockOpen,
+          chat_companion_open: state.chatCompanionOpen,
           left_rail_collapsed: state.leftRailCollapsed,
           always_show_mascot: state.alwaysShowMascot,
+          ui_tier: state.uiTier,
           ...extra,
         }),
       });
@@ -276,14 +285,31 @@
   };
 
   const applyLayoutState = () => {
-    $("companionDock").classList.toggle("collapsed", !state.rightDockOpen);
+    const isChat = state.activeView === "chat";
+    const dockOpen = isChat && state.chatCompanionOpen;
+    $("companionDock").classList.toggle("collapsed", !dockOpen);
+    if ($("btnChatDockShow")) $("btnChatDockShow").classList.toggle("hidden", !isChat || dockOpen);
     $("leftRail").classList.toggle("collapsed", Boolean(state.leftRailCollapsed));
-    const showFloat = state.alwaysShowMascot && state.activeView !== "chat";
+    const isLite = state.effectiveUiTier === "lite";
+    $("workspaceRoot").classList.toggle("ui-lite", isLite);
+    const showFloat = !isLite && state.alwaysShowMascot && !isChat;
     if ($("floatingMascot")) $("floatingMascot").classList.toggle("hidden", !showFloat);
     if (!showFloat && $("floatingChatPop")) $("floatingChatPop").classList.add("hidden");
     if (showFloat) applySavedFloatPos();
     setPressed($("btnAlwaysMascot"), state.alwaysShowMascot);
     setPressed($("btnAlwaysMascotWidgets"), state.alwaysShowMascot);
+    if ($("segUiTier")) {
+      $("segUiTier").querySelectorAll(".seg-btn").forEach((b) => setPressed(b, b.dataset.tier === state.uiTier));
+    }
+    if ($("uiTierHint")) {
+      $("uiTierHint").textContent = `Host: ${state.hostRamTier} · Active: ${state.effectiveUiTier.toUpperCase()}`;
+    }
+  };
+
+  const restartPollTimer = () => {
+    if (state.pollTimerId) clearInterval(state.pollTimerId);
+    const ms = state.effectiveUiTier === "lite" ? 15000 : 5000;
+    state.pollTimerId = setInterval(pollWidgets, ms);
   };
 
   const syncHeroVisibility = () => {
@@ -399,9 +425,11 @@
   };
 
   const closeAllDrawers = () => {
-    ["drawer", "chatsDrawer", "toolsDrawer", "settingsDrawer", "widgetExpandDrawer", "drawerBackdrop", "quickModelMenu"].forEach((id) => {
+    ["drawer", "chatsDrawer", "toolsDrawer", "settingsDrawer", "widgetExpandDrawer", "itemEditModal", "drawerBackdrop", "quickModelMenu"].forEach((id) => {
       if ($(id)) $(id).classList.add("hidden");
     });
+    state.editingItem = null;
+    state.deleteArmed = false;
     $("leftRail").classList.remove("mobile-open");
   };
 
@@ -696,72 +724,28 @@
 
   const openItemDetailDrawer = (item) => {
     closeAllDrawers();
-    const drawer = $("widgetExpandDrawer");
-    const titleEl = $("widgetExpandTitle");
-    const actionBtn = $("widgetExpandAction");
-    const body = $("widgetExpandBody");
-    titleEl.textContent = item.kind === "note" ? `Note #${item.id}` : `${item.label} #${item.id}`;
-    actionBtn.textContent = "Open Tasks →";
-    actionBtn.classList.remove("hidden");
-    actionBtn.onclick = () => { closeAllDrawers(); switchView("tasks"); };
-    body.innerHTML = "";
-
-    const meta = document.createElement("div");
-    meta.className = "chip-strip";
-    const kBadge = document.createElement("span");
-    kBadge.className = "mini-badge cold";
-    kBadge.textContent = item.kind === "note" ? "Note" : item.label;
-    meta.appendChild(kBadge);
-    if (item.kind !== "note") {
-      const sBadge = document.createElement("span");
-      sBadge.className = `mini-badge ${item.done ? "ok" : ""}`;
-      sBadge.textContent = item.done ? "done" : "pending";
-      meta.appendChild(sBadge);
+    state.editingItem = { ...item };
+    state.deleteArmed = false;
+    $("itemEditTitle").textContent = item.kind === "note" ? `Note #${item.id}` : `${item.label} #${item.id}`;
+    $("itemEditKindBadge").textContent = item.kind === "note" ? "Note" : `${item.label} · ${item.done ? "done" : "pending"}`;
+    $("itemEditMeta").textContent = item.created_at ? `Saved: ${String(item.created_at).replace("T", " ")}` : "";
+    $("inpEditItemText").value = item.text || "";
+    const showWhen = item.kind === "reminder";
+    $("lblEditItemWhen").classList.toggle("hidden", !showWhen);
+    if (showWhen) $("inpEditItemWhen").value = item.when || "";
+    const doneBtn = $("btnToggleItemEditDone");
+    if (item.kind === "note") {
+      doneBtn.classList.add("hidden");
+    } else {
+      doneBtn.classList.remove("hidden");
+      doneBtn.textContent = item.done ? "Mark Pending" : "Mark Done";
     }
-    if (item.when || item.created_at) {
-      const dBadge = document.createElement("span");
-      dBadge.className = "hint";
-      dBadge.textContent = item.when ? `When: ${item.when}` : String(item.created_at).replace("T", " ");
-      meta.appendChild(dBadge);
-    }
-    body.appendChild(meta);
-
-    const fullBox = document.createElement("div");
-    fullBox.className = "task-full-body";
-    renderMessageText(fullBox, item.text || "");
-    body.appendChild(fullBox);
-
-    const btnRow = document.createElement("div");
-    btnRow.className = "cal-btn-row";
-    if (item.kind !== "note") {
-      const tog = document.createElement("button");
-      tog.type = "button";
-      tog.className = "pill-btn primary-soft";
-      tog.textContent = item.done ? "Mark Pending" : "Mark Done";
-      tog.addEventListener("click", async () => {
-        await fetch("/nadia/ui/tasks/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: item.kind, id: item.id }) });
-        item.done = !item.done;
-        openItemDetailDrawer(item);
-        if (state.activeView === "tasks") loadTasksView();
-        pollWidgets();
-      });
-      btnRow.appendChild(tog);
-    }
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "pill-btn";
-    del.textContent = "Delete";
-    del.addEventListener("click", async () => {
-      await fetch(`/nadia/ui/tasks/${encodeURIComponent(item.kind)}/${encodeURIComponent(item.id)}`, { method: "DELETE" });
-      closeAllDrawers();
-      if (state.activeView === "tasks") loadTasksView();
-      pollWidgets();
-    });
-    btnRow.appendChild(del);
-    body.appendChild(btnRow);
-
-    drawer.classList.remove("hidden");
+    const delBtn = $("btnDeleteItemEdit");
+    delBtn.textContent = "Delete";
+    delBtn.classList.remove("confirming");
+    $("itemEditModal").classList.remove("hidden");
     $("drawerBackdrop").classList.remove("hidden");
+    $("inpEditItemText").focus();
   };
 
   // --- Expandable Floating Widget Windows (Calendar / Tasks / Weather) ---
@@ -1759,8 +1743,9 @@
       sleep_after_s: Number($("inpSleep").value) || 90,
       widgets: state.widgets, widget_sizes: state.widgetSizes,
       widget_location: ($("inpWidgetCity").value || "").trim(),
-      right_dock_open: state.rightDockOpen, left_rail_collapsed: state.leftRailCollapsed,
-      always_show_mascot: state.alwaysShowMascot,
+      right_dock_open: state.rightDockOpen, chat_companion_open: state.chatCompanionOpen,
+      left_rail_collapsed: state.leftRailCollapsed, always_show_mascot: state.alwaysShowMascot,
+      ui_tier: state.uiTier,
     };
     const r = await fetch("/nadia/ui/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     if (r.ok) { setPersonaName(payload.persona_name); applyLayoutState(); closeAllDrawers(); pollWidgets(true); }
@@ -1788,8 +1773,12 @@
     state.widgets = Array.isArray(pr.widgets) && pr.widgets.length ? pr.widgets : ["model_speed", "ram", "cpu", "calendar_next"];
     state.widgetSizes = (pr.widget_sizes && typeof pr.widget_sizes === "object") ? pr.widget_sizes : {};
     state.rightDockOpen = pr.right_dock_open !== false;
+    state.chatCompanionOpen = pr.chat_companion_open !== false;
     state.leftRailCollapsed = Boolean(pr.left_rail_collapsed);
     state.alwaysShowMascot = pr.always_show_mascot !== false;
+    state.uiTier = pr.ui_tier || "auto";
+    state.hostRamTier = pr.host_ram_tier || "16gb";
+    state.effectiveUiTier = pr.effective_ui_tier || (state.uiTier === "lite" ? "lite" : "full");
     $("inpWidgetCity").value = pr.widget_location || "";
     $("inpSleep").value = pr.sleep_after_s || 90;
 
@@ -1798,11 +1787,13 @@
     setPressed($("btnOcr"), state.opticalOcr);
     setSearchMode(pr.web_search_mode || "auto");
     applyTheme($("selTheme").value);
+
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.get("ui") === "lite" || qp.get("ui") === "full") state.effectiveUiTier = qp.get("ui");
     applyLayoutState();
     mascot.setAccessory($("selAccessory").value);
     await loadPackAndApply($("selMascot").value);
 
-    const qp = new URLSearchParams(window.location.search);
     if (qp.get("mascot")) { $("selMascot").value = qp.get("mascot"); await loadPackAndApply(qp.get("mascot")); }
     if (qp.get("theme")) { $("selTheme").value = qp.get("theme"); applyTheme(qp.get("theme")); }
     if (qp.get("acc")) { $("selAccessory").value = qp.get("acc"); mascot.setAccessory(qp.get("acc")); }
@@ -1812,7 +1803,7 @@
     syncHeroVisibility();
     await refreshConversations();
     pollWidgets();
-    setInterval(pollWidgets, 5000);
+    restartPollTimer();
     if (qp.get("ask")) sendMessage(qp.get("ask"));
   };
 
@@ -1921,11 +1912,66 @@
   document.querySelectorAll(".rail-nav .rail-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
   $("btnToggleLeftRail").addEventListener("click", () => { state.leftRailCollapsed = !state.leftRailCollapsed; applyLayoutState(); persistLayoutPrefs(); });
   $("btnMobileMenu").addEventListener("click", () => $("leftRail").classList.toggle("mobile-open"));
-  $("btnToggleRightDock").addEventListener("click", () => { state.rightDockOpen = !state.rightDockOpen; applyLayoutState(); persistLayoutPrefs(); });
-  $("btnCloseRightDock").addEventListener("click", () => { state.rightDockOpen = false; applyLayoutState(); persistLayoutPrefs(); });
+  $("btnCloseRightDock").addEventListener("click", () => { state.chatCompanionOpen = false; applyLayoutState(); persistLayoutPrefs(); });
+  if ($("btnChatDockShow")) $("btnChatDockShow").addEventListener("click", () => { state.chatCompanionOpen = true; applyLayoutState(); persistLayoutPrefs(); });
   const toggleAlwaysMascot = async () => { state.alwaysShowMascot = !state.alwaysShowMascot; applyLayoutState(); await persistLayoutPrefs(); };
   $("btnAlwaysMascot").addEventListener("click", toggleAlwaysMascot);
   $("btnAlwaysMascotWidgets").addEventListener("click", toggleAlwaysMascot);
+  if ($("segUiTier")) {
+    $("segUiTier").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", async () => {
+      state.uiTier = b.dataset.tier;
+      state.effectiveUiTier = (state.uiTier === "lite" || (state.uiTier === "auto" && state.hostRamTier === "4gb")) ? "lite" : "full";
+      applyLayoutState();
+      restartPollTimer();
+      await persistLayoutPrefs();
+    }));
+  }
+
+  // Floating Edit Modal actions (Save / Mark Done / Two-Step Delete)
+  $("btnCloseItemEdit").addEventListener("click", closeAllDrawers);
+  $("btnItemEditOpenTab").addEventListener("click", () => { closeAllDrawers(); switchView("tasks"); });
+  $("btnSaveItemEdit").addEventListener("click", async () => {
+    const it = state.editingItem;
+    if (!it) return;
+    const body = { text: $("inpEditItemText").value };
+    if (it.kind === "reminder") body.when = $("inpEditItemWhen").value;
+    const r = await fetch(`/nadia/ui/tasks/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.id)}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (r.ok) {
+      closeAllDrawers();
+      if (state.activeView === "tasks") loadTasksView();
+      pollWidgets();
+    }
+  });
+  $("btnToggleItemEditDone").addEventListener("click", async () => {
+    const it = state.editingItem;
+    if (!it || it.kind === "note") return;
+    const r = await fetch(`/nadia/ui/tasks/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.id)}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ done: !it.done }),
+    });
+    if (r.ok) {
+      it.done = !it.done;
+      openItemDetailDrawer(it);
+      if (state.activeView === "tasks") loadTasksView();
+      pollWidgets();
+    }
+  });
+  $("btnDeleteItemEdit").addEventListener("click", async () => {
+    const it = state.editingItem;
+    if (!it) return;
+    const btn = $("btnDeleteItemEdit");
+    if (!state.deleteArmed) {
+      state.deleteArmed = true;
+      btn.textContent = "Confirm Delete?";
+      btn.classList.add("confirming");
+      return;
+    }
+    await fetch(`/nadia/ui/tasks/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.id)}`, { method: "DELETE" });
+    closeAllDrawers();
+    if (state.activeView === "tasks") loadTasksView();
+    pollWidgets();
+  });
 
   // Draggable floating mascot (drag > 6px moves & persists; click toggles floating quick-chat!)
   if ($("floatingMascot")) {

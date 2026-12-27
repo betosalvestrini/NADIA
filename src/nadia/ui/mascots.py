@@ -255,6 +255,8 @@ class UiPreferences(BaseModel):
     right_dock_open: bool = True
     left_rail_collapsed: bool = False
     always_show_mascot: bool = True
+    ui_tier: Literal["auto", "lite", "full"] = "auto"
+    chat_companion_open: bool = True
 
 
 class CompanionUiGateResult(BaseModel):
