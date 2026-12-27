@@ -79,8 +79,8 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 ## Phase 4.5: Interactive Companion UI — Animated Customizable Mascot (`PASSED` — See [PHASE4_5_REPORT.md](PHASE4_5_REPORT.md))
 
-- [x] Built a lightweight offline companion UI (**`42.86 KB`** HTML/CSS/Canvas/WebAudio, `0` external CDNs) featuring an **animated pixel-art Shiba Inu** default mascot (plus built-in **Pixel Cat** pack) with all 6 reactive states: `idle`, `listening`, `thinking`, `searching`, `speaking`, and `sleep`.
-- [x] Added a **customizable mascot & theme system** supporting both `pixel_grid` JSON and `sprite_sheet` PNG/WebP/GIF packs hot-loaded from `~/.nadia/mascots/`, **5 themes**, **6 pixel accessories**, persona customization, atomic `ui_prefs.json`, and `nadia ui mascot list|init|validate`.
+- [x] Built a lightweight offline companion UI (**`42.86 KB`** HTML/CSS/Canvas/WebAudio, `0` external CDNs) featuring **Mochi** (animated `28×28` pixel-art Shiba Inu modeled after `assets/logo.jpg`) and **Latte** (white Shiba Inu) with all 6 reactive states: `idle`, `listening`, `thinking`, `searching`, `speaking`, and `sleep`.
+- [x] Added a **customizable mascot & theme system** supporting both `pixel_grid` JSON and `sprite_sheet` PNG/WebP/GIF packs hot-loaded from `~/.nadia/mascots/`, **6 themes** (default **`pumpkin-spice-mochi`** & dark **`vanilla-latte`**), **7 pixel accessories** (incl. **`visor` — Cyber Visor (Logo)**), persona customization, atomic `ui_prefs.json`, and `nadia ui mascot list|init|validate`.
 - [x] Wired **dual Chat + Browser Voice interaction** straight to `/v1/chat/completions` (opt-in `nadia_ui_events: true` SSE state sync), `/nadia/telemetry`, `/nadia/archive/render`, `/nadia/tools/audit`, `/nadia/voice/transcribe-bytes`, and `/nadia/voice/speak` (Web Audio RMS mouth lip-sync!).
 - [x] Enforced strict small-hardware UI memory ceiling: measured **`+6.14 MB` UI overhead** (`71.68 → 77.82 MB` gateway RSS, **`13×` under the `80 MB` cap**!).
 

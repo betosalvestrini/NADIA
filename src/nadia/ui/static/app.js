@@ -291,7 +291,7 @@
       mascot_id: $("selMascot").value,
       theme_id: $("selTheme").value,
       accessory: $("selAccessory").value,
-      persona_name: ($("inpPersonaName").value || "N.A.D.I.A.").trim(),
+      persona_name: ($("inpPersonaName").value || "Mochi").trim(),
       persona_prompt_addon: ($("inpPersonaAddon").value || "").trim(),
       auto_speak: $("chkAutoSpeak").checked,
       web_search_mode: $("selSearch").value,
@@ -333,10 +333,10 @@
 
     const pr = state.prefs;
     $("selMascot").value = pr.mascot_id || "shiba-default";
-    $("selTheme").value = pr.theme_id || "cozy-amber";
+    $("selTheme").value = pr.theme_id || "pumpkin-spice-mochi";
     $("selAccessory").value = pr.accessory || "none";
-    $("inpPersonaName").value = pr.persona_name || "N.A.D.I.A.";
-    $("personaTitle").textContent = pr.persona_name || "N.A.D.I.A.";
+    $("inpPersonaName").value = pr.persona_name || "Mochi";
+    $("personaTitle").textContent = pr.persona_name || "Mochi";
     $("inpPersonaAddon").value = pr.persona_prompt_addon || "";
     $("chkAutoSpeak").checked = Boolean(pr.auto_speak);
     $("selSearch").value = pr.web_search_mode || "auto";
@@ -455,7 +455,21 @@
     toggleDrawer(false);
     $("auditPanel").classList.add("hidden");
   });
-  $("selMascot").addEventListener("change", () => loadPackAndApply($("selMascot").value));
+  $("selMascot").addEventListener("change", async () => {
+    const id = $("selMascot").value;
+    await loadPackAndApply(id);
+    const meta = state.mascots.find((m) => m.id === id);
+    if (meta) {
+      if (meta.default_theme) {
+        $("selTheme").value = meta.default_theme;
+        applyTheme(meta.default_theme);
+      }
+      if (meta.persona_name) {
+        $("inpPersonaName").value = meta.persona_name;
+        $("personaTitle").textContent = meta.persona_name;
+      }
+    }
+  });
   $("selTheme").addEventListener("change", () => applyTheme($("selTheme").value));
   $("selAccessory").addEventListener("change", () => mascot.setAccessory($("selAccessory").value));
   $("btnSavePrefs").addEventListener("click", savePrefs);

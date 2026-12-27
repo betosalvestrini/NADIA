@@ -9,10 +9,10 @@
 
 ## 1. Plain-English Summary
 
-Phase 4.5 gives N.A.D.I.A. a cozy, zero-bloat **animated pixel-art companion window** starring the default **Shiba Inu** (plus a built-in **Pixel Cat** pack) — served straight from the existing local gateway with **zero external CDNs, zero Node/Electron bloat, and zero paid cloud dependencies**:
+Phase 4.5 gives N.A.D.I.A. a cozy, zero-bloat **animated `28×28` pixel-art companion window** starring **Mochi** (default ginger Shiba Inu modeled after `assets/logo.jpg`) and **Latte** (white cream Shiba Inu) — served straight from the existing local gateway with **zero external CDNs, zero Node/Electron bloat, and zero paid cloud dependencies**:
 
-- **Reacts live to what N.A.D.I.A. is doing:** `idle` (breathing + tail wag + blink), `listening` (perked ears + live mic wave meter), `thinking` (glancing + rising thought dots), `searching` (sparkling pixel magnifying glass when running tools, web search, or OCR), `speaking` (mouth & tail synced to real TTS audio RMS!), and `sleep` (snoozing with rising `Zzz` after inactivity or RAM pressure).
-- **100% customizable without touching core code:** Switch between built-in or user-supplied mascot packs (`pixel_grid` JSON or `sprite_sheet` PNG/WebP/GIF), **5 themes** (`cozy-amber`, `midnight-terminal`, `matcha-sage`, `cyber-teal`, `paper-light`), **6 pixel accessory overlays** (`none`, `scarf`, `glasses`, `headphones`, `crown`, `bandana`), persona name/flavor, and sleep timeout — saved atomically to `~/.nadia/ui_prefs.json`.
+- **Reacts live to what N.A.D.I.A. is doing:** `idle` (tail wag + friendly blink), `listening` (6 glowing cyan orbital dots matching the repo logo!), `thinking` (glancing + rising thought dots), `searching` (sparkling pixel magnifying glass when running tools, web search, or OCR), `speaking` (mouth & tail synced to real TTS audio RMS!), and `sleep` (snoozing with crisp 4×4 pixel `Z` after inactivity or RAM pressure).
+- **100% customizable without touching core code:** Switch between **Mochi** (`pumpkin-spice-mochi` default orange/brown theme), **Latte** (dark `vanilla-latte` theme), or user-supplied mascot packs (`pixel_grid` JSON or `sprite_sheet` PNG/WebP/GIF), **6 themes**, **7 pixel accessory overlays** (including the iconic **`visor` — Cyber Visor (Logo)**, `scarf`, `glasses`, `headphones`, `crown`, `bandana`), persona name/flavor, and sleep timeout — saved atomically to `~/.nadia/ui_prefs.json`.
 - **Dual Chat + Browser Voice:** Click **Talk** to record `16 kHz` mono PCM-16 WAV straight in the browser → Silero VAD → tier-matched STT, and toggle **Auto-Speak** for sentence-queued WAV replies animated in real-time sync with Web Audio RMS amplitude.
 - **Tiny footprint:** The entire offline frontend (`index.html`, `style.css`, `mascot.js`, `voice.js`, `app.js`) totals **`42.86 KB`** and added only **`+6.14 MB`** to the live gateway RSS (`71.68 → 77.82 MB`).
 
@@ -38,7 +38,7 @@ Phase 4.5 gives N.A.D.I.A. a cozy, zero-bloat **animated pixel-art companion win
 
 ## 3. Architecture & New Surface
 
-- **Mascot & Prefs Engine:** [`src/nadia/ui/mascots.py`](../src/nadia/ui/mascots.py), built-in packs [`shiba-default.json`](../src/nadia/ui/packs/shiba-default.json) & [`pixel-cat.json`](../src/nadia/ui/packs/pixel-cat.json).
+- **Mascot & Prefs Engine:** [`src/nadia/ui/mascots.py`](../src/nadia/ui/mascots.py), built-in `28×28` packs [`shiba-default.json`](../src/nadia/ui/packs/shiba-default.json) (**Mochi**) & [`shiba-latte.json`](../src/nadia/ui/packs/shiba-latte.json) (**Latte**).
 - **Offline Frontend (`42.86 KB`):** `src/nadia/ui/static/{index.html, style.css, mascot.js, voice.js, app.js}`.
 - **Gateway Routes:** [`src/nadia/server/routes_ui.py`](../src/nadia/server/routes_ui.py)
   - `GET /` (redirect → `/ui`), `GET /ui`, `GET /ui/static/{filename}`

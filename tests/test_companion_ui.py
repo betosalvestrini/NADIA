@@ -37,12 +37,19 @@ def test_builtin_mascot_packs_valid() -> None:
     packs = discover_mascot_packs()
     ids = [p.id for p in packs]
     assert "shiba-default" in ids
-    assert "pixel-cat" in ids
-    shiba = next(p for p in packs if p.id == "shiba-default")
-    assert shiba.builtin is True
-    assert shiba.sprite_mode == "pixel_grid"
-    assert shiba.pixel_grid is not None
-    assert set(REQUIRED_MASCOT_STATES).issubset(set(shiba.pixel_grid.frames.keys()))
+    assert "shiba-latte" in ids
+    assert "pixel-cat" not in ids
+    mochi = next(p for p in packs if p.id == "shiba-default")
+    assert mochi.builtin is True
+    assert mochi.persona_name == "Mochi"
+    assert mochi.default_theme == "pumpkin-spice-mochi"
+    assert mochi.sprite_mode == "pixel_grid"
+    assert mochi.pixel_grid is not None
+    assert mochi.pixel_grid.width == 28 and mochi.pixel_grid.height == 28
+    assert set(REQUIRED_MASCOT_STATES).issubset(set(mochi.pixel_grid.frames.keys()))
+    latte = next(p for p in packs if p.id == "shiba-latte")
+    assert latte.persona_name == "Latte"
+    assert latte.default_theme == "vanilla-latte"
 
 
 def test_custom_packs_hot_load_and_asset_sandbox(tmp_path: Path) -> None:
@@ -72,7 +79,7 @@ def test_custom_packs_hot_load_and_asset_sandbox(tmp_path: Path) -> None:
 
         listed = client.get("/nadia/ui/mascots").json()
         ids = {m["id"] for m in listed["mascots"]}
-        assert {"shiba-default", "pixel-cat", "blue-fox", "tiny-bot"}.issubset(ids)
+        assert {"shiba-default", "shiba-latte", "blue-fox", "tiny-bot"}.issubset(ids)
         assert "broken-pack" not in ids
 
         detail = client.get("/nadia/ui/mascots/blue-fox")
@@ -108,25 +115,30 @@ def test_ui_static_themes_and_prefs_persistence(tmp_path: Path) -> None:
 
         assert client.get("/ui/static/..%2F__init__.py").status_code in {403, 404}
         themes = client.get("/nadia/ui/themes").json()
-        assert len(themes["themes"]) >= 5
-        assert len(themes["accessories"]) >= 6
+        theme_ids = {t["id"] for t in themes["themes"]}
+        acc_ids = {a["id"] for a in themes["accessories"]}
+        assert {"pumpkin-spice-mochi", "vanilla-latte"}.issubset(theme_ids)
+        assert "visor" in acc_ids
+        assert len(themes["themes"]) >= 6
+        assert len(themes["accessories"]) >= 7
 
         saved = client.post(
             "/nadia/ui/prefs",
             json={
-                "mascot_id": "pixel-cat",
-                "theme_id": "matcha-sage",
-                "accessory": "glasses",
-                "persona_name": "Mochi",
+                "mascot_id": "shiba-latte",
+                "theme_id": "vanilla-latte",
+                "accessory": "visor",
+                "persona_name": "Latte",
                 "auto_speak": True,
                 "sleep_after_s": 120,
             },
         )
         assert saved.status_code == 200
         loaded = client.get("/nadia/ui/prefs").json()
-        assert loaded["mascot_id"] == "pixel-cat"
-        assert loaded["theme_id"] == "matcha-sage"
-        assert loaded["accessory"] == "glasses"
+        assert loaded["mascot_id"] == "shiba-latte"
+        assert loaded["theme_id"] == "vanilla-latte"
+        assert loaded["accessory"] == "visor"
+        assert loaded["persona_name"] == "Latte"
         assert loaded["auto_speak"] is True
 
 

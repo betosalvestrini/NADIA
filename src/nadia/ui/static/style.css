@@ -1,12 +1,12 @@
 :root {
-  --bg: #1b1512;
-  --panel: #261e19;
-  --panel-alt: #31261f;
-  --accent: #f09a3e;
-  --accent-soft: rgba(240, 154, 62, 0.18);
+  --bg: #1b1410;
+  --panel: #261c16;
+  --panel-alt: #32251d;
+  --accent: #e88235;
+  --accent-soft: rgba(232, 130, 53, 0.18);
   --text: #fbf3e8;
-  --muted: #c0ab96;
-  --border: #46362c;
+  --muted: #c4ad98;
+  --border: #4a3629;
 }
 
 * { box-sizing: border-box; }

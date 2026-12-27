@@ -51,16 +51,28 @@ class MascotTheme(BaseModel):
 
 BUILTIN_THEMES: list[MascotTheme] = [
     MascotTheme(
-        id="cozy-amber",
-        name="Cozy Amber (Shiba)",
-        bg="#1b1512",
-        panel="#261e19",
-        panel_alt="#31261f",
-        accent="#f09a3e",
-        accent_soft="rgba(240, 154, 62, 0.18)",
+        id="pumpkin-spice-mochi",
+        name="Pumpkin Spice Mochi",
+        bg="#1b1410",
+        panel="#261c16",
+        panel_alt="#32251d",
+        accent="#e88235",
+        accent_soft="rgba(232, 130, 53, 0.18)",
         text="#fbf3e8",
-        muted="#c0ab96",
-        border="#46362c",
+        muted="#c4ad98",
+        border="#4a3629",
+    ),
+    MascotTheme(
+        id="vanilla-latte",
+        name="Vanilla Latte",
+        bg="#141316",
+        panel="#1d1b20",
+        panel_alt="#27242b",
+        accent="#f2e4cf",
+        accent_soft="rgba(242, 228, 207, 0.16)",
+        text="#faf6ef",
+        muted="#b9b0a3",
+        border="#3a353e",
     ),
     MascotTheme(
         id="midnight-terminal",
@@ -114,6 +126,7 @@ BUILTIN_THEMES: list[MascotTheme] = [
 
 BUILTIN_ACCESSORIES: list[dict[str, str]] = [
     {"id": "none", "name": "None"},
+    {"id": "visor", "name": "Cyber Visor (Logo)"},
     {"id": "scarf", "name": "Cozy Scarf"},
     {"id": "glasses", "name": "Pixel Glasses"},
     {"id": "headphones", "name": "Headphones"},
@@ -160,9 +173,9 @@ class MascotPack(BaseModel):
     version: str = "1.0.0"
     description: str = ""
     builtin: bool = False
-    persona_name: str = "N.A.D.I.A."
+    persona_name: str = "Mochi"
     persona_prompt_addon: str = ""
-    default_theme: str = "cozy-amber"
+    default_theme: str = "pumpkin-spice-mochi"
     default_accessory: str = "none"
     sprite_mode: Literal["pixel_grid", "sprite_sheet"]
     pixel_grid: PixelGridConfig | None = None
@@ -212,9 +225,9 @@ class UiPreferences(BaseModel):
     """Persisted user customization preferences for the Companion UI."""
 
     mascot_id: str = "shiba-default"
-    theme_id: str = "cozy-amber"
+    theme_id: str = "pumpkin-spice-mochi"
     accessory: str = "none"
-    persona_name: str = "N.A.D.I.A."
+    persona_name: str = "Mochi"
     persona_prompt_addon: str = ""
     auto_speak: bool = False
     web_search_mode: str = "auto"
@@ -346,11 +359,13 @@ def discover_mascot_packs(
             except Exception as exc:
                 logger.warning("Skipping invalid custom mascot pack %s: %s", manifest, exc)
 
-    # Sort with shiba-default first, then built-ins, then custom packs alphabetically.
+    # Sort with Mochi (shiba-default) first, Latte (shiba-latte) second, then custom packs.
     def _sort_key(p: MascotPack) -> tuple[int, str]:
         if p.id == "shiba-default":
             return (0, p.id)
-        return (1 if p.builtin else 2, p.name.lower())
+        if p.id == "shiba-latte":
+            return (1, p.id)
+        return (2 if p.builtin else 3, p.name.lower())
 
     return sorted(packs.values(), key=_sort_key)
 
@@ -505,7 +520,7 @@ def scaffold_custom_mascot_pack(
         "version": "1.0.0",
         "description": "Custom sprite-sheet mascot pack (edit sprites.png).",
         "persona_name": name.strip() or "N.A.D.I.A.",
-        "default_theme": "cozy-amber",
+        "default_theme": "pumpkin-spice-mochi",
         "default_accessory": "none",
         "sprite_mode": "sprite_sheet",
         "sprite_sheet": {

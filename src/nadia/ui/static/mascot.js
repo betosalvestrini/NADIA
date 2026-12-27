@@ -135,51 +135,91 @@ class MascotCanvas {
   _drawAccessoryOverlay(grid, pxW, pxH) {
     if (!this.accessory || this.accessory === "none") return;
     const anchors = grid.accessory_anchor || {};
-    const head = anchors.head || [8, 5];
-    const eyes = anchors.eyes || [5, 9];
-    const neck = anchors.neck || [8, 13];
+    const head = anchors.head || [13, 6];
+    const eyes = anchors.eyes || [9, 11];
+    const neck = anchors.neck || [13, 18];
+    const isLarge = grid.width >= 24;
 
-    if (this.accessory === "scarf") {
-      for (let x = neck[0] - 4; x <= neck[0] + 5; x++) {
+    if (this.accessory === "visor") {
+      // Iconic glowing cyan Cyber Visor straight from NADIA/assets/logo.jpg!
+      const x0 = isLarge ? 7 : 3;
+      const x1 = isLarge ? 20 : 14;
+      const y = eyes[1];
+      this._drawPixel(pxW, pxH, x0 - 1, y, "#0c4a6e");
+      this._drawPixel(pxW, pxH, x1 + 1, y, "#0c4a6e");
+      for (let x = x0; x <= x1; x++) {
+        this._drawPixel(pxW, pxH, x, y - 1, "#0b5e7a");
+        this._drawPixel(pxW, pxH, x, y, "#22e6ff");
+        this._drawPixel(pxW, pxH, x, y + 1, "#0ea5c6");
+      }
+      for (let x = x0 + 2; x <= x1 - 2; x++) {
+        this._drawPixel(pxW, pxH, x, y, "#a5f9ff");
+      }
+    } else if (this.accessory === "scarf") {
+      const span = isLarge ? 5 : 4;
+      for (let x = neck[0] - span; x <= neck[0] + span + 1; x++) {
         this._drawPixel(pxW, pxH, x, neck[1], "#e63946");
       }
       this._drawPixel(pxW, pxH, neck[0] + 2, neck[1] + 1, "#e63946");
+      this._drawPixel(pxW, pxH, neck[0] + 3, neck[1] + 1, "#e63946");
       this._drawPixel(pxW, pxH, neck[0] + 2, neck[1] + 2, "#b5172e");
+      this._drawPixel(pxW, pxH, neck[0] + 3, neck[1] + 2, "#b5172e");
     } else if (this.accessory === "bandana") {
-      for (let x = neck[0] - 4; x <= neck[0] + 5; x++) {
+      const span = isLarge ? 5 : 4;
+      for (let x = neck[0] - span; x <= neck[0] + span + 1; x++) {
         this._drawPixel(pxW, pxH, x, neck[1], "#0ea5e9");
       }
-      this._drawPixel(pxW, pxH, neck[0], neck[1] + 1, "#38bdf8");
-      this._drawPixel(pxW, pxH, neck[0] + 1, neck[1] + 1, "#38bdf8");
+      for (let x = neck[0] - 1; x <= neck[0] + 2; x++) {
+        this._drawPixel(pxW, pxH, x, neck[1] + 1, "#38bdf8");
+      }
+      this._drawPixel(pxW, pxH, neck[0], neck[1] + 2, "#7dd3fc");
+      this._drawPixel(pxW, pxH, neck[0] + 1, neck[1] + 2, "#7dd3fc");
     } else if (this.accessory === "glasses") {
       const y = eyes[1];
       const lx = eyes[0];
-      const rx = eyes[0] + 7;
-      for (let dx = -1; dx <= 1; dx++) {
+      const rx = isLarge ? 17 : eyes[0] + 7;
+      for (let dx = -1; dx <= 2; dx++) {
         this._drawPixel(pxW, pxH, lx + dx, y - 1, "#1e293b");
-        this._drawPixel(pxW, pxH, lx + dx, y + 1, "#1e293b");
+        this._drawPixel(pxW, pxH, lx + dx, y + 2, "#1e293b");
         this._drawPixel(pxW, pxH, rx + dx, y - 1, "#1e293b");
-        this._drawPixel(pxW, pxH, rx + dx, y + 1, "#1e293b");
+        this._drawPixel(pxW, pxH, rx + dx, y + 2, "#1e293b");
       }
-      for (let x = lx + 2; x <= rx - 2; x++) {
+      this._drawPixel(pxW, pxH, lx - 1, y, "#1e293b");
+      this._drawPixel(pxW, pxH, lx - 1, y + 1, "#1e293b");
+      this._drawPixel(pxW, pxH, rx + 2, y, "#1e293b");
+      this._drawPixel(pxW, pxH, rx + 2, y + 1, "#1e293b");
+      for (let x = lx + 2; x <= rx - 1; x++) {
         this._drawPixel(pxW, pxH, x, y, "#1e293b");
       }
     } else if (this.accessory === "headphones") {
       const yTop = head[1] - 1;
-      for (let x = 2; x <= 15; x++) this._drawPixel(pxW, pxH, x, yTop, "#334155");
-      for (let y = yTop + 1; y <= 10; y++) {
-        this._drawPixel(pxW, pxH, 1, y, "#38bdf8");
-        this._drawPixel(pxW, pxH, 16, y, "#38bdf8");
+      const xL = isLarge ? 6 : 2;
+      const xR = isLarge ? 21 : 15;
+      for (let x = xL; x <= xR; x++) this._drawPixel(pxW, pxH, x, yTop, "#334155");
+      for (let y = yTop + 1; y <= (isLarge ? 13 : 10); y++) {
+        this._drawPixel(pxW, pxH, xL - 1, y, "#38bdf8");
+        this._drawPixel(pxW, pxH, xR + 1, y, "#38bdf8");
+      }
+      if (isLarge) {
+        this._drawPixel(pxW, pxH, xL, 11, "#0ea5e9");
+        this._drawPixel(pxW, pxH, xL, 12, "#0ea5e9");
+        this._drawPixel(pxW, pxH, xR, 11, "#0ea5e9");
+        this._drawPixel(pxW, pxH, xR, 12, "#0ea5e9");
       }
     } else if (this.accessory === "crown") {
       const y = head[1] - 1;
       const cx = head[0];
       for (let x = cx - 2; x <= cx + 3; x++) this._drawPixel(pxW, pxH, x, y, "#ffd166");
       this._drawPixel(pxW, pxH, cx - 2, y - 1, "#ffd166");
-      this._drawPixel(pxW, pxH, cx, y - 2, "#ffd166");
+      this._drawPixel(pxW, pxH, cx - 2, y - 2, "#ffd166");
+      this._drawPixel(pxW, pxH, cx, y - 1, "#ffd166");
       this._drawPixel(pxW, pxH, cx + 1, y - 1, "#ffd166");
+      this._drawPixel(pxW, pxH, cx, y - 2, "#ffd166");
+      this._drawPixel(pxW, pxH, cx + 1, y - 2, "#ffd166");
       this._drawPixel(pxW, pxH, cx + 3, y - 1, "#ffd166");
-      this._drawPixel(pxW, pxH, cx, y - 1, "#ef4444");
+      this._drawPixel(pxW, pxH, cx + 3, y - 2, "#ffd166");
+      this._drawPixel(pxW, pxH, cx, y, "#ef4444");
+      this._drawPixel(pxW, pxH, cx + 1, y, "#ef4444");
     }
   }
 
