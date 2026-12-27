@@ -2021,6 +2021,7 @@
     pollWidgets();
     restartPollTimer();
     if (qp.get("view")) switchView(qp.get("view"));
+    if (qp.get("quickchat") === "1" && state.activeView !== "chat") toggleFloatingChat();
     if (qp.get("settings")) openSettings(qp.get("settings"));
     if (qp.get("ask")) sendMessage(qp.get("ask"));
   };

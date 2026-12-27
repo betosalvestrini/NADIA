@@ -40,6 +40,11 @@ N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://12
 | <img src="assets/ui_full_tools.png" alt="N.A.D.I.A. Hot and Cold Tools View" width="460" /> | <img src="assets/ui_full_integrations.png" alt="N.A.D.I.A. Integrations and Google OAuth" width="460" /> |
 | *Search, filter, enable/disable, unload cold tools, or generate new safe tools with your local model.* | *Connect `.ics`, CalDAV, or writable Google Calendar via OAuth + live write-permission toggle.* |
 
+<p align="center">
+  <img src="assets/ui_full_quickchat.png" alt="N.A.D.I.A. Floating Quick-Chat Window on Non-Chat Tabs" width="680" /><br />
+  <em>Draggable floating Quick-Chat popup (with voice mic) accessible from any non-Chat tab without leaving the page.</em>
+</p>
+
 ### 10 Animated Pixel-Art Mascots, Fitted Accessories & 7 Built-In Themes
 
 Every mascot ships as a crisp `28×28` animated sprite with **6 reactive states** (`idle`, `listening`, `thinking`, `searching`, `speaking` with audio lip-sync, and `sleep`), plus **bespoke per-mascot animated accessories** (`visor`, `scarf`, `glasses`, `headphones`, `crown`, `bandana`) that track every frame via `frame_offsets`. Drop custom JSON or sprite-sheet packs into `~/.nadia/mascots/` (`nadia ui mascot init my-pet`).
