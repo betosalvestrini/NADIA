@@ -1,6 +1,11 @@
 """Built-in tools for N.A.D.I.A. models (web search, everyday assistant tools, prompts)."""
 
-from nadia.tools.assistant_prompt import build_nadia_system_prompt, should_auto_web_search
+from nadia.tools.assistant_prompt import (
+    build_nadia_system_prompt,
+    normalize_stt_query,
+    resolve_followup_search_query,
+    should_auto_web_search,
+)
 from nadia.tools.assistant_tools import (
     ToolExecutionResult,
     add_note,
@@ -45,6 +50,8 @@ __all__ = [
     "list_notes",
     "list_reminders",
     "list_timers",
+    "normalize_stt_query",
+    "resolve_followup_search_query",
     "route_assistant_tool",
     "search_web_live",
     "set_timer",

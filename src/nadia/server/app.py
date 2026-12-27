@@ -26,7 +26,12 @@ from nadia.catalog.sidecars import SidecarKind, recommend_full_stack, recommend_
 from nadia.deploy.planner import DeploymentPlan
 from nadia.server.routes_multimodal import register_multimodal_routes
 from nadia.server.routes_sessions import register_session_routes
-from nadia.tools.assistant_prompt import build_nadia_system_prompt, should_auto_web_search
+from nadia.tools.assistant_prompt import (
+    build_nadia_system_prompt,
+    normalize_stt_query,
+    resolve_followup_search_query,
+    should_auto_web_search,
+)
 from nadia.tools.assistant_tools import route_assistant_tool
 from nadia.tools.web_search import format_search_context, search_web_live
 
@@ -235,7 +240,8 @@ def create_app(
                 )
 
         if use_tools and user_query:
-            tool_result = await anyio.to_thread.run_sync(route_assistant_tool, user_query)
+            tool_query = normalize_stt_query(user_query)
+            tool_result = await anyio.to_thread.run_sync(route_assistant_tool, tool_query)
             if tool_result is not None:
                 context_blocks.append(f"[TOOL RESULT - {tool_result.tool}]\n{tool_result.summary}")
 
@@ -260,10 +266,11 @@ def create_app(
             )
 
         if do_search and user_query:
-            search_hits = search_web_live(user_query, max_results=4)
+            search_query = resolve_followup_search_query(messages, user_query)
+            search_hits = search_web_live(search_query, max_results=4)
             if search_hits:
                 context_blocks.append(
-                    format_search_context(user_query, search_hits, voice_mode=voice_mode)
+                    format_search_context(search_query, search_hits, voice_mode=voice_mode)
                 )
 
         if context_blocks:

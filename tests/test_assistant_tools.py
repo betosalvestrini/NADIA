@@ -213,3 +213,36 @@ def test_multiturn_injects_context_before_latest_user_message() -> None:
     assert sent_msgs[-1]["role"] == "user"
     assert "[WEB SEARCH FACTS" in sent_msgs[-1]["content"]
     assert "Black Widow and Hawkeye" in sent_msgs[-1]["content"]
+
+
+def test_stt_homophone_and_followup_query_resolution() -> None:
+    from nadia.tools import (
+        build_nadia_system_prompt,
+        normalize_stt_query,
+        resolve_followup_search_query,
+    )
+
+    p_voice = build_nadia_system_prompt(voice_mode=True)
+    assert "speech-to-text" in p_voice.lower()
+    assert "lease" in p_voice.lower()
+
+    assert normalize_stt_query("What is the whether in Madrid?") == "What is the weather in Madrid?"
+    assert normalize_stt_query("Can you lease her MCU appearances?") == (
+        "Can you list her MCU appearances?"
+    )
+
+    conv = [
+        {"role": "user", "content": "Who is Florence Pugh?"},
+        {"role": "assistant", "content": "Florence Pugh is an English actress."},
+        {"role": "user", "content": "Can you lease her MCU appearances?"},
+    ]
+    resolved = resolve_followup_search_query(conv, "Can you lease her MCU appearances?")
+    assert "Florence Pugh" in resolved
+    assert "list" in resolved.lower()
+    assert "lease" not in resolved.lower()
+
+    standalone = resolve_followup_search_query(
+        [{"role": "user", "content": "What are Florence Pugh's MCU appearances?"}],
+        "What are Florence Pugh's MCU appearances?",
+    )
+    assert standalone == "What are Florence Pugh's MCU appearances?"

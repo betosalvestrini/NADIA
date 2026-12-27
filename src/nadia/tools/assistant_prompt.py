@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from typing import Any
 
 _GREETINGS = {
     "hi", "hello", "hey", "yo", "sup", "thanks", "thank you", "ok", "okay", "bye", "goodbye",
@@ -99,10 +100,18 @@ def build_nadia_system_prompt(
         if voice_mode
         else "Be concise, clear, accurate, and friendly."
     )
+    stt_note = (
+        "User input may come from speech-to-text and contain small phonetic errors or homophones "
+        "(for example, 'lease' instead of 'list', 'whether' instead of 'weather', or a slightly "
+        "garbled name). Use the conversation context to silently infer the user's obvious "
+        "intended meaning and answer that directly—never take an obvious speech-to-text typo "
+        "literally. "
+    )
     return (
         f"You are N.A.D.I.A., a helpful, privacy-first personal assistant running locally "
         f"on the user's device{model_note}. Today is {today}. "
         f"You can: {caps_str} "
+        f"{stt_note}"
         "If asked what you can do, briefly list these real capabilities in friendly language. "
         "For factual questions about people, movies, news, dates, or real-world events, rely on "
         "[TOOL RESULT] or [WEB SEARCH FACTS] and synthesize all relevant snippets completely. "
@@ -111,6 +120,56 @@ def build_nadia_system_prompt(
         "them. If neither tools nor search provide facts, say so honestly. "
         f"{style}"
     )
+
+
+_STT_HOMOPHONE_FIXES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\blease\b(?=\s+(?:her|his|their|the|all|my)\b)", re.I), "list"),
+    (re.compile(r"\bwhether\b(?=\s+(?:in|for|today|right now|like)\b)", re.I), "weather"),
+)
+
+_PRONOUN_RE = re.compile(
+    r"\b(she|he|her|his|him|they|them|their|it|its|that|this)\b", re.I
+)
+
+_TOPIC_STOP_WORDS = {
+    "who", "what", "when", "where", "why", "how", "is", "are", "was", "were", "tell", "me",
+    "about", "can", "could", "would", "you", "the", "a", "an", "do", "does", "did", "please",
+    "show", "give", "list", "lease", "of", "in", "on", "for", "to", "and", "or",
+}
+
+
+def normalize_stt_query(query: str) -> str:
+    """Fix high-precision speech-to-text homophones for tool/search routing."""
+    cleaned = query.strip()
+    for pat, repl in _STT_HOMOPHONE_FIXES:
+        cleaned = pat.sub(repl, cleaned)
+    return cleaned
+
+
+def resolve_followup_search_query(messages: list[dict[str, Any]], user_query: str) -> str:
+    """Fix STT homophones and prepend prior topic keywords for pronoun follow-up queries."""
+    cleaned = normalize_stt_query(user_query)
+    if not cleaned or not _PRONOUN_RE.search(cleaned):
+        return cleaned
+
+    user_msgs = [
+        str(m.get("content") or "").strip()
+        for m in messages
+        if m.get("role") == "user" and str(m.get("content") or "").strip()
+    ]
+    if len(user_msgs) < 2:
+        return cleaned
+
+    prev_q = user_msgs[-2]
+    prev_words = [
+        w for w in re.findall(r"[A-Za-z0-9'\-]+", prev_q) if w.lower() not in _TOPIC_STOP_WORDS
+    ]
+    if not prev_words:
+        return cleaned
+    topic = " ".join(prev_words[:4])
+    if topic.lower() in cleaned.lower():
+        return cleaned
+    return f"{topic} {cleaned}"
 
 
 def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
