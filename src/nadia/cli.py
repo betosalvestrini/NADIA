@@ -190,6 +190,7 @@ def _execute_serve(
     web_search: bool = False,
     web_search_mode: str | None = None,
     assistant_tools: bool = True,
+    allow_side_effects: bool = False,
     default_system_prompt: bool = True,
     optical_recall: bool = False,
     threads: int | None = None,
@@ -269,6 +270,7 @@ def _execute_serve(
             backend_pid=os.getpid(),
             web_search_mode=resolved_ws_mode,
             assistant_tools_enabled=assistant_tools,
+            allow_side_effects=allow_side_effects,
             default_system_prompt=default_system_prompt,
             optical_recall_enabled=optical_recall,
         )
@@ -289,6 +291,7 @@ def _execute_serve(
             backend_pid=proc.pid,
             web_search_mode=resolved_ws_mode,
             assistant_tools_enabled=assistant_tools,
+            allow_side_effects=allow_side_effects,
             default_system_prompt=default_system_prompt,
             optical_recall_enabled=optical_recall,
         )
@@ -879,7 +882,12 @@ def serve(
     assistant_tools: bool = typer.Option(
         True,
         "--assistant-tools/--no-assistant-tools",
-        help="Enable built-in weather, time, calc, notes, reminders, and timer tools.",
+        help="Enable guardrailed everyday assistant tools (weather, files, calc, web, notes).",
+    ),
+    allow_side_effects: bool = typer.Option(
+        False,
+        "--allow-side-effects/--no-side-effects",
+        help="Opt in to side-effect tools like open_url (default: blocked).",
     ),
     default_prompt: bool = typer.Option(
         True,
@@ -923,6 +931,7 @@ def serve(
         web_search=web_search,
         web_search_mode=web_search_mode,
         assistant_tools=assistant_tools,
+        allow_side_effects=allow_side_effects,
         default_system_prompt=default_prompt,
         optical_recall=optical_recall,
         threads=threads,

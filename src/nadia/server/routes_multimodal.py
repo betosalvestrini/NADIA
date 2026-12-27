@@ -23,6 +23,7 @@ from nadia_voice import (
 )
 
 from nadia.tools.assistant_tools import list_available_tools, route_assistant_tool
+from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool, read_audit_log
 
 
 def register_multimodal_routes(
@@ -33,20 +34,34 @@ def register_multimodal_routes(
     upstream_url: str | None,
     model_id: str,
     budget_gb: float,
+    tool_policy: ToolPolicy | None = None,
 ) -> None:
     """Attach /nadia/archive*, /nadia/ocr, /nadia/recall, /nadia/voice/*, and /nadia/tools."""
+    pol = tool_policy if tool_policy is not None else ToolPolicy()
 
     @app.get("/nadia/tools")
     async def nadia_tools_list() -> dict[str, Any]:
         tools = list_available_tools()
         return {"count": len(tools), "tools": tools}
 
+    @app.get("/nadia/tools/audit")
+    async def nadia_tools_audit(limit: int = 20) -> dict[str, Any]:
+        entries = read_audit_log(limit=limit, policy=pol)
+        return {"count": len(entries), "entries": entries}
+
     @app.post("/nadia/tools/run")
     async def nadia_tools_run(request: Request) -> dict[str, Any]:
         body: dict[str, Any] = await request.json()
+        name = str(body.get("name") or "").strip()
+        if name:
+            args = body.get("args") or {}
+            res = await anyio.to_thread.run_sync(
+                lambda: execute_guarded_tool(name, dict(args), policy=pol)
+            )
+            return {"matched": True, "result": res.model_dump(mode="json")}
         query = str(body.get("query") or "").strip()
         if not query:
-            raise HTTPException(status_code=400, detail="Provide non-empty 'query'.")
+            raise HTTPException(status_code=400, detail="Provide non-empty 'query' or 'name'.")
         res = await anyio.to_thread.run_sync(route_assistant_tool, query)
         if res is None:
             return {"matched": False, "result": None}

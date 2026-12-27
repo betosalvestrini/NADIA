@@ -26,6 +26,7 @@ from nadia.catalog.sidecars import SidecarKind, recommend_full_stack, recommend_
 from nadia.deploy.planner import DeploymentPlan
 from nadia.server.routes_multimodal import register_multimodal_routes
 from nadia.server.routes_sessions import register_session_routes
+from nadia.tools.agent_loop import parse_tool_call, strip_tool_call_markup
 from nadia.tools.assistant_prompt import (
     build_nadia_system_prompt,
     normalize_stt_query,
@@ -33,6 +34,7 @@ from nadia.tools.assistant_prompt import (
     should_auto_web_search,
 )
 from nadia.tools.assistant_tools import route_assistant_tool
+from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool
 from nadia.tools.web_search import format_search_context, search_web_live
 
 
@@ -70,6 +72,8 @@ def create_app(
     web_search_enabled: bool = False,
     web_search_mode: str | None = None,
     assistant_tools_enabled: bool = False,
+    allow_side_effects: bool = False,
+    tool_policy: ToolPolicy | None = None,
     default_system_prompt: bool = False,
     optical_recall_enabled: bool = False,
     optical_archive_dir: Path | None = None,
@@ -91,6 +95,11 @@ def create_app(
     kv_store = KvSessionStore(kv_store_dir or (nadia_home / "kv_sessions"))
     kv_store.cleanup_stale_tmp_files()
     moe_tracker = ClassLruTracker(storage_class=host_profile.storage_class)
+    active_tool_policy = (
+        tool_policy
+        if tool_policy is not None
+        else ToolPolicy(allow_side_effects=allow_side_effects)
+    )
 
     if web_search_mode is not None:
         resolved_search_mode = web_search_mode.strip().lower()
@@ -110,6 +119,7 @@ def create_app(
         upstream_url=upstream_url,
         model_id=plan.model.id if plan else "local",
         budget_gb=mem_budget.total_model_budget_gb,
+        tool_policy=active_tool_policy,
     )
     register_session_routes(
         app,
@@ -212,6 +222,8 @@ def create_app(
                 or req_ws is True,
                 tools_enabled=use_tools,
                 model_id=plan.model.id if plan else None,
+                enable_model_tool_calls=use_tools,
+                tool_policy=active_tool_policy,
             )
             messages = [{"role": "system", "content": sys_prompt}, *messages]
 
@@ -317,17 +329,171 @@ def create_app(
         if payload.get("stream") is True:
             async def _stream_proxy() -> AsyncIterator[bytes]:
                 metrics["requests"] = int(metrics["requests"]) + 1
+                seen_calls: set[str] = set()
+                cur_payload = dict(payload)
                 async with httpx.AsyncClient(timeout=300.0) as client:
-                    async with client.stream("POST", target, json=payload) as resp:
-                        async for chunk in resp.aiter_bytes():
-                            yield chunk
+                    for hop in range(active_tool_policy.max_tool_hops + 1):
+                        if not use_tools or hop >= active_tool_policy.max_tool_hops:
+                            async with client.stream("POST", target, json=cur_payload) as resp:
+                                async for chunk in resp.aiter_bytes():
+                                    yield chunk
+                            return
+
+                        # Peek initial text buffer so normal replies stream immediately while
+                        # <tool_call> directives are intercepted and executed under guardrails.
+                        buf_lines: list[bytes] = []
+                        buf_text = ""
+                        intercepting = False
+                        done_early = False
+                        async with client.stream("POST", target, json=cur_payload) as resp:
+                            async for raw_line in resp.aiter_lines():
+                                line_bytes = (raw_line + "\n").encode("utf-8")
+                                if not raw_line.startswith("data: "):
+                                    if not intercepting:
+                                        buf_lines.append(line_bytes)
+                                    continue
+                                data_str = raw_line[6:].strip()
+                                if data_str == "[DONE]":
+                                    done_early = True
+                                    if not intercepting:
+                                        buf_lines.append(line_bytes)
+                                    break
+                                try:
+                                    obj = json.loads(data_str)
+                                    delta = (
+                                        (obj.get("choices") or [{}])[0]
+                                        .get("delta", {})
+                                        .get("content")
+                                        or ""
+                                    )
+                                except ValueError:
+                                    delta = ""
+                                buf_text += str(delta)
+                                if not intercepting:
+                                    stripped = buf_text.lstrip()
+                                    if stripped.startswith("<tool_call"):
+                                        intercepting = True
+                                        continue
+                                    # Wait briefly while prefix could still become "<tool_call".
+                                    if (
+                                        stripped
+                                        and "<tool_call".startswith(stripped.lower())
+                                        and len(stripped) < 12
+                                    ):
+                                        buf_lines.append(line_bytes)
+                                        continue
+                                    for b_line in buf_lines:
+                                        yield b_line
+                                    buf_lines.clear()
+                                    yield line_bytes
+                                    # Stream the remainder of this response directly.
+                                    async for rest in resp.aiter_bytes():
+                                        yield rest
+                                    return
+
+                        if not intercepting:
+                            for b_line in buf_lines:
+                                yield b_line
+                            if not done_early:
+                                yield b"data: [DONE]\n\n"
+                            return
+
+                        parsed = parse_tool_call(buf_text)
+                        if parsed is None:
+                            clean_txt = strip_tool_call_markup(buf_text)
+                            ev = {
+                                "id": f"chatcmpl-tool-{int(time.time())}",
+                                "object": "chat.completion.chunk",
+                                "created": int(time.time()),
+                                "model": plan.model.id if plan else "local",
+                                "choices": [
+                                    {
+                                        "index": 0,
+                                        "delta": {"content": clean_txt},
+                                        "finish_reason": "stop",
+                                    }
+                                ],
+                            }
+                            yield f"data: {json.dumps(ev)}\n\n".encode()
+                            yield b"data: [DONE]\n\n"
+                            return
+
+                        t_name, t_args = parsed
+                        sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
+                        if sig in seen_calls:
+                            break
+                        seen_calls.add(sig)
+                        res = await anyio.to_thread.run_sync(
+                            lambda n=t_name, a=t_args: execute_guarded_tool(
+                                n, a, policy=active_tool_policy
+                            )
+                        )
+                        cur_msgs = list(cur_payload.get("messages") or [])
+                        cur_msgs.append({"role": "assistant", "content": buf_text})
+                        cur_msgs.append(
+                            {
+                                "role": "user",
+                                "content": (
+                                    f"[TOOL RESULT - {res.tool}]\n{res.summary}\n\n"
+                                    "Now answer the user directly and naturally using this result."
+                                ),
+                            }
+                        )
+                        cur_payload["messages"] = cur_msgs
+
+                yield b"data: [DONE]\n\n"
 
             return StreamingResponse(_stream_proxy(), media_type="text/event-stream")
 
         start = time.perf_counter()
+        model_tool_calls: list[dict[str, Any]] = []
+        seen_calls_sync: set[str] = set()
+        cur_payload_sync = dict(payload)
+        body: Any = None
+        resp_status = 200
         try:
             async with httpx.AsyncClient(timeout=300.0) as client:
-                resp = await client.post(target, json=payload)
+                max_hops = active_tool_policy.max_tool_hops if use_tools else 0
+                for hop in range(max_hops + 1):
+                    resp = await client.post(target, json=cur_payload_sync)
+                    resp_status = resp.status_code
+                    try:
+                        body = resp.json()
+                    except ValueError as exc:
+                        raise HTTPException(
+                            status_code=502, detail="Upstream backend returned non-JSON response."
+                        ) from exc
+                    if not isinstance(body, dict) or not use_tools or hop >= max_hops:
+                        break
+                    msg_txt = str(
+                        ((body.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                    )
+                    parsed = parse_tool_call(msg_txt)
+                    if parsed is None:
+                        break
+                    t_name, t_args = parsed
+                    sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
+                    if sig in seen_calls_sync:
+                        break
+                    seen_calls_sync.add(sig)
+                    t_res = await anyio.to_thread.run_sync(
+                        lambda n=t_name, a=t_args: execute_guarded_tool(
+                            n, a, policy=active_tool_policy
+                        )
+                    )
+                    model_tool_calls.append(t_res.model_dump(mode="json"))
+                    cur_msgs = list(cur_payload_sync.get("messages") or [])
+                    cur_msgs.append({"role": "assistant", "content": msg_txt})
+                    cur_msgs.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                f"[TOOL RESULT - {t_res.tool}]\n{t_res.summary}\n\n"
+                                "Now answer the user directly and naturally using this result."
+                            ),
+                        }
+                    )
+                    cur_payload_sync["messages"] = cur_msgs
         except httpx.HTTPError as exc:
             raise HTTPException(
                 status_code=502,
@@ -336,14 +502,13 @@ def create_app(
 
         elapsed = max(time.perf_counter() - start, 1e-6)
         metrics["requests"] = int(metrics["requests"]) + 1
-        try:
-            body = resp.json()
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=502, detail="Upstream backend returned non-JSON response."
-            ) from exc
 
         if isinstance(body, dict):
+            choices = body.get("choices") or []
+            if choices and isinstance(choices[0], dict):
+                msg_obj = choices[0].get("message")
+                if isinstance(msg_obj, dict) and "<tool_call" in str(msg_obj.get("content") or ""):
+                    msg_obj["content"] = strip_tool_call_markup(str(msg_obj["content"]))
             timings = body.get("timings")
             pred_tps = timings.get("predicted_per_second") if isinstance(timings, dict) else None
             usage = body.get("usage")
@@ -359,8 +524,10 @@ def create_app(
                 body["nadia_recalled_pages"] = [p.model_dump(mode="json") for p in recalled_pages]
             if tool_result is not None:
                 body["nadia_tool_result"] = tool_result.model_dump(mode="json")
+            if model_tool_calls:
+                body["nadia_tool_calls"] = model_tool_calls
 
-        return JSONResponse(status_code=resp.status_code, content=body)
+        return JSONResponse(status_code=resp_status, content=body)
 
     @app.get("/nadia/probe")
     async def nadia_probe() -> dict[str, Any]:

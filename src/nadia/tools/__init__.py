@@ -1,5 +1,10 @@
 """Built-in tools for N.A.D.I.A. models (web search, everyday assistant tools, prompts)."""
 
+from nadia.tools.agent_loop import (
+    format_compact_tool_prompt,
+    parse_tool_call,
+    strip_tool_call_markup,
+)
 from nadia.tools.assistant_prompt import (
     build_nadia_system_prompt,
     normalize_stt_query,
@@ -27,6 +32,21 @@ from nadia.tools.assistant_tools import (
     route_assistant_tool,
     set_timer,
 )
+from nadia.tools.guardrails import (
+    TOOL_REGISTRY,
+    ToolPolicy,
+    ToolRiskTier,
+    ToolSpec,
+    execute_guarded_tool,
+    fetch_webpage,
+    list_files,
+    list_registry_specs,
+    open_url,
+    read_audit_log,
+    read_text_file,
+    validate_public_url,
+    validate_safe_path,
+)
 from nadia.tools.web_search import (
     WEB_SEARCH_TOOL_SCHEMA,
     SearchResult,
@@ -36,9 +56,13 @@ from nadia.tools.web_search import (
 )
 
 __all__ = [
+    "TOOL_REGISTRY",
     "WEB_SEARCH_TOOL_SCHEMA",
     "SearchResult",
     "ToolExecutionResult",
+    "ToolPolicy",
+    "ToolRiskTier",
+    "ToolSpec",
     "add_note",
     "add_reminder",
     "augment_prompt_with_search",
@@ -49,19 +73,31 @@ __all__ = [
     "days_until",
     "define_word",
     "delete_note",
+    "execute_guarded_tool",
+    "fetch_webpage",
+    "format_compact_tool_prompt",
     "format_search_context",
     "get_current_datetime",
     "get_device_status",
     "get_news_headlines",
     "get_weather",
     "list_available_tools",
+    "list_files",
     "list_notes",
+    "list_registry_specs",
     "list_reminders",
     "list_timers",
     "normalize_stt_query",
+    "open_url",
+    "parse_tool_call",
+    "read_audit_log",
+    "read_text_file",
     "resolve_followup_search_query",
     "route_assistant_tool",
     "search_web_live",
     "set_timer",
     "should_auto_web_search",
+    "strip_tool_call_markup",
+    "validate_public_url",
+    "validate_safe_path",
 ]

@@ -92,6 +92,8 @@ def build_nadia_system_prompt(
     web_search_enabled: bool = True,
     tools_enabled: bool = True,
     model_id: str | None = None,
+    enable_model_tool_calls: bool = False,
+    tool_policy: Any = None,
 ) -> str:
     """Build a crisp, grounded system prompt so 1B-8B local models stay genuinely helpful."""
     today = dt.datetime.now().strftime("%A, %B %d, %Y")
@@ -103,7 +105,8 @@ def build_nadia_system_prompt(
             "tell the current date, time, and days until dates",
             "convert currencies, do math, and convert units",
             "define words and fetch top news headlines",
-            "manage local notes, reminders, and timers",
+            "list and read safe text files in Desktop, Documents, or Downloads",
+            "fetch public web pages, manage local notes, reminders, and timers",
             "check device battery, RAM, and disk status",
         ])
     if web_search_enabled:
@@ -124,6 +127,11 @@ def build_nadia_system_prompt(
         "intended meaning and answer that directly—never take an obvious speech-to-text typo "
         "literally. "
     )
+    tool_block = ""
+    if enable_model_tool_calls and tools_enabled:
+        from nadia.tools.agent_loop import format_compact_tool_prompt
+
+        tool_block = " " + format_compact_tool_prompt(tool_policy)
     return (
         f"You are N.A.D.I.A., a helpful, privacy-first personal assistant running locally "
         f"on the user's device{model_note}. Today is {today}. "
@@ -140,7 +148,7 @@ def build_nadia_system_prompt(
         "Remember the active topic (such as the city or person just discussed) across follow-ups. "
         "If snippets are partial, state the verified facts you have clearly without contradicting "
         "them. If neither tools nor search provide facts, say so honestly. "
-        f"{style}"
+        f"{style}{tool_block}"
     )
 
 
