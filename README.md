@@ -62,7 +62,7 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 | **Layer 4 / Service 4** | [nadia-memory](https://github.com/betosalvestrini/nadia-memory) | Storage-aware residency (`mmap`/`mlock`), MoE cache admission, memory reservations |
 | **Layer 5 / Service 5** | [nadia-vision](https://github.com/betosalvestrini/nadia-vision) | Zero-residency `OpticalMemoryIndex`, OCR tool schema, Gate 5 evaluator |
 | **Layer 6 / Service 6** | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | On-demand VAD/STT/TTS voice contracts & Gate 6 evaluator |
-| **Orchestrator / Services 7-9** | [NADIA](https://github.com/betosalvestrini/NADIA) | LLM & sidecar catalogs, CLI, SSE-streaming OpenAI gateway, benchmark harness |
+| **Orchestrator / Services 7-9** | [NADIA](https://github.com/betosalvestrini/NADIA) | LLM & sidecar catalogs, auto context sizing, setup wizard, CLI, SSE gateway, Household Workspace UI (`10` mascots, `7` themes), Hot/Cold guardrailed tools, calendar connector, benchmarks |
 
 ## Platform Support
 
@@ -73,19 +73,19 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 ## Six-Layer Architecture
 
 1. **Layer 1 — Hardware Probe & Deterministic Memory Governor**: Detects total/available RAM tier (`4gb`, `8gb`, `16gb`, `16gb+`), channel topology & bandwidth, storage class (`NVMe` vs. `SATA SSD` vs. `HDD`), CPU physical cores & SIMD extensions (`AVX-512 VNNI/VBMI`, `AVX2`, `ARM NEON/dotprod/i8mm`), and available accelerators (`Vulkan iGPU`, `Intel SYCL/OpenVINO`, `Snapdragon NPU`). Enforces strict per-tier RAM and KV-cache budgets to avoid swap collapse.
-2. **Layer 2 — Heterogeneous Chipset Dispatcher** *(Phase 3 extension)*: Routes compute-bound prefill and attention to iGPU/NPU silicon while pinning low-bit decode and MoE routing to physical CPU cores.
-3. **Layer 3 — Multiplication-Free Compute & Unified Speculative Engine**: Composes `ik_llama.cpp` repacked/LUT kernels and `bitnet.cpp` / `openset-llm` ternary kernels; includes clean extension hooks for `SubTernary` unified-graph speculation.
-4. **Layer 4 — Sparse Knowledge & On-Demand Expert Streamer**: Prioritizes sparse MoE models (`Qwen3 30B-A3B`, `Gemma 4 26B A4B`) with `ClassLRU` hot-expert RAM pinning and disk streaming flags, flagging slow SATA/HDD configurations before deployment.
-5. **Layer 5 — Compact KV & Dynamic Optical Context Recall (On-Disk OCR Skill)**: Enforces Flash Attention with quantized KV caches (`q8_0`, `--kv8`/`--kv6`/`--kv5`) and provides `kvtc-poc` hooks plus a zero-residency `OpticalMemoryIndex` and OpenAI tool schema (`recall_archived_context`) for invoking tiny on-disk OCR workers (`Indra OCR`, `Myna OCR`, `franken_ocr`, `RapidOCR`, `PaddleOCR`) over image-archived conversations and immediately reclaiming their RAM.
-6. **Layer 6 — Natural Voice Interaction Layer (On-Demand VAD, STT & TTS)**: Hardware-matched voice sidecar recommendations pairing always-on `silero-vad` with on-demand CPU-first STT (`whisper.cpp`, `Faster Whisper`, `Moonshine`, `tstt`, `VibeVoice`) and ultra-lightweight streaming TTS (`Chotu-TTS`, `Paradee`, `Piper`, `Pocket TTS`, `speech.cpp`).
+2. **Layer 2 — Heterogeneous Chipset Dispatcher**: Live capability-aware routing across `cpu`, `opencl-adreno`, `qnn` (Qualcomm Hexagon NPU HTP), and `moe-hybrid` with honest CPU fallbacks whenever a GPU/NPU path is slower or unstable.
+3. **Layer 3 — Multiplication-Free Compute & Unified Speculative Engine**: Composes `ik_llama.cpp` / `llama.cpp` (`--spec-type ngram-mod|ngram-cache|draft-mtp`), Qualcomm `onnxruntime-genai` (`QNN HTP`), `bitnet.cpp`, `openset-llm`, and `beebit` adapters with automatic tight-RAM guards.
+4. **Layer 4 — Sparse Knowledge, KV Persistence & On-Demand Expert Streamer**: Prioritizes sparse MoE models (`Qwen3 30B-A3B`, `Gemma 4 26B A4B`, `OLMoE 1B-7B`) with live `ClassLruTracker` telemetry (`GET /nadia/moe-telemetry`), storage-pressure throttling, and persisted KV-cache sessions (`NKV1` `zlib`, `NKV2`/`KVT2` `kvtc` `7.28×`, `NKV3` `zstd`).
+5. **Layer 5 — Compact KV & Dynamic Optical Context Recall (On-Disk OCR Skill)**: Enforces Flash Attention with hardware+model-aware `q4_0`/`q8_0`/`f16` KV sizing, renders archived chat turns into tiny grayscale PNGs (`ConversationPageRenderer`), and runs zero-residency OCR workers (`SubprocessOcrWorker`: native Windows `winrt-ocr` + cross-platform `onnx-ppocr`, **Gate 5 `PASS`: `10/10` both**) plus automatic UI context compaction at `82%`.
+6. **Layer 6 — Natural Voice Interaction Layer (On-Demand VAD, STT & TTS)**: Hardware-tiered local voice pairing `silero-vad` with: `moonshine-tiny` + `piper-lessac` (`4 GB` default — **Gate 6A `PASS`: `953.9 ms` med LLM→audio**), `whisper-base` + `piper-kristin-medium` (`8 GB`), and `parakeet-tdt-0.6b-v3` + `kokoro-onnx` `24 kHz` zero-OOV TTS (`12–16 GB+`), plus browser mic silence auto-send (`voice_silence_s`).
 
 ## 4-16 GB Hardware Envelope
 
-| Hardware Tier | Available Model Budget (After OS) | Example LLMs | OCR & Voice Sidecars | Target Usability Floor |
-| :--- | :--- | :--- | :--- | :--- |
-| **4 GB Base** | ~1.5-2.5 GB | `BitNet b1.58 2B4T` (0.4 GB), `HyMT2Sharp 1.8B`, `OxiBonsai 8B 1-bit`, `Bonsai 2 4B`, `Llama 3.2 3B Q4_K_M` | OCR: `Indra`/`Myna` (spawn & release); Voice: `silero-vad` + `tstt`/`whisper.cpp` Tiny + `Chotu-TTS`/`Piper` | 6-40+ tok/s + voice I/O + optical recall |
-| **8 GB Mid-Tier** | ~4.0-5.0 GB | `Phi-4 Mini 3.8B Q4_K_M`, `Qwen 3.5 4B Q4_K_M`, `Gemma 4 E2B`, `Gemma 4 E4B` (`mmap`) | OCR: `Myna`/`franken_ocr`; Voice: `Moonshine`/`Faster Whisper` + `Paradee`/`Piper` | 15-44 tok/s (dual-channel) |
-| **12-16 GB Ceiling** | ~8.0-12.0 GB | `Qwen3 8B Q4_K_M`, `DeepSeek-R1 7B Q4_K_M`, `Qwen3 30B-A3B`, `Gemma 4 26B A4B` | OCR: `RapidOCR`/`PaddleOCR`; Voice: `speech.cpp` / `Pocket TTS` / `VibeVoice` | 8-20+ tok/s on 25B-30B MoE |
+| Hardware Tier | Available Model Budget (After OS) | Recommended Verified LLMs | Auto Ctx / KV | OCR & Voice Sidecars |
+| :--- | :--- | :--- | :---: | :--- |
+| **4 GB Base** | ~1.5-2.5 GB | `llama-3.2-1b-q4`, `qwen2.5-1.5b-qnn` (NPU), `qwen3.5-2b-mtp-q4`, `llama-3.2-3b-q4` | `2K–4K / q4_0` | OCR: `winrt` / `onnx-ppocr`; Voice: `silero-vad` + `moonshine-tiny` + `piper-lessac` |
+| **8 GB Mid-Tier** | ~4.0-5.0 GB | `qwen3.5-2b-mtp-q4`, `gemma-4-e2b`, `gemma-4-e4b`, `phi-4-mini-3.8b-q4` | `4K–8K / q4_0` | OCR: `winrt` / `onnx-ppocr`; Voice: `whisper-base` + `piper-kristin-medium` |
+| **12-16 GB Ceiling** | ~8.0-12.0 GB | `gemma-4-e2b`, `olmoe-1b-7b-q4`, `qwen3-8b-q4`, `gemma-4-26b-a4b-q2`, `qwen3-30b-a3b-q2` | `4K–16K` (`f16` on OLMoE) | OCR: `winrt` / `onnx-ppocr`; Voice: `parakeet-tdt-0.6b-v3` + `kokoro-onnx` (`24 kHz`) |
 
 ## Documentation, Agent Context & Skills
 
@@ -135,7 +135,7 @@ nadia probe --bench-bw
 nadia probe --json
 ```
 
-### 2. List deployable LLMs and multimodal sidecars tailored to your hardware
+### 3. List deployable LLMs and multimodal sidecars tailored to your hardware
 
 ```bash
 # LLMs for this machine or a simulated legacy host
@@ -155,55 +155,68 @@ nadia sidecars stack --simulate-ram 4
 nadia sidecars stack --simulate-ram 16 --json
 ```
 
-### 3. Install a backend, search the web, deploy, or serve (OpenAI-compatible API)
+### 4. Serve the Household Workspace UI, Voice, Calendar & Tools
+
+```bash
+# Serve best balanced local model with auto context sizing & smart web search
+nadia serve gemma-4-e2b --web-search-mode auto --host 127.0.0.1 --port 8080
+
+# Open the offline Household Workspace UI (or launch frameless desktop window)
+nadia ui open --url http://127.0.0.1:8080
+
+# Voice sidecars & terminal push-to-talk
+nadia voice setup
+nadia voice chat --url http://127.0.0.1:8080 --model gemma-4-e2b
+
+# Multi-provider calendars & Hot/Cold tool lifecycle
+nadia calendar sources
+nadia tools lifecycle
+nadia tools unload
+```
+
+### 5. Install backends, audit OS tuning & benchmark
 
 ```bash
 # Download latest matching prebuilt ggml-org/llama.cpp release (cpu|vulkan|opencl-adreno)
 nadia backend install ik_llama --prebuilt --gpu-backend opencl-adreno
 nadia backend list
-
-# Run on Qualcomm Hexagon NPU (onnxruntime-qnn + onnxruntime-genai)
-nadia run qwen2.5-1.5b-qnn --prompt "Explain memory bandwidth." --max-tokens 64
-
-# Run with live internet search citations (--web-search)
-nadia search "Snapdragon X Plus NPU TOPS"
-nadia run qwen2.5-1.5b-qnn --web-search --prompt "What is the Snapdragon X Plus NPU rated in TOPS?"
-
-nadia deploy llama-3.2-1b-q4 --dry-run
-nadia serve llama-3.2-1b-q4 --web-search --host 127.0.0.1 --port 8080
-```
-
-## Measured Benchmarks (Snapdragon X Plus X1P42100, 15.6 GB RAM, ~4 GB Free)
-
-| Model | Backend / Silicon | Disk / RSS | Prompt Eval | Decode |
-| :--- | :--- | ---: | ---: | ---: |
-| `llama-3.2-3b-q4` | `llama.cpp` CPU (`-t 8`, `-np 1 --no-repack`) | 1.88 GB / 3.90 GB | 15.60 tok/s | 0.66 tok/s |
-| `llama-3.2-1b-q4` | `llama.cpp` CPU (`-t 4`) | 0.75 GB | 54.03 tok/s | 11.37 tok/s |
-| `qwen2.5-1.5b-q4` | `llama.cpp` CPU (`-t 4`) | 1.04 GB | 62.56 tok/s | 12.64 tok/s |
-| `qwen2.5-1.5b-q4` | `llama.cpp` OpenCL Adreno X1-45 GPU (`-ngl 99`) | 1.04 GB | **233.21 tok/s** | **12.78 tok/s** |
-| `qwen2.5-1.5b-qnn` | Qualcomm Hexagon NPU (`QNN HTP`, `onnxruntime-genai`) | 1.40 GB / 1.92 GB | **107.19-212.55 tok/s** | **13.94-24.64 tok/s** |
-| `llama-3.2-1b-q4` | `llama.cpp` OpenCL Adreno X1-45 GPU (`-ngl 99`) | 0.75 GB | **331.71 tok/s** | **30.40 tok/s** |
-
-*Note: On Qualcomm Adreno X1-45 Windows drivers, `llama-bench` OpenCL succeeded cleanly while Vulkan hung during shader init.*
-
-### 4. Audit OS memory tuning, manage backends, and benchmark
-
-```bash
-nadia tune --check
-nadia backend list
 nadia backend register ik_llama /path/to/llama-server
-nadia bench llama-3.2-3b-q4 --url http://127.0.0.1:8080 --duration-min 1
+
+# Audit OS memory tuning & run reproducible benchmarks / quality checks
+nadia tune --check
+nadia bench gemma-4-e2b --url http://127.0.0.1:8080 --duration-min 1
+nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 ```
 
-## Five-Phase Roadmap
+## Measured Benchmarks (`v0.5.0` — Snapdragon X Plus X1P42100, 15.6 GiB RAM)
+
+Measured with N.A.D.I.A.'s **auto-selected optimal context window** comparing Headless Baseline vs. Full Household UI + HOT/COLD tools (`4s` multi-view poll, 8 widgets). See [docs/benchmarks/v05_tiered_ui_and_context.md](docs/benchmarks/v05_tiered_ui_and_context.md) for the full report and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v05_tiered_ui_context.json).
+
+| Model | Auto Ctx / KV | Headless `tok/s` | Full UI+Tools `tok/s` | Full vs. Lite RSS Δ | Live QA (`5`) |
+| :--- | :---: | ---: | ---: | ---: | :---: |
+| **`qwen3.5-2b-mtp-q4`** | `16384 / q4_0` | `40.98` | **`40.64`** | **`-0.33 MB`** | **`5/5`** |
+| **`gemma-4-e2b`** | `16384 / q4_0` | `45.41` | **`38.49`** | **`-2.85 MB`** | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4096 / f16` | `90.56` | **`54.24`** | **`-2.79 MB`** | **`5/5`** |
+| **`gemma-4-e4b`** | `8192 / q4_0` | `25.26` | **`21.43`** | **`-3.16 MB`** | **`5/5`** |
+| **`qwen3-8b-q4`** | `4096 / q4_0` | `15.48` | **`12.94`** | **`-2.48 MB`** | **`5/5`** |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4096 / q4_0` | `18.12` | **`12.75`** | **`+0.34 MB`** | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4096 / q4_0` | `18.98` | **`19.97`** | **`-62.36 MB`** | **`5/5`** |
+| `llama-3.2-3b-q4` | `16384 / q4_0` | `36.04` | `25.19` | `-3.06 MB` | `4/5` |
+| `llama-3.2-1b-q4` | `16384 / q4_0` | `83.03` | `44.88` | `+3.49 MB` | `4/5` |
+| `qwen2.5-1.5b-q4` | `16384 / q4_0` | `68.83` | `40.81` | `-2.91 MB` | `0/5`* |
+| `qwen2.5-1.5b-qnn` *(NPU)* | `4096 / q8_0` | *chunked read err* | — | — | — |
+
+*\*`qwen2.5-1.5b-q4` looped on garbled tokens under `16K / q4_0` KV — use `qwen3.5-2b-mtp-q4` or pass `--kv-quant q8_0`. On Windows Adreno X1-45 drivers, use `--gpu-backend opencl-adreno` (Vulkan hangs during shader init).*
+
+## Implementation Roadmap
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and six falsifiability gates:
 
-- **Phase 1 (Implemented — Stabilization Open)**: Hardware probe & memory governor (Linux + Windows), hardware-aware LLM & multimodal sidecar catalogs, `OpticalMemoryIndex` disk index & tool schema, native backend manager (`ik_llama.cpp`, `bitnet.cpp`, `openset-llm`, `beebit`), deployment planner, OpenAI-compatible gateway (`/v1/*`, `/nadia/*`), and 6-gate benchmark evaluators. Real-engine launch fixes from the code review are tracked in [docs/reviews/README.md](docs/reviews/README.md).
-- **Phase 1.5 (Current)**: Zero-config `nadia setup`, prompt prefix caching (`--cache-prompt` / capped `-cram`), adaptive `--repack`, QNN SSE streaming + lock, live `--optical-recall` gateway/CLI wiring, and independent per-size benchmark profiles (`docs/benchmarks/{1b,1.5b,3b,8b}.md`).
-- **Phase 2 (Scaffolded)**: `SubTernary` unified-graph speculative decoding & `kvtc-poc` 5-20x KV session compression.
-- **Phase 3 (Scaffolded)**: `ToRc` / `OpenVINO` heterogeneous NPU/iGPU prefill offload and live MoE hot-expert cache telemetry.
-- **Phase 4 (Scaffolded)**: Live image-archived context renderer, zero-residency OCR worker invocation, and `silero-vad` + STT/TTS voice loop.
+- **Phase 1 (`INTEGRATION_TESTED` — Acceptance Pending)**: Hardware probe & memory governor (Linux + Windows), LLM & multimodal sidecar catalogs, `OpticalMemoryIndex`, native backend manager, deployment planner, OpenAI-compatible gateway, and 6-gate evaluators. *Pending: 30-min soak on a physical 4 GB Linux machine.*
+- **Phase 1.5 (`CLOSED`)**: Zero-config `nadia setup`, prompt prefix caching (`--cache-prompt` / capped `-cram`), adaptive `--repack`, QNN SSE streaming + lock, and controlled 5-run benchmark suites.
+- **Phase 2 (`KV Gate PASSED 7.28×; Prose Spec Partial`)**: Real `ngram-mod` (`1.53–1.55×` on `3B` code), `NKV1`/`NKV2`/`NKV3` (`zstd`) KV persistence (**`7.28×` real compression, `3/3` recall**), and honest `BitNet TQ2_0` quality audit. Native C++ `SubTernary` remains open for general-prose speedup.
+- **Phase 3 (`PASSED`)**: Live `ClassLruTracker` (`/nadia/moe-telemetry`), `moe-hybrid` offload, and **`Qwen3-30B-A3B-Q2_K` at `31.99 tok/s`** + 5-min thermal soak (`0` errors, peak `78.05 °C`).
+- **Phase 4 (`Gate 5 & Gate 6A PASSED; Gate 6B Partial`)**: `ConversationPageRenderer` PNG archival, `winrt` + cross-platform `onnx-ppocr` (`10/10` OCR, `0 MB` idle), tiered CPU voice (**`4 GB` `953.9 ms` med `PASS`**; `16 GB` `kokoro-onnx` `1,644.6 ms` med), everyday assistant prompt, and guardrailed Hot/Cold tools.
 - **Phase 4.5 (`PASSED`)**: **Interactive Companion UI — Animated Customizable Mascot** (`Mochi` & `Latte` pixel-art Shiba Inu, 6 reactive states, custom sprite packs, browser voice, `+6.14 MB` overhead).
 - **Phase 4.6 (`PASSED`)**: **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`local`/`ics`/`google`/`caldav`, `manage_checklist`, `convert_timezone`, `split_bill`, `morning_briefing`, `search_personal_memory`).
 - **Phase 4.7 (`PASSED — v0.5.0`)**: **Self-Hosted Household Workspace, Tiered UI & Writable Calendars** — Offline multi-view UI (`Auto | Lite | Full` hardware tiering), Google Calendar `Month`/`Week`/`Day`/`Schedule` UI, in-browser Google OAuth wizard + live `Allow Connected Calendar Writes` toggle, smart dense **Auto-Sorting Widget Grid** with drag-and-drop reordering and selective vertical resizing, resizable/draggable floating Notes & Tasks editor, `save_recipe` structured recipes, smart fuzzy edit/merge with delete-only verification, Context Window Meter/Optimizer + `nadia-vision` auto-compact, and mic silence auto-send.
