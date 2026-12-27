@@ -1,7 +1,7 @@
 """Hot/Cold lazy-loaded tool lifecycle manager for minimal RAM and prompt-token footprint.
 
 - HOT tools (4 core tools): always available in the compact system prompt (~45 tokens).
-- COLD tools (15 specialized tools): zero startup import cost and zero prompt tokens until
+- COLD tools (27 specialized tools): zero startup import cost and zero prompt tokens until
   promoted by query keywords or explicitly called; unloaded automatically after idle TTL
   (or immediately via `unload_all_cold()` / `POST /nadia/tools/unload`).
 - SUBPROCESS residency tools (e.g., `recall_archived_context` OCR): spawn an isolated
@@ -321,6 +321,111 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             ],
             idle_ttl_s=60.0,
         ),
+        # --- Phase 4.6 COLD tools: Multi-provider Calendar & Day-to-Day Skills ---
+        LazyToolSpec(
+            name="list_calendar_events",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.calendar_tools",
+            attr_name="list_calendar_events",
+            signature="list_calendar_events(range_desc: str = 'today', calendar: str = 'all')",
+            description="List events across local, ICS, Google Calendar, and CalDAV.",
+            keywords=["calendar", "schedule", "meeting", "meetings", "event", "events"],
+            idle_ttl_s=120.0,
+        ),
+        LazyToolSpec(
+            name="create_calendar_event",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.calendar_tools",
+            attr_name="create_calendar_event",
+            signature=(
+                "create_calendar_event(title: str, start: str, "
+                "duration_minutes: int = 60, calendar: str = 'local')"
+            ),
+            description="Schedule an event (remote Google/CalDAV requires --allow-side-effects).",
+            keywords=["calendar", "schedule", "book", "meeting", "event", "appointment"],
+            idle_ttl_s=120.0,
+        ),
+        LazyToolSpec(
+            name="delete_calendar_event",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.calendar_tools",
+            attr_name="delete_calendar_event",
+            signature="delete_calendar_event(event_id: str, calendar: str = 'local')",
+            description="Delete an event (remote Google/CalDAV requires --allow-side-effects).",
+            keywords=["cancel", "delete event", "remove event", "calendar"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="find_free_slots",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.calendar_tools",
+            attr_name="find_free_slots",
+            signature="find_free_slots(date_desc: str = 'today', duration_minutes: int = 30)",
+            description="Find open working-hours time windows across connected calendars.",
+            keywords=["free slot", "free slots", "when am i free", "available", "availability"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="manage_checklist",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="manage_checklist",
+            signature=(
+                "manage_checklist(action: str = 'list', list_name: str = 'todo', item: str = '')"
+            ),
+            description="Manage todo, shopping, or packing checklists locally.",
+            keywords=["checklist", "shopping list", "todo list", "to-do", "packing list", "list"],
+            idle_ttl_s=120.0,
+        ),
+        LazyToolSpec(
+            name="convert_timezone",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="convert_timezone",
+            signature="convert_timezone(time_str: str, from_tz: str, to_tz: str)",
+            description="Offline time conversion between cities and timezones.",
+            keywords=["timezone", "time zone", "time in", "est", "pst", "cet", "gmt", "jst", "utc"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="split_bill",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="split_bill",
+            signature="split_bill(total: float, people: int, tip_percent: float = 0.0)",
+            description="Split a bill evenly with optional tip percentage.",
+            keywords=["split", "bill", "tip", "each", "people"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="morning_briefing",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="morning_briefing",
+            signature="morning_briefing(location: str | None = None)",
+            description="Daily digest of weather, calendar events, reminders & checklists.",
+            keywords=["briefing", "morning briefing", "daily briefing", "my day"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="search_personal_memory",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="search_personal_memory",
+            signature="search_personal_memory(query: str)",
+            description="Search across local notes, reminders, checklists & calendar events.",
+            keywords=["search my notes", "search my calendar", "personal memory", "find anything"],
+            idle_ttl_s=90.0,
+        ),
     ]
 
 
@@ -333,6 +438,17 @@ class ToolLifecycleManager:
         self._loaded: dict[str, Callable[..., ToolExecutionResult]] = {}
         self._last_used: dict[str, float] = {}
         self._invocations: dict[str, int] = {s.name: 0 for s in items}
+        # Pre-compile keyword matchers once so prompt selection avoids per-turn re.compile.
+        self._compiled_kw: dict[str, list[tuple[str, re.Pattern[str] | None]]] = {}
+        for s in items:
+            compiled: list[tuple[str, re.Pattern[str] | None]] = []
+            for kw in s.keywords:
+                kw_low = kw.lower()
+                if any(ch in kw_low for ch in (".", "/", " ")):
+                    compiled.append((kw_low, None))
+                else:
+                    compiled.append((kw_low, re.compile(rf"\b{re.escape(kw_low)}\b")))
+            self._compiled_kw[s.name] = compiled
 
     @property
     def specs(self) -> dict[str, LazyToolSpec]:
@@ -347,12 +463,11 @@ class ToolLifecycleManager:
     def _matches_keywords(self, spec: LazyToolSpec, query_low: str) -> bool:
         if not query_low or not spec.keywords:
             return False
-        for kw in spec.keywords:
-            kw_low = kw.lower()
-            if any(ch in kw_low for ch in (".", "/", " ")):
+        for kw_low, pat in self._compiled_kw.get(spec.name, ()):
+            if pat is None:
                 if kw_low in query_low:
                     return True
-            elif re.search(rf"\b{re.escape(kw_low)}\b", query_low):
+            elif pat.search(query_low):
                 return True
         return False
 

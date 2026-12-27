@@ -124,8 +124,11 @@ def build_nadia_system_prompt(
             "tell the current date, time, and days until dates",
             "convert currencies, do math, and convert units",
             "define words and fetch top news headlines",
+            "manage local or connected calendars, check free slots, and give daily briefings",
+            "manage checklists (shopping/todo/packing), convert timezones, and split bills",
             "list and read safe text files in Desktop, Documents, or Downloads",
             "fetch public web pages, manage local notes, reminders, and timers",
+            "search personal notes, checklists, and calendar events",
             "check device battery, RAM, and disk status",
         ])
     if web_search_enabled:

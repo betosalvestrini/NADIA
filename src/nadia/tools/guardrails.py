@@ -163,6 +163,18 @@ def _normalize_tool_args(name: str, args: dict[str, Any]) -> dict[str, Any]:
         out["reminder_id"] = int(out["reminder_id"])
     elif name == "set_timer" and "duration_seconds" in out:
         out["duration_seconds"] = float(out["duration_seconds"])
+    elif name == "create_calendar_event":
+        if "event_title" in out and "title" not in out:
+            out["title"] = out.pop("event_title")
+        if "start_time" in out and "start" not in out:
+            out["start"] = out.pop("start_time")
+    elif name == "list_calendar_events" and "range" in out and "range_desc" not in out:
+        out["range_desc"] = out.pop("range")
+    elif name == "split_bill":
+        if "num_people" in out and "people" not in out:
+            out["people"] = int(out.pop("num_people"))
+        if "tip" in out and "tip_percent" not in out:
+            out["tip_percent"] = float(out.pop("tip"))
     return out
 
 
@@ -211,7 +223,14 @@ def execute_guarded_tool(
         )
         return ToolExecutionResult(tool=clean_name, ok=False, summary=f"[BLOCKED] {reason}")
 
-    if clean_name in {"list_files", "read_text_file", "fetch_webpage", "open_url"}:
+    if clean_name in {
+        "list_files",
+        "read_text_file",
+        "fetch_webpage",
+        "open_url",
+        "create_calendar_event",
+        "delete_calendar_event",
+    }:
         call_args["policy"] = pol
 
     try:

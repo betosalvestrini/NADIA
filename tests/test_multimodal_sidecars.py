@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from nadia_profiler import StorageClass, simulate_profile
+from nadia_vision import OPTICAL_RECALL_TOOL_SCHEMA, OpticalMemoryIndex
 from typer.testing import CliRunner
 
 from nadia.bench.runner import evaluate_optical_recall_gate, evaluate_voice_loop_gate
@@ -17,7 +18,6 @@ from nadia.catalog.sidecars import (
     recommend_sidecars,
 )
 from nadia.cli import app
-from nadia.extensions.optical_recall import OPTICAL_RECALL_TOOL_SCHEMA, OpticalMemoryIndex
 from nadia.server.app import create_app
 
 runner = CliRunner()

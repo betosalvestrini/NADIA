@@ -7,6 +7,7 @@ import datetime as dt
 import math
 import operator
 import re
+import time
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -73,10 +74,37 @@ _UNIT_MAP = {
 }
 
 
+# Lightweight bounded TTL caches (pure stdlib, <10 KB RAM) to avoid redundant HTTP calls.
+_GEOCODE_CACHE: dict[str, tuple[float, dict[str, Any] | None]] = {}
+_FX_RATES_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_DICT_CACHE: dict[str, tuple[float, dict[str, str]]] = {}
+_GEOCODE_TTL_S = 1800.0
+_FX_TTL_S = 900.0
+_DICT_TTL_S = 1800.0
+
+
+def clear_web_tool_caches() -> None:
+    """Clear bounded in-memory lookup caches for geocoding, FX rates, and dictionary."""
+    _GEOCODE_CACHE.clear()
+    _FX_RATES_CACHE.clear()
+    _DICT_CACHE.clear()
+
+
+def _ttl_cache_set(cache: dict[str, Any], key: str, value: Any, max_entries: int = 32) -> None:
+    if len(cache) >= max_entries and key not in cache:
+        oldest_key = min(cache, key=lambda k: cache[k][0])
+        cache.pop(oldest_key, None)
+    cache[key] = (time.monotonic(), value)
+
+
 def _geocode_city(location: str, timeout: float = 8.0) -> dict[str, Any] | None:
     cleaned = re.sub(r"[^\w\s,'\-]+", " ", location).strip()
     if not cleaned:
         return None
+    cache_key = cleaned.lower()
+    cached = _GEOCODE_CACHE.get(cache_key)
+    if cached is not None and (time.monotonic() - cached[0]) < _GEOCODE_TTL_S:
+        return cached[1]
     with httpx.Client(timeout=timeout, follow_redirects=True) as client:
         resp = client.get(
             "https://geocoding-api.open-meteo.com/v1/search",
@@ -85,7 +113,9 @@ def _geocode_city(location: str, timeout: float = 8.0) -> dict[str, Any] | None:
         if resp.status_code != 200:
             return None
         results = resp.json().get("results") or []
-        return results[0] if results else None
+        found = results[0] if results else None
+        _ttl_cache_set(_GEOCODE_CACHE, cache_key, found, max_entries=32)
+        return found
 
 
 def _remember_location(location: str, state_path: Path | None = None) -> None:
@@ -246,10 +276,15 @@ def convert_currency(
     src = _CURRENCY_MAP.get(src_currency.strip().lower(), src_currency.strip().upper())
     dst = _CURRENCY_MAP.get(dst_currency.strip().lower(), dst_currency.strip().upper())
     try:
-        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
-            resp = client.get(f"https://open.er-api.com/v6/latest/{src}")
-            resp.raise_for_status()
-            rates = resp.json().get("rates") or {}
+        cached = _FX_RATES_CACHE.get(src)
+        if cached is not None and (time.monotonic() - cached[0]) < _FX_TTL_S:
+            rates = cached[1]
+        else:
+            with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+                resp = client.get(f"https://open.er-api.com/v6/latest/{src}")
+                resp.raise_for_status()
+                rates = resp.json().get("rates") or {}
+            _ttl_cache_set(_FX_RATES_CACHE, src, rates, max_entries=8)
         rate = rates.get(dst)
         if rate is None:
             return ToolExecutionResult(
@@ -279,6 +314,15 @@ def define_word(word: str, timeout: float = 8.0) -> ToolExecutionResult:
     clean = re.sub(r"[^A-Za-z\-']", "", word.strip()).lower()
     if not clean:
         return ToolExecutionResult(tool="define_word", ok=False, summary="No word provided.")
+    cached = _DICT_CACHE.get(clean)
+    if cached is not None and (time.monotonic() - cached[0]) < _DICT_TTL_S:
+        pos = cached[1]["part_of_speech"]
+        first_def = cached[1]["definition"]
+        return ToolExecutionResult(
+            tool="define_word",
+            summary=f"{clean} ({pos}): {first_def}",
+            data={"word": clean, "part_of_speech": pos, "definition": first_def, "cached": True},
+        )
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             resp = client.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{clean}")
@@ -297,6 +341,9 @@ def define_word(word: str, timeout: float = 8.0) -> ToolExecutionResult:
         pos = meanings[0].get("partOfSpeech", "")
         defs = meanings[0].get("definitions") or []
         first_def = str((defs[0] if defs else {}).get("definition") or "")
+        _ttl_cache_set(
+            _DICT_CACHE, clean, {"part_of_speech": pos, "definition": first_def}, max_entries=32
+        )
         return ToolExecutionResult(
             tool="define_word",
             summary=f"{clean} ({pos}): {first_def}",

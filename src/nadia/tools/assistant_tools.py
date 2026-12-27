@@ -81,7 +81,182 @@ def route_assistant_tool(
     if not raw:
         return None
 
-    # 0. Policy-guarded safe local file & webpage tools (so even 1B-3B & NPU models obey rails)
+    # 0. Policy-guarded safe local file, webpage, and browser tools (even 1B-3B & NPU obey rails)
+    m_open_url = re.search(
+        r"\bopen\s+(?:the\s+)?(?:url|link|website|page)?\s*(https?://\S+)",
+        raw,
+        flags=re.I,
+    )
+    if m_open_url:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        url = m_open_url.group(1).rstrip(".,;)?'\"")
+        return execute_guarded_tool("open_url", {"url": url}, policy=policy)
+
+    # 0b. Phase 4.6 COLD day-to-day skills & multi-provider calendar routing
+    if any(p in low for p in ("daily briefing", "morning briefing", "what's my day look like")):
+        m_loc = re.search(r"\bfor\s+([A-Za-z\s,'\-]{2,35})$", raw, flags=re.I)
+        loc = m_loc.group(1).strip(" ?.!,'") if m_loc else None
+        from nadia.tools.daily_skills import morning_briefing
+
+        return morning_briefing(location=loc, state_path=state_path)
+
+    m_mem = re.search(
+        r"\b(?:search\s+my\s+(?:notes(?:\s+and\s+calendar)?|calendar|memory|reminders)|"
+        r"find\s+anything\s+about)\s+(?:for\s+)?(.+)",
+        raw,
+        flags=re.I,
+    )
+    if m_mem:
+        from nadia.tools.daily_skills import search_personal_memory
+
+        q = m_mem.group(1).strip(" ?.!'\"")
+        q = re.sub(r"\s+in\s+my\s+(?:notes|calendar|memory|reminders).*$", "", q, flags=re.I)
+        return search_personal_memory(q, state_path=state_path)
+
+    m_bill = re.search(
+        r"\bsplit\s+(\$|€|£|¥)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*"
+        r"(?:between|among|by|for)\s+(\d+)\s*(?:people|persons|friends|ways)?",
+        raw,
+        flags=re.I,
+    )
+    if m_bill:
+        from nadia.tools.daily_skills import split_bill
+
+        cur = m_bill.group(1) or "$"
+        total_amt = float(m_bill.group(2).replace(",", ""))
+        ppl = int(m_bill.group(3))
+        m_tip = re.search(r"(\d+(?:\.\d+)?)\s*%\s*tip", raw, flags=re.I)
+        tip_pct = float(m_tip.group(1)) if m_tip else 0.0
+        return split_bill(total_amt, ppl, tip_percent=tip_pct, currency=cur)
+
+    m_tz = re.search(
+        r"(?:what(?:'s| is)\s+|convert\s+)?"
+        r"(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\b[01]?\d:[0-5]\d\b)\s+"
+        r"([a-zA-Z ]{2,20}?)\s+(?:time\s+)?(?:in|to)\s+([a-zA-Z ]{2,20})[?.!]*$",
+        raw,
+        flags=re.I,
+    )
+    if m_tz:
+        from nadia.tools.daily_skills import convert_timezone
+
+        res_tz = convert_timezone(m_tz.group(1), m_tz.group(2).strip(), m_tz.group(3).strip())
+        if res_tz.ok:
+            return res_tz
+
+    # Checklists (shopping / todo / packing)
+    m_chk_add = re.match(
+        r"^(?:add|put)\s+(.+?)\s+(?:to|on)\s+(?:my\s+)?"
+        r"(shopping|grocery|todo|to-do|packing)\s+list\b",
+        raw,
+        flags=re.I,
+    )
+    if m_chk_add:
+        from nadia.tools.daily_skills import manage_checklist
+
+        ln = m_chk_add.group(2).lower().replace("to-do", "todo")
+        return manage_checklist("add", list_name=ln, item=m_chk_add.group(1), state_path=state_path)
+
+    m_chk_done = re.match(
+        r"^(?:check off|mark done|cross off)\s+(.+?)\s+(?:from|on)\s+(?:my\s+)?"
+        r"(shopping|grocery|todo|to-do|packing)\s+list\b",
+        raw,
+        flags=re.I,
+    )
+    if m_chk_done:
+        from nadia.tools.daily_skills import manage_checklist
+
+        ln = m_chk_done.group(2).lower().replace("to-do", "todo")
+        return manage_checklist(
+            "check", list_name=ln, item=m_chk_done.group(1), state_path=state_path
+        )
+
+    m_chk_list = re.search(
+        r"\b(?:show|list|read|what(?:'s| is)\s+on)\s+(?:my\s+)?"
+        r"(shopping|grocery|todo|to-do|packing)\s+list\b",
+        raw,
+        flags=re.I,
+    )
+    if m_chk_list:
+        from nadia.tools.daily_skills import manage_checklist
+
+        ln = m_chk_list.group(1).lower().replace("to-do", "todo")
+        return manage_checklist("list", list_name=ln, state_path=state_path)
+
+    # Calendar CRUD & free-slot queries
+    if re.search(r"\b(when am i free|free slots?|availability|open slots?)\b", low):
+        from nadia.tools.calendar_tools import find_free_slots
+
+        m_dur = re.search(r"(\d+)\s*(?:min|minute|minutes|hour|hours|hr)\b", low)
+        dur = int(m_dur.group(1)) if m_dur else 30
+        if m_dur and ("hour" in m_dur.group(0) or "hr" in m_dur.group(0)):
+            dur *= 60
+        return find_free_slots(date_desc=raw, duration_minutes=dur)
+
+    m_cal_add = re.match(
+        r"^(?:schedule|book|create|add)\s+(?:a\s+)?(?:meeting|event|call|appointment)\s+(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_cal_add:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        body_cal = m_cal_add.group(1).strip(" .")
+        m_quoted = re.search(r"['\"]([^'\"]+)['\"]", body_cal)
+        m_dur = re.search(r"\bfor\s+(\d+)\s*(min|minute|minutes|hour|hours|hr)\b", body_cal, re.I)
+        dur_m = 60
+        if m_dur:
+            dur_m = int(m_dur.group(1))
+            if m_dur.group(2).lower().startswith("h"):
+                dur_m *= 60
+        if m_quoted:
+            title_cal = m_quoted.group(1).strip()
+            when_cal = body_cal.replace(m_quoted.group(0), " ").strip()
+        else:
+            m_split = re.split(
+                r"\s+(?=(?:today|tomorrow|next\s+\w+|monday|tuesday|wednesday|thursday|"
+                r"friday|saturday|sunday|on\s+\d{4}-|\d{4}-\d{2}-\d{2}|at\s+\d))",
+                body_cal,
+                maxsplit=1,
+                flags=re.I,
+            )
+            title_cal = m_split[0].strip(" ,")
+            when_cal = m_split[1] if len(m_split) > 1 else "today 09:00"
+        return execute_guarded_tool(
+            "create_calendar_event",
+            {"title": title_cal, "start": when_cal, "duration_minutes": dur_m},
+            policy=policy,
+        )
+
+    m_cal_del = re.match(
+        r"^(?:delete|cancel|remove)\s+(?:the\s+)?(?:event|meeting)\s+['\"]?([^'\"?.]+)['\"]?$",
+        raw,
+        flags=re.I,
+    )
+    if m_cal_del:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        return execute_guarded_tool(
+            "delete_calendar_event",
+            {"event_id": m_cal_del.group(1).strip()},
+            policy=policy,
+        )
+
+    if any(
+        p in low
+        for p in (
+            "on my calendar",
+            "my calendar",
+            "my schedule",
+            "any meetings",
+            "what events",
+            "show events",
+        )
+    ):
+        from nadia.tools.calendar_tools import list_calendar_events
+
+        return list_calendar_events(range_desc=raw)
+
     m_list = re.search(
         r"\b(?:list|show|what(?:'s| are)?)\s+(?:the\s+)?files\s+(?:in|inside)\s+(?:my\s+)?"
         r"(downloads|documents|desktop)\b",

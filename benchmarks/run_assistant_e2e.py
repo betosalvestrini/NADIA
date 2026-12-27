@@ -1,4 +1,4 @@
-"""Live E2E everyday assistant test on qwen3.5-2b-mtp-q4 with default prompt, tools & auto search."""
+"""Live E2E everyday assistant test on qwen3.5-2b-mtp-q4 (default prompt, tools & auto search)."""
 
 from __future__ import annotations
 
@@ -84,7 +84,10 @@ def main() -> None:
                     "wall_ms": wall_ms,
                     "answer": answer,
                 })
-                print(f"[{key}] tool={tool_used} sources={len(sources)} ({wall_ms} ms): {answer[:140]}")
+                print(
+                    f"[{key}] tool={tool_used} sources={len(sources)} "
+                    f"({wall_ms} ms): {answer[:140]}"
+                )
         out = {"model_id": MODEL_ID, "health": health, "queries": results}
         OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
         OUT_JSON.write_text(json.dumps(out, indent=2), encoding="utf-8")

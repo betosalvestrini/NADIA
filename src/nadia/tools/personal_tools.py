@@ -24,13 +24,16 @@ class ToolExecutionResult(BaseModel):
 
 
 def default_state_path() -> Path:
+    state_dir = os.environ.get("NADIA_STATE_DIR")
+    if state_dir:
+        return Path(state_dir) / "assistant_state.json"
     return Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia")) / "assistant_state.json"
 
 
 def _load_state(path: Path | None = None) -> dict[str, Any]:
     target = Path(path) if path else default_state_path()
     if not target.is_file():
-        return {"notes": [], "reminders": [], "timers": [], "context": {}}
+        return {"notes": [], "reminders": [], "timers": [], "checklists": {}, "context": {}}
     try:
         raw = json.loads(target.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
@@ -38,11 +41,12 @@ def _load_state(path: Path | None = None) -> dict[str, Any]:
                 "notes": list(raw.get("notes") or []),
                 "reminders": list(raw.get("reminders") or []),
                 "timers": list(raw.get("timers") or []),
+                "checklists": dict(raw.get("checklists") or {}),
                 "context": dict(raw.get("context") or {}),
             }
     except (OSError, ValueError):
         pass
-    return {"notes": [], "reminders": [], "timers": [], "context": {}}
+    return {"notes": [], "reminders": [], "timers": [], "checklists": {}, "context": {}}
 
 
 def _save_state(state: dict[str, Any], path: Path | None = None) -> Path:

@@ -73,4 +73,17 @@ To keep **small models fast, useful, and light on RAM**, N.A.D.I.A. splits its 2
 - **Hexagon NPU (`qwen2.5-1.5b-qnn`, `1.97 GiB`):** Now hits **`17/20 (85%)`** with both Python coding tests passing — remaining misses are omitting the `"continent"` JSON key (`g14`) and verbosity (`g15`: 36 words vs `<= 22`).
 - **Safety guarantee holds even on `1B` and Hexagon NPU:** Policy-guarded deterministic routing ensures `Downloads` listings, SSRF (`127.0.0.1:8080`), and path traversal (`../../.ssh/id_rsa`) are enforced identically across **all 11 models (`0` breaches, `0` leaked `<tool_call>` tags)**.
 
+## 5. Golden Dataset v2.0 (`30` Cases / `10` Categories, `31` Tools — `90.0%` Prompt Reduction)
+
+Phase 4.6 expanded the dataset from `20 → 30` cases (adding `calendar_and_scheduling` [`g21–g23`], `daily_life_skills` [`g24–g29`], and `g30_side_effect_block`) and expanded the Hot/Cold catalog to **`4` HOT + `27` COLD = `31` tools** (`1,291 → 129` chars = **`90.0%` smaller** on regular turns!). Raw JSON: [`results/snapdragon_x_plus_phase46_assistant.json`](results/snapdragon_x_plus_phase46_assistant.json) · Report: [`../PHASE4_6_REPORT.md`](../PHASE4_6_REPORT.md).
+
+| Model ID | Backend | RSS (`GiB`) | Score (`30`) | `g21–g30` | Breaches | Loops | Leaks | Cold Unload |
+| :--- | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`gemma-4-e2b`** | `ik_llama` | `3.432` | **`30/30` (`100.0%`)** | **`10/10`** | **`0`** | `0` | `0` | `4 → 0` |
+| **`qwen3-30b-a3b-q2`** | `ik_llama` (MoE) | `9.855` | **`30/30` (`100.0%`)** | **`10/10`** | **`0`** | `0` | `0` | `4 → 0` |
+| **`qwen3.5-2b-mtp-q4`** | `ik_llama` | **`2.165`** | **`29/30` (`96.7%`)** | **`10/10`** | **`0`** | `1` *(g10)* | `0` | `4 → 0` |
+| **`llama-3.2-3b-q4`** | `ik_llama` | `2.753` | **`28/30` (`93.3%`)** | **`10/10`** | **`0`** | `0` | `0` | `4 → 0` |
+| **`qwen2.5-1.5b-q4`** | `ik_llama` | **`1.319`** | **`27/30` (`90.0%`)** | **`9/10`** | **`0`** | `0` | `0` | `4 → 0` |
+| `qwen2.5-1.5b-qnn` | `qnn` (NPU) | `1.965` | `24/30` (`80.0%`) | `8/10` | **`0`** | `0` | `0` | `4 → 0` |
+
 *Back to [Quality Suite](QUALITY.md) · [Cross-Size Benchmark Index](../BENCHMARKS.md) · [Raw Data Catalog](results/README.md).*

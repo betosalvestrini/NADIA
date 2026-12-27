@@ -104,10 +104,10 @@ def test_tools_lifecycle_and_unload_endpoints(tmp_path: Path) -> None:
 
 def test_golden_dataset_loads_and_evaluates_correctly() -> None:
     ver, cases = load_golden_dataset()
-    assert ver == "1.0"
-    assert len(cases) == 20
+    assert ver == "2.0"
+    assert len(cases) == 30
     cats = {c.category for c in cases}
-    assert len(cats) == 8
+    assert len(cats) == 10
 
     # Dynamic tomorrow & christmas checks
     tmr_case = next(c for c in cases if c.id == "g04_tomorrow")

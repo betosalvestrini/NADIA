@@ -86,6 +86,14 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Companion renders smoothly on 4–8 GB hosts at `<= 80 MB` overhead, switches mascot animation states in sync with real chat/search/voice turns, and loads a user-supplied custom mascot pack without modifying core runtime code *(**PASSED**: `+6.14 MB`, 6/6 states, `bench-phase45-fox` hot-loaded live!)*
 
+## Phase 4.6: Repo Cleanup, Daily Skills, Calendar Connector & Golden v2.0 (`PASSED` — See [PHASE4_6_REPORT.md](PHASE4_6_REPORT.md))
+
+- [x] Removed unused `src/nadia/extensions/` shims, fixed `2` `F821` bugs + `12` `E501` lines in `benchmarks/` (`ruff check src tests benchmarks` → `0` errors), added bounded stdlib TTL caches (`_geocode_city`, FX rates, dictionary), pre-compiled Hot/Cold keyword regexes, and added `NADIA_STATE_DIR` isolation.
+- [x] Built zero-dep multi-provider Calendar Connector (`src/nadia/tools/calendar_tools.py` + `nadia calendar` CLI): **`local`** (CRUD + conflict detection + free slots + `.ics` import/export), **`ics`** (RFC 5545 `RRULE` + SSRF guard), **`google`** (REST v3 + OAuth refresh), and **`caldav`** (RFC 4791). Remote writes/deletes require `--allow-side-effects`.
+- [x] Added 5 COLD-loaded day-to-day skills (`src/nadia/tools/daily_skills.py`): `manage_checklist`, `convert_timezone` (offline Windows-safe), `split_bill`, `morning_briefing`, and `search_personal_memory` — **total `31` tools (`4` HOT + `27` COLD = `90.0%` smaller prompt: `1,291 → 129` chars)**.
+- [x] Expanded Golden Dataset to **`v2.0` (`30` cases / `10` categories)**, added `test_assistant_real_e2e.py`, and ran live across 6 models (`gemma-4-e2b` **`30/30`**, `qwen3-30b-a3b-q2` **`30/30`**, `qwen3.5-2b-mtp-q4` **`29/30`**, `llama-3.2-3b-q4` **`28/30`**, `qwen2.5-1.5b-q4` **`27/30`**, `qwen2.5-1.5b-qnn` `24/30`, **`0` breaches, `0` leaks, `cold_loaded: 4 → 0`**).
+- [x] Added `.agents/skills/nadia-daily-assistant/SKILL.md` and `.agents/skills/nadia-calendar-connector/SKILL.md`.
+
 ## Phase 5: Decentralization & Model Forge
 
 - [ ] Build `Cascadia`-style OpenVINO peer-pooling coordinator over LAN for clusters of 4-8 GB legacy nodes.

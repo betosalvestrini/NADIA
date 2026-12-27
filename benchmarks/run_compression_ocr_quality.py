@@ -19,7 +19,9 @@ from nadia_vision import OpticalMemoryIndex, SubprocessOcrWorker, archive_conver
 from nadia.bench.quality import run_quality_suite
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_JSON = ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_compression_ocr_quality.json"
+OUT_JSON = (
+    ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_compression_ocr_quality.json"
+)
 OLLAMA_EXE = Path.home() / ".nadia" / "tools" / "ollama" / "ollama.exe"
 NADIA_EXE = ROOT / ".venv" / "Scripts" / "nadia.exe"
 LLAMA_SERVER = (
@@ -183,7 +185,8 @@ def _run_optical_ocr_recall(base_url: str, model_id: str) -> dict[str, Any]:
                 pairs = idx.recall_with_ocr(fid, worker=worker, session_id="ocr-qbench", limit=1)
                 extracted = pairs[0][1].extracted_text if pairs and pairs[0][1] else ""
                 ocr_ms_vals.append(worker.last_elapsed_ms)
-                peak_ram_mb = max(peak_ram_mb, pairs[0][1].transient_ram_mb if pairs and pairs[0][1] else 0.0)
+                t_mb = pairs[0][1].transient_ram_mb if pairs and pairs[0][1] else 0.0
+                peak_ram_mb = max(peak_ram_mb, t_mb)
                 max_leak_mb = max(max_leak_mb, worker.last_leaked_ram_mb)
                 if needle.lower() in extracted.lower():
                     ocr_hits += 1
@@ -208,7 +211,10 @@ def _run_optical_ocr_recall(base_url: str, model_id: str) -> dict[str, Any]:
                     },
                 )
                 resp.raise_for_status()
-                ans = str(((resp.json().get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+                ans = str(
+                    ((resp.json().get("choices") or [{}])[0].get("message") or {}).get("content")
+                    or ""
+                )
                 if needle.lower() in ans.lower():
                     llm_hits += 1
         return {
@@ -260,7 +266,9 @@ def main() -> None:
         if not _wait_health("http://127.0.0.1:8091/health", 90):
             raise RuntimeError("Raw llama-server did not start")
         raw_rss = _rss_gib(p_raw.pid)
-        raw_q = run_quality_suite("http://127.0.0.1:8091", MODEL_ID, config_label="raw_llama_f16", rss_gib=raw_rss)
+        raw_q = run_quality_suite(
+            "http://127.0.0.1:8091", MODEL_ID, config_label="raw_llama_f16", rss_gib=raw_rss
+        )
         raw_rec = _run_10fact_recall("http://127.0.0.1:8091", MODEL_ID, doc)
         report["results"]["raw_llama_f16"] = {
             "quality": f"{raw_q.score}/{raw_q.total}",
@@ -300,7 +308,9 @@ def main() -> None:
                     )
                     if c_res.returncode == 0:
                         ol_q = run_quality_suite(
-                            "http://127.0.0.1:11434", "nadia-qbench", config_label="ollama_same_gguf"
+                            "http://127.0.0.1:11434",
+                            "nadia-qbench",
+                            config_label="ollama_same_gguf",
                         )
                         ol_rec = _run_10fact_recall("http://127.0.0.1:11434", "nadia-qbench", doc)
                         ol_rss = _rss_gib(p_ol.pid)
@@ -349,7 +359,9 @@ def main() -> None:
         with httpx.Client(timeout=60.0) as client:
             telem = client.get("http://127.0.0.1:8080/nadia/telemetry").json()
         nd_rss = telem.get("backend_rss_gb") or telem.get("total_rss_gb")
-        nd_q = run_quality_suite("http://127.0.0.1:8080", MODEL_ID, config_label="nadia_q4_nkv3", rss_gib=nd_rss)
+        nd_q = run_quality_suite(
+            "http://127.0.0.1:8080", MODEL_ID, config_label="nadia_q4_nkv3", rss_gib=nd_rss
+        )
         nd_rec = _run_10fact_recall("http://127.0.0.1:8080", MODEL_ID, doc)
 
         # Save & restore via NKV3 zstd
@@ -365,7 +377,9 @@ def main() -> None:
                     "raw_mib": round(float(st.get("raw_bytes", 0)) / (1024**2), 2),
                     "compressed_mib": round(float(st.get("compressed_bytes", 0)) / (1024**2), 2),
                     "restore_status": r_resp.status_code,
-                    "decompress_ms": r_resp.json().get("decompress_ms") if r_resp.status_code == 200 else None,
+                    "decompress_ms": (
+                        r_resp.json().get("decompress_ms") if r_resp.status_code == 200 else None
+                    ),
                 }
                 client.delete("http://127.0.0.1:8080/nadia/sessions/qbench-nkv3")
 

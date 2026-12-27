@@ -43,7 +43,7 @@ def main() -> None:
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     report: dict[str, Any] = {"host": "Snapdragon X Plus (16 GB Win ARM64)", "tts": [], "stt": []}
 
-    # 1. TTS benchmark: Piper Lessac (4 GB) vs Piper Kristin Medium (8 GB) vs Kokoro-82M INT8 (16 GB)
+    # 1. TTS benchmark: Piper Lessac (4 GB), Kristin (8 GB), Kokoro-82M INT8 (16 GB)
     ref_wavs: dict[str, Path] = {}
     for tts_id, tier, threads in (
         ("piper-lessac", "4gb", 2),
@@ -169,8 +169,26 @@ def main() -> None:
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"SAVED: {OUT_JSON}")
-    print("TTS:", [(x["id"], x.get("status"), x.get("sample_rate_hz"), x.get("avg_tts_rtf")) for x in report["tts"]])
-    print("STT:", [(x["id"], x.get("status"), x.get("avg_word_overlap"), x.get("avg_warm_rtf"), x.get("cold_transient_ram_mb")) for x in report["stt"]])
+    print(
+        "TTS:",
+        [
+            (x["id"], x.get("status"), x.get("sample_rate_hz"), x.get("avg_tts_rtf"))
+            for x in report["tts"]
+        ],
+    )
+    print(
+        "STT:",
+        [
+            (
+                x["id"],
+                x.get("status"),
+                x.get("avg_word_overlap"),
+                x.get("avg_warm_rtf"),
+                x.get("cold_transient_ram_mb"),
+            )
+            for x in report["stt"]
+        ],
+    )
 
 
 if __name__ == "__main__":

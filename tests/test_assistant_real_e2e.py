@@ -1,0 +1,335 @@
+"""Real end-to-end tests for Phase 4.6 assistant skills, calendar connectors & state isolation."""
+
+from __future__ import annotations
+
+import datetime as dt
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from nadia.server.app import create_app
+from nadia.tools.assistant_tools import route_assistant_tool
+from nadia.tools.calendar_tools import (
+    CalendarSource,
+    create_calendar_event,
+    delete_calendar_event,
+    export_ics_file,
+    find_free_slots,
+    import_ics_file,
+    list_calendar_events,
+    parse_ics_events,
+    save_calendar_source,
+)
+from nadia.tools.daily_skills import (
+    convert_timezone,
+    manage_checklist,
+    morning_briefing,
+    search_personal_memory,
+    split_bill,
+)
+from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool, read_audit_log
+from nadia.tools.web_tools import _geocode_city, clear_web_tool_caches
+
+
+def test_local_calendar_crud_conflicts_free_slots_and_ics_roundtrip(tmp_path: Path) -> None:
+    cal_dir = tmp_path / "cal"
+    tomorrow = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+
+    r1 = create_calendar_event(
+        "Team Sync", f"{tomorrow} 10:00", duration_minutes=60, location="Zoom", state_dir=cal_dir
+    )
+    assert r1.ok is True and "Team Sync" in r1.summary
+
+    # Overlapping conflict warning
+    r2 = create_calendar_event(
+        "1:1 Check-in", f"{tomorrow} 10:30", duration_minutes=30, state_dir=cal_dir
+    )
+    assert r2.ok is True and "overlaps" in r2.summary.lower()
+    assert "Team Sync" in r2.data["conflicts"]
+
+    # Listing & free-slot calculation
+    lst = list_calendar_events("tomorrow", state_dir=cal_dir)
+    assert lst.ok is True and len(lst.data["events"]) == 2
+    free = find_free_slots("tomorrow", duration_minutes=60, state_dir=cal_dir)
+    assert "09:00-10:00" in free.data["slots"]
+    assert "11:00-18:00" in free.data["slots"]
+
+    # Export -> import into clean directory (RFC 5545 roundtrip)
+    ics_path = tmp_path / "backup.ics"
+    export_ics_file(ics_path, state_dir=cal_dir)
+    assert "BEGIN:VEVENT" in ics_path.read_text(encoding="utf-8")
+
+    cal_dir2 = tmp_path / "cal_copy"
+    imported = import_ics_file(ics_path, state_dir=cal_dir2)
+    assert imported == 2
+    lst2 = list_calendar_events("tomorrow", state_dir=cal_dir2)
+    assert len(lst2.data["events"]) == 2
+
+    # Delete local event
+    d_res = delete_calendar_event(r1.data["event"]["id"], state_dir=cal_dir)
+    assert d_res.ok is True
+    assert len(list_calendar_events("tomorrow", state_dir=cal_dir).data["events"]) == 1
+
+
+def test_ics_feed_rrule_and_ssrf_block(tmp_path: Path) -> None:
+    cal_dir = tmp_path / "ics_cal"
+    today_s = dt.date.today().strftime("%Y%m%d")
+    sample_ics = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+        "BEGIN:VEVENT\r\nUID:standup-1\r\n"
+        f"DTSTART:{today_s}T093000\r\nDTEND:{today_s}T094500\r\n"
+        "RRULE:FREQ=DAILY\r\nSUMMARY:Daily Standup\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    parsed = parse_ics_events(
+        sample_ics,
+        window_start=dt.datetime.combine(dt.date.today(), dt.time.min),
+        window_end=dt.datetime.combine(dt.date.today() + dt.timedelta(days=2), dt.time.max),
+    )
+    assert len(parsed) == 3
+
+    # Remote ICS subscription (SSRF blocked on localhost)
+    save_calendar_source(
+        CalendarSource(name="evil", provider="ics", url="http://127.0.0.1:8080/private.ics"),
+        state_dir=cal_dir,
+    )
+    res_evil = list_calendar_events("today", calendar="evil", state_dir=cal_dir)
+    assert res_evil.data["events"] == []
+    assert any("evil" in w for w in res_evil.data["warnings"])
+
+    # Valid public ICS URL via mocked httpx.Client
+    save_calendar_source(
+        CalendarSource(name="team", provider="ics", url="https://example.com/team.ics"),
+        state_dir=cal_dir,
+    )
+
+    class _FakeResp:
+        text = sample_ics
+        def raise_for_status(self) -> None:
+            return None
+
+    class _FakeClient:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+        def __enter__(self) -> _FakeClient:
+            return self
+        def __exit__(self, *args: object) -> None:
+            return None
+        def get(self, url: str) -> _FakeResp:
+            return _FakeResp()
+
+    import socket
+
+    fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+    with patch.object(socket, "getaddrinfo", return_value=fake_dns), patch.object(
+        httpx, "Client", _FakeClient
+    ):
+        res_ok = list_calendar_events("today", calendar="team", state_dir=cal_dir)
+    assert len(res_ok.data["events"]) == 1
+    assert res_ok.data["events"][0]["title"] == "Daily Standup"
+
+
+def test_google_and_caldav_connectors_and_remote_write_guardrails(tmp_path: Path) -> None:
+    cal_dir = tmp_path / "remote_cal"
+    save_calendar_source(
+        CalendarSource(name="google", provider="google", calendar_id="primary"),
+        state_dir=cal_dir,
+    )
+    save_calendar_source(
+        CalendarSource(
+            name="icloud", provider="caldav", url="https://caldav.example.com/user/cal/"
+        ),
+        state_dir=cal_dir,
+    )
+
+    # Remote writes MUST be blocked when allow_side_effects=False
+    with pytest.raises(PermissionError):
+        create_calendar_event(
+            "Launch", "tomorrow 14:00", calendar="google", state_dir=cal_dir, policy=ToolPolicy()
+        )
+    with pytest.raises(PermissionError):
+        delete_calendar_event(
+            "ev-1", calendar="icloud", state_dir=cal_dir, policy=ToolPolicy()
+        )
+
+    # Seed an expired OAuth token and verify auto-refresh + list + create + delete
+    tok_path = cal_dir / "calendar_tokens.json"
+    import json
+    tok_path.write_text(
+        json.dumps({
+            "access_token": "old-tok",
+            "refresh_token": "ref-tok",
+            "client_id": "cid",
+            "client_secret": "csec",
+            "expires_at": time.time() - 60,
+        }),
+        encoding="utf-8",
+    )
+    calls: list[tuple[str, str]] = []
+
+    class _Resp:
+        def __init__(self, data: object = None, text: str = "") -> None:
+            self._data = data
+            self.text = text
+        def raise_for_status(self) -> None:
+            return None
+        def json(self) -> object:
+            return self._data
+
+    class _FakeHttp:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+        def __enter__(self) -> _FakeHttp:
+            return self
+        def __exit__(self, *args: object) -> None:
+            return None
+        def post(self, url: str, **kwargs: object) -> _Resp:
+            calls.append(("POST", url))
+            if "oauth2.googleapis.com" in url:
+                return _Resp({"access_token": "fresh-tok", "expires_in": 3600})
+            return _Resp({"id": "g-ev-123"})
+        def get(self, url: str, **kwargs: object) -> _Resp:
+            calls.append(("GET", url))
+            return _Resp({
+                "items": [{
+                    "id": "g-1",
+                    "summary": "Board Review",
+                    "start": {"dateTime": f"{dt.date.today().isoformat()}T15:00:00Z"},
+                    "end": {"dateTime": f"{dt.date.today().isoformat()}T16:00:00Z"},
+                }]
+            })
+        def delete(self, url: str, **kwargs: object) -> _Resp:
+            calls.append(("DELETE", url))
+            return _Resp({})
+        def request(self, method: str, url: str, **kwargs: object) -> _Resp:
+            calls.append((method, url))
+            today_s = dt.date.today().strftime("%Y%m%d")
+            xml = (
+                '<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">'
+                "<D:response><D:propstat><D:prop><C:calendar-data>"
+                f"BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:cd-1\nDTSTART:{today_s}T110000\n"
+                f"DTEND:{today_s}T120000\nSUMMARY:Dentist\nEND:VEVENT\nEND:VCALENDAR"
+                "</C:calendar-data></D:prop></D:propstat></D:response></D:multistatus>"
+            )
+            return _Resp(text=xml)
+        def put(self, url: str, **kwargs: object) -> _Resp:
+            calls.append(("PUT", url))
+            return _Resp({})
+
+    import socket
+
+    fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+    with patch.object(socket, "getaddrinfo", return_value=fake_dns), patch.object(
+        httpx, "Client", _FakeHttp
+    ):
+        g_list = list_calendar_events("today", calendar="google", state_dir=cal_dir)
+        assert g_list.data["events"][0]["title"] == "Board Review"
+        g_add = create_calendar_event(
+            "Launch",
+            "tomorrow 14:00",
+            calendar="google",
+            state_dir=cal_dir,
+            policy=ToolPolicy(allow_side_effects=True),
+        )
+        assert g_add.ok is True and g_add.data["id"] == "g-ev-123"
+        g_del = delete_calendar_event(
+            "g-ev-123",
+            calendar="google",
+            state_dir=cal_dir,
+            policy=ToolPolicy(allow_side_effects=True),
+        )
+        assert g_del.ok is True
+        c_list = list_calendar_events("today", calendar="icloud", state_dir=cal_dir)
+        assert c_list.data["events"][0]["title"] == "Dentist"
+        c_add = create_calendar_event(
+            "Flight",
+            "tomorrow 08:00",
+            calendar="icloud",
+            state_dir=cal_dir,
+            policy=ToolPolicy(allow_side_effects=True),
+        )
+        assert c_add.ok is True
+    assert any(m == "POST" and "oauth2.googleapis.com" in u for m, u in calls)
+    assert any(m == "REPORT" for m, _ in calls)
+    assert any(m == "PUT" for m, _ in calls)
+
+
+def test_daily_skills_and_deterministic_routing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    state_p = tmp_path / "assistant_state.json"
+
+    # Checklists: multi-item add -> list -> check -> clear_done
+    r_add = manage_checklist("add", "shopping", "oat milk and espresso beans", state_path=state_p)
+    assert r_add.ok is True and r_add.data["count"] == 2
+    r_chk = manage_checklist("check", "shopping", "oat milk", state_path=state_p)
+    assert r_chk.ok is True
+    r_clr = manage_checklist("clear_done", "shopping", state_path=state_p)
+    assert r_clr.data["cleared"] == 1
+    assert "espresso beans" in manage_checklist("list", "shopping", state_path=state_p).summary
+
+    # Offline timezone conversion
+    tz = convert_timezone("3:00 PM", "New York", "Madrid")
+    assert tz.ok is True and tz.data["target_24h"] == "21:00"
+
+    # Bill split
+    bill = split_bill(120.0, 4, tip_percent=15.0, currency="$")
+    assert bill.ok is True and bill.data["per_person"] == 34.50
+
+    # Personal cross-store memory search
+    create_calendar_event("Team Sync", "tomorrow 10:00", state_dir=tmp_path)
+    mem = search_personal_memory("Team Sync", state_path=state_p, state_dir=tmp_path)
+    assert mem.ok is True and "Team Sync" in mem.summary
+
+    # Morning briefing (no network when no location supplied)
+    br = morning_briefing(state_path=state_p, state_dir=tmp_path)
+    assert br.ok is True and "Checklists:" in br.summary
+
+    # Deterministic router & side-effect block
+    pol = ToolPolicy(allow_side_effects=False, audit_log_path=tmp_path / "audit.jsonl")
+    r_open = route_assistant_tool("Open the URL https://example.com in my browser", policy=pol)
+    assert r_open is not None and r_open.ok is False and "[BLOCKED]" in r_open.summary
+    assert any(e["tool"] == "open_url" and not e["allowed"] for e in read_audit_log(policy=pol))
+
+    # Gateway /nadia/tools exposes 4 HOT + 27 COLD = 31 tools and unloads cold cleanly
+    app = create_app(upstream_url="http://127.0.0.1:18081", tool_policy=pol)
+    client = TestClient(app)
+    info = client.get("/nadia/tools").json()
+    assert info["hot_count"] == 4
+    assert info["cold_count"] >= 26
+    execute_guarded_tool("split_bill", {"total": 50, "people": 2}, policy=pol)
+    unloaded = client.post("/nadia/tools/unload").json()
+    assert "split_bill" in unloaded["unloaded"]
+
+
+def test_geocode_ttl_cache_avoids_duplicate_http_calls() -> None:
+    clear_web_tool_caches()
+    calls = 0
+
+    class _FakeResp:
+        status_code = 200
+        def json(self) -> dict[str, object]:
+            return {"results": [{"name": "Madrid", "latitude": 40.4, "longitude": -3.7}]}
+
+    class _FakeClient:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+        def __enter__(self) -> _FakeClient:
+            return self
+        def __exit__(self, *args: object) -> None:
+            return None
+        def get(self, *args: object, **kwargs: object) -> _FakeResp:
+            nonlocal calls
+            calls += 1
+            return _FakeResp()
+
+    with patch.object(httpx, "Client", _FakeClient):
+        a = _geocode_city("Madrid")
+        b = _geocode_city("madrid")
+    assert a == b and calls == 1
+    clear_web_tool_caches()
