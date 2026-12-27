@@ -19,6 +19,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: false
     kv_quant_default: q8_0
+    max_context: 4096
     hf_repo: llmware/qwen2.5-1.5b-instruct-onnx-qnn
     hf_filename: "*"
     tasks: [chat, coding, reasoning, rag]
@@ -40,6 +41,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: false
     kv_quant_default: q8_0
+    max_context: 4096
     hf_repo: llmware/llama-3.2-3b-onnx-qnn
     hf_filename: "*"
     tasks: [chat, reasoning, rag]
@@ -61,6 +63,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: false
     kv_quant_default: q8_0
+    max_context: 131072
     hf_repo: bartowski/Llama-3.2-1B-Instruct-GGUF
     hf_filename: Llama-3.2-1B-Instruct-Q4_K_M.gguf
     tasks: [chat, summarization]
@@ -124,6 +127,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: false
     kv_quant_default: q8_0
+    max_context: 4096
     hf_repo: microsoft/bitnet-b1.58-2B-4T-gguf
     hf_filename: ggml-model-i2_s.gguf
     tasks: [chat, summarization, translation]
@@ -145,6 +149,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: false
     kv_quant_default: q8_0
+    max_context: 4096
     hf_repo: Synapticode/bitnet-b1.58-2B-4T-tq2_0-gguf
     hf_filename: bitnet-2b4t-tq2_0.gguf
     tasks: [chat, summarization, translation]
@@ -166,6 +171,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: false
     kv_quant_default: q8_0
+    max_context: 8192
     hf_repo: null
     hf_filename: hymt2sharp-1.8b-1.25bit.gguf
     tasks: [translation, chat]
@@ -208,6 +214,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: false
     kv_quant_default: q8_0
+    max_context: 131072
     hf_repo: bartowski/Llama-3.2-3B-Instruct-GGUF
     hf_filename: Llama-3.2-3B-Instruct-Q4_K_M.gguf
     tasks: [chat, summarization, rag]
@@ -313,6 +320,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: true
     kv_quant_default: q8_0
+    max_context: 131072
     hf_repo: unsloth/gemma-4-E2B-it-GGUF
     hf_filename: gemma-4-E2B-it-Q4_K_M.gguf
     tasks: [chat, summarization, rag]
@@ -334,6 +342,7 @@ models:
     requires_moe_streaming: false
     supports_thinking_toggle: true
     kv_quant_default: q8_0
+    max_context: 131072
     hf_repo: unsloth/gemma-4-E4B-it-GGUF
     hf_filename: gemma-4-E4B-it-Q4_K_M.gguf
     tasks: [chat, coding, reasoning, rag]
@@ -397,6 +406,7 @@ models:
     requires_moe_streaming: true
     supports_thinking_toggle: true
     kv_quant_default: q8_0
+    max_context: 131072
     hf_repo: unsloth/gemma-4-26B-A4B-it-GGUF
     hf_filename: gemma-4-26B-A4B-it-UD-Q2_K_XL.gguf
     tasks: [reasoning, coding, agent, chat]
@@ -418,6 +428,7 @@ models:
     requires_moe_streaming: true
     supports_thinking_toggle: true
     kv_quant_default: q8_0
+    max_context: 131072
     hf_repo: unsloth/gemma-4-26B-A4B-it-GGUF
     hf_filename: gemma-4-26B-A4B-it-UD-Q4_K_M.gguf
     tasks: [reasoning, coding, agent, chat]
@@ -439,6 +450,7 @@ models:
     requires_moe_streaming: true
     supports_thinking_toggle: false
     kv_quant_default: f16
+    max_context: 4096
     hf_repo: allenai/OLMoE-1B-7B-0125-Instruct-GGUF
     hf_filename: OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf
     tasks: [chat, coding, summarization]

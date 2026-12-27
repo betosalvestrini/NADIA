@@ -132,8 +132,26 @@ def _compute_optimal_context(
     cur_plan: Any,
     avail_gb: float,
 ) -> dict[str, Any]:
-    cur_ctx = int(cur_plan.ctx_tokens) if cur_plan is not None else 4096
-    cur_kv = str(cur_plan.kv_quant) if cur_plan is not None else "q4_0"
+    if cur_plan is not None:
+        from nadia.catalog.recommender import compute_optimal_context as _model_opt_ctx
+
+        cur_ctx = int(cur_plan.ctx_tokens)
+        cur_kv = str(cur_plan.kv_quant)
+        opt_ctx, opt_kv, reason = _model_opt_ctx(
+            cur_plan.model,
+            host_profile,
+            available_ram_gb=avail_gb,
+        )
+        return {
+            "current_ctx": cur_ctx,
+            "current_kv_quant": cur_kv,
+            "optimal_ctx": opt_ctx,
+            "optimal_kv_quant": opt_kv,
+            "needs_optimize": opt_ctx != cur_ctx or opt_kv != cur_kv,
+            "reason": reason,
+        }
+    cur_ctx = 4096
+    cur_kv = "q4_0"
     tier = host_profile.ram_tier.value
     if tier == "4gb":
         opt_ctx, opt_kv = 4096, "q4_0"

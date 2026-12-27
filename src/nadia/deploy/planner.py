@@ -11,7 +11,7 @@ from nadia_profiler import HardwareProfile, MemoryBudget, RamTier, compute_memor
 from nadia_router import plan_dispatch
 from pydantic import BaseModel, Field
 
-from nadia.catalog.recommender import evaluate_model
+from nadia.catalog.recommender import compute_optimal_context, evaluate_model
 from nadia.catalog.schema import ModelArch, ModelSpec
 from nadia.deploy.downloader import resolve_model_path
 
@@ -95,15 +95,13 @@ def create_deployment_plan(
         gpu_layers=dispatch.gpu_layers,
     )
 
-    ctx_tokens = ctx_override if ctx_override is not None else rec.recommended_ctx
-    if kv_quant is not None and kv_quant.strip().lower() not in {"", "auto"}:
-        resolved_kv_quant = kv_quant.strip().lower()
-    else:
-        resolved_kv_quant = (
-            model.kv_quant_default
-            if (adapter.name == "openset" or model.kv_quant_default == "f16")
-            else mem_budget.kv_quant_default
-        )
+    opt_ctx, resolved_kv_quant, _ctx_reason = compute_optimal_context(
+        model=model,
+        profile=profile,
+        budget=mem_budget,
+        kv_quant=kv_quant,
+    )
+    ctx_tokens = ctx_override if ctx_override is not None else opt_ctx
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
     # Adaptive repacking: keep fast ARM64/AVX2 repacked kernels when free RAM comfortably

@@ -1,0 +1,80 @@
+"""Tests for hardware + model-aware optimal context window sizing."""
+
+from __future__ import annotations
+
+from nadia_profiler import HardwareProfile, RamTier, SimdCapabilities, StorageClass
+
+from nadia.catalog.recommender import compute_optimal_context, find_model
+from nadia.deploy.planner import create_deployment_plan
+
+
+def _make_profile(total_gb: float, avail_gb: float, tier: RamTier) -> HardwareProfile:
+    return HardwareProfile(
+        os_name="windows",
+        arch="arm64",
+        cpu_model="Snapdragon X Plus",
+        physical_cores=8,
+        logical_cores=8,
+        total_ram_gb=total_gb,
+        available_ram_gb=avail_gb,
+        ram_tier=tier,
+        memory_channels=2,
+        est_bandwidth_gbps=52.7,
+        storage_class=StorageClass.NVME,
+        free_disk_gb=120.0,
+        simd=SimdCapabilities(neon=True, dotprod=True),
+    )
+
+
+def test_compute_optimal_context_scales_by_tier_and_model() -> None:
+    p4 = _make_profile(4.0, 2.2, RamTier.TIER_4GB)
+    p8 = _make_profile(8.0, 4.5, RamTier.TIER_8GB)
+    p16 = _make_profile(15.6, 8.0, RamTier.TIER_12_16GB)
+    p32 = _make_profile(32.0, 20.0, RamTier.TIER_16GB_PLUS)
+
+    m1b = find_model("llama-3.2-1b-q4")
+    m_e2b = find_model("gemma-4-e2b")
+    m_olmoe = find_model("olmoe-1b-7b-q4")
+    m_qnn = find_model("qwen2.5-1.5b-qnn")
+    m_8b = find_model("qwen3-8b-q4")
+    m_30b = find_model("qwen3-30b-a3b-q2")
+    assert all(x is not None for x in (m1b, m_e2b, m_olmoe, m_qnn, m_8b, m_30b))
+
+    # Small dense 1B model scales smoothly 4k -> 8k -> 16k -> 32k with q4_0 KV
+    assert compute_optimal_context(m1b, p4)[0] == 4096
+    assert compute_optimal_context(m1b, p4)[1] == "q4_0"
+    assert compute_optimal_context(m1b, p8)[0] == 8192
+    assert compute_optimal_context(m1b, p16)[0] == 16384
+    assert compute_optimal_context(m1b, p32)[0] == 32768
+
+    # Tight 4 GB host caps larger model safely at 2048
+    assert compute_optimal_context(m_e2b, p4)[0] == 2048
+    assert compute_optimal_context(m_e2b, p16)[0] == 16384
+
+    # OLMoE native max_context=4096 & f16 KV loop-prevention invariant preserved
+    c_olmoe, kv_olmoe, _ = compute_optimal_context(m_olmoe, p32)
+    assert c_olmoe == 4096
+    assert kv_olmoe == "f16"
+
+    # Compiled QNN binary stays capped at 4096
+    c_qnn, kv_qnn, _ = compute_optimal_context(m_qnn, p32)
+    assert c_qnn == 4096
+    assert kv_qnn == "q8_0"
+
+    # Heavy 8B / 30B MoE models stay conservative on 16 GB host
+    assert compute_optimal_context(m_8b, p16)[0] == 8192
+    assert compute_optimal_context(m_30b, p16)[0] == 4096
+
+
+def test_planner_uses_optimal_context_and_respects_override() -> None:
+    p16 = _make_profile(15.6, 8.0, RamTier.TIER_12_16GB)
+    m_e2b = find_model("gemma-4-e2b")
+    assert m_e2b is not None
+
+    plan_auto = create_deployment_plan(model=m_e2b, profile=p16)
+    assert plan_auto.ctx_tokens == 16384
+    assert plan_auto.kv_quant == "q4_0"
+
+    plan_ov = create_deployment_plan(model=m_e2b, profile=p16, ctx_override=4096, kv_quant="q8_0")
+    assert plan_ov.ctx_tokens == 4096
+    assert plan_ov.kv_quant == "q8_0"

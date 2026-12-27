@@ -43,7 +43,7 @@ def test_ik_llama_dense_and_moe_server_commands(tmp_path: Path) -> None:
     assert qwen is not None
     dense_plan = create_deployment_plan(qwen, profile, backend_manager=manager, mode="serve")
     assert dense_plan.command[dense_plan.command.index("-fa") + 1] == "on"
-    assert "-ctk" in dense_plan.command and "q8_0" in dense_plan.command
+    assert "-ctk" in dense_plan.command and "q4_0" in dense_plan.command
     assert "--reasoning-budget" in dense_plan.command and "0" in dense_plan.command
     assert dense_plan.env.get("OMP_PROC_BIND") == "spread"
 

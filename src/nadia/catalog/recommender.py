@@ -136,6 +136,97 @@ def _select_offload_mode(model: ModelSpec, profile: HardwareProfile) -> str:
     return "cpu"
 
 
+_KV_QUANT_FACTOR: dict[str, float] = {
+    "f16": 1.0,
+    "q8_0": 0.52,
+    "kv8": 0.52,
+    "kv6": 0.40,
+    "kv5": 0.34,
+    "q4_0": 0.28,
+    "kv4": 0.28,
+}
+
+
+def compute_optimal_context(
+    model: ModelSpec,
+    profile: HardwareProfile,
+    budget: MemoryBudget | None = None,
+    kv_quant: str | None = None,
+    available_ram_gb: float | None = None,
+) -> tuple[int, str, str]:
+    """Compute hardware + model-aware optimal (ctx_tokens, kv_quant, reason)."""
+    if model.preferred_backend == "qnn":
+        ctx = min(4096, model.max_context)
+        return (
+            ctx,
+            model.kv_quant_default,
+            f"Compiled QNN HTP context binary fixed at {ctx:,} tokens ({model.kv_quant_default}).",
+        )
+
+    mem_budget = budget if budget is not None else compute_memory_budget(profile)
+    explicit_kv = kv_quant.strip().lower() if kv_quant else ""
+    if explicit_kv and explicit_kv != "auto":
+        resolved_kv = explicit_kv
+    elif model.kv_quant_default == "f16" or model.preferred_backend == "openset":
+        resolved_kv = model.kv_quant_default
+    else:
+        resolved_kv = "q4_0"
+
+    if model.kv_mb_per_1k_f16 is not None:
+        f16_mb_per_1k = model.kv_mb_per_1k_f16
+    else:
+        if model.arch == ModelArch.SPARSE_MOE:
+            eff_b = min(model.total_params_b, max(model.active_params_b * 2.2, 4.0))
+        else:
+            eff_b = model.active_params_b
+        f16_mb_per_1k = max(12.0, min(256.0, 18.0 * (eff_b**0.75)))
+    kv_mb_per_1k = f16_mb_per_1k * _KV_QUANT_FACTOR.get(resolved_kv, 0.52)
+
+    avail = available_ram_gb if available_ram_gb is not None else profile.available_ram_gb
+    effective_budget = max(mem_budget.total_model_budget_gb, avail * 0.72)
+    headroom_gb = max(0.0, effective_budget - model.active_ram_gb)
+    kv_budget_gb = max(0.18, min(mem_budget.kv_cache_gb * 1.5, headroom_gb * 0.45 + 0.15))
+
+    tier = profile.ram_tier
+    if tier == RamTier.TIER_4GB:
+        tier_cap = (
+            2048
+            if (
+                headroom_gb < 0.6
+                or model.active_ram_gb > 1.8
+                or model.preferred_backend == "openset"
+            )
+            else 4096
+        )
+    elif tier == RamTier.TIER_8GB:
+        tier_cap = 4096 if (headroom_gb < 1.0 or model.active_ram_gb > 3.5) else 8192
+    elif tier == RamTier.TIER_12_16GB:
+        if model.active_ram_gb <= 3.5 and headroom_gb >= 1.5:
+            tier_cap = 16384
+        elif model.active_ram_gb <= 6.2 and headroom_gb >= 0.8:
+            tier_cap = 8192
+        else:
+            tier_cap = 4096
+    else:
+        tier_cap = 32768 if (model.active_ram_gb <= 6.5 and headroom_gb >= 3.0) else 16384
+
+    max_fit_tokens = int((kv_budget_gb * 1024.0) / max(kv_mb_per_1k, 4.0)) * 1024
+    ceiling = min(model.max_context, tier_cap, max(2048, max_fit_tokens))
+    floor = min(2048, model.max_context)
+    candidates = [2048, 4096, 8192, 16384, 32768]
+    chosen = floor
+    for cand in candidates:
+        if cand <= ceiling:
+            chosen = cand
+
+    reason = (
+        f"{tier.value} host / {model.id} (native {model.max_context:,}, "
+        f"{avail:.1f} GB free): {chosen:,} tokens with {resolved_kv} KV cache "
+        f"(~{kv_mb_per_1k * (chosen / 1024.0):.0f} MB KV)."
+    )
+    return chosen, resolved_kv, reason
+
+
 def evaluate_model(
     model: ModelSpec,
     profile: HardwareProfile,
@@ -179,11 +270,8 @@ def evaluate_model(
     est_total_ram_gb = round(model.active_ram_gb + mem_budget.kv_cache_gb, 2)
     offload = _select_offload_mode(model, profile)
 
-    # Recommended ctx cap stays conservative on tighter tiers.
-    if model.arch == ModelArch.TERNARY and model.preferred_backend == "openset":
-        rec_ctx = 4096 if profile.ram_tier != RamTier.TIER_4GB else 2048
-    else:
-        rec_ctx = mem_budget.default_ctx_tokens
+    # Recommended ctx scales cleanly with hardware tier, free RAM, and native max_context.
+    rec_ctx, _rec_kv, _rec_reason = compute_optimal_context(model, profile, mem_budget)
 
     # Eligibility & status classification.
     if model.disk_gb > profile.free_disk_gb:
