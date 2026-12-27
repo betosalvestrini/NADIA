@@ -235,6 +235,8 @@ async def proxy_chat_sync(
     start = time.perf_counter()
     model_tool_calls: list[dict[str, Any]] = []
     seen_calls_sync: set[str] = set()
+    if tool_result is not None and getattr(tool_result, "tool", None):
+        seen_calls_sync.add(f"__pre__:{tool_result.tool}")
     cur_payload_sync = dict(payload)
     body: Any = None
     resp_status = 200
@@ -260,7 +262,7 @@ async def proxy_chat_sync(
                     break
                 t_name, t_args = parsed
                 sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
-                if sig in seen_calls_sync:
+                if sig in seen_calls_sync or f"__pre__:{t_name}" in seen_calls_sync:
                     break
                 seen_calls_sync.add(sig)
                 t_res = await anyio.to_thread.run_sync(
@@ -294,15 +296,43 @@ async def proxy_chat_sync(
         choices = body.get("choices") or []
         if choices and isinstance(choices[0], dict):
             msg_obj = choices[0].get("message")
-            if isinstance(msg_obj, dict) and "<tool_call" in str(msg_obj.get("content") or ""):
-                msg_obj["content"] = strip_tool_call_markup(str(msg_obj["content"]))
-            if (
-                isinstance(msg_obj, dict)
-                and not str(msg_obj.get("content") or "").strip()
-                and tool_result is not None
-                and getattr(tool_result, "summary", None)
-            ):
-                msg_obj["content"] = str(tool_result.summary)
+            if isinstance(msg_obj, dict):
+                raw_content = str(msg_obj.get("content") or "")
+                had_tool_markup = "<tool_call" in raw_content
+                if had_tool_markup:
+                    msg_obj["content"] = strip_tool_call_markup(raw_content)
+                if not str(msg_obj.get("content") or "").strip():
+                    if tool_result is not None and getattr(tool_result, "summary", None):
+                        msg_obj["content"] = str(tool_result.summary)
+                    elif had_tool_markup and resp_status == 200:
+                        retry_msgs = [
+                            *list(cur_payload_sync.get("messages") or []),
+                            {
+                                "role": "user",
+                                "content": (
+                                    "Please answer the user's request directly in plain text "
+                                    "without any <tool_call> tags."
+                                ),
+                            },
+                        ]
+                        retry_payload = {**cur_payload_sync, "messages": retry_msgs}
+                        try:
+                            async with httpx.AsyncClient(timeout=300.0) as retry_client:
+                                retry_resp = await retry_client.post(target, json=retry_payload)
+                            if retry_resp.status_code == 200:
+                                retry_body = retry_resp.json()
+                                retry_txt = str(
+                                    (
+                                        (retry_body.get("choices") or [{}])[0].get("message")
+                                        or {}
+                                    ).get("content")
+                                    or ""
+                                )
+                                retry_clean = strip_tool_call_markup(retry_txt).strip()
+                                if retry_clean:
+                                    msg_obj["content"] = retry_clean
+                        except (httpx.HTTPError, ValueError):
+                            pass
         timings = body.get("timings")
         pred_tps = timings.get("predicted_per_second") if isinstance(timings, dict) else None
         usage = body.get("usage")

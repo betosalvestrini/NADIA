@@ -57,6 +57,16 @@ _SKIP_SEARCH_PREFIXES = (
     "give me a tip",
     "what is computer ",
     "what is the capital of ",
+    "return only ",
+    "return valid json",
+    "output only ",
+    "reply with only ",
+    "respond with only ",
+    "answer in one ",
+    "in one sentence",
+    "in one short sentence",
+    "format as json",
+    "convert to json",
 )
 
 _FACT_QUERY_MARKERS = (
@@ -229,6 +239,11 @@ def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
     if any(p in low for p in _CONVERSATIONAL_NO_SEARCH):
         return False
     if low.startswith(_SKIP_SEARCH_PREFIXES):
+        return False
+    if any(
+        p in low
+        for p in ("valid json", "reply with code only", "no markdown fences", "no extra text")
+    ):
         return False
     # Self-contained arithmetic word problems ("has 8 GB ... uses 2.5 GB ... remain?")
     if (

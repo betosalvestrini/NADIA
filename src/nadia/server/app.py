@@ -222,7 +222,7 @@ def create_app(
                 or req_ws is True,
                 tools_enabled=use_tools,
                 model_id=plan.model.id if plan else None,
-                enable_model_tool_calls=use_tools,
+                enable_model_tool_calls=(use_tools and not in_process_qnn),
                 tool_policy=active_tool_policy,
                 user_query=user_query,
                 tool_already_ran=(tool_result is not None),

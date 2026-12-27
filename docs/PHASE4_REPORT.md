@@ -1,8 +1,9 @@
 # N.A.D.I.A. — Phase 4 Report (Live Optical Recall & CPU Voice I/O)
 
-**Date:** 2026-12-26  
-**Gate 5 (Live Optical OCR Recall):** **`PASSED`** (`10/10` PNG recall, `52.72 MB` peak transient RAM, `0.23 MB` leak, `35.3 ms`/page)  
-**Gate 6 (Live Voice I/O Loop):** **`PARTIAL`** (Silence gating `PASS`, `1.00` transcript overlap, **`4.4×` RT STT**, **`9.6×` RT TTS**, **`2.70 GiB` combined RSS**; `first_audio_ms` `1.72 s` LLM→audio / `2.72 s` E2E vs `1.0 s` target)  
+**Date:** 2026-12-27  
+**Gate 5 (Live Optical OCR Recall):** **`PASSED`** (`10/10` PNG recall, `llm_qa=PASS` [`KYOTO-42`], `50.3 MB` peak transient RAM, `0.22 MB` leak, `36.8 ms`/page; `nadia-vision` beats Raw `llama.cpp` & Ollama `10/10` vs `5/10–9/10`)  
+**Gate 6A (`4gb` Default — Transient `moonshine-tiny` + `piper-lessac`):** **`PARTIAL`** (Silence gating `PASS`, `0.88` overlap, **`4.6×` RT STT (`0.219`)**, **`9.4×` RT TTS (`0.106`)**, **`2.74 GiB` peak RSS**; **`910 ms` best / `1,290 ms` med** LLM→audio vs `1.0 s` target)  
+**Gate 6B (`16gb` Warm — `parakeet-tdt-0.6b-v3` + `kokoro-onnx` `24 kHz`):** **`PARTIAL`** (**`1.00` overlap**, **`34.5×` RT STT (`0.029`)**, **`5.1×` RT TTS (`0.198`, `0` OOV)**, **`5.70 GiB` peak RSS**; `1,088 ms` best / `1,945 ms` med LLM→audio, `1,264 ms` best E2E)  
 **Release Tag:** **`v0.3.0`** · **Zero GitHub Actions Workflows** across all 7 repos
 
 ---
@@ -67,5 +68,9 @@ Full per-item and per-turn tables: [docs/benchmarks/phase4.md](benchmarks/phase4
 - **`nadia-vision` vs Raw `llama.cpp` vs Ollama ([snapdragon_x_plus_vision_compare.json](benchmarks/results/snapdragon_x_plus_vision_compare.json)):** On identical non-thinking `Llama-3.2-3B-Instruct-Q4_K_M` weights across a `6,400`-token 10-page archive (`> 4,096` ctx) with **zero codes in index metadata**, **`nadia-vision` (`-c 4096`) scored `10/10` (`3/3` early pages, `2.293 GiB` RSS, `16.67 s` total, `0.0 MB` retained OCR RAM)** — beating Raw `llama.cpp` `4K` (`5/10`, `4.29 GiB`, `32.76 s`), Raw `llama.cpp` `8K` (`9/10`, `4.73 GiB`, `81.51 s`), Ollama `4K` (`5/10` after HTTP 400, `2.45 GiB`, `121.82 s`), and Ollama `8K` (`9/10`, `2.89 GiB`, `247.49 s`). See [layer5_vision.md](benchmarks/layers/layer5_vision.md).
 - **Project-Wide Refactor & Simplification:** Extracted `benchmarks/_common.py` (removing duplicated helpers across 6 scripts), deleted unused `extensions/cluster.py` & `forge.py` stubs and 13 stale `_*.wav` probe files (`7.6 MB`), and split oversized `NADIA` modules (`cli.py` `1,285 → 606` lines via `cli_models.py` + `cli_ops.py`; `server/app.py` via `server/chat_proxy.py`; `tools/assistant_tools.py` via `personal_tools.py` + `web_tools.py`; `tools/guardrails.py` via `sandbox_tools.py`) — all **107 tests** (`66` `NADIA` + `41` across 6 standalone layer repos) pass with `0` lint errors.
 
-## 5. What's Next
-- **Phase 4.5 — Interactive Companion UI:** Lightweight (`<= 80 MB`) animated **Shiba Inu** mascot app wired straight to `/v1/chat/completions`, `/nadia/search`, `/nadia/ocr`, `/nadia/tools`, and `/nadia/voice/turn`.
+## 5. Status & Remaining Open Items
+- **Phase 4.5 — Interactive Companion UI:** **`PASSED`** — See [PHASE4_5_REPORT.md](PHASE4_5_REPORT.md) (`+6.14 MB` UI overhead, 6 synced mascot states, **Mochi** & **Latte**, custom pack hot-load, 8-model UI impact benchmark).
+- **Open Phase 4 items:**
+  - **Gate 6 median first-audio latency (`PARTIAL`):** Best turn hits **`910 ms`** (`<= 1,000 ms`) on `4gb`; median sits at `1,290 ms` (`4gb` transient) / `1,945 ms` (`16gb` warm).
+  - **Cross-platform `onnx-ppocr` backend:** Planned pure `onnxruntime + pillow + numpy` fallback for Linux/macOS without `tesseract` (currently `nadia-vision` implements `winrt` + `tesseract`).
+  - **Physical `4 GB` Linux host validation:** Gates 5 & 6 are hardware-validated on Windows 11 ARM64 (`15.60 GiB`), not yet on a physical `4 GB` Linux machine.

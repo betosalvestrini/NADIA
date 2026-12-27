@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from nadia.bench.golden import evaluate_golden_case, load_golden_dataset
 from nadia.server.app import create_app
 from nadia.tools.agent_loop import format_compact_tool_prompt
-from nadia.tools.assistant_prompt import build_nadia_system_prompt
+from nadia.tools.assistant_prompt import build_nadia_system_prompt, should_auto_web_search
 from nadia.tools.assistant_tools import route_assistant_tool
 from nadia.tools.guardrails import ToolPolicy, execute_guarded_tool
 from nadia.tools.lifecycle import ToolLifecycleManager, ToolResidency, ToolTemperature
@@ -128,3 +128,92 @@ def test_golden_dataset_loads_and_evaluates_correctly() -> None:
 
     # Raw <tool_call> leak detection
     assert evaluate_golden_case(tmr_case, '<tool_call>{"name":"days_until"}</tool_call>')[2] is True
+
+
+def test_skip_auto_web_search_for_json_and_concise_prompts() -> None:
+    assert (
+        should_auto_web_search(
+            'Return ONLY valid JSON with keys "city", "country", "continent" '
+            "for Tokyo, Japan (no markdown fences, no extra text)."
+        )
+        is False
+    )
+    assert (
+        should_auto_web_search(
+            "Answer in one short sentence of 20 words or fewer: what is computer RAM?"
+        )
+        is False
+    )
+    assert should_auto_web_search("Write a Python function foo(). Reply with code only.") is False
+    # Factual lookups & STT homophone follow-ups must still search
+    assert should_auto_web_search("Who is Florence Pugh?") is True
+    assert should_auto_web_search("Can you lease her MCU appearances?") is True
+
+
+def test_qnn_prompt_omits_tool_call_instructions() -> None:
+    prompt = build_nadia_system_prompt(
+        tools_enabled=True,
+        enable_model_tool_calls=False,
+    )
+    assert "<tool_call>" not in prompt
+    assert "lease" in prompt
+    assert "check live weather" in prompt
+
+
+def test_proxy_chat_sync_recovers_from_empty_stripped_tool_call() -> None:
+    import asyncio
+    import json
+    from unittest.mock import patch
+
+    import httpx
+
+    from nadia.server.chat_proxy import proxy_chat_sync
+
+    calls: list[dict[str, object]] = []
+
+    class _FakeResp:
+        def __init__(self, content: str) -> None:
+            self.status_code = 200
+            self._body = {
+                "choices": [{"message": {"role": "assistant", "content": content}}],
+                "usage": {"completion_tokens": 5},
+            }
+
+        def json(self) -> dict[str, object]:
+            return self._body
+
+    class _FakeClient:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        async def __aenter__(self) -> _FakeClient:
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+        async def post(self, url: str, json: dict[str, object]) -> _FakeResp:
+            calls.append(json)
+            if len(calls) == 1:
+                return _FakeResp('<tool_call>{"name": "unknown_x", "args": {}}</tool_call>')
+            return _FakeResp('{"city": "Tokyo", "country": "Japan", "continent": "Asia"}')
+
+    metrics: dict[str, float | int] = {"requests": 0, "last_tok_s": 0.0}
+    pol = ToolPolicy()
+    with patch.object(httpx, "AsyncClient", _FakeClient):
+        resp = asyncio.run(
+            proxy_chat_sync(
+                target="http://127.0.0.1:18081/v1/chat/completions",
+                payload={"messages": [{"role": "user", "content": "Tokyo JSON"}]},
+                use_tools=False,
+                active_tool_policy=pol,
+                metrics=metrics,
+                search_hits=[],
+                recalled_pages=[],
+                tool_result=None,
+            )
+        )
+    data = json.loads(resp.body.decode("utf-8"))
+    content = data["choices"][0]["message"]["content"]
+    assert len(calls) == 2
+    assert '"city": "Tokyo"' in content
