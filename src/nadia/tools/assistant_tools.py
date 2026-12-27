@@ -71,7 +71,7 @@ def default_state_path() -> Path:
 def _load_state(path: Path | None = None) -> dict[str, Any]:
     target = Path(path) if path else default_state_path()
     if not target.is_file():
-        return {"notes": [], "reminders": [], "timers": []}
+        return {"notes": [], "reminders": [], "timers": [], "context": {}}
     try:
         raw = json.loads(target.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
@@ -79,10 +79,11 @@ def _load_state(path: Path | None = None) -> dict[str, Any]:
                 "notes": list(raw.get("notes") or []),
                 "reminders": list(raw.get("reminders") or []),
                 "timers": list(raw.get("timers") or []),
+                "context": dict(raw.get("context") or {}),
             }
     except (OSError, ValueError):
         pass
-    return {"notes": [], "reminders": [], "timers": []}
+    return {"notes": [], "reminders": [], "timers": [], "context": {}}
 
 
 def _save_state(state: dict[str, Any], path: Path | None = None) -> Path:
@@ -109,8 +110,44 @@ def _geocode_city(location: str, timeout: float = 8.0) -> dict[str, Any] | None:
         return results[0] if results else None
 
 
-def get_weather(location: str, timeout: float = 8.0) -> ToolExecutionResult:
-    """Fetch live weather and today's high/low for any city via Open-Meteo (no API key)."""
+def _remember_location(location: str, state_path: Path | None = None) -> None:
+    try:
+        state = _load_state(state_path)
+        ctx = dict(state.get("context") or {})
+        ctx["last_location"] = location
+        state["context"] = ctx
+        _save_state(state, state_path)
+    except OSError:
+        pass
+
+
+def _infer_recent_location(
+    messages: list[dict[str, Any]] | None,
+    state_path: Path | None = None,
+) -> str | None:
+    if messages:
+        for msg in reversed(messages[:-1]):
+            content = str(msg.get("content") or "")
+            m = re.search(
+                r"(?:weather|temperature|forecast|rain|umbrella)(?:\s+\w+){0,4}\s+(?:in|for|at)\s+"
+                r"([A-Z][a-zA-Z\s,'\-]{1,35}?)(?=[.,?!]|$|\s+is\b|\s+right\b|\s+today\b)",
+                content,
+            )
+            if m:
+                cand = m.group(1).strip(" ?.!,'")
+                if cand:
+                    return cand
+    ctx = _load_state(state_path).get("context") or {}
+    last = str(ctx.get("last_location") or "").strip()
+    return last or None
+
+
+def get_weather(
+    location: str,
+    timeout: float = 8.0,
+    state_path: Path | None = None,
+) -> ToolExecutionResult:
+    """Fetch live weather, rain probability, umbrella advice & tomorrow forecast via Open-Meteo."""
     try:
         loc = _geocode_city(location, timeout=timeout)
         if not loc:
@@ -123,6 +160,7 @@ def get_weather(location: str, timeout: float = 8.0) -> ToolExecutionResult:
         lat = loc["latitude"]
         lon = loc["longitude"]
         name = f"{loc.get('name', location)}, {loc.get('country', '')}".strip(", ")
+        city_short = str(loc.get("name") or location)
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             resp = client.get(
                 "https://api.open-meteo.com/v1/forecast",
@@ -130,7 +168,12 @@ def get_weather(location: str, timeout: float = 8.0) -> ToolExecutionResult:
                     "latitude": lat,
                     "longitude": lon,
                     "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
-                    "daily": "temperature_2m_max,temperature_2m_min",
+                    "hourly": "temperature_2m,precipitation_probability",
+                    "daily": (
+                        "temperature_2m_max,temperature_2m_min,"
+                        "precipitation_probability_max,precipitation_sum"
+                    ),
+                    "forecast_days": 2,
                     "timezone": "auto",
                 },
             )
@@ -138,18 +181,54 @@ def get_weather(location: str, timeout: float = 8.0) -> ToolExecutionResult:
             wx = resp.json()
         cur = wx.get("current") or {}
         daily = wx.get("daily") or {}
+        hourly = wx.get("hourly") or {}
         temp_c = float(cur.get("temperature_2m", 0.0))
         feels_c = float(cur.get("apparent_temperature", temp_c))
         temp_f = round(temp_c * 9 / 5 + 32, 1)
         code = int(cur.get("weather_code", 0))
         cond = _WMO_CODES.get(code, f"Weather code {code}")
         wind_kmh = float(cur.get("wind_speed_10m", 0.0))
-        hi_c = float((daily.get("temperature_2m_max") or [temp_c])[0])
-        lo_c = float((daily.get("temperature_2m_min") or [temp_c])[0])
+        hi_list = daily.get("temperature_2m_max") or [temp_c]
+        lo_list = daily.get("temperature_2m_min") or [temp_c]
+        prob_list = daily.get("precipitation_probability_max") or [0]
+        sum_list = daily.get("precipitation_sum") or [0.0]
+        hi_c = float(hi_list[0])
+        lo_c = float(lo_list[0])
+        rain_prob_today = int(prob_list[0] or 0)
+        rain_mm_today = float(sum_list[0] or 0.0)
+
+        # Inspect next 24 hourly slots for peak rain window if rain is possible
+        h_times = list(hourly.get("time") or [])[:24]
+        h_probs = [int(p or 0) for p in list(hourly.get("precipitation_probability") or [])[:24]]
+        wet_hours = [
+            h_times[i].split("T", 1)[1][:5]
+            for i in range(min(len(h_times), len(h_probs)))
+            if h_probs[i] >= 30 and "T" in h_times[i]
+        ]
+        if rain_prob_today >= 30 or rain_mm_today >= 0.5:
+            win_txt = f" (likely around {wet_hours[0]}–{wet_hours[-1]})" if wet_hours else ""
+            umbrella = f"Yes, bring an umbrella{win_txt}."
+        else:
+            umbrella = "No, you do not need an umbrella today."
+
+        tomorrow_txt = ""
+        tmr_lo = tmr_hi = None
+        tmr_prob = None
+        if len(hi_list) >= 2 and len(lo_list) >= 2:
+            tmr_hi = float(hi_list[1])
+            tmr_lo = float(lo_list[1])
+            tmr_prob = int((prob_list[1] if len(prob_list) >= 2 else 0) or 0)
+            tomorrow_txt = (
+                f" Tomorrow: {tmr_lo:.1f}°C to {tmr_hi:.1f}°C, {tmr_prob}% chance of rain."
+            )
+
+        _remember_location(city_short, state_path=state_path)
         summary = (
             f"Current weather in {name}: {cond}, {temp_c:.1f}°C ({temp_f:.1f}°F), "
             f"feels like {feels_c:.1f}°C, wind {wind_kmh:.1f} km/h. "
-            f"Today's range: {lo_c:.1f}°C to {hi_c:.1f}°C."
+            f"Today's range: {lo_c:.1f}°C to {hi_c:.1f}°C. "
+            f"Rain chance today: {rain_prob_today}% ({rain_mm_today:.1f} mm expected). "
+            f"Umbrella advice: {umbrella}{tomorrow_txt}"
         )
         return ToolExecutionResult(
             tool="get_weather",
@@ -163,6 +242,12 @@ def get_weather(location: str, timeout: float = 8.0) -> ToolExecutionResult:
                 "wind_kmh": wind_kmh,
                 "low_c": lo_c,
                 "high_c": hi_c,
+                "rain_prob_today": rain_prob_today,
+                "rain_mm_today": rain_mm_today,
+                "umbrella_advice": umbrella,
+                "tomorrow_low_c": tmr_lo,
+                "tomorrow_high_c": tmr_hi,
+                "tomorrow_rain_prob": tmr_prob,
             },
         )
     except Exception as exc:
@@ -172,6 +257,164 @@ def get_weather(location: str, timeout: float = 8.0) -> ToolExecutionResult:
             summary=f"Weather lookup failed for '{location}': {exc}",
             data={"location": location, "error": str(exc)},
         )
+
+
+_CURRENCY_MAP: dict[str, str] = {
+    "$": "USD", "usd": "USD", "dollar": "USD", "dollars": "USD",
+    "€": "EUR", "eur": "EUR", "euro": "EUR", "euros": "EUR",
+    "£": "GBP", "gbp": "GBP", "pound": "GBP", "pounds": "GBP",
+    "¥": "JPY", "jpy": "JPY", "yen": "JPY",
+    "cad": "CAD", "aud": "AUD", "chf": "CHF", "mxn": "MXN", "brl": "BRL", "inr": "INR",
+}
+
+
+def convert_currency(
+    amount: float,
+    src_currency: str,
+    dst_currency: str,
+    timeout: float = 8.0,
+) -> ToolExecutionResult:
+    """Convert currency using live exchange rates from open.er-api.com (no API key)."""
+    src = _CURRENCY_MAP.get(src_currency.strip().lower(), src_currency.strip().upper())
+    dst = _CURRENCY_MAP.get(dst_currency.strip().lower(), dst_currency.strip().upper())
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            resp = client.get(f"https://open.er-api.com/v6/latest/{src}")
+            resp.raise_for_status()
+            rates = resp.json().get("rates") or {}
+        rate = rates.get(dst)
+        if rate is None:
+            return ToolExecutionResult(
+                tool="convert_currency",
+                ok=False,
+                summary=f"Unsupported currency pair {src} to {dst}.",
+            )
+        converted = round(float(amount) * float(rate), 2)
+        return ToolExecutionResult(
+            tool="convert_currency",
+            summary=(
+                f"{amount:g} {src} is about {converted:.2f} {dst} "
+                f"(rate: 1 {src} = {rate:.4f} {dst})."
+            ),
+            data={"amount": amount, "from": src, "to": dst, "rate": rate, "result": converted},
+        )
+    except Exception as exc:
+        return ToolExecutionResult(
+            tool="convert_currency",
+            ok=False,
+            summary=f"Currency conversion failed for {src} to {dst}: {exc}",
+        )
+
+
+def define_word(word: str, timeout: float = 8.0) -> ToolExecutionResult:
+    """Look up a concise English definition via dictionaryapi.dev (no API key)."""
+    clean = re.sub(r"[^A-Za-z\-']", "", word.strip()).lower()
+    if not clean:
+        return ToolExecutionResult(tool="define_word", ok=False, summary="No word provided.")
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            resp = client.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{clean}")
+            if resp.status_code != 200:
+                return ToolExecutionResult(
+                    tool="define_word",
+                    ok=False,
+                    summary=f"No dictionary entry found for '{clean}'.",
+                )
+            entry = (resp.json() or [{}])[0]
+        meanings = entry.get("meanings") or []
+        if not meanings:
+            return ToolExecutionResult(
+                tool="define_word", ok=False, summary=f"No meanings found for '{clean}'."
+            )
+        pos = meanings[0].get("partOfSpeech", "")
+        defs = meanings[0].get("definitions") or []
+        first_def = str((defs[0] if defs else {}).get("definition") or "")
+        return ToolExecutionResult(
+            tool="define_word",
+            summary=f"{clean} ({pos}): {first_def}",
+            data={"word": clean, "part_of_speech": pos, "definition": first_def},
+        )
+    except Exception as exc:
+        return ToolExecutionResult(
+            tool="define_word", ok=False, summary=f"Dictionary lookup failed: {exc}"
+        )
+
+
+def get_news_headlines(
+    topic: str | None = None,
+    max_items: int = 4,
+    timeout: float = 8.0,
+) -> ToolExecutionResult:
+    """Fetch top live headlines from Google News RSS (stdlib XML, no API key)."""
+    import xml.etree.ElementTree as ET
+    from urllib.parse import quote_plus
+
+    url = (
+        f"https://news.google.com/rss/search?q={quote_plus(topic.strip())}&hl=en-US&gl=US&ceid=US:en"
+        if topic and topic.strip()
+        else "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
+    )
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            resp = client.get(url)
+            resp.raise_for_status()
+        root = ET.fromstring(resp.text)
+        titles: list[str] = []
+        for item in root.findall("./channel/item")[: max(1, min(max_items, 8))]:
+            t = item.findtext("title")
+            if t:
+                titles.append(t.strip())
+        if not titles:
+            return ToolExecutionResult(
+                tool="get_news_headlines", ok=False, summary="No news headlines found right now."
+            )
+        label = f" for '{topic.strip()}'" if topic and topic.strip() else ""
+        return ToolExecutionResult(
+            tool="get_news_headlines",
+            summary=f"Top news headlines{label}: " + " | ".join(titles),
+            data={"topic": topic, "headlines": titles},
+        )
+    except Exception as exc:
+        return ToolExecutionResult(
+            tool="get_news_headlines", ok=False, summary=f"News lookup failed: {exc}"
+        )
+
+
+def days_until(target_desc: str) -> ToolExecutionResult:
+    """Compute offline calendar day math (tomorrow, New Year, Christmas, or YYYY-MM-DD)."""
+    today = dt.date.today()
+    low = target_desc.strip().lower()
+    if "tomorrow" in low:
+        tmr = today + dt.timedelta(days=1)
+        return ToolExecutionResult(
+            tool="days_until",
+            summary=f"Tomorrow is {tmr.strftime('%A, %B %d, %Y')}.",
+            data={"days": 1, "date": tmr.isoformat()},
+        )
+    if "new year" in low:
+        target = dt.date(today.year + 1, 1, 1)
+        label = f"New Year's Day ({target.year})"
+    elif "christmas" in low:
+        target = dt.date(today.year, 12, 25)
+        if target < today:
+            target = dt.date(today.year + 1, 12, 25)
+        label = f"Christmas ({target.year})"
+    else:
+        m_iso = re.search(r"(\d{4}-\d{2}-\d{2})", target_desc)
+        if not m_iso:
+            return ToolExecutionResult(
+                tool="days_until",
+                ok=False,
+                summary=f"Could not parse target date from '{target_desc}'.",
+            )
+        target = dt.date.fromisoformat(m_iso.group(1))
+        label = target.strftime("%B %d, %Y")
+    delta = (target - today).days
+    return ToolExecutionResult(
+        tool="days_until",
+        summary=f"There are {delta} day(s) until {label}.",
+        data={"days": delta, "date": target.isoformat()},
+    )
 
 
 def get_current_datetime(location: str | None = None) -> ToolExecutionResult:
@@ -523,27 +766,68 @@ def _parse_duration_seconds(text: str) -> float | None:
 def route_assistant_tool(
     user_text: str,
     state_path: Path | None = None,
+    messages: list[dict[str, Any]] | None = None,
 ) -> ToolExecutionResult | None:
-    """Deterministically match everyday assistant requests to built-in tools."""
+    """Deterministically match everyday assistant requests to built-in context-aware tools."""
     raw = user_text.strip()
     low = raw.lower()
     if not raw:
         return None
 
-    # 1. Weather
+    # 1. Explicit weather lookup
     m_wx = re.search(
-        r"(?:weather|temperature|forecast)(?:\s+(?:like|right now|today))*\s+(?:in|for|at)\s+"
-        r"([a-zA-Z\s,'\-]{2,40})",
+        r"(?:weather|temperature|forecast)(?:\s+(?:like|right now|today|tomorrow))*\s+"
+        r"(?:in|for|at)\s+([a-zA-Z\s,'\-]{2,40})",
         raw,
         flags=re.I,
     )
     if m_wx:
-        city = re.sub(r"\b(right now|today|currently|please)\b", "", m_wx.group(1), flags=re.I)
+        city = re.sub(
+            r"\b(right now|today|tomorrow|currently|please)\b", "", m_wx.group(1), flags=re.I
+        )
         city = city.strip(" ?.!,'")
         if city:
-            return get_weather(city)
+            return get_weather(city, state_path=state_path)
 
-    # 2. Time / date
+    # 1b. Context-aware weather / umbrella / rain / tomorrow follow-ups
+    wx_followup_terms = (
+        "umbrella",
+        "going to rain",
+        "will it rain",
+        "rain today",
+        "rain tomorrow",
+        "snow today",
+        "need a jacket",
+        "need a coat",
+        "hourly forecast",
+        "hourly rain",
+        "what about tomorrow",
+        "weather tomorrow",
+        "tomorrow's weather",
+    )
+    if any(t in low for t in wx_followup_terms):
+        city = _infer_recent_location(messages, state_path=state_path)
+        if city:
+            return get_weather(city, state_path=state_path)
+
+    # 1c. Follow-up confirmation ("okay, can you do that for me?", "yes please", etc.)
+    confirm_terms = (
+        "can you do that",
+        "do that for me",
+        "yes please",
+        "go ahead",
+        "check that for me",
+    )
+    if any(t in low for t in confirm_terms) and messages:
+        recent_blob = " ".join(str(m.get("content") or "") for m in messages[-4:-1]).lower()
+        if any(w in recent_blob for w in ("weather", "rain", "umbrella", "forecast", "hourly")):
+            city = _infer_recent_location(messages, state_path=state_path)
+            if city:
+                return get_weather(city, state_path=state_path)
+
+    # 2. Time / date / days until
+    if "what day is tomorrow" in low or "how many days until" in low:
+        return days_until(raw)
     m_time_city = re.search(
         r"what(?:'s| is)?\s+(?:the\s+)?time\s+in\s+([a-zA-Z\s,'\-]{2,40})", raw, flags=re.I
     )
@@ -559,6 +843,34 @@ def route_assistant_tool(
     )
     if any(p in low for p in time_phrases):
         return get_current_datetime()
+
+    # 2b. Currency conversion
+    m_fx = re.search(
+        r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*"
+        r"(\$|€|£|¥|usd|eur|gbp|jpy|cad|aud|chf|mxn|brl|inr|dollars?|euros?|pounds?|yen)"
+        r"\s+(?:to|in)\s+"
+        r"(\$|€|£|¥|usd|eur|gbp|jpy|cad|aud|chf|mxn|brl|inr|dollars?|euros?|pounds?|yen)\b",
+        raw,
+        flags=re.I,
+    )
+    if m_fx:
+        amt = float(m_fx.group(1).replace(",", ""))
+        return convert_currency(amt, m_fx.group(2), m_fx.group(3))
+
+    # 2c. Dictionary definitions
+    m_def = re.match(
+        r"^(?:define|what does|meaning of)\s+([a-zA-Z\-']+)(?:\s+mean)?\??$",
+        raw.strip(),
+        flags=re.I,
+    )
+    if m_def:
+        return define_word(m_def.group(1))
+
+    # 2d. Top news headlines
+    if any(p in low for p in ("in the news", "top headlines", "latest news", "news today")):
+        m_topic = re.search(r"news\s+(?:about|on|for)\s+([a-zA-Z0-9\s]{2,30})", raw, flags=re.I)
+        topic = m_topic.group(1).strip(" ?.") if m_topic else None
+        return get_news_headlines(topic=topic)
 
     # 3. Unit conversion / percentage / arithmetic
     if re.search(r"\bconvert\b", low) or re.search(
@@ -631,11 +943,23 @@ def list_available_tools() -> list[dict[str, Any]]:
     return [
         {
             "name": "get_weather",
-            "description": "Live weather & today's high/low for any city (Open-Meteo, no key).",
+            "description": "Live weather, rain chance, umbrella advice & tomorrow forecast.",
         },
         {
-            "name": "get_current_datetime",
-            "description": "Current local date/time or world city time.",
+            "name": "get_current_datetime / days_until",
+            "description": "Current local/world date & time plus offline countdown date math.",
+        },
+        {
+            "name": "convert_currency",
+            "description": "Live currency conversion via open.er-api.com (no API key).",
+        },
+        {
+            "name": "define_word",
+            "description": "Concise English dictionary definitions (dictionaryapi.dev).",
+        },
+        {
+            "name": "get_news_headlines",
+            "description": "Top live news headlines from Google News RSS (no API key).",
         },
         {
             "name": "calculate",
@@ -659,6 +983,6 @@ def list_available_tools() -> list[dict[str, Any]]:
         },
         {
             "name": "web_search",
-            "description": "Live internet search (DuckDuckGo + Wikipedia summaries).",
+            "description": "Live internet search (DDG HTML/Lite + Wikipedia summaries).",
         },
     ]

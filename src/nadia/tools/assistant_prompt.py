@@ -22,6 +22,22 @@ _CAPABILITY_PHRASES = (
     "your capabilities",
 )
 
+_CONVERSATIONAL_NO_SEARCH = (
+    "can you do that",
+    "do that for me",
+    "go ahead",
+    "yes please",
+    "no thanks",
+    "sounds good",
+    "got it",
+    "never mind",
+    "what do you mean",
+    "tell me more",
+    "what about tomorrow",
+    "what about later",
+    "what about tonight",
+)
+
 _SKIP_SEARCH_PREFIXES = (
     "write a python",
     "write python",
@@ -83,9 +99,10 @@ def build_nadia_system_prompt(
     caps: list[str] = ["answer everyday questions"]
     if tools_enabled:
         caps.extend([
-            "check live weather for any city",
-            "tell the current date and time",
-            "do math and unit conversions",
+            "check live weather, rain probability, and umbrella advice for any city",
+            "tell the current date, time, and days until dates",
+            "convert currencies, do math, and convert units",
+            "define words and fetch top news headlines",
             "manage local notes, reminders, and timers",
             "check device battery, RAM, and disk status",
         ])
@@ -116,6 +133,11 @@ def build_nadia_system_prompt(
         "For factual questions about people, movies, news, dates, or real-world events, rely on "
         "[TOOL RESULT] or [WEB SEARCH FACTS] and synthesize all relevant snippets completely. "
         "Never claim you cannot find information if relevant facts appear in any provided snippet. "
+        "Speak naturally like a real personal assistant—never say 'based on the search results' "
+        "or 'the tools suggest', and never tell the user to check another app, website, or tool "
+        "when you already have the facts. Answer practical questions directly (for example, give "
+        "a clear yes or no on bringing an umbrella based on rain probability and temperature). "
+        "Remember the active topic (such as the city or person just discussed) across follow-ups. "
         "If snippets are partial, state the verified facts you have clearly without contradicting "
         "them. If neither tools nor search provide facts, say so honestly. "
         f"{style}"
@@ -184,6 +206,8 @@ def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
     if not low or low in _GREETINGS:
         return False
     if any(p in low for p in _CAPABILITY_PHRASES):
+        return False
+    if any(p in low for p in _CONVERSATIONAL_NO_SEARCH):
         return False
     if low.startswith(_SKIP_SEARCH_PREFIXES):
         return False

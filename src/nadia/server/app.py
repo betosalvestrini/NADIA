@@ -241,7 +241,9 @@ def create_app(
 
         if use_tools and user_query:
             tool_query = normalize_stt_query(user_query)
-            tool_result = await anyio.to_thread.run_sync(route_assistant_tool, tool_query)
+            tool_result = await anyio.to_thread.run_sync(
+                lambda: route_assistant_tool(tool_query, messages=messages)
+            )
             if tool_result is not None:
                 context_blocks.append(f"[TOOL RESULT - {tool_result.tool}]\n{tool_result.summary}")
 

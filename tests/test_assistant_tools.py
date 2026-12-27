@@ -246,3 +246,60 @@ def test_stt_homophone_and_followup_query_resolution() -> None:
         "What are Florence Pugh's MCU appearances?",
     )
     assert standalone == "What are Florence Pugh's MCU appearances?"
+
+
+def test_context_weather_umbrella_and_new_everyday_tools(tmp_path) -> None:
+    from nadia.tools import days_until, should_auto_web_search
+
+    state = tmp_path / "state.json"
+    assert should_auto_web_search("Okay, can you do that for me?") is False
+    assert should_auto_web_search("Yes please") is False
+    assert should_auto_web_search("What about tomorrow?") is False
+
+    msgs = [
+        {"role": "user", "content": "Can you tell me the current weather in Madrid?"},
+        {"role": "assistant", "content": "The weather in Madrid is 1.2°C and partly cloudy."},
+        {"role": "user", "content": "If I go out today, am I going to need an umbrella?"},
+    ]
+    mock_wx = ToolExecutionResult(
+        tool="get_weather",
+        summary="Current weather in Madrid: 0% rain. No, you do not need an umbrella today.",
+    )
+    with patch("nadia.tools.assistant_tools.get_weather", return_value=mock_wx) as m_wx:
+        r2 = route_assistant_tool(
+            "If I go out today, am I going to need an umbrella?",
+            state_path=state,
+            messages=msgs,
+        )
+        assert r2 is not None and r2.tool == "get_weather"
+        m_wx.assert_called_with("Madrid", state_path=state)
+
+        msgs_confirm = [
+            *msgs,
+            {"role": "assistant", "content": "Check hourly rain forecasts."},
+            {"role": "user", "content": "Okay, can you do that for me?"},
+        ]
+        r3 = route_assistant_tool(
+            "Okay, can you do that for me?",
+            state_path=state,
+            messages=msgs_confirm,
+        )
+        assert r3 is not None and r3.tool == "get_weather"
+
+    assert days_until("What day is tomorrow?").ok is True
+    assert "day(s) until" in days_until("How many days until New Year?").summary
+
+    mock_fx = ToolExecutionResult(tool="convert_currency", summary="100 USD is about 93.44 EUR.")
+    with patch("nadia.tools.assistant_tools.convert_currency", return_value=mock_fx):
+        fx = route_assistant_tool("convert 100 USD to EUR", state_path=state)
+        assert fx is not None and fx.tool == "convert_currency"
+
+    mock_def = ToolExecutionResult(tool="define_word", summary="ephemeral (adj): short-lived.")
+    with patch("nadia.tools.assistant_tools.define_word", return_value=mock_def):
+        df = route_assistant_tool("Define ephemeral", state_path=state)
+        assert df is not None and df.tool == "define_word"
+
+    mock_news = ToolExecutionResult(tool="get_news_headlines", summary="Top news: Headline A.")
+    with patch("nadia.tools.assistant_tools.get_news_headlines", return_value=mock_news):
+        nw = route_assistant_tool("What's in the news today?", state_path=state)
+        assert nw is not None and nw.tool == "get_news_headlines"
