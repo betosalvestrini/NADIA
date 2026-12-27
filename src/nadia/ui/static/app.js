@@ -2020,6 +2020,8 @@
     await refreshConversations();
     pollWidgets();
     restartPollTimer();
+    if (qp.get("view")) switchView(qp.get("view"));
+    if (qp.get("settings")) openSettings(qp.get("settings"));
     if (qp.get("ask")) sendMessage(qp.get("ask"));
   };
 

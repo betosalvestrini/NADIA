@@ -28,6 +28,18 @@ N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://12
 | <img src="assets/ui_full_workspace.png" alt="N.A.D.I.A. Full Household Workspace UI" width="460" /> | <img src="assets/ui_lite_workspace.png" alt="N.A.D.I.A. Lite Companion UI" width="460" /> |
 | *All 6 workspace views (Chat, Calendar, Tasks, Tools, Models, Memory) + smart dense widget grid.* | *Streamlined left rail (Chat & Tools), no floating overlays, and lightweight `15s` polling.* |
 
+### Full-Version Workspace Views
+
+| Calendar (`Month / Week / Day / Schedule`) | Tasks, Reminders & Notes / Recipes |
+| :---: | :---: |
+| <img src="assets/ui_full_calendar.png" alt="N.A.D.I.A. Calendar View" width="460" /> | <img src="assets/ui_full_tasks.png" alt="N.A.D.I.A. Tasks and Notes View" width="460" /> |
+| *Google Calendar-style layout with hidden `+ Create`, multi-provider feeds & draggable Quick-Chat mascot.* | *Tasks, shopping lists, reminders & expandable notes/recipes with draggable/resizable floating editor.* |
+
+| Grouped Hot / Cold Tools (`39` Tools) | Settings → Integrations & Google OAuth |
+| :---: | :---: |
+| <img src="assets/ui_full_tools.png" alt="N.A.D.I.A. Hot and Cold Tools View" width="460" /> | <img src="assets/ui_full_integrations.png" alt="N.A.D.I.A. Integrations and Google OAuth" width="460" /> |
+| *Search, filter, enable/disable, unload cold tools, or generate new safe tools with your local model.* | *Connect `.ics`, CalDAV, or writable Google Calendar via OAuth + live write-permission toggle.* |
+
 ### 10 Animated Pixel-Art Mascots, Fitted Accessories & 7 Built-In Themes
 
 Every mascot ships as a crisp `28×28` animated sprite with **6 reactive states** (`idle`, `listening`, `thinking`, `searching`, `speaking` with audio lip-sync, and `sleep`), plus **bespoke per-mascot animated accessories** (`visor`, `scarf`, `glasses`, `headphones`, `crown`, `bandana`) that track every frame via `frame_offsets`. Drop custom JSON or sprite-sheet packs into `~/.nadia/mascots/` (`nadia ui mascot init my-pet`).
