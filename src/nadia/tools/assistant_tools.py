@@ -392,6 +392,30 @@ def route_assistant_tool(
             state_path=state_path,
         )
 
+    # Calendar follow-up routing ("did you check all the events?", "what about the one in January?")
+    _recent_cal_blob = " ".join(str(m.get("content") or "") for m in (messages or [])[-6:]).lower()
+    _in_cal_ctx = any(
+        w in _recent_cal_blob for w in ("calendar", "event", "meeting", "duplicate", "overlap")
+    )
+    if _in_cal_ctx and (
+        re.search(r"\b(check\s+all|all\s+(?:the\s+|my\s+)?events)\b", low)
+        or re.search(
+            r"\bwhat\s+about\b.*\b(january|february|march|april|may|june|july|august|"
+            r"september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\b",
+            low,
+        )
+    ):
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        if any(w in _recent_cal_blob for w in ("duplicate", "merge", "overlap")):
+            desc = "all" if "all" in low else raw
+            return execute_guarded_tool(
+                "merge_calendar_events", {"date_desc": desc}, policy=policy
+            )
+        from nadia.tools.calendar_tools import list_calendar_events
+
+        return list_calendar_events(range_desc="all" if "all" in low else raw)
+
     # Calendar conflict merge & reschedule routing
     if _MERGE_INTENT_RE.search(low):
         recent_ctx = " ".join(str(m.get("content") or "") for m in (messages or [])[-6:]).lower()

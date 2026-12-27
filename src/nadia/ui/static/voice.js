@@ -13,9 +13,18 @@ class MicRecorder {
     this._srcRate = 16000;
   }
 
-  async start() {
+  async start(opts = {}) {
     if (this.recording) return;
     this._chunks = [];
+    this._silenceTimeoutMs = Math.max(1500, Number(opts.silenceTimeoutMs) || 5000);
+    this._speechThreshold = Number(opts.speechThreshold) || 0.035;
+    this._onSilence = typeof opts.onSilence === "function" ? opts.onSilence : null;
+    this._onCountdown = typeof opts.onCountdown === "function" ? opts.onCountdown : null;
+    this._startedAt = performance.now();
+    this._lastSpeechAt = this._startedAt;
+    this._heardSpeech = false;
+    this._silenceFired = false;
+
     this._stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     this._ctx = new (window.AudioContext || window.webkitAudioContext)();
     this._srcRate = this._ctx.sampleRate;
@@ -28,7 +37,22 @@ class MicRecorder {
       let sum = 0;
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
-      this.onLevel(Math.min(1, rms * 6));
+      const lvl = Math.min(1, rms * 6);
+      this.onLevel(lvl);
+
+      const now = performance.now();
+      if (lvl >= this._speechThreshold) {
+        this._heardSpeech = true;
+        this._lastSpeechAt = now;
+      }
+      const silentMs = now - this._lastSpeechAt;
+      const remSec = Math.max(0, Math.ceil((this._silenceTimeoutMs - silentMs) / 1000));
+      if (this._onCountdown) this._onCountdown(remSec, this._heardSpeech);
+      if (silentMs >= this._silenceTimeoutMs && !this._silenceFired && this._onSilence) {
+        this._silenceFired = true;
+        const heard = this._heardSpeech;
+        this._onSilence({ heardSpeech: heard });
+      }
     };
     src.connect(this._node);
     this._node.connect(this._ctx.destination);
@@ -38,6 +62,9 @@ class MicRecorder {
   async stop() {
     if (!this.recording) return null;
     this.recording = false;
+    this._silenceFired = true;
+    this._onSilence = null;
+    this._onCountdown = null;
     this.onLevel(0);
     if (this._node) this._node.disconnect();
     if (this._stream) this._stream.getTracks().forEach((t) => t.stop());

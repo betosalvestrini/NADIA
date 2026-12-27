@@ -481,6 +481,7 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
         assert 'type="checkbox"' not in html
         assert "btnMergeCalEvents" not in html
         assert "btnToggleRightDock" not in html
+        assert 'id="btnClear"' not in html
         for marker in (
             "leftRail",
             "companionDock",
@@ -497,8 +498,13 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
             "floatMascotCanvas",
             "widgetExpandDrawer",
             "itemEditModal",
+            "itemModalResizeHandle",
             "inpEditItemText",
             "btnSaveItemEdit",
+            "btnCtxPill",
+            "ctxPopover",
+            "inpVoiceSilence",
+            "data-tip=",
             "segUiTier",
             "calViewModeBar",
             "btnCalToggleCreate",
@@ -511,6 +517,20 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
             'width="200" height="200"',
         ):
             assert marker in html, f"missing marker {marker}"
+
+        # Voice silence timeout & context optimizer API
+        client.post("/nadia/ui/prefs", json={"voice_silence_s": 7, "auto_compact_pct": 80})
+        pf = client.get("/nadia/ui/prefs").json()
+        assert pf["voice_silence_s"] == 7 and pf["auto_compact_pct"] == 80
+        w_ctx = client.get("/nadia/ui/widgets").json()["context"]
+        assert "current_ctx" in w_ctx and "optimal_ctx" in w_ctx
+        opt_r = client.post("/nadia/ui/context/optimize", json={}).json()
+        assert opt_r["status"] in {"optimized", "recommended"}
+
+        css_src = client.get("/ui/static/style.css").text
+        assert "::-webkit-scrollbar" in css_src
+        voice_src = client.get("/ui/static/voice.js").text
+        assert "silenceTimeoutMs" in voice_src
 
         # Tiered UI metadata exposed via /nadia/ui/prefs
         pr_info = client.get("/nadia/ui/prefs").json()

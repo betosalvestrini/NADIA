@@ -126,6 +126,8 @@ def create_app(
         return {
             "active_model": cur_plan.model.id if cur_plan else None,
             "active_backend": cur_plan.backend if cur_plan else None,
+            "ctx_tokens": cur_plan.ctx_tokens if cur_plan else None,
+            "kv_quant": cur_plan.kv_quant if cur_plan else None,
             "gateway_rss_mb": round(gw_rss_gb * 1024, 2),
             "backend_rss_gb": b_rss,
             "system_available_ram_gb": round(vm.available / (1024**3), 2),
@@ -320,7 +322,9 @@ def create_app(
                 mode == "always"
                 or (
                     mode == "auto"
-                    and should_auto_web_search(user_query, tool_handled=tool_result is not None)
+                    and should_auto_web_search(
+                        user_query, tool_handled=tool_result is not None, messages=messages
+                    )
                 )
             )
         else:
@@ -328,7 +332,9 @@ def create_app(
                 resolved_search_mode == "always"
                 or (
                     resolved_search_mode == "auto"
-                    and should_auto_web_search(user_query, tool_handled=tool_result is not None)
+                    and should_auto_web_search(
+                        user_query, tool_handled=tool_result is not None, messages=messages
+                    )
                 )
             )
 

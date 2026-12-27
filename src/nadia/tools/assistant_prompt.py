@@ -273,7 +273,11 @@ _RECIPE_SAVE_NO_SEARCH_RE = re.compile(
 )
 
 
-def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
+def should_auto_web_search(
+    user_text: str,
+    tool_handled: bool = False,
+    messages: list[dict[str, Any]] | None = None,
+) -> bool:
     """Decide whether a prompt should trigger automatic live web search for small models."""
     if tool_handled:
         return False
@@ -298,6 +302,14 @@ def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
         return False
     if "confirm delete" in low or "duplicated event" in low or "duplicate event" in low:
         return False
+    if messages:
+        recent_cal = " ".join(str(m.get("content") or "") for m in messages[-6:]).lower()
+        if any(w in recent_cal for w in ("calendar", "event", "duplicate", "overlap", "merge")):
+            if any(
+                p in low
+                for p in ("check all", "all the events", "all my events", "what about")
+            ):
+                return False
     if low.startswith(_SKIP_SEARCH_PREFIXES):
         return False
     if any(

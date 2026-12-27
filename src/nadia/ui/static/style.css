@@ -14,7 +14,18 @@
   --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 html, body {
   margin: 0;
   height: 100%;
@@ -565,7 +576,10 @@ button:active { transform: scale(0.97); }
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(560px, calc(100vw - 28px));
-  max-height: calc(100vh - 56px);
+  min-width: 340px;
+  min-height: 280px;
+  max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 28px);
   background: var(--panel);
   border: 1px solid var(--accent);
   border-radius: 16px;
@@ -576,17 +590,28 @@ button:active { transform: scale(0.97); }
   overflow: hidden;
 }
 .modal-body {
-  padding: 14px 16px 16px;
+  padding: 14px 16px 18px;
   overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 11px;
 }
+.modal-body .field { flex: 1 1 auto; min-height: 0; }
 .modal-body textarea {
   font-family: var(--font-ui);
   line-height: 1.5;
-  resize: vertical;
-  min-height: 160px;
+  resize: none;
+  flex: 1 1 auto;
+  min-height: 140px;
+}
+.modal-resize-handle {
+  width: 18px;
+  height: 18px;
+  right: 4px;
+  bottom: 4px;
+  opacity: 0.85;
 }
 .modal-footer {
   display: flex;
@@ -1515,6 +1540,103 @@ button:active { transform: scale(0.97); }
 }
 .float-chat-form .search-input { flex: 1 1 auto; min-width: 0; font-size: 12.5px; padding: 6px 10px; }
 .float-send-btn { width: 30px; height: 30px; font-size: 15px; flex-shrink: 0; }
+.mic-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mic-icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.mic-icon-btn.recording {
+  background: #ef4444;
+  color: #fff;
+  border-color: #ef4444;
+  animation: pulse 1s infinite;
+}
+.float-mic-btn { width: 30px; height: 30px; }
+
+/* ---------- Context Window Pill & Popover ---------- */
+.ctx-picker-wrap { position: relative; }
+.ctx-pill {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ctx-pill:hover { border-color: var(--accent); color: var(--text); }
+.ctx-pill-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: var(--accent-soft);
+  pointer-events: none;
+  transition: width 0.25s ease;
+}
+.ctx-pill-text { position: relative; z-index: 1; }
+.ctx-popover {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 0;
+  width: 280px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 13px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+  z-index: 65;
+}
+.ctx-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+
+/* ---------- Lightweight CSS Tooltips ---------- */
+.has-tip { position: relative; }
+.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  background: #0d0b0a;
+  color: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  width: max-content;
+  max-width: 230px;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  z-index: 70;
+}
+.has-tip:hover::after,
+.has-tip:focus-visible::after { opacity: 1; }
 .widget-clickable { cursor: pointer; }
 
 /* ---------- Android-Style Weather Forecast ---------- */

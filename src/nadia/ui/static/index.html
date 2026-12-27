@@ -149,21 +149,40 @@
                 </div>
                 <div class="composer-bottom">
                   <div class="composer-tools">
-                    <button type="button" id="btnMic" class="pill-toggle mic-pill" title="Talk (click start / stop)">
-                      Talk
-                    </button>
-                    <div class="segmented" role="group" aria-label="Web search mode" id="segSearch">
+                    <div class="segmented has-tip" role="group" aria-label="Web search mode" id="segSearch" data-tip="Live web search: Auto detects factual questions, On always searches, Off stays offline">
                       <span class="seg-label">Search</span>
                       <button type="button" class="seg-btn" data-mode="auto" aria-pressed="true">Auto</button>
                       <button type="button" class="seg-btn" data-mode="always" aria-pressed="false">On</button>
                       <button type="button" class="seg-btn" data-mode="off" aria-pressed="false">Off</button>
                     </div>
-                    <button type="button" id="btnOptical" class="pill-toggle" aria-pressed="false">Optical</button>
-                    <button type="button" id="btnOcr" class="pill-toggle" aria-pressed="false">OCR</button>
-                    <button type="button" id="btnAutoSpeak" class="pill-toggle" aria-pressed="false">Speak</button>
+                    <button type="button" id="btnOptical" class="pill-toggle has-tip" aria-pressed="false" title="Recalls older archived chat pages from nadia-vision optical memory" data-tip="Recall older archived chat pages from nadia-vision optical PNG memory">Optical</button>
+                    <button type="button" id="btnOcr" class="pill-toggle has-tip" aria-pressed="false" title="Runs on-demand local OCR on archived PNGs for exact quotes" data-tip="Run on-demand local OCR on archived PNGs for exact text quotes">OCR</button>
+                    <button type="button" id="btnAutoSpeak" class="pill-toggle has-tip" aria-pressed="false" title="Reads assistant replies aloud with offline local TTS" data-tip="Read replies aloud automatically using offline local TTS">Speak</button>
+                    <div class="ctx-picker-wrap">
+                      <button type="button" id="btnCtxPill" class="ctx-pill has-tip" title="Context window usage &amp; optimizer" data-tip="Context window usage. Auto-compacts older turns into nadia-vision at 82%">
+                        <span class="ctx-pill-fill" id="ctxPillFill"></span>
+                        <span class="ctx-pill-text" id="ctxPillText">Ctx —</span>
+                      </button>
+                      <div class="ctx-popover hidden" id="ctxPopover" role="dialog" aria-label="Context window">
+                        <div class="ctx-pop-head">
+                          <strong>Context Window</strong>
+                          <span class="mini-badge cold" id="ctxKvBadge">q4_0</span>
+                        </div>
+                        <div class="hint" id="ctxPopStats">Estimating tokens…</div>
+                        <div class="widget-bar"><div id="ctxPopBar" style="width: 5%"></div></div>
+                        <div class="hint" id="ctxOptNote"></div>
+                        <div class="cal-btn-row">
+                          <button type="button" id="btnCompactNow" class="pill-btn primary-soft">Compact Now</button>
+                          <button type="button" id="btnOptimizeCtx" class="pill-btn">Optimize Context</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                   <div class="composer-send-group">
                     <button type="button" id="btnStop" class="stop-btn hidden" title="Stop reply &amp; speech">Stop</button>
+                    <button type="button" id="btnMic" class="mic-icon-btn has-tip" title="Voice input (auto-sends after 5s silence)" data-tip="Voice input — auto-sends after 5s of silence (configurable in Settings)" aria-label="Voice input">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    </button>
                     <button type="submit" id="btnSend" class="send-arrow-btn" title="Send message" aria-label="Send message">↑</button>
                   </div>
                 </div>
@@ -199,8 +218,7 @@
             </section>
 
             <div class="quick-actions">
-              <button type="button" id="btnClear" class="chip-btn accent-outline" title="Start a fresh conversation">+ New Chat</button>
-              <button type="button" id="btnCustomizeDock" class="chip-btn" title="Customize mascot &amp; theme">Customize</button>
+              <button type="button" id="btnCustomizeDock" class="chip-btn accent-outline" title="Customize mascot &amp; theme">Customize</button>
             </div>
           </aside>
         </div>
@@ -383,7 +401,6 @@
     </div>
     <div class="float-chat-log" id="floatChatLog" role="log" aria-live="polite"></div>
     <form class="float-chat-form" id="floatChatForm">
-      <button type="button" id="btnFloatMic" class="pill-toggle mic-pill" title="Speak to add event, task, or note">Talk</button>
       <input
         type="text"
         id="floatChatInput"
@@ -391,6 +408,9 @@
         placeholder="Add event, task, note, or ask…"
         autocomplete="off"
       />
+      <button type="button" id="btnFloatMic" class="mic-icon-btn float-mic-btn" title="Voice input (auto-sends after silence)" aria-label="Voice input">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+      </button>
       <button type="submit" id="btnFloatSend" class="send-arrow-btn float-send-btn" aria-label="Send">↑</button>
     </form>
   </section>
@@ -425,6 +445,7 @@
         <button type="button" id="btnDeleteItemEdit" class="pill-btn danger-outline">Delete</button>
       </div>
     </div>
+    <div class="widget-resize-handle modal-resize-handle" id="itemModalResizeHandle" title="Drag to resize window"></div>
   </section>
 
   <!-- Expandable Floating Widget Window (Calendar / Tasks / Weather) -->
@@ -570,6 +591,10 @@
             </div>
             <span class="hint" id="uiTierHint">Detecting host RAM tier…</span>
           </div>
+          <label class="field">
+            <span>Voice Silence Auto-Send (seconds)</span>
+            <input type="number" id="inpVoiceSilence" min="2" max="30" step="1" value="5" />
+          </label>
           <label class="field">
             <span>Weather &amp; Location City</span>
             <div class="inline-row">

@@ -531,3 +531,69 @@ def test_recipes_smart_edits_duplicate_merge_and_delete_confirmation(
     )
     assert r_do is not None and r_do.tool == "confirm_delete" and r_do.ok is True
     assert len(list_notes(state_path=state_p).data["notes"]) == 0
+
+
+def test_external_ics_duplicate_detection_and_january_followup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nadia.tools.assistant_prompt import should_auto_web_search
+    from nadia.tools.calendar_tools import _resolve_range_window, merge_calendar_events
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    ws, we, lbl = _resolve_range_window(
+        "what about the one in January", now=dt.datetime(2026, 12, 27, 21, 0)
+    )
+    assert ws.date() == dt.date(2027, 1, 1) and we.date() == dt.date(2027, 1, 31)
+    assert "January 2027" in lbl
+
+    cal_ctx = [
+        {"role": "user", "content": "can you merge my duplicated events"},
+        {"role": "assistant", "content": "I checked your calendar for duplicate events."},
+    ]
+    assert should_auto_web_search("did you check all the events?", messages=cal_ctx) is False
+    assert should_auto_web_search("what about the one in January", messages=cal_ctx) is False
+
+    # Seed a read-only ICS calendar with 2 duplicate January events
+    save_calendar_source(
+        CalendarSource(name="google-ics", provider="ics", url="https://example.com/cal.ics"),
+        state_dir=tmp_path,
+    )
+    ics_dup = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+        "BEGIN:VEVENT\r\nUID:m1\r\nDTSTART:20270112T190000\r\nDTEND:20270112T200000\r\n"
+        "SUMMARY:Cita medica\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:m2\r\nDTSTART:20270112T190000\r\nDTEND:20270112T200000\r\n"
+        "SUMMARY:Cita medica\r\nEND:VEVENT\r\n"
+        "END:VCALENDAR\r\n"
+    )
+    import socket
+
+    fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+    class _Resp:
+        text = ics_dup
+
+        def raise_for_status(self) -> None:
+            return None
+
+    class _Client:
+        def __init__(self, *a: object, **kw: object) -> None:
+            pass
+
+        def __enter__(self) -> _Client:
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            return None
+
+        def get(self, url: str) -> _Resp:
+            return _Resp()
+
+    with patch.object(socket, "getaddrinfo", return_value=fake_dns), patch.object(
+        httpx, "Client", _Client
+    ):
+        res = merge_calendar_events(date_desc="all", state_dir=tmp_path)
+    assert res.ok is True
+    assert "Cita medica" in res.summary
+    assert "read-only" in res.summary.lower()
+    assert len(res.data["external_duplicate_groups"]) == 1

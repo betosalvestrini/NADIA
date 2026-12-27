@@ -70,6 +70,9 @@
     uiTier: "auto",
     effectiveUiTier: "full",
     hostRamTier: "16gb",
+    voiceSilenceS: 5,
+    autoCompactPct: 82,
+    ctxInfo: { current_ctx: 4096, current_kv_quant: "q4_0", optimal_ctx: 8192, optimal_kv_quant: "q4_0", reason: "" },
     editingItem: null,
     deleteArmed: false,
     pollTimerId: null,
@@ -278,6 +281,8 @@
           left_rail_collapsed: state.leftRailCollapsed,
           always_show_mascot: state.alwaysShowMascot,
           ui_tier: state.uiTier,
+          voice_silence_s: state.voiceSilenceS,
+          auto_compact_pct: state.autoCompactPct,
           ...extra,
         }),
       });
@@ -425,12 +430,76 @@
   };
 
   const closeAllDrawers = () => {
-    ["drawer", "chatsDrawer", "toolsDrawer", "settingsDrawer", "widgetExpandDrawer", "itemEditModal", "drawerBackdrop", "quickModelMenu"].forEach((id) => {
+    ["drawer", "chatsDrawer", "toolsDrawer", "settingsDrawer", "widgetExpandDrawer", "itemEditModal", "ctxPopover", "drawerBackdrop", "quickModelMenu"].forEach((id) => {
       if ($(id)) $(id).classList.add("hidden");
     });
     state.editingItem = null;
     state.deleteArmed = false;
     $("leftRail").classList.remove("mobile-open");
+  };
+
+  // --- Context Window Meter & Auto-Compact via nadia-vision ---
+  const estimateUsedTokens = (extraText = "") => {
+    const chars = state.messages.reduce((acc, m) => acc + String(m.content || "").length, 0) + String(extraText || "").length;
+    return Math.ceil(chars / 3.8) + 350;
+  };
+
+  const updateCtxMeter = (extraText = "") => {
+    const ci = state.ctxInfo || {};
+    const maxCtx = Math.max(1024, Number(ci.current_ctx) || 4096);
+    const used = estimateUsedTokens(extraText);
+    const pct = Math.min(100, Math.round((used / maxCtx) * 100));
+    if ($("ctxPillText")) $("ctxPillText").textContent = `Ctx ${used.toLocaleString()}/${Math.round(maxCtx / 1024)}k · ${pct}%`;
+    if ($("ctxPillFill")) $("ctxPillFill").style.width = `${pct}%`;
+    if ($("ctxKvBadge")) $("ctxKvBadge").textContent = ci.current_kv_quant || "q4_0";
+    if ($("ctxPopStats")) $("ctxPopStats").textContent = `${used.toLocaleString()} / ${maxCtx.toLocaleString()} est. tokens (${pct}% full · auto-compact at ${state.autoCompactPct}%)`;
+    if ($("ctxPopBar")) $("ctxPopBar").style.width = `${Math.max(2, pct)}%`;
+    if ($("ctxOptNote")) $("ctxOptNote").textContent = ci.reason || `Recommended optimal context: ${(ci.optimal_ctx || maxCtx).toLocaleString()} tokens (${ci.optimal_kv_quant || "q4_0"}).`;
+    return { used, maxCtx, pct };
+  };
+
+  const compactContextWithVision = async (auto = false) => {
+    if (state.messages.length < 4) {
+      if (!auto) addMessage("system-note", "Chat is already compact (fewer than 4 messages).");
+      return false;
+    }
+    const archiveSlice = state.messages.slice(0, -3);
+    const keptSlice = state.messages.slice(-3);
+    const beforeTok = estimateUsedTokens();
+    try {
+      const r = await fetch("/nadia/archive/render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: "companion",
+          turn_range: `1-${archiveSlice.length}`,
+          turns: archiveSlice,
+          tags: ["auto-compact", "companion", state.currentConvTitle.toLowerCase()],
+          summary: archiveSlice.map((m) => `${m.role}: ${m.content}`).join(" | ").slice(0, 600),
+        }),
+      });
+      if (!r.ok) return false;
+      const d = await r.json();
+      state.opticalRecall = true;
+      setPressed($("btnOptical"), true);
+      state.messages = [
+        {
+          role: "assistant",
+          content: `[Compacted ${archiveSlice.length} earlier message(s) into ${d.count || 1} nadia-vision optical page(s). Enable Optical recall to query exact earlier details.]`,
+        },
+        ...keptSlice,
+      ];
+      await persistCurrentConversation();
+      const afterTok = estimateUsedTokens();
+      updateCtxMeter();
+      addMessage(
+        "system-note",
+        `${auto ? "Auto-compacted" : "Compacted"} ${archiveSlice.length} earlier message(s) into nadia-vision PNG memory (~${Math.max(0, beforeTok - afterTok)} tokens freed).`,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   };
 
   const switchView = (viewName) => {
@@ -1483,6 +1552,10 @@
   const renderWidgets = (data) => {
     if (state.resizingWidget) return;
     state.lastWidgetData = data;
+    if (data.context && typeof data.context === "object") {
+      state.ctxInfo = data.context;
+      updateCtxMeter();
+    }
     if (data.widget_sizes && typeof data.widget_sizes === "object") state.widgetSizes = data.widget_sizes;
     const msInfo = data.model_speed || {};
     const modelName = msInfo.model || "local";
@@ -1649,6 +1722,10 @@
     const text = (rawText || "").trim();
     if (!text || state.busy) return;
     if (state.activeView !== "chat") switchView("chat");
+    const preCtx = updateCtxMeter(text);
+    if (preCtx.pct >= state.autoCompactPct && state.messages.length >= 6) {
+      await compactContextWithVision(true);
+    }
     state.lastActivity = Date.now(); state.previewing = false; state.busy = true;
     speech.stop(); $("btnStop").classList.remove("hidden"); $("btnSend").disabled = true;
 
@@ -1702,7 +1779,7 @@
         renderMessageText(assistantEl, full);
         if (metaEl) assistantEl.appendChild(metaEl);
         state.messages.push({ role: "assistant", content: full });
-        await persistCurrentConversation(); pollWidgets();
+        await persistCurrentConversation(); updateCtxMeter(); pollWidgets();
       }
     } catch (err) {
       if (err.name === "AbortError") textNode.nodeValue = full || "(Stopped)";
@@ -1745,7 +1822,7 @@
       widget_location: ($("inpWidgetCity").value || "").trim(),
       right_dock_open: state.rightDockOpen, chat_companion_open: state.chatCompanionOpen,
       left_rail_collapsed: state.leftRailCollapsed, always_show_mascot: state.alwaysShowMascot,
-      ui_tier: state.uiTier,
+      ui_tier: state.uiTier, voice_silence_s: state.voiceSilenceS, auto_compact_pct: state.autoCompactPct,
     };
     const r = await fetch("/nadia/ui/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     if (r.ok) { setPersonaName(payload.persona_name); applyLayoutState(); closeAllDrawers(); pollWidgets(true); }
@@ -1779,6 +1856,9 @@
     state.uiTier = pr.ui_tier || "auto";
     state.hostRamTier = pr.host_ram_tier || "16gb";
     state.effectiveUiTier = pr.effective_ui_tier || (state.uiTier === "lite" ? "lite" : "full");
+    state.voiceSilenceS = Math.max(2, Math.min(30, Number(pr.voice_silence_s) || 5));
+    state.autoCompactPct = Math.max(50, Math.min(95, Number(pr.auto_compact_pct) || 82));
+    if ($("inpVoiceSilence")) $("inpVoiceSilence").value = state.voiceSilenceS;
     $("inpWidgetCity").value = pr.widget_location || "";
     $("inpSleep").value = pr.sleep_after_s || 90;
 
@@ -2028,24 +2108,49 @@
     $("floatChatInput").value = "";
     sendQuickMessage(v);
   });
-  $("btnFloatMic").addEventListener("click", async () => {
-    const btn = $("btnFloatMic");
-    if (!mic.recording) {
-      speech.stop();
-      try { await mic.start(); btn.classList.add("recording"); btn.textContent = "Stop"; setMascotState("listening"); }
-      catch (err) { appendFloatMsg("system-note", `Mic error: ${err.message}`); }
+  const MIC_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+  const runMicCapture = async (btn, onText, onError) => {
+    const finishAndTranscribe = async () => {
+      if (!mic.recording) return;
+      btn.classList.remove("recording");
+      btn.innerHTML = MIC_SVG;
+      setMascotState("thinking", "Transcribing speech…");
+      const wav = await mic.stop();
+      if (!wav) return setMascotState("idle");
+      try {
+        const r = await fetch("/nadia/voice/transcribe-bytes", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
+        const data = await r.json();
+        if (!r.ok) { onError(`STT unavailable: ${data.detail || r.status}`); return setMascotState("idle"); }
+        if (!data.speech_detected || !data.text) return setMascotState("idle", "No speech detected.");
+        onText(data.text);
+      } catch (err) {
+        onError(`STT error: ${err.message}`);
+        setMascotState("idle");
+      }
+    };
+    if (mic.recording) {
+      await finishAndTranscribe();
       return;
     }
-    btn.classList.remove("recording"); btn.textContent = "Talk"; setMascotState("thinking", "Transcribing…");
-    const wav = await mic.stop(); if (!wav) return setMascotState("idle");
+    speech.stop();
     try {
-      const r = await fetch("/nadia/voice/transcribe-bytes", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
-      const data = await r.json();
-      if (!r.ok) { appendFloatMsg("system-note", `STT unavailable: ${data.detail || r.status}`); return setMascotState("idle"); }
-      if (!data.speech_detected || !data.text) return setMascotState("idle", "No speech detected.");
-      sendQuickMessage(data.text);
-    } catch (err) { appendFloatMsg("system-note", `STT error: ${err.message}`); setMascotState("idle"); }
-  });
+      btn.classList.add("recording");
+      setMascotState("listening", `Listening… auto-sends after ${state.voiceSilenceS}s silence`);
+      await mic.start({
+        silenceTimeoutMs: state.voiceSilenceS * 1000,
+        onCountdown: (rem, heard) => {
+          btn.textContent = heard ? `${rem}s` : `${rem}`;
+        },
+        onSilence: () => { finishAndTranscribe(); },
+      });
+    } catch (err) {
+      btn.classList.remove("recording");
+      btn.innerHTML = MIC_SVG;
+      onError(`Mic error: ${err.message}`);
+    }
+  };
+
+  $("btnFloatMic").addEventListener("click", () => runMicCapture($("btnFloatMic"), sendQuickMessage, (m) => appendFloatMsg("system-note", m)));
 
   $("btnQuickTheme").addEventListener("click", async () => {
     if (!state.themes.length) return;
@@ -2064,7 +2169,76 @@
   });
   $("btnStop").addEventListener("click", () => { if (state.abortCtrl) state.abortCtrl.abort(); speech.stop(); });
   $("btnQuickModel").addEventListener("click", (e) => { e.stopPropagation(); toggleQuickModelMenu(); });
-  document.addEventListener("click", (e) => { if (!e.target.closest(".model-picker-wrap")) $("quickModelMenu").classList.add("hidden"); });
+  // Context Window Pill & Optimizer
+  if ($("btnCtxPill")) {
+    $("btnCtxPill").addEventListener("click", (e) => {
+      e.stopPropagation();
+      $("ctxPopover").classList.toggle("hidden");
+      updateCtxMeter();
+    });
+  }
+  if ($("btnCompactNow")) $("btnCompactNow").addEventListener("click", async () => { $("ctxPopover").classList.add("hidden"); await compactContextWithVision(false); });
+  if ($("btnOptimizeCtx")) {
+    $("btnOptimizeCtx").addEventListener("click", async () => {
+      const btn = $("btnOptimizeCtx");
+      btn.textContent = "Optimizing…";
+      btn.disabled = true;
+      try {
+        const r = await (await fetch("/nadia/ui/context/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json();
+        $("ctxOptNote").textContent = r.status === "optimized"
+          ? `Applied ${r.ctx_tokens.toLocaleString()} tokens (${r.kv_quant}).`
+          : `${r.reason} Run: ${r.command}`;
+        pollWidgets();
+      } catch (err) {
+        $("ctxOptNote").textContent = `Optimize error: ${err.message}`;
+      } finally {
+        btn.textContent = "Optimize Context";
+        btn.disabled = false;
+      }
+    });
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".model-picker-wrap")) $("quickModelMenu").classList.add("hidden");
+    if (!e.target.closest(".ctx-picker-wrap") && $("ctxPopover")) $("ctxPopover").classList.add("hidden");
+  });
+
+  // Resizable Floating Edit Modal (#itemModalResizeHandle)
+  if ($("itemModalResizeHandle")) {
+    const mHandle = $("itemModalResizeHandle");
+    const modal = $("itemEditModal");
+    mHandle.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const sx = e.clientX; const sy = e.clientY;
+      const rect = modal.getBoundingClientRect();
+      modal.style.transform = "none";
+      modal.style.left = `${rect.left}px`;
+      modal.style.top = `${rect.top}px`;
+      mHandle.setPointerCapture(e.pointerId);
+      const onMove = (ev) => {
+        const nw = Math.max(340, Math.min(window.innerWidth - rect.left - 12, rect.width + (ev.clientX - sx)));
+        const nh = Math.max(280, Math.min(window.innerHeight - rect.top - 12, rect.height + (ev.clientY - sy)));
+        modal.style.width = `${Math.round(nw)}px`;
+        modal.style.height = `${Math.round(nh)}px`;
+      };
+      const onUp = (ev) => {
+        mHandle.removeEventListener("pointermove", onMove);
+        mHandle.removeEventListener("pointerup", onUp);
+        mHandle.removeEventListener("pointercancel", onUp);
+        try { mHandle.releasePointerCapture(ev.pointerId); } catch (_) {}
+      };
+      mHandle.addEventListener("pointermove", onMove);
+      mHandle.addEventListener("pointerup", onUp);
+      mHandle.addEventListener("pointercancel", onUp);
+    });
+  }
+
+  if ($("inpVoiceSilence")) {
+    $("inpVoiceSilence").addEventListener("change", async () => {
+      state.voiceSilenceS = Math.max(2, Math.min(30, Number($("inpVoiceSilence").value) || 5));
+      $("inpVoiceSilence").value = state.voiceSilenceS;
+      await persistLayoutPrefs();
+    });
+  }
 
   $("btnAutoSpeak").addEventListener("click", () => { state.autoSpeak = !state.autoSpeak; setPressed($("btnAutoSpeak"), state.autoSpeak); });
   $("btnOptical").addEventListener("click", () => { state.opticalRecall = !state.opticalRecall; setPressed($("btnOptical"), state.opticalRecall); });
@@ -2152,25 +2326,8 @@
   $("btnSaveWidgetCity").addEventListener("click", async () => { await persistLayoutPrefs(); pollWidgets(true); addMessage("system-note", `Weather city updated to '${($("inpWidgetCity").value || "").trim() || "auto"}'.`); });
   $("btnResetWidgetSizes").addEventListener("click", async () => { state.widgetSizes = {}; await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets(); });
 
-  // Voice
-  $("btnMic").addEventListener("click", async () => {
-    state.lastActivity = Date.now();
-    if (!mic.recording) {
-      speech.stop();
-      try { await mic.start(); $("btnMic").classList.add("recording"); $("btnMic").textContent = "Stop"; setMascotState("listening"); }
-      catch (err) { addMessage("system-note", `Microphone error: ${err.message}`); }
-      return;
-    }
-    $("btnMic").classList.remove("recording"); $("btnMic").textContent = "Talk"; setMascotState("thinking", "Transcribing speech…");
-    const wav = await mic.stop(); if (!wav) return setMascotState("idle");
-    try {
-      const r = await fetch("/nadia/voice/transcribe-bytes", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
-      const data = await r.json();
-      if (!r.ok) { addMessage("system-note", `STT unavailable: ${data.detail || r.status}`); return setMascotState("idle"); }
-      if (!data.speech_detected || !data.text) return setMascotState("idle", "No speech detected (VAD gated).");
-      sendMessage(data.text);
-    } catch (err) { addMessage("system-note", `STT error: ${err.message}`); setMascotState("idle"); }
-  });
+  // Voice (main chat mic icon beside Send)
+  $("btnMic").addEventListener("click", () => runMicCapture($("btnMic"), sendMessage, (m) => addMessage("system-note", m)));
 
   const petMascot = () => {
     state.lastActivity = Date.now(); state.previewing = false;
@@ -2196,7 +2353,7 @@
   $("btnNewTop").addEventListener("click", startNewConversation);
   $("btnNewChatRail").addEventListener("click", startNewConversation);
   $("btnNewInDrawer").addEventListener("click", () => { startNewConversation(); closeAllDrawers(); });
-  $("btnClear").addEventListener("click", startNewConversation);
+  if ($("btnClear")) $("btnClear").addEventListener("click", startNewConversation);
   $("btnArchive").addEventListener("click", archiveCurrentChat);
   $("btnRefreshAudit").addEventListener("click", loadAuditTab);
 

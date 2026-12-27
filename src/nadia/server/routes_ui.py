@@ -125,6 +125,41 @@ def _register_custom_in_manager(spec: CustomToolDef) -> None:
     DEFAULT_TOOL_MANAGER.register_custom_spec(lazy, make_custom_tool_callable(spec))
 
 
+def _compute_optimal_context(
+    host_profile: HardwareProfile,
+    cur_plan: Any,
+    avail_gb: float,
+) -> dict[str, Any]:
+    cur_ctx = int(cur_plan.ctx_tokens) if cur_plan is not None else 4096
+    cur_kv = str(cur_plan.kv_quant) if cur_plan is not None else "q4_0"
+    tier = host_profile.ram_tier.value
+    if tier == "4gb":
+        opt_ctx, opt_kv = 4096, "q4_0"
+        reason = "4 GB host: keeping 4,096 tokens with q4_0 KV cache protects OS headroom."
+    elif tier == "8gb":
+        opt_ctx = 8192 if avail_gb >= 2.0 else 4096
+        opt_kv = "q4_0"
+        reason = (
+            f"8 GB host ({avail_gb:.1f} GB free): {opt_ctx:,} tokens with q4_0 KV cache "
+            "balances recall and RAM safety."
+        )
+    else:
+        opt_ctx = 16384 if avail_gb >= 3.0 else 8192
+        opt_kv = "q4_0"
+        reason = (
+            f"{tier} host ({avail_gb:.1f} GB free): {opt_ctx:,} tokens with q4_0 KV cache "
+            "maximizes usable context without swap pressure."
+        )
+    return {
+        "current_ctx": cur_ctx,
+        "current_kv_quant": cur_kv,
+        "optimal_ctx": opt_ctx,
+        "optimal_kv_quant": opt_kv,
+        "needs_optimize": opt_ctx != cur_ctx or opt_kv != cur_kv,
+        "reason": reason,
+    }
+
+
 def register_ui_routes(
     app: FastAPI,
     *,
@@ -288,9 +323,13 @@ def register_ui_routes(
         enabled = set(prefs.widgets)
         tel = telemetry_provider() if telemetry_provider is not None else {}
         vm = psutil.virtual_memory()
+        cur_plan = runtime_ctx.get("plan") if runtime_ctx is not None else None
         out: dict[str, Any] = {
             "enabled": list(prefs.widgets),
             "widget_sizes": dict(prefs.widget_sizes),
+            "context": _compute_optimal_context(
+                host_profile, cur_plan, round(vm.available / (1024**3), 2)
+            ),
             "model_speed": {
                 "model": tel.get("active_model") or "catalog",
                 "backend": tel.get("active_backend") or "—",
@@ -667,6 +706,47 @@ def register_ui_routes(
         }
 
     # --- Settings: Local Models Selector ---
+    @app.post("/nadia/ui/context/optimize")
+    async def ui_context_optimize(request: Request) -> dict[str, Any]:
+        try:
+            body: dict[str, Any] = await request.json()
+        except Exception:
+            body = {}
+        cur_plan = runtime_ctx.get("plan") if runtime_ctx is not None else None
+        avail_gb = round(psutil.virtual_memory().available / (1024**3), 2)
+        rec = _compute_optimal_context(host_profile, cur_plan, avail_gb)
+        target_ctx = int(body.get("ctx_tokens") or rec["optimal_ctx"])
+        target_kv = str(body.get("kv_quant") or rec["optimal_kv_quant"])
+        model_id = cur_plan.model.id if cur_plan is not None else None
+        if model_switcher is not None and model_id is not None:
+            try:
+                res = await anyio.to_thread.run_sync(
+                    lambda: model_switcher(
+                        model_id, ctx_override=target_ctx, kv_quant_override=target_kv
+                    )
+                )
+                return {
+                    "status": "optimized",
+                    "ctx_tokens": target_ctx,
+                    "kv_quant": target_kv,
+                    "reason": rec["reason"],
+                    "result": res,
+                }
+            except TypeError:
+                pass
+            except Exception as exc:
+                raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return {
+            "status": "recommended",
+            "ctx_tokens": target_ctx,
+            "kv_quant": target_kv,
+            "reason": rec["reason"],
+            "command": (
+                f"nadia serve {model_id or '<model>'} "
+                f"--ctx {target_ctx} --kv-quant {target_kv}"
+            ),
+        }
+
     @app.get("/nadia/ui/models")
     async def ui_models_list() -> dict[str, Any]:
         cat = load_catalog()
