@@ -125,6 +125,18 @@ sidecars:
     upstream_repo: https://github.com/k2-fsa/sherpa-onnx
     notes: "Compact 110M English NeMo CTC model quantized to int8 ONNX."
 
+  - id: parakeet-tdt-0.6b-v3
+    name: Parakeet TDT 0.6B v3 (int8)
+    kind: stt
+    runtime: ONNX Runtime (sherpa-onnx, CPU)
+    min_tier: 16gb
+    disk_gb: 0.47
+    ram_gb: 0.90
+    zero_residency: true
+    realtime_factor_hint: "high-accuracy CPU INT8"
+    upstream_repo: https://github.com/k2-fsa/sherpa-onnx
+    notes: "NVIDIA Parakeet TDT 0.6B v3 quantized to int8 ONNX (multilingual, punctuated)."
+
   - id: whisper-distil-small
     name: Distil-Whisper Small.en (ONNX)
     kind: stt

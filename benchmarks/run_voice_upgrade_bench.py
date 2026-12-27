@@ -22,7 +22,8 @@ TMP_DIR = Path.home() / ".nadia" / "bench_voice_tmp"
 
 PROMPTS = [
     ("weather", "What is the current weather in Madrid?"),
-    ("pugh", "What are Florence Pugh's MCU appearances?"),
+    ("pugh", "Can you list Florence Pugh's MCU appearances?"),
+    ("oppenheimer", "Tell me about Oppenheimer and Jean Tatlock."),
     ("capabilities", "What can you do?"),
     ("timer", "Set a timer for five minutes for tea."),
 ]
@@ -48,6 +49,7 @@ def main() -> None:
         ("piper-lessac", "4gb", 2),
         ("piper-kristin-medium", "8gb", 2),
         ("kokoro-en", "12-16gb+", 4),
+        ("kokoro-onnx", "12-16gb+ (full G2P)", 4),
     ):
         tdir = mgr.resolve_tts_dir(tts_id)
         if tdir is None:
@@ -63,7 +65,9 @@ def main() -> None:
             for key, text in PROMPTS:
                 wav_out = TMP_DIR / f"{tts_id}_{key}.wav"
                 _, synth_ms, audio_s, rtf = tts.synthesize_with_metrics(text, wav_out)
-                if tts_id == "kokoro-en":
+                if tts_id == "kokoro-onnx":
+                    ref_wavs[key] = wav_out
+                elif tts_id == "kokoro-en" and key not in ref_wavs:
                     ref_wavs[key] = wav_out
                 elif key not in ref_wavs:
                     ref_wavs[key] = wav_out
@@ -123,6 +127,7 @@ def main() -> None:
         ("moonshine-tiny", "4gb"),
         ("whisper-base", "8gb"),
         ("whisper-distil-small", "12-16gb+"),
+        ("parakeet-tdt-0.6b-v3", "12-16gb+ (default)"),
     ):
         sdir = mgr.resolve_stt_dir(stt_id)
         if sdir is None:

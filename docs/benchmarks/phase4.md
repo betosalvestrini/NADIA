@@ -40,20 +40,24 @@
 Raw JSON: [results/snapdragon_x_plus_voice_upgrade.json](results/snapdragon_x_plus_voice_upgrade.json) · Script: [benchmarks/run_voice_upgrade_bench.py](../../benchmarks/run_voice_upgrade_bench.py).
 
 ### TTS Tiers
-| Sidecar ID | RAM Tier | Engine | Sample Rate | Avg TTS RTF | Load (ms) | Status |
-| :--- | :---: | :--- | ---: | ---: | ---: | :---: |
-| `piper-lessac` | **`4gb` (default)** | Piper VITS (`int8`) | `16,000 Hz` | **`0.143`** (`7.0×` RT) | `2,278` | OK |
-| `piper-kristin-medium` | `8gb` | Piper VITS (`int8`) | `22,050 Hz` | **`0.176`** (`5.7×` RT) | `2,817` | OK |
-| `kokoro-en` | `12–16gb+` | Kokoro-82M (`int8`) | **`24,000 Hz`** | `1.197` (`0.84×` RT) | `2,431` | OK |
+| Sidecar ID | RAM Tier | Engine | Sample Rate | Avg TTS RTF | OOV Warnings | Status |
+| :--- | :---: | :--- | ---: | ---: | :---: | :---: |
+| `piper-lessac` | **`4gb` (default)** | Piper VITS (`int8`) | `16,000 Hz` | **`0.112`** (`8.9×` RT) | — | OK |
+| `piper-kristin-medium` | `8gb` | Piper VITS (`int8`) | `22,050 Hz` | **`0.142`** (`7.0×` RT) | — | OK |
+| `kokoro-en` | `12–16gb+` (fallback) | Kokoro-82M (`sherpa-onnx` lexicon) | `24,000 Hz` | `0.810` (`1.2×` RT) | `Oppenheimer`, `Tatlock` | OK |
+| **`kokoro-onnx`** | **`12–16gb+` (default)** | **Kokoro-82M (`espeak-ng` G2P)** | **`24,000 Hz`** | **`0.271` (`3.7×` RT)** | **`0` (Zero OOV!)** | **OK** |
 
-*(Pairing `lexicon-us-en.txt,lexicon-gb-en.txt` + `N.A.D.I.A.`/`MCU` speech normalization cut Kokoro's OOV warnings from 3 to 1 — only proper noun `'Pugh's'` remained.)*
+*(Pure-Python `speech_norm.py` expands temperatures, decimals, times, years, ordinals, currency, units, `B&B` → `B and B`, parentheses, markdown, and acronyms. `kokoro-onnx` loads in `777 ms` and is **`3.0×` faster** than `sherpa-onnx` Kokoro with **zero skipped words**.)*
 
-### STT Tiers (`16 kHz` test WAVs, 4 assistant prompts)
+### STT Tiers (`16 kHz` test WAVs, 5 assistant & proper-noun prompts)
 | Sidecar ID | RAM Tier | Engine | Word Overlap | Avg Warm RTF | Cold Subprocess RAM | Leak |
 | :--- | :---: | :--- | ---: | ---: | ---: | ---: |
-| `moonshine-tiny` | **`4gb` (default)** | Moonshine (`int8`) | **`0.917`** | **`0.141`** | **`222.5 MB`** | **`0.0 MB`** |
-| `whisper-base` | `8gb` | Whisper (`int8`) | `0.885` | `0.223` | `395.7 MB` | **`0.0 MB`** |
-| `whisper-distil-small` | `12–16gb+` | Distil-Whisper (`int8`) | `0.885` | `0.328` | `557.1 MB` | **`0.0 MB`** |
+| `moonshine-tiny` | **`4gb` (default)** | Moonshine (`int8`) | `0.889` | **`0.076`** | **`225.6 MB`** | **`0.0 MB`** |
+| `whisper-base` | `8gb` | Whisper (`int8`) | `0.918` | `0.147` | `400.0 MB` | **`0.0 MB`** |
+| `whisper-distil-small` | `12–16gb+` (option) | Distil-Whisper (`int8`) | `0.918` | `0.216` | `555.8 MB` | **`0.0 MB`** |
+| **`parakeet-tdt-0.6b-v3`** | **`12–16gb+` (default)** | **Parakeet TDT 0.6B v3 (`int8`)** | **`0.946`** | **`0.177`** (`43–95 ms` warm) | `778.9 MB` | **`0.0 MB`** |
+
+*(`parakeet-tdt-0.6b-v3` was the **only** model to transcribe `"Tell me about Oppenheimer and Jean Tatlock."` with **`1.000`** accuracy — in just `72 ms` warm, **`4.6×` faster** than `whisper-distil-small`!)*
 
 ## 4. Live Everyday Assistant E2E (`qwen3.5-2b-mtp-q4`)
 
