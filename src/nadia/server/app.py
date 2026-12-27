@@ -29,6 +29,7 @@ from nadia.server.chat_proxy import (
 )
 from nadia.server.routes_multimodal import register_multimodal_routes
 from nadia.server.routes_sessions import register_session_routes
+from nadia.server.routes_ui import register_ui_routes
 from nadia.tools.assistant_prompt import (
     build_nadia_system_prompt,
     normalize_stt_query,
@@ -108,6 +109,11 @@ def create_app(
         kv_store=kv_store,
         resolved_slot_dir=Path(resolved_slot_dir),
         upstream_url=upstream_url,
+    )
+    register_ui_routes(
+        app,
+        host_profile=host_profile,
+        nadia_home=nadia_home,
     )
 
     @app.get("/health")
@@ -189,6 +195,8 @@ def create_app(
         voice_mode = bool(payload.pop("voice_mode", False))
         use_optical = bool(payload.pop("optical_recall", optical_recall_enabled))
         use_optical_ocr = bool(payload.pop("optical_ocr", False))
+        ui_events = bool(payload.pop("nadia_ui_events", False))
+        ui_prelude: list[dict[str, Any]] = []
         recalled_pages = []
         search_hits = []
         tool_result = None
@@ -283,6 +291,30 @@ def create_app(
                 messages = [{"role": "system", "content": joined_ctx}, *messages]
         payload["messages"] = messages
 
+        if ui_events:
+            if recalled_pages:
+                ui_prelude.append(
+                    {"nadia_state": "searching", "detail": "Recalling archived optical memory..."}
+                )
+            elif tool_result is not None:
+                ui_prelude.append(
+                    {"nadia_state": "searching", "detail": f"Using tool: {tool_result.tool}"}
+                )
+            elif search_hits:
+                ui_prelude.append(
+                    {"nadia_state": "searching", "detail": "Searching the live web..."}
+                )
+            if search_hits or recalled_pages or tool_result is not None:
+                ui_prelude.append(
+                    {
+                        "nadia_meta": {
+                            "sources": [r.model_dump() for r in search_hits],
+                            "recalled_pages": [p.model_dump(mode="json") for p in recalled_pages],
+                            "tool": tool_result.model_dump(mode="json") if tool_result else None,
+                        }
+                    }
+                )
+
         if in_process_qnn and plan is not None:
             return await handle_qnn_chat(
                 plan=plan,
@@ -292,6 +324,8 @@ def create_app(
                 search_hits=search_hits,
                 recalled_pages=recalled_pages,
                 tool_result=tool_result,
+                ui_events=ui_events,
+                ui_prelude=ui_prelude,
             )
 
         payload.setdefault("cache_prompt", True)
@@ -317,6 +351,8 @@ def create_app(
                 use_tools=use_tools,
                 active_tool_policy=active_tool_policy,
                 metrics=metrics,
+                ui_events=ui_events,
+                ui_prelude=ui_prelude,
             )
 
         return await proxy_chat_sync(

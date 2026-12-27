@@ -1,0 +1,287 @@
+"""Tests for Phase 4.5 Interactive Companion UI, custom mascot packs, SSE sync & browser voice."""
+
+from __future__ import annotations
+
+import io
+import json
+import wave
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from fastapi.testclient import TestClient
+from typer.testing import CliRunner
+
+from nadia.cli import app as cli_app
+from nadia.server.app import create_app
+from nadia.tools.guardrails import ToolPolicy
+from nadia.ui.mascots import (
+    REQUIRED_MASCOT_STATES,
+    discover_mascot_packs,
+    evaluate_companion_ui_gate,
+    scaffold_custom_mascot_pack,
+    validate_mascot_pack_file,
+)
+
+
+def _make_silence_wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(b"\x00\x00" * 16000)
+    return buf.getvalue()
+
+
+def test_builtin_mascot_packs_valid() -> None:
+    packs = discover_mascot_packs()
+    ids = [p.id for p in packs]
+    assert "shiba-default" in ids
+    assert "pixel-cat" in ids
+    shiba = next(p for p in packs if p.id == "shiba-default")
+    assert shiba.builtin is True
+    assert shiba.sprite_mode == "pixel_grid"
+    assert shiba.pixel_grid is not None
+    assert set(REQUIRED_MASCOT_STATES).issubset(set(shiba.pixel_grid.frames.keys()))
+
+
+def test_custom_packs_hot_load_and_asset_sandbox(tmp_path: Path) -> None:
+    nadia_home = tmp_path / ".nadia"
+    m_grid = scaffold_custom_mascot_pack(
+        "blue-fox", "Blue Fox", mode="pixel_grid", nadia_home=nadia_home
+    )
+    m_sheet = scaffold_custom_mascot_pack(
+        "tiny-bot", "Tiny Bot", mode="sprite_sheet", nadia_home=nadia_home
+    )
+    assert validate_mascot_pack_file(m_grid).id == "blue-fox"
+    assert validate_mascot_pack_file(m_sheet).sprite_mode == "sprite_sheet"
+
+    # Drop an invalid manifest to confirm discovery ignores it cleanly instead of crashing.
+    bad_dir = nadia_home / "mascots" / "broken-pack"
+    bad_dir.mkdir(parents=True)
+    (bad_dir / "mascot.json").write_text('{"id": "BAD ID"}', encoding="utf-8")
+
+    # Drop a secret file outside pack dir to verify asset traversal blocking.
+    (nadia_home / "secret.txt").write_text("TOP SECRET", encoding="utf-8")
+
+    app = create_app(upstream_url="http://127.0.0.1:18081")
+    # Re-create with isolated nadia_home via env patch so routes_ui reads tmp_path/.nadia
+    with patch.dict("os.environ", {"NADIA_HOME": str(nadia_home)}):
+        app = create_app(upstream_url="http://127.0.0.1:18081")
+        client = TestClient(app)
+
+        listed = client.get("/nadia/ui/mascots").json()
+        ids = {m["id"] for m in listed["mascots"]}
+        assert {"shiba-default", "pixel-cat", "blue-fox", "tiny-bot"}.issubset(ids)
+        assert "broken-pack" not in ids
+
+        detail = client.get("/nadia/ui/mascots/blue-fox")
+        assert detail.status_code == 200
+        assert "pack_dir" not in detail.json()
+
+        img_resp = client.get("/nadia/ui/mascots/tiny-bot/asset/sprites.png")
+        assert img_resp.status_code == 200
+        assert img_resp.headers["content-type"].startswith("image/png")
+
+        # Traversal & disallowed extension must be rejected (403)
+        assert client.get("/nadia/ui/mascots/tiny-bot/asset/..%2Fsecret.txt").status_code in {
+            403,
+            404,
+        }
+        assert client.get("/nadia/ui/mascots/tiny-bot/asset/mascot.json").status_code == 403
+
+
+def test_ui_static_themes_and_prefs_persistence(tmp_path: Path) -> None:
+    nadia_home = tmp_path / ".nadia"
+    with patch.dict("os.environ", {"NADIA_HOME": str(nadia_home)}):
+        app = create_app(upstream_url="http://127.0.0.1:18081")
+        client = TestClient(app)
+
+        assert client.get("/", follow_redirects=False).status_code in {302, 307}
+        ui_html = client.get("/ui")
+        assert ui_html.status_code == 200
+        assert "mascotCanvas" in ui_html.text
+
+        for fname in ("style.css", "mascot.js", "voice.js", "app.js"):
+            r = client.get(f"/ui/static/{fname}")
+            assert r.status_code == 200, f"missing {fname}"
+
+        assert client.get("/ui/static/..%2F__init__.py").status_code in {403, 404}
+        themes = client.get("/nadia/ui/themes").json()
+        assert len(themes["themes"]) >= 5
+        assert len(themes["accessories"]) >= 6
+
+        saved = client.post(
+            "/nadia/ui/prefs",
+            json={
+                "mascot_id": "pixel-cat",
+                "theme_id": "matcha-sage",
+                "accessory": "glasses",
+                "persona_name": "Mochi",
+                "auto_speak": True,
+                "sleep_after_s": 120,
+            },
+        )
+        assert saved.status_code == 200
+        loaded = client.get("/nadia/ui/prefs").json()
+        assert loaded["mascot_id"] == "pixel-cat"
+        assert loaded["theme_id"] == "matcha-sage"
+        assert loaded["accessory"] == "glasses"
+        assert loaded["auto_speak"] is True
+
+
+def test_ui_events_sse_opt_in_and_default_clean(tmp_path: Path) -> None:
+    audit = tmp_path / "audit.jsonl"
+    pol = ToolPolicy(allowed_roots=[tmp_path], audit_log_path=audit)
+    app = create_app(
+        upstream_url="http://127.0.0.1:18081",
+        assistant_tools_enabled=True,
+        default_system_prompt=True,
+        tool_policy=pol,
+    )
+    client = TestClient(app)
+
+    def _sse(chunks: list[dict]) -> list[str]:
+        out: list[str] = []
+        for ch in chunks:
+            out.append(f"data: {json.dumps(ch)}")
+            out.append("")
+        out.append("data: [DONE]")
+        out.append("")
+        return out
+
+    class _FakeResp:
+        def __init__(self, lines: list[str]) -> None:
+            self._lines = lines
+
+        async def __aenter__(self) -> _FakeResp:
+            return self
+
+        async def __aexit__(self, *args) -> None:
+            return None
+
+        async def aiter_lines(self):
+            for ln in self._lines:
+                yield ln
+
+    def _make_client(lines: list[str]) -> MagicMock:
+        mc = MagicMock()
+        mc.stream = lambda *a, **kw: _FakeResp(lines)
+        mc.__aenter__ = AsyncMock(return_value=mc)
+        mc.__aexit__ = AsyncMock(return_value=None)
+        return mc
+
+    sse_lines = _sse([{"choices": [{"delta": {"content": "42 is the answer."}}]}])
+
+    # Default OpenAI streaming client receives zero nadia_state lines.
+    with patch("nadia.server.chat_proxy.httpx.AsyncClient", return_value=_make_client(sse_lines)):
+        r_plain = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "local",
+                "messages": [{"role": "user", "content": "Say 42."}],
+                "stream": True,
+            },
+        )
+    assert r_plain.status_code == 200
+    assert "nadia_state" not in r_plain.text
+    assert "42 is the answer." in r_plain.text
+
+    # Opt-in nadia_ui_events=True emits searching (tool) + nadia_meta + speaking state events.
+    with patch("nadia.server.chat_proxy.httpx.AsyncClient", return_value=_make_client(sse_lines)):
+        r_ui = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "local",
+                "messages": [{"role": "user", "content": "calculate 6 * 7"}],
+                "stream": True,
+                "nadia_ui_events": True,
+            },
+        )
+    assert r_ui.status_code == 200
+    assert '"nadia_state": "searching"' in r_ui.text
+    assert '"nadia_meta"' in r_ui.text
+    assert '"nadia_state": "speaking"' in r_ui.text
+    assert "42 is the answer." in r_ui.text
+
+
+def test_browser_voice_endpoints(tmp_path: Path) -> None:
+    app = create_app(upstream_url="http://127.0.0.1:18081")
+    client = TestClient(app)
+
+    wav_bytes = _make_silence_wav_bytes()
+    fake_mgr = MagicMock()
+    fake_mgr.resolve_stt_dir.return_value = tmp_path / "moonshine-tiny"
+    fake_mgr.resolve_tts_dir.return_value = tmp_path / "piper-lessac"
+    fake_mgr.resolve_vad_path.return_value = tmp_path / "silero_vad.onnx"
+
+    fake_vad = MagicMock()
+    fake_vad.detect_speech_wav.return_value = {"has_speech": False, "speech_prob": 0.01}
+
+    with (
+        patch("nadia.server.routes_ui.VoiceSidecarManager", return_value=fake_mgr),
+        patch("nadia.server.routes_ui.SileroVadGatekeeper", return_value=fake_vad),
+        patch("nadia.server.routes_ui.infer_stt_engine", return_value="moonshine"),
+    ):
+        r_sil = client.post(
+            "/nadia/voice/transcribe-bytes",
+            content=wav_bytes,
+            headers={"Content-Type": "audio/wav"},
+        )
+    assert r_sil.status_code == 200
+    assert r_sil.json()["speech_detected"] is False
+
+    # Now test /nadia/voice/speak returning audio/wav bytes.
+    fake_tts = MagicMock()
+    fake_tts.engine = "kokoro-onnx"
+
+    def _fake_synth(text: str, out_wav: Path):
+        out_wav.write_bytes(wav_bytes)
+        return out_wav, 42.5, 1.0, 0.043
+
+    fake_tts.synthesize_with_metrics.side_effect = _fake_synth
+    with (
+        patch("nadia.server.routes_ui.VoiceSidecarManager", return_value=fake_mgr),
+        patch("nadia.server.routes_ui.SherpaOnnxTts", return_value=fake_tts),
+    ):
+        r_sp = client.post("/nadia/voice/speak", json={"text": "Woof! Hello from Shiba."})
+    assert r_sp.status_code == 200
+    assert r_sp.headers["content-type"] == "audio/wav"
+    assert r_sp.headers["x-nadia-tts-engine"] == "kokoro-onnx"
+    assert r_sp.content.startswith(b"RIFF")
+
+
+def test_companion_ui_gate_evaluator() -> None:
+    ok = evaluate_companion_ui_gate(
+        ui_overhead_mb=18.4,
+        states_verified=list(REQUIRED_MASCOT_STATES),
+        custom_pack_loaded=True,
+    )
+    assert ok.overall_pass is True
+
+    too_big = evaluate_companion_ui_gate(
+        ui_overhead_mb=95.0,
+        states_verified=list(REQUIRED_MASCOT_STATES),
+        custom_pack_loaded=True,
+    )
+    assert too_big.overall_pass is False
+    assert too_big.passed_memory_cap is False
+
+
+def test_cli_ui_mascot_commands(tmp_path: Path) -> None:
+    runner = CliRunner()
+    with patch.dict("os.environ", {"NADIA_HOME": str(tmp_path / ".nadia")}):
+        r_list = runner.invoke(cli_app, ["ui", "mascot", "list"])
+        assert r_list.exit_code == 0
+        assert "shiba-default" in r_list.output
+
+        r_init = runner.invoke(
+            cli_app, ["ui", "mascot", "init", "coffee-corgi", "--name", "Coffee Corgi"]
+        )
+        assert r_init.exit_code == 0
+        manifest = tmp_path / ".nadia" / "mascots" / "coffee-corgi" / "mascot.json"
+        assert manifest.is_file()
+
+        r_val = runner.invoke(cli_app, ["ui", "mascot", "validate", str(manifest)])
+        assert r_val.exit_code == 0
+        assert "VALID" in r_val.output

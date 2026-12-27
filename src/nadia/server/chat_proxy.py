@@ -54,6 +54,8 @@ async def proxy_chat_stream(
     use_tools: bool,
     active_tool_policy: ToolPolicy,
     metrics: dict[str, float | int],
+    ui_events: bool = False,
+    ui_prelude: list[dict[str, Any]] | None = None,
 ) -> StreamingResponse:
     """Stream SSE chat completions while intercepting native <tool_call> directives."""
 
@@ -61,9 +63,16 @@ async def proxy_chat_stream(
         metrics["requests"] = int(metrics["requests"]) + 1
         seen_calls: set[str] = set()
         cur_payload = dict(payload)
+        emitted_speaking = False
+        if ui_events and ui_prelude:
+            for ev in ui_prelude:
+                yield f"data: {json.dumps(ev)}\n\n".encode()
         async with httpx.AsyncClient(timeout=300.0) as client:
             for hop in range(active_tool_policy.max_tool_hops + 1):
                 if not use_tools or hop >= active_tool_policy.max_tool_hops:
+                    if ui_events and not emitted_speaking:
+                        yield b'data: {"nadia_state": "speaking"}\n\n'
+                        emitted_speaking = True
                     async with client.stream("POST", target, json=cur_payload) as resp:
                         async for chunk in resp.aiter_bytes():
                             yield chunk
@@ -112,6 +121,9 @@ async def proxy_chat_stream(
                             ):
                                 buf_lines.append(line_bytes)
                                 continue
+                            if ui_events and not emitted_speaking:
+                                yield b'data: {"nadia_state": "speaking"}\n\n'
+                                emitted_speaking = True
                             for b_line in buf_lines:
                                 yield b_line
                             buf_lines.clear()
@@ -143,6 +155,8 @@ async def proxy_chat_stream(
                             }
                         ],
                     }
+                    if ui_events and not emitted_speaking:
+                        yield b'data: {"nadia_state": "speaking"}\n\n'
                     yield f"data: {json.dumps(ev)}\n\n".encode()
                     yield b"data: [DONE]\n\n"
                     return
@@ -152,11 +166,16 @@ async def proxy_chat_stream(
                 if sig in seen_calls:
                     break
                 seen_calls.add(sig)
+                if ui_events:
+                    ev_s = {"nadia_state": "searching", "detail": f"Running {t_name}..."}
+                    yield f"data: {json.dumps(ev_s)}\n\n".encode()
                 res = await anyio.to_thread.run_sync(
                     lambda n=t_name, a=t_args: execute_guarded_tool(
                         n, a, policy=active_tool_policy
                     )
                 )
+                if ui_events:
+                    yield f"data: {json.dumps({'nadia_tool_call': res.tool})}\n\n".encode()
                 cur_msgs = list(cur_payload.get("messages") or [])
                 cur_msgs.append({"role": "assistant", "content": buf_text})
                 cur_msgs.append(
@@ -281,6 +300,8 @@ async def handle_qnn_chat(
     search_hits: list[Any],
     recalled_pages: list[Any],
     tool_result: Any,
+    ui_events: bool = False,
+    ui_prelude: list[dict[str, Any]] | None = None,
 ) -> Any:
     """Handle in-process Qualcomm Hexagon NPU chat completions (sync or SSE)."""
     qnn_messages = list(payload.get("messages") or [])
@@ -290,6 +311,10 @@ async def handle_qnn_chat(
 
     if payload.get("stream") is True:
         async def _qnn_sse_stream() -> AsyncIterator[bytes]:
+            if ui_events and ui_prelude:
+                for ev_p in ui_prelude:
+                    yield f"data: {json.dumps(ev_p)}\n\n".encode()
+            emitted_speaking = False
             async with qnn_lock:
                 it = stream_qnn_prompt(
                     model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
@@ -299,6 +324,9 @@ async def handle_qnn_chat(
                     if ev is None:
                         break
                     if ev["event"] == "token":
+                        if ui_events and not emitted_speaking:
+                            yield b'data: {"nadia_state": "speaking"}\n\n'
+                            emitted_speaking = True
                         chunk = {
                             "id": completion_id,
                             "object": "chat.completion.chunk",

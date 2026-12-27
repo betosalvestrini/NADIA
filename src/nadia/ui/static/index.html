@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>N.A.D.I.A. Companion</title>
+  <link rel="stylesheet" href="/ui/static/style.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Column: Animated Mascot Stage & Live Telemetry -->
+    <aside class="stage-panel">
+      <header class="brand">
+        <div class="brand-title">
+          <span class="dot" id="healthDot"></span>
+          <h1 id="personaTitle">N.A.D.I.A.</h1>
+        </div>
+        <button id="btnCustomize" class="icon-btn" title="Customize Mascot &amp; Theme">
+          ⚙ Customize
+        </button>
+      </header>
+
+      <div class="mascot-card" id="mascotCard" title="Click to pet or wake!">
+        <div class="state-badge" id="stateBadge">idle</div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="mascotCanvas" width="200" height="200"></canvas>
+        </div>
+        <p class="status-line" id="statusLine">Ready on your device.</p>
+        <div class="meter-wrap" aria-label="Voice activity level">
+          <div class="meter-bar" id="meterBar"></div>
+        </div>
+      </div>
+
+      <section class="telemetry" aria-label="Hardware telemetry">
+        <div class="metric">
+          <span class="label">Model</span>
+          <span class="value" id="telModel">…</span>
+        </div>
+        <div class="metric">
+          <span class="label">RAM Free</span>
+          <span class="value" id="telRam">…</span>
+        </div>
+        <div class="metric">
+          <span class="label">Backend RSS</span>
+          <span class="value" id="telRss">…</span>
+        </div>
+        <div class="metric">
+          <span class="label">Speed</span>
+          <span class="value" id="telSpeed">…</span>
+        </div>
+      </section>
+
+      <div class="quick-actions">
+        <button id="btnArchive" class="chip-btn" title="Archive chat turns as tiny PNGs">
+          📷 Archive Chat
+        </button>
+        <button id="btnAudit" class="chip-btn" title="View guardrailed tool audit log">
+          🛡 Tool Audit
+        </button>
+        <button id="btnClear" class="chip-btn" title="Start a fresh conversation">
+          ↺ New Chat
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Column: Chat Transcript & Voice/Text Composer -->
+    <main class="chat-panel">
+      <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+
+      <form class="composer" id="chatForm">
+        <div class="composer-row">
+          <button type="button" id="btnMic" class="mic-btn" title="Talk (click start / stop)">
+            🎤 Talk
+          </button>
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Ask anything, check weather, manage notes, or talk…"
+            autocomplete="off"
+          ></textarea>
+          <button type="button" id="btnStop" class="stop-btn hidden" title="Stop reply &amp; speech">
+            ■ Stop
+          </button>
+          <button type="submit" id="btnSend" class="send-btn">Send</button>
+        </div>
+        <div class="composer-toggles">
+          <label class="toggle">
+            <input type="checkbox" id="chkAutoSpeak" />
+            <span>Auto-Speak</span>
+          </label>
+          <label class="toggle">
+            <span>Web Search</span>
+            <select id="selSearch">
+              <option value="auto">Auto</option>
+              <option value="always">Always</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="chkOptical" />
+            <span>Optical Recall</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="chkOcr" />
+            <span>Live OCR</span>
+          </label>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Slide-out Customization Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="drawer hidden" id="drawer" aria-label="Customize companion">
+    <div class="drawer-head">
+      <h2>Customize Companion</h2>
+      <button id="btnCloseDrawer" class="icon-btn">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <label class="field">
+        <span>Mascot Pack</span>
+        <select id="selMascot"></select>
+      </label>
+
+      <label class="field">
+        <span>Theme Palette</span>
+        <select id="selTheme"></select>
+      </label>
+
+      <label class="field">
+        <span>Accessory Overlay</span>
+        <select id="selAccessory"></select>
+      </label>
+
+      <label class="field">
+        <span>Persona Name</span>
+        <input type="text" id="inpPersonaName" maxlength="32" />
+      </label>
+
+      <label class="field">
+        <span>Persona Flavor (optional prompt add-on)</span>
+        <textarea id="inpPersonaAddon" rows="2" placeholder="e.g., Be warm, concise, and cheerful."></textarea>
+      </label>
+
+      <label class="field">
+        <span>Sleep After Idle (seconds)</span>
+        <input type="number" id="inpSleep" min="15" max="3600" step="15" />
+      </label>
+
+      <div class="field">
+        <span>Preview Animation State</span>
+        <div class="state-preview-row" id="statePreviewRow">
+          <button type="button" class="mini-btn" data-state="idle">idle</button>
+          <button type="button" class="mini-btn" data-state="listening">listening</button>
+          <button type="button" class="mini-btn" data-state="thinking">thinking</button>
+          <button type="button" class="mini-btn" data-state="searching">searching</button>
+          <button type="button" class="mini-btn" data-state="speaking">speaking</button>
+          <button type="button" class="mini-btn" data-state="sleep">sleep</button>
+        </div>
+      </div>
+
+      <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>
+      <p class="hint">
+        Drop custom packs into <code>~/.nadia/mascots/&lt;id&gt;/mascot.json</code> or run
+        <code>nadia ui mascot init my-pet</code>.
+      </p>
+    </div>
+  </aside>
+
+  <!-- Tool Audit Modal -->
+  <div class="drawer hidden" id="auditPanel" aria-label="Tool audit log">
+    <div class="drawer-head">
+      <h2>Tool Audit Log</h2>
+      <button id="btnCloseAudit" class="icon-btn">✕</button>
+    </div>
+    <div class="drawer-body" id="auditBody"></div>
+  </div>
+
+  <script src="/ui/static/mascot.js"></script>
+  <script src="/ui/static/voice.js"></script>
+  <script src="/ui/static/app.js"></script>
+</body>
+</html>

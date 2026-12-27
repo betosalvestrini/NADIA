@@ -31,6 +31,7 @@ from nadia.cli_models import (
 from nadia.cli_models import resolve_profile as _resolve_profile
 from nadia.cli_ops import backend_app, register_ops_commands, sessions_app
 from nadia.cli_tools import tools_app
+from nadia.cli_ui import ui_app
 from nadia.cli_vision import vision_app
 from nadia.cli_voice import voice_app
 from nadia.deploy.downloader import ensure_model_downloaded
@@ -53,6 +54,7 @@ app.add_typer(sessions_app, name="sessions")
 app.add_typer(vision_app, name="vision")
 app.add_typer(voice_app, name="voice")
 app.add_typer(tools_app, name="tools")
+app.add_typer(ui_app, name="ui")
 register_ops_commands(app)
 
 console = Console()
@@ -203,6 +205,7 @@ def _execute_serve(
         raise typer.Exit(code=1)
 
     if plan.backend == "qnn":
+        console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
         fastapi_app = create_app(
             plan=plan,
             profile=profile,
@@ -224,6 +227,7 @@ def _execute_serve(
     try:
         console.print(f"[cyan]Waiting for {plan.backend} backend on {upstream}...[/cyan]")
         _wait_for_backend(upstream, timeout_s=90.0)
+        console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
         fastapi_app = create_app(
             plan=plan,
             profile=profile,

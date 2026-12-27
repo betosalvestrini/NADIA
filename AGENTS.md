@@ -13,7 +13,7 @@ All six layers live in standalone GitHub repositories that can be **embedded ind
 | Layer 4 / Service 4 | `nadia-memory` | `pydantic`, `nadia-profiler` (`[zstd]` optional) | Storage-aware `mmap`/`mlock`/MoE residency, `ClassLruTracker`, `NKV1`/`NKV2`/`NKV3` KV store |
 | Layer 5 / Service 5 | `nadia-vision` | `pydantic` (`[ocr]` optional: `pillow`, `winrt-*`) | Zero-residency `OpticalMemoryIndex`, PNG archiver, transient OCR subprocess, Gate 5 |
 | Layer 6 / Service 6 | `nadia-voice` | `pydantic` (`[audio]`, `[kokoro]` optional) | Hardware-tiered VAD/STT/TTS (`moonshine-tiny`/`piper-lessac` 4 GB, `whisper-base`/`piper-kristin-medium` 8 GB, `parakeet-tdt-0.6b-v3`/`kokoro-onnx` 16 GB), mic cleanup, Gate 6 |
-| Orchestrator / Services 7–9 | `NADIA` (`nadia-ai`) | FastAPI, Typer, Rich, HF Hub + 6 layers | Modular CLI (`cli.py`, `cli_models.py`, `cli_ops.py`, `cli_vision.py`, `cli_voice.py`, `cli_tools.py`), gateway (`server/app.py`, `server/chat_proxy.py`, `server/routes_sessions.py`, `server/routes_multimodal.py`), guardrailed tools (`tools/guardrails.py`, `tools/sandbox_tools.py`, `tools/agent_loop.py`, `tools/assistant_tools.py`, `tools/personal_tools.py`, `tools/web_tools.py`), shared benchmarks (`benchmarks/_common.py`) |
+| Orchestrator / Services 7–9 | `NADIA` (`nadia-ai`) | FastAPI, Typer, Rich, HF Hub + 6 layers | Modular CLI (`cli.py`, `cli_models.py`, `cli_ops.py`, `cli_vision.py`, `cli_voice.py`, `cli_tools.py`, `cli_ui.py`), gateway (`server/app.py`, `server/chat_proxy.py`, `server/routes_sessions.py`, `server/routes_multimodal.py`, `server/routes_ui.py`), Companion UI (`ui/mascots.py`, `ui/packs/`, `ui/static/`), guardrailed tools, shared benchmarks (`benchmarks/_common.py`) |
 
 ## Common Commands
 ```powershell
@@ -48,6 +48,10 @@ nadia voice turn hello.wav --url http://127.0.0.1:8080 --out reply.wav --play
 nadia tools list
 nadia tools exec list_files --args '{"folder":"Downloads"}'
 nadia tools audit --limit 20
+nadia ui open --url http://127.0.0.1:8080
+nadia ui mascot list
+nadia ui mascot init my-fox --mode pixel_grid
+nadia ui mascot validate ~/.nadia/mascots/my-fox/mascot.json
 ```
 
 ## Critical Engineering Invariants & Pitfalls

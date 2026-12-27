@@ -67,7 +67,7 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-nadia = ["catalog/*.yaml"]
+nadia = ["catalog/*.yaml", "ui/packs/*.json", "ui/static/*"]
 
 [tool.ruff]
 line-length = 100

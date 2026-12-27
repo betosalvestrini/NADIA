@@ -13,7 +13,7 @@ Every phase and package distinguishes **code existence** from **validated accept
 - `SUSTAINED_VALIDATED`: Long-duration (10–30 min) thermal and memory soak test passed.
 - `ACCEPTANCE_PASSED`: Every phase validation gate passed on the required target hardware.
 
-> **Current overall status (2026-12-26):** Phase 1 and Phase 1.5 are **`IMPLEMENTED`, `UNIT_TESTED`, and `INTEGRATION_TESTED` (Windows 11 ARM64)**. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a **physical 4 GB Linux machine**. `nadia-vision` currently provides a **text-index retrieval store** (no real image OCR yet), and `nadia-voice` currently provides **contracts and Gate 6 evaluator** (no live STT/TTS pipeline yet).
+> **Current overall status (2026-12-27):** Phases 1–4.5 are **`IMPLEMENTED` and `UNIT_TESTED`**, with **Phase 3 (`Qwen3-30B-A3B` MoE soak)**, **Phase 4 Gate 5 (`10/10` OCR + `nadia-vision` vs Ollama/Raw `llama.cpp`)**, and **Phase 4.5 (`+6.14 MB` UI overhead, 6 synced states, custom pack hot-load)** **`PASSED`** on Windows 11 ARM64. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a **physical 4 GB Linux machine**, and Phase 4 Gate 6A/6B voice sits at `PARTIAL` (RTF/accuracy/RAM `PASS`, median `1.29–1.94 s` vs `1.0 s` target).
 
 ## Phase 1: Static Runtime Core & Hardware-Aware Deployer (`INTEGRATION_TESTED` — Acceptance Pending)
 
@@ -77,14 +77,14 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Recall facts from archived conversation images on demand with `<= 200 MB` transient OCR RAM spike and zero leaked worker RAM *(**PASSED**)*; achieve `< 1 s` voice-to-first-audio turnaround faster than real time on CPU within the host's 4/8/16 GB ceiling *(**RTF, accuracy, silence & RAM PASSED across both 4 GB & 16 GB tiers; best turn hits `910 ms` on `4gb`, median `1.29 s` / `1.94 s` remains slightly above `1.0 s` target**)*.
 
-## Phase 4.5: Interactive Companion UI — Animated Customizable Mascot
+## Phase 4.5: Interactive Companion UI — Animated Customizable Mascot (`PASSED` — See [PHASE4_5_REPORT.md](PHASE4_5_REPORT.md))
 
-- [ ] Build a lightweight companion UI featuring an **animated pixel-art mascot** (default: **Shiba Inu**, matching the repository mascot art) with reactive animation states: `idle`, `listening`, `thinking`, `searching`, `speaking`, and `low-power/sleep`.
-- [ ] Add a **customizable mascot & theme system** supporting pluggable sprite sheets/packs, color palettes, accessories, and persona configs so users can customize or replace the default Shiba Inu.
-- [ ] Wire **dual Chat + Voice interaction** directly to the local N.A.D.I.A. gateway (`/v1/chat/completions`, `/nadia/search`, `/nadia/telemetry`) and Layer 6 (`nadia-voice`: `silero-vad` -> on-demand STT -> LLM -> streaming sentence TTS synced with the `speaking` animation).
-- [ ] Enforce a strict small-hardware UI memory ceiling (`<= 80 MB` resident UI overhead) so the companion stays usable on 4–8 GB machines without starving LLM weight or KV-cache RAM.
+- [x] Built a lightweight offline companion UI (**`42.86 KB`** HTML/CSS/Canvas/WebAudio, `0` external CDNs) featuring an **animated pixel-art Shiba Inu** default mascot (plus built-in **Pixel Cat** pack) with all 6 reactive states: `idle`, `listening`, `thinking`, `searching`, `speaking`, and `sleep`.
+- [x] Added a **customizable mascot & theme system** supporting both `pixel_grid` JSON and `sprite_sheet` PNG/WebP/GIF packs hot-loaded from `~/.nadia/mascots/`, **5 themes**, **6 pixel accessories**, persona customization, atomic `ui_prefs.json`, and `nadia ui mascot list|init|validate`.
+- [x] Wired **dual Chat + Browser Voice interaction** straight to `/v1/chat/completions` (opt-in `nadia_ui_events: true` SSE state sync), `/nadia/telemetry`, `/nadia/archive/render`, `/nadia/tools/audit`, `/nadia/voice/transcribe-bytes`, and `/nadia/voice/speak` (Web Audio RMS mouth lip-sync!).
+- [x] Enforced strict small-hardware UI memory ceiling: measured **`+6.14 MB` UI overhead** (`71.68 → 77.82 MB` gateway RSS, **`13×` under the `80 MB` cap**!).
 
-**Validation Gate**: Companion renders smoothly on 4–8 GB hosts at `<= 80 MB` overhead, switches mascot animation states in sync with real chat/search/voice turns, and loads a user-supplied custom mascot pack without modifying core runtime code.
+**Validation Gate**: Companion renders smoothly on 4–8 GB hosts at `<= 80 MB` overhead, switches mascot animation states in sync with real chat/search/voice turns, and loads a user-supplied custom mascot pack without modifying core runtime code *(**PASSED**: `+6.14 MB`, 6/6 states, `bench-phase45-fox` hot-loaded live!)*
 
 ## Phase 5: Decentralization & Model Forge
 

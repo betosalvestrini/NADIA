@@ -1,0 +1,80 @@
+{
+  "timestamp_utc": "2026-12-27T12:15:47.027652+00:00",
+  "git_commit": "119f78f",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "ARM64",
+    "ram_total_gib": 15.6,
+    "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)"
+  },
+  "model_id": "qwen3.5-2b-mtp-q4",
+  "static_bundle": {
+    "files_bytes": {
+      "app.js": 17099,
+      "index.html": 6613,
+      "mascot.js": 6541,
+      "style.css": 7310,
+      "voice.js": 6327
+    },
+    "total_kb": 42.86
+  },
+  "themes_count": 5,
+  "accessories_count": 6,
+  "mascots_before_count": 2,
+  "mascots_after_custom_count": 3,
+  "custom_pack_hot_loaded": true,
+  "custom_pack_states": [
+    "idle",
+    "listening",
+    "thinking",
+    "searching",
+    "speaking",
+    "sleep"
+  ],
+  "sse_chat": {
+    "elapsed_ms": 2913.0,
+    "states_seen": [
+      "idle",
+      "listening",
+      "searching",
+      "sleep",
+      "speaking",
+      "thinking"
+    ],
+    "reply_preview": "25 C is equal to 77.00 F."
+  },
+  "browser_tts": {
+    "status": "OK",
+    "engine": "kokoro_onnx",
+    "tts_rtf": 0.699,
+    "synth_ms": 2042.7,
+    "wav_bytes": 140332,
+    "riff_valid": true
+  },
+  "memory_mb": {
+    "gateway_rss_before_ui_mb": 71.68,
+    "gateway_rss_after_ui_and_chat_mb": 77.82,
+    "ui_overhead_delta_mb": 6.14,
+    "gateway_rss_after_warm_tts_mb": 307.2,
+    "backend_rss_gib": 1.904
+  },
+  "gate_4_5": {
+    "ui_overhead_mb": 6.14,
+    "max_overhead_mb": 80.0,
+    "states_verified": [
+      "idle",
+      "listening",
+      "searching",
+      "sleep",
+      "speaking",
+      "thinking"
+    ],
+    "missing_states": [],
+    "custom_pack_loaded": true,
+    "passed_memory_cap": true,
+    "passed_states": true,
+    "passed_custom_pack": true,
+    "overall_pass": true,
+    "notes": []
+  }
+}
