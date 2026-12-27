@@ -506,6 +506,54 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
     ]
 
 
+_TOOL_CATEGORIES: dict[str, str] = {
+    "web_search": "Core & Web",
+    "get_weather": "Core & Web",
+    "calculate": "Core & Web",
+    "get_current_datetime": "Core & Web",
+    "fetch_webpage": "Core & Web",
+    "open_url": "Core & Web",
+    "get_news_headlines": "Core & Web",
+    "define_word": "Core & Web",
+    "convert_currency": "Core & Web",
+    "days_until": "Core & Web",
+    "convert_timezone": "Core & Web",
+    "list_calendar_events": "Calendar & Schedule",
+    "create_calendar_event": "Calendar & Schedule",
+    "update_calendar_event": "Calendar & Schedule",
+    "merge_calendar_events": "Calendar & Schedule",
+    "delete_calendar_event": "Calendar & Schedule",
+    "find_free_slots": "Calendar & Schedule",
+    "connect_calendar_from_chat": "Calendar & Schedule",
+    "manage_checklist": "Productivity & Tasks",
+    "add_note": "Productivity & Tasks",
+    "list_notes": "Productivity & Tasks",
+    "delete_note": "Productivity & Tasks",
+    "add_reminder": "Productivity & Tasks",
+    "list_reminders": "Productivity & Tasks",
+    "complete_reminder": "Productivity & Tasks",
+    "set_timer": "Productivity & Tasks",
+    "list_timers": "Productivity & Tasks",
+    "cancel_timer": "Productivity & Tasks",
+    "morning_briefing": "Productivity & Tasks",
+    "split_bill": "Productivity & Tasks",
+    "random_pick": "Productivity & Tasks",
+    "list_files": "Files & Memory",
+    "read_text_file": "Files & Memory",
+    "search_personal_memory": "Files & Memory",
+    "recall_archived_context": "Files & Memory",
+    "get_device_status": "System & Integrations",
+    "integration_setup_guide": "System & Integrations",
+}
+
+
+def tool_category(name: str, is_custom: bool = False) -> str:
+    """Return a clean UI grouping category for a registered tool."""
+    if is_custom:
+        return "Custom Tools"
+    return _TOOL_CATEGORIES.get(name, "System & Integrations")
+
+
 class ToolLifecycleManager:
     """Manages Hot/Cold tool discovery, lazy loading, prompt promotion & idle eviction."""
 
@@ -684,6 +732,7 @@ class ToolLifecycleManager:
                     "loaded": loaded,
                     "enabled": self.is_enabled(spec.name),
                     "custom": spec.name in self._custom_names,
+                    "category": tool_category(spec.name, spec.name in self._custom_names),
                     "invocations": self._invocations.get(spec.name, 0),
                     "idle_s": round(max(now - last, 0.0), 1) if last is not None else None,
                     "idle_ttl_s": spec.idle_ttl_s,

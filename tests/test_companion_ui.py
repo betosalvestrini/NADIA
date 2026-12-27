@@ -476,9 +476,10 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
         themes = client.get("/nadia/ui/themes").json()["themes"]
         assert any(t["id"] == "voyage-slate" for t in themes)
 
-        # New Odysseus-inspired workspace markers & zero checkboxes
+        # New Odysseus-inspired workspace markers, Google Calendar UI & zero checkboxes
         html = client.get("/ui").text
         assert 'type="checkbox"' not in html
+        assert "btnMergeCalEvents" not in html
         for marker in (
             "leftRail",
             "companionDock",
@@ -491,18 +492,79 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
             "btnQuickModel",
             "heroMascotCanvas",
             "miniMascotCanvas",
+            "floatingMascot",
+            "floatMascotCanvas",
+            "widgetExpandDrawer",
+            "calViewModeBar",
+            "btnCalToggleCreate",
+            "calCreatePanel",
         ):
             assert marker in html, f"missing marker {marker}"
 
-        # Layout prefs persist
+        # Layout prefs + always_show_mascot persist
         lp = client.post(
             "/nadia/ui/prefs",
-            json={"right_dock_open": False, "left_rail_collapsed": True},
+            json={
+                "right_dock_open": False,
+                "left_rail_collapsed": True,
+                "always_show_mascot": False,
+            },
         )
         assert lp.status_code == 200
         got_p = client.get("/nadia/ui/prefs").json()
         assert got_p["right_dock_open"] is False
         assert got_p["left_rail_collapsed"] is True
+        assert got_p["always_show_mascot"] is False
+
+        # Tools carry UI grouping categories
+        tools_rows = client.get("/nadia/ui/tools").json()["tools"]
+        cats = {t.get("category") for t in tools_rows}
+        assert {"Core & Web", "Calendar & Schedule", "Productivity & Tasks"}.issubset(cats)
+
+        # Weather widget returns 5-day forecast with pixel-art icon_state
+        from nadia.tools.personal_tools import ToolExecutionResult
+
+        client.post(
+            "/nadia/ui/prefs",
+            json={"widgets": ["weather"], "widget_location": "Madrid"},
+        )
+        fake_wx = ToolExecutionResult(
+            tool="get_weather",
+            summary="Partly cloudy, 14°C",
+            data={
+                "location": "Madrid, Spain",
+                "condition": "Partly cloudy",
+                "temperature_c": 14.0,
+                "feels_like_c": 13.0,
+                "wind_kmh": 8.0,
+                "low_c": 6.0,
+                "high_c": 16.0,
+                "rain_prob_today": 10,
+                "umbrella_advice": "No, you do not need an umbrella today.",
+                "daily_forecast": [
+                    {
+                        "date": "2026-12-27",
+                        "day": "Sun",
+                        "condition": "Partly cloudy",
+                        "low_c": 6.0,
+                        "high_c": 16.0,
+                        "rain_prob": 10,
+                    },
+                    {
+                        "date": "2026-12-28",
+                        "day": "Mon",
+                        "condition": "Slight rain",
+                        "low_c": 5.0,
+                        "high_c": 12.0,
+                        "rain_prob": 70,
+                    },
+                ],
+            },
+        )
+        with patch("nadia.tools.web_tools.get_weather", return_value=fake_wx):
+            w_fc = client.get("/nadia/ui/widgets?refresh_weather=true").json()["weather"]
+        assert len(w_fc["forecast"]) == 2
+        assert w_fc["forecast"][1]["icon_state"] == "rain"
 
         # Interactive Tasks & Notes endpoints
         r_t = client.post("/nadia/ui/tasks", json={"kind": "todo", "text": "Buy dog food"})

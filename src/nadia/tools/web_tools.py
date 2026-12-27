@@ -178,10 +178,10 @@ def get_weather(
                     "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m",
                     "hourly": "temperature_2m,precipitation_probability",
                     "daily": (
-                        "temperature_2m_max,temperature_2m_min,"
+                        "weather_code,temperature_2m_max,temperature_2m_min,"
                         "precipitation_probability_max,precipitation_sum"
                     ),
-                    "forecast_days": 2,
+                    "forecast_days": 5,
                     "timezone": "auto",
                 },
             )
@@ -200,6 +200,30 @@ def get_weather(
         lo_list = daily.get("temperature_2m_min") or [temp_c]
         prob_list = daily.get("precipitation_probability_max") or [0]
         sum_list = daily.get("precipitation_sum") or [0.0]
+        d_times = list(daily.get("time") or [])
+        d_codes = list(daily.get("weather_code") or [])
+        daily_forecast: list[dict[str, Any]] = []
+        for idx in range(min(len(hi_list), len(lo_list), 5)):
+            d_str = str(d_times[idx]) if idx < len(d_times) else ""
+            day_lbl = d_str
+            if d_str:
+                try:
+                    day_lbl = dt.date.fromisoformat(d_str).strftime("%a")
+                except ValueError:
+                    day_lbl = d_str
+            d_code = int(d_codes[idx]) if idx < len(d_codes) and d_codes[idx] is not None else code
+            daily_forecast.append(
+                {
+                    "date": d_str,
+                    "day": day_lbl,
+                    "condition": _WMO_CODES.get(d_code, cond),
+                    "low_c": round(float(lo_list[idx]), 1),
+                    "high_c": round(float(hi_list[idx]), 1),
+                    "rain_prob": int(
+                        (prob_list[idx] if idx < len(prob_list) else 0) or 0
+                    ),
+                }
+            )
         hi_c = float(hi_list[0])
         lo_c = float(lo_list[0])
         rain_prob_today = int(prob_list[0] or 0)
@@ -255,6 +279,7 @@ def get_weather(
                 "tomorrow_low_c": tmr_lo,
                 "tomorrow_high_c": tmr_hi,
                 "tomorrow_rain_prob": tmr_prob,
+                "daily_forecast": daily_forecast,
             },
         )
     except Exception as exc:

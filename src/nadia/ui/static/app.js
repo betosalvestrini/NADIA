@@ -1,9 +1,9 @@
 /**
- * N.A.D.I.A. Companion UI — Odysseus-inspired Full-Bleed Workspace Controller
- * - Collapsible Left Navigation Rail (Chat, Calendar, Tasks & Notes, Tools, Models, Memory)
- * - Centered Hero empty state + Floating Pill Composer with inline Model Picker
- * - Collapsible Right Companion & Drag-Resizable Widgets Dock
- * - Pixel-art weather icons, Safe clickable URLs, Tools search, Settings -> Widgets
+ * N.A.D.I.A. Companion UI — Full-Bleed Workspace Controller
+ * - Always-visible animated mascot across all views (dock or floating buddy)
+ * - Google Calendar default UI (Month / Week / Day / Schedule, hidden + Create popover, no Merge button)
+ * - Expandable floating windows for Calendar, Tasks & Weather (with 5-day Android-style pixel-art forecast)
+ * - Grouped Tools & Widgets by type/category
  */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -11,19 +11,31 @@
   const mascot = new MascotCanvas($("mascotCanvas"));
   if ($("heroMascotCanvas")) mascot.addMirror($("heroMascotCanvas"));
   if ($("miniMascotCanvas")) mascot.addMirror($("miniMascotCanvas"));
+  if ($("floatMascotCanvas")) mascot.addMirror($("floatMascotCanvas"));
   mascot.start();
 
+  const WIDGET_GROUPS = ["System & Performance", "Weather & Time", "Productivity & Schedule"];
   const WIDGET_CATALOG = [
-    { id: "model_speed", name: "Model & Speed", desc: "Active local model, backend & tokens/sec.", defaultSpan: 1 },
-    { id: "ram", name: "RAM Free", desc: "Available system RAM and backend RSS usage.", defaultSpan: 1 },
-    { id: "cpu", name: "CPU Usage", desc: "Live CPU utilization and physical core count.", defaultSpan: 1 },
-    { id: "weather", name: "Weather", desc: "Live temperature, rain chance & pixel-art weather icon.", defaultSpan: 2 },
-    { id: "location", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1 },
-    { id: "calendar_next", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2 },
-    { id: "tasks", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 1 },
-    { id: "tools_status", name: "Hot/Cold Tools", desc: "Active tool counts with Expand & Unload actions.", defaultSpan: 2 },
+    { id: "model_speed", category: "System & Performance", name: "Model & Speed", desc: "Active local model, backend & tokens/sec.", defaultSpan: 1 },
+    { id: "ram", category: "System & Performance", name: "RAM Free", desc: "Available system RAM and backend RSS usage.", defaultSpan: 1 },
+    { id: "cpu", category: "System & Performance", name: "CPU Usage", desc: "Live CPU utilization and physical core count.", defaultSpan: 1 },
+    { id: "tools_status", category: "System & Performance", name: "Hot/Cold Tools", desc: "Active tool counts with Expand & Unload actions.", defaultSpan: 2 },
+    { id: "weather", category: "Weather & Time", name: "Weather", desc: "Live temperature, rain chance, pixel-art icon & 5-day forecast.", defaultSpan: 2 },
+    { id: "location", category: "Weather & Time", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1 },
+    { id: "calendar_next", category: "Productivity & Schedule", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2 },
+    { id: "tasks", category: "Productivity & Schedule", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 1 },
   ];
 
+  const TOOL_GROUPS = [
+    "Core & Web",
+    "Calendar & Schedule",
+    "Productivity & Tasks",
+    "Files & Memory",
+    "System & Integrations",
+    "Custom Tools",
+  ];
+
+  const CAL_COLORS = ["#e88235", "#38bdf8", "#34d399", "#a78bfa", "#f472b6", "#fbbf24"];
   const VIEW_IDS = {
     chat: "viewChat",
     calendar: "viewCalendar",
@@ -49,9 +61,11 @@
     opticalOcr: false,
     widgets: ["model_speed", "ram", "cpu", "calendar_next"],
     widgetSizes: {},
+    lastWidgetData: null,
     resizingWidget: null,
     rightDockOpen: true,
     leftRailCollapsed: false,
+    alwaysShowMascot: true,
     toolsCache: [],
     toolsFilter: "all",
     toolsModalQuery: "",
@@ -60,7 +74,11 @@
     viewToolsFilter: "all",
     viewToolsQuery: "",
     widgetsSearchQuery: "",
-    calRange: "upcoming",
+    calMode: "month",
+    calCursor: new Date(),
+    calHiddenSources: new Set(),
+    calEventsCache: [],
+    calSourcesCache: [],
     railSearchQuery: "",
     activeModel: "local",
     abortCtrl: null,
@@ -72,16 +90,8 @@
 
   // --- 16x16 Pixel-Art Weather Icons ---
   const WX_PAL = {
-    ".": null,
-    "Y": "#fbbf24",
-    "O": "#f59e0b",
-    "W": "#f8fafc",
-    "L": "#cbd5e1",
-    "G": "#94a3b8",
-    "D": "#64748b",
-    "B": "#38bdf8",
-    "C": "#e0f2fe",
-    "Z": "#fde047",
+    ".": null, "Y": "#fbbf24", "O": "#f59e0b", "W": "#f8fafc", "L": "#cbd5e1",
+    "G": "#94a3b8", "D": "#64748b", "B": "#38bdf8", "C": "#e0f2fe", "Z": "#fde047",
   };
   const WX_SPRITES = {
     sunny: [
@@ -129,17 +139,14 @@
   const renderPixelWeather = (canvas, iconState) => {
     const grid = WX_SPRITES[iconState] || WX_SPRITES.sunny;
     const ctx = canvas.getContext("2d");
-    const w = grid[0].length;
-    const h = grid.length;
-    canvas.width = w;
-    canvas.height = h;
-    ctx.clearRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 1) {
-      const row = grid[y];
-      for (let x = 0; x < w; x += 1) {
-        const color = WX_PAL[row[x]];
-        if (!color) continue;
-        ctx.fillStyle = color;
+    canvas.width = grid[0].length;
+    canvas.height = grid.length;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < grid.length; y += 1) {
+      for (let x = 0; x < grid[y].length; x += 1) {
+        const col = WX_PAL[grid[y][x]];
+        if (!col) continue;
+        ctx.fillStyle = col;
         ctx.fillRect(x, y, 1, 1);
       }
     }
@@ -171,15 +178,13 @@
     });
   };
 
-  const setPressed = (btn, val) => {
-    if (btn) btn.setAttribute("aria-pressed", val ? "true" : "false");
-  };
+  const setPressed = (btn, val) => { if (btn) btn.setAttribute("aria-pressed", val ? "true" : "false"); };
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const isoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
   const setSearchMode = (mode) => {
     state.searchMode = mode || "auto";
-    $("segSearch").querySelectorAll(".seg-btn").forEach((b) => {
-      setPressed(b, b.dataset.mode === state.searchMode);
-    });
+    $("segSearch").querySelectorAll(".seg-btn").forEach((b) => setPressed(b, b.dataset.mode === state.searchMode));
   };
 
   const persistLayoutPrefs = async (extra = {}) => {
@@ -193,6 +198,7 @@
           widget_location: ($("inpWidgetCity").value || "").trim(),
           right_dock_open: state.rightDockOpen,
           left_rail_collapsed: state.leftRailCollapsed,
+          always_show_mascot: state.alwaysShowMascot,
           ...extra,
         }),
       });
@@ -202,18 +208,21 @@
   const applyLayoutState = () => {
     $("companionDock").classList.toggle("collapsed", !state.rightDockOpen);
     $("leftRail").classList.toggle("collapsed", Boolean(state.leftRailCollapsed));
+    const showFloat = state.alwaysShowMascot && !state.rightDockOpen;
+    if ($("floatingMascot")) $("floatingMascot").classList.toggle("hidden", !showFloat);
+    setPressed($("btnAlwaysMascot"), state.alwaysShowMascot);
+    setPressed($("btnAlwaysMascotWidgets"), state.alwaysShowMascot);
   };
 
   const syncHeroVisibility = () => {
     const hero = $("chatHero");
-    const log = $("chatLog");
-    const empty = state.messages.length === 0 && log.children.length === 0;
-    if (hero) hero.classList.toggle("hidden", !empty);
+    if (hero) hero.classList.toggle("hidden", !(state.messages.length === 0 && $("chatLog").children.length === 0));
   };
 
   const setMascotState = (next, detail) => {
     mascot.setState(next);
     $("stateBadge").textContent = next;
+    if ($("floatStateBadge")) $("floatStateBadge").textContent = next;
     $("mascotCard").classList.toggle("listening", next === "listening");
     if (detail) $("statusLine").textContent = detail;
     else {
@@ -285,11 +294,7 @@
 
   const appendMeta = (container, meta) => {
     let wrap = container.querySelector(".msg-meta");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.className = "msg-meta";
-      container.appendChild(wrap);
-    }
+    if (!wrap) { wrap = document.createElement("div"); wrap.className = "msg-meta"; container.appendChild(wrap); }
     if (meta.tool && meta.tool.tool) {
       const p = document.createElement("span");
       p.className = "pill";
@@ -320,50 +325,30 @@
     return m ? [m[1], buf.slice(m[0].length)] : [null, buf];
   };
 
-  // --- Drawers ---
   const closeAllDrawers = () => {
-    $("drawer").classList.add("hidden");
-    $("chatsDrawer").classList.add("hidden");
-    $("toolsDrawer").classList.add("hidden");
-    $("settingsDrawer").classList.add("hidden");
-    $("drawerBackdrop").classList.add("hidden");
-    $("quickModelMenu").classList.add("hidden");
+    ["drawer", "chatsDrawer", "toolsDrawer", "settingsDrawer", "widgetExpandDrawer", "drawerBackdrop", "quickModelMenu"].forEach((id) => {
+      if ($(id)) $(id).classList.add("hidden");
+    });
     $("leftRail").classList.remove("mobile-open");
   };
 
-  // --- Workspace View Router ---
   const switchView = (viewName) => {
     const target = VIEW_IDS[viewName] ? viewName : "chat";
     state.activeView = target;
-    Object.entries(VIEW_IDS).forEach(([name, elId]) => {
-      $(elId).classList.toggle("hidden", name !== target);
-    });
-    document.querySelectorAll(".rail-nav .rail-item").forEach((b) => {
-      b.classList.toggle("active", b.dataset.view === target);
-    });
+    Object.entries(VIEW_IDS).forEach(([name, elId]) => $(elId).classList.toggle("hidden", name !== target));
+    document.querySelectorAll(".rail-nav .rail-item").forEach((b) => b.classList.toggle("active", b.dataset.view === target));
     $("leftRail").classList.remove("mobile-open");
+    if ($("calEventPopover")) $("calEventPopover").classList.add("hidden");
 
-    if (target === "chat") {
-      $("convTitle").textContent = state.currentConvTitle;
-    } else if (target === "calendar") {
-      $("convTitle").textContent = "Calendar";
-      loadCalendarView();
-    } else if (target === "tasks") {
-      $("convTitle").textContent = "Tasks & Notes";
-      loadTasksView();
-    } else if (target === "tools") {
-      $("convTitle").textContent = "Hot / Cold Tools";
-      renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true);
-    } else if (target === "models") {
-      $("convTitle").textContent = "Models Cookbook";
-      loadModelsInto($("viewModelsList"), $("viewModelsNote"));
-    } else if (target === "memory") {
-      $("convTitle").textContent = "Optical Memory";
-      loadMemoryView();
-    }
+    if (target === "chat") $("convTitle").textContent = state.currentConvTitle;
+    else if (target === "calendar") { $("convTitle").textContent = "Calendar"; loadCalendarView(); }
+    else if (target === "tasks") { $("convTitle").textContent = "Tasks & Notes"; loadTasksView(); }
+    else if (target === "tools") { $("convTitle").textContent = "Hot / Cold Tools"; renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true); }
+    else if (target === "models") { $("convTitle").textContent = "Models Cookbook"; loadModelsInto($("viewModelsList"), $("viewModelsNote")); }
+    else if (target === "memory") { $("convTitle").textContent = "Optical Memory"; loadMemoryView(); }
   };
 
-  // --- Conversations (Left Rail + Drawer) ---
+  // --- Conversations ---
   const setActiveConvTitle = (title) => {
     state.currentConvTitle = title || "New Conversation";
     if (state.activeView === "chat") $("convTitle").textContent = state.currentConvTitle;
@@ -393,7 +378,6 @@
       const del = document.createElement("button");
       del.type = "button";
       del.className = "rail-chat-del";
-      del.title = "Delete conversation";
       del.textContent = "✕";
       del.addEventListener("click", async (e) => {
         e.stopPropagation();
@@ -420,18 +404,14 @@
     if (!state.currentConvId) {
       try {
         const r = await fetch("/nadia/ui/conversations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: "" }),
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "" }),
         });
         if (r.ok) state.currentConvId = (await r.json()).id;
       } catch (_) { return; }
     }
     try {
       const r = await fetch(`/nadia/ui/conversations/${encodeURIComponent(state.currentConvId)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: state.messages }),
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: state.messages }),
       });
       if (r.ok) setActiveConvTitle((await r.json()).title);
       await refreshConversations();
@@ -490,8 +470,7 @@
       const s = document.createElement("div");
       s.className = "conv-item-sub";
       s.textContent = `${c.message_count || 0} msg(s) · ${(c.updated_at || "").slice(0, 16).replace("T", " ")}`;
-      meta.appendChild(t);
-      meta.appendChild(s);
+      meta.appendChild(t); meta.appendChild(s);
       meta.addEventListener("click", () => loadConversation(c.id));
       const del = document.createElement("button");
       del.type = "button";
@@ -503,13 +482,12 @@
         if (c.id === state.currentConvId) startNewConversation();
         openChatsDrawer();
       });
-      row.appendChild(meta);
-      row.appendChild(del);
+      row.appendChild(meta); row.appendChild(del);
       list.appendChild(row);
     });
   };
 
-  // --- Shared Tools List Renderer ---
+  // --- Grouped Tools List Renderer ---
   const renderToolsRows = (container, allRows, filter = "all", query = "", countEl = null) => {
     const q = String(query || "").trim().toLowerCase();
     const rows = allRows.filter((t) => {
@@ -518,7 +496,7 @@
       if (filter === "custom" && !t.custom) return false;
       if (filter === "disabled" && t.enabled !== false) return false;
       if (q) {
-        const hay = `${t.name || ""} ${t.description || ""} ${t.signature || ""} ${t.temperature || ""} ${t.custom ? "custom" : ""}`.toLowerCase();
+        const hay = `${t.name || ""} ${t.description || ""} ${t.category || ""} ${t.signature || ""} ${t.temperature || ""} ${t.custom ? "custom" : ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -529,71 +507,90 @@
       container.innerHTML = "<p class='hint'>No tools match your search or filter.</p>";
       return;
     }
-    rows.forEach((t) => {
-      const row = document.createElement("div");
-      row.className = "tool-row";
-      const main = document.createElement("div");
-      main.className = "tool-row-main";
-      const title = document.createElement("div");
-      title.className = "tool-row-title";
-      title.appendChild(document.createTextNode(t.name));
-      const tempB = document.createElement("span");
-      tempB.className = `mini-badge ${t.custom ? "custom" : t.temperature}`;
-      tempB.textContent = t.custom ? "custom" : t.temperature;
-      title.appendChild(tempB);
-      if (t.loaded) {
-        const ldB = document.createElement("span");
-        ldB.className = "mini-badge ok";
-        ldB.textContent = "loaded";
-        title.appendChild(ldB);
-      }
-      if (t.enabled === false) {
-        const offB = document.createElement("span");
-        offB.className = "mini-badge";
-        offB.textContent = "disabled";
-        title.appendChild(offB);
-      }
-      const desc = document.createElement("div");
-      desc.className = "tool-row-desc";
-      desc.textContent = t.description || t.signature;
-      main.appendChild(title);
-      main.appendChild(desc);
 
-      const actions = document.createElement("div");
-      actions.className = "tool-row-actions";
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "pill-toggle";
-      setPressed(toggle, t.enabled !== false);
-      toggle.textContent = t.enabled !== false ? "On" : "Off";
-      toggle.addEventListener("click", async () => {
-        const nextEn = toggle.getAttribute("aria-pressed") !== "true";
-        await fetch(`/nadia/ui/tools/${encodeURIComponent(t.name)}/toggle`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ enabled: nextEn }),
-        });
-        t.enabled = nextEn;
-        setPressed(toggle, nextEn);
-        toggle.textContent = nextEn ? "On" : "Off";
-        pollWidgets();
-      });
-      actions.appendChild(toggle);
-      if (t.custom) {
-        const rm = document.createElement("button");
-        rm.type = "button";
-        rm.className = "icon-btn";
-        rm.textContent = "✕";
-        rm.addEventListener("click", async () => {
-          await fetch(`/nadia/ui/tools/custom/${encodeURIComponent(t.name)}`, { method: "DELETE" });
-          await renderToolsInto(container, filter, query, countEl, true);
+    const grouped = new Map();
+    TOOL_GROUPS.forEach((g) => grouped.set(g, []));
+    rows.forEach((t) => {
+      const cat = t.category || (t.custom ? "Custom Tools" : "System & Integrations");
+      if (!grouped.has(cat)) grouped.set(cat, []);
+      grouped.get(cat).push(t);
+    });
+
+    grouped.forEach((items, catName) => {
+      if (!items.length) return;
+      const gh = document.createElement("div");
+      gh.className = "group-header";
+      const gTitle = document.createElement("span");
+      gTitle.textContent = catName;
+      const gBadge = document.createElement("span");
+      gBadge.className = "mini-badge";
+      gBadge.textContent = `${items.length}`;
+      gh.appendChild(gTitle);
+      gh.appendChild(gBadge);
+      container.appendChild(gh);
+
+      items.forEach((t) => {
+        const row = document.createElement("div");
+        row.className = "tool-row";
+        const main = document.createElement("div");
+        main.className = "tool-row-main";
+        const title = document.createElement("div");
+        title.className = "tool-row-title";
+        title.appendChild(document.createTextNode(t.name));
+        const tempB = document.createElement("span");
+        tempB.className = `mini-badge ${t.custom ? "custom" : t.temperature}`;
+        tempB.textContent = t.custom ? "custom" : t.temperature;
+        title.appendChild(tempB);
+        if (t.loaded) {
+          const ldB = document.createElement("span");
+          ldB.className = "mini-badge ok";
+          ldB.textContent = "loaded";
+          title.appendChild(ldB);
+        }
+        if (t.enabled === false) {
+          const offB = document.createElement("span");
+          offB.className = "mini-badge";
+          offB.textContent = "disabled";
+          title.appendChild(offB);
+        }
+        const desc = document.createElement("div");
+        desc.className = "tool-row-desc";
+        desc.textContent = t.description || t.signature;
+        main.appendChild(title); main.appendChild(desc);
+
+        const actions = document.createElement("div");
+        actions.className = "tool-row-actions";
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "pill-toggle";
+        setPressed(toggle, t.enabled !== false);
+        toggle.textContent = t.enabled !== false ? "On" : "Off";
+        toggle.addEventListener("click", async () => {
+          const nextEn = toggle.getAttribute("aria-pressed") !== "true";
+          await fetch(`/nadia/ui/tools/${encodeURIComponent(t.name)}/toggle`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: nextEn }),
+          });
+          t.enabled = nextEn;
+          setPressed(toggle, nextEn);
+          toggle.textContent = nextEn ? "On" : "Off";
           pollWidgets();
         });
-        actions.appendChild(rm);
-      }
-      row.appendChild(main);
-      row.appendChild(actions);
-      container.appendChild(row);
+        actions.appendChild(toggle);
+        if (t.custom) {
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "icon-btn";
+          rm.textContent = "✕";
+          rm.addEventListener("click", async () => {
+            await fetch(`/nadia/ui/tools/custom/${encodeURIComponent(t.name)}`, { method: "DELETE" });
+            await renderToolsInto(container, filter, query, countEl, true);
+            pollWidgets();
+          });
+          actions.appendChild(rm);
+        }
+        row.appendChild(main); row.appendChild(actions);
+        container.appendChild(row);
+      });
     });
   };
 
@@ -623,209 +620,478 @@
     renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), true);
   };
 
-  // --- Shared Models Loader (Settings tab + Models Cookbook View) ---
+  // --- Expandable Floating Widget Windows (Calendar / Tasks / Weather) ---
+  const openWidgetExpand = async (kind) => {
+    closeAllDrawers();
+    const drawer = $("widgetExpandDrawer");
+    const titleEl = $("widgetExpandTitle");
+    const actionBtn = $("widgetExpandAction");
+    const body = $("widgetExpandBody");
+    body.innerHTML = "<p class='hint'>Loading…</p>";
+    actionBtn.classList.add("hidden");
+    drawer.classList.remove("hidden");
+    $("drawerBackdrop").classList.remove("hidden");
+
+    if (kind === "weather") {
+      titleEl.textContent = "Weather Forecast";
+      const w = (state.lastWidgetData && state.lastWidgetData.weather) || null;
+      if (!w || !w.configured) {
+        body.innerHTML = "<p class='hint'>Set your city in Settings → Widgets to see live weather and 5-day forecast.</p>";
+        actionBtn.textContent = "Open Settings";
+        actionBtn.classList.remove("hidden");
+        actionBtn.onclick = () => openSettings("widgets");
+        return;
+      }
+      titleEl.textContent = w.city || "Weather";
+      body.innerHTML = "";
+      const hero = document.createElement("div");
+      hero.className = "wx-hero-card";
+      const hcv = document.createElement("canvas");
+      renderPixelWeather(hcv, w.icon_state || "sunny");
+      const hInfo = document.createElement("div");
+      const hTemp = document.createElement("div");
+      hTemp.className = "wx-hero-temp";
+      hTemp.textContent = w.temp_c != null ? `${w.temp_c.toFixed(1)}°C` : "—";
+      const hSub = document.createElement("div");
+      hSub.className = "hint";
+      hSub.textContent = `${w.condition || ""} · H ${w.high_c ?? "—"}° / L ${w.low_c ?? "—"}°`;
+      hInfo.appendChild(hTemp); hInfo.appendChild(hSub);
+      hero.appendChild(hcv); hero.appendChild(hInfo);
+      body.appendChild(hero);
+
+      const stats = document.createElement("div");
+      stats.className = "wx-stats-grid";
+      [
+        ["Feels like", w.feels_like_c != null ? `${w.feels_like_c.toFixed(1)}°C` : "—"],
+        ["Rain chance", w.rain_prob != null ? `${w.rain_prob}%` : "—"],
+        ["Wind", w.wind_kmh != null ? `${w.wind_kmh.toFixed(1)} km/h` : "—"],
+      ].forEach(([lbl, val]) => {
+        const b = document.createElement("div");
+        b.className = "wx-stat-box";
+        const l = document.createElement("div"); l.className = "wx-stat-label"; l.textContent = lbl;
+        const v = document.createElement("div"); v.className = "wx-stat-val"; v.textContent = val;
+        b.appendChild(l); b.appendChild(v); stats.appendChild(b);
+      });
+      body.appendChild(stats);
+
+      if (w.umbrella_advice) {
+        const adv = document.createElement("div");
+        adv.className = "tool-row";
+        adv.textContent = w.umbrella_advice;
+        body.appendChild(adv);
+      }
+
+      const fc = Array.isArray(w.forecast) ? w.forecast : [];
+      if (fc.length) {
+        const hdr = document.createElement("div");
+        hdr.className = "group-header";
+        hdr.textContent = "Upcoming Days";
+        body.appendChild(hdr);
+        const list = document.createElement("div");
+        list.className = "wx-forecast-list";
+        fc.forEach((d, idx) => {
+          const row = document.createElement("div");
+          row.className = "wx-forecast-row";
+          const day = document.createElement("div");
+          day.className = "wx-forecast-day";
+          day.textContent = idx === 0 ? "Today" : (d.day || d.date);
+          const cv = document.createElement("canvas");
+          renderPixelWeather(cv, d.icon_state || "sunny");
+          const cond = document.createElement("div");
+          cond.className = "wx-forecast-cond";
+          cond.textContent = d.condition || "";
+          const rain = document.createElement("div");
+          rain.className = "wx-forecast-rain";
+          rain.textContent = `${d.rain_prob ?? 0}%`;
+          const rng = document.createElement("div");
+          rng.className = "wx-forecast-range";
+          rng.textContent = `${Math.round(d.low_c)}° / ${Math.round(d.high_c)}°`;
+          row.appendChild(day); row.appendChild(cv); row.appendChild(cond); row.appendChild(rain); row.appendChild(rng);
+          list.appendChild(row);
+        });
+        body.appendChild(list);
+      }
+      return;
+    }
+
+    if (kind === "calendar") {
+      titleEl.textContent = "Upcoming Events";
+      actionBtn.textContent = "Open Calendar →";
+      actionBtn.classList.remove("hidden");
+      actionBtn.onclick = () => { closeAllDrawers(); switchView("calendar"); };
+      const data = await (await fetch("/nadia/ui/calendar/events?range_desc=upcoming")).json();
+      body.innerHTML = "";
+      const evs = data.events || [];
+      if (!evs.length) {
+        body.innerHTML = "<p class='hint'>No upcoming events in the next 30 days.</p>";
+        return;
+      }
+      evs.forEach((ev) => {
+        const card = document.createElement("div");
+        card.className = "event-card";
+        const main = document.createElement("div");
+        main.className = "event-main";
+        const tm = document.createElement("div"); tm.className = "event-time";
+        tm.textContent = `${(ev.start_iso || "").replace("T", " ")} → ${(ev.end_iso || "").slice(11, 16)}`;
+        const ti = document.createElement("div"); ti.className = "event-title"; ti.textContent = ev.title || "Untitled";
+        const sub = document.createElement("div"); sub.className = "hint";
+        sub.textContent = [ev.calendar || "local", ev.location || ""].filter(Boolean).join(" · ");
+        main.appendChild(tm); main.appendChild(ti);
+        if (sub.textContent) main.appendChild(sub);
+        card.appendChild(main);
+        body.appendChild(card);
+      });
+      return;
+    }
+
+    if (kind === "tasks") {
+      titleEl.textContent = "Tasks & Reminders";
+      actionBtn.textContent = "Open Tasks →";
+      actionBtn.classList.remove("hidden");
+      actionBtn.onclick = () => { closeAllDrawers(); switchView("tasks"); };
+      const data = await (await fetch("/nadia/ui/tasks")).json();
+      body.innerHTML = "";
+      const combined = [
+        ...(data.todos || []).map((x) => ({ ...x, kind: "todo", label: "Task" })),
+        ...(data.reminders || []).map((x) => ({ ...x, kind: "reminder", label: "Reminder" })),
+        ...(data.shopping || []).map((x) => ({ ...x, kind: "shopping", label: "Shopping" })),
+      ];
+      if (!combined.length && !(data.notes || []).length) {
+        body.innerHTML = "<p class='hint'>All clear! No pending tasks or notes.</p>";
+        return;
+      }
+      combined.forEach((it) => {
+        const row = document.createElement("div");
+        row.className = "task-item" + (it.done ? " done" : "");
+        const chk = document.createElement("button");
+        chk.type = "button";
+        chk.className = "task-check-btn";
+        setPressed(chk, Boolean(it.done));
+        chk.textContent = it.done ? "✓" : "";
+        chk.addEventListener("click", async () => {
+          await fetch("/nadia/ui/tasks/toggle", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: it.kind, id: it.id }),
+          });
+          openWidgetExpand("tasks");
+          pollWidgets();
+        });
+        const main = document.createElement("div"); main.className = "task-main";
+        const txt = document.createElement("div"); txt.className = "task-text"; txt.textContent = it.text || "";
+        const badge = document.createElement("span"); badge.className = "mini-badge"; badge.textContent = it.label;
+        main.appendChild(txt); main.appendChild(badge);
+        row.appendChild(chk); row.appendChild(main);
+        body.appendChild(row);
+      });
+      if ((data.notes || []).length) {
+        const hdr = document.createElement("div"); hdr.className = "group-header"; hdr.textContent = "Notes";
+        body.appendChild(hdr);
+        data.notes.slice(-5).reverse().forEach((n) => {
+          const row = document.createElement("div"); row.className = "tool-row";
+          row.textContent = n.text || "";
+          body.appendChild(row);
+        });
+      }
+    }
+  };
+
+  // --- Shared Models Loader ---
   const loadModelsInto = async (box, noteEl) => {
     box.innerHTML = "<p class='hint'>Loading models…</p>";
     try {
       const data = await (await fetch("/nadia/ui/models")).json();
-      if (data.active_model) {
-        state.activeModel = data.active_model;
-        if ($("quickModelLabel")) $("quickModelLabel").textContent = data.active_model;
-      }
+      if (data.active_model) { state.activeModel = data.active_model; if ($("quickModelLabel")) $("quickModelLabel").textContent = data.active_model; }
       noteEl.textContent = data.can_switch
         ? `Active: ${data.active_model || "none"} · Click Switch to hot-swap any downloaded model.`
         : `Active: ${data.active_model || "none"} · Restart with the shown command to switch.`;
       box.innerHTML = "";
       (data.models || []).forEach((m) => {
-        const row = document.createElement("div");
-        row.className = "tool-row";
-        const main = document.createElement("div");
-        main.className = "tool-row-main";
-        const title = document.createElement("div");
-        title.className = "tool-row-title";
+        const row = document.createElement("div"); row.className = "tool-row";
+        const main = document.createElement("div"); main.className = "tool-row-main";
+        const title = document.createElement("div"); title.className = "tool-row-title";
         title.appendChild(document.createTextNode(m.name));
-        if (m.active) {
-          const ab = document.createElement("span");
-          ab.className = "mini-badge ok";
-          ab.textContent = "active";
-          title.appendChild(ab);
-        } else if (m.downloaded) {
-          const db = document.createElement("span");
-          db.className = "mini-badge cold";
-          db.textContent = "ready";
-          title.appendChild(db);
-        }
-        const desc = document.createElement("div");
-        desc.className = "tool-row-desc";
+        if (m.active) { const b = document.createElement("span"); b.className = "mini-badge ok"; b.textContent = "active"; title.appendChild(b); }
+        else if (m.downloaded) { const b = document.createElement("span"); b.className = "mini-badge cold"; b.textContent = "ready"; title.appendChild(b); }
+        const desc = document.createElement("div"); desc.className = "tool-row-desc";
         desc.textContent = `${m.id} · ${m.backend} · ${m.active_ram_gb} GB RAM`;
-        main.appendChild(title);
-        main.appendChild(desc);
-
-        const actions = document.createElement("div");
-        actions.className = "tool-row-actions";
-        if (m.active) {
-          const b = document.createElement("span");
-          b.className = "pill";
-          b.textContent = "In use";
-          actions.appendChild(b);
-        } else if (m.downloaded) {
-          const sw = document.createElement("button");
-          sw.type = "button";
-          sw.className = "pill-btn primary-soft";
-          sw.textContent = "Switch";
+        main.appendChild(title); main.appendChild(desc);
+        const actions = document.createElement("div"); actions.className = "tool-row-actions";
+        if (m.active) { const b = document.createElement("span"); b.className = "pill"; b.textContent = "In use"; actions.appendChild(b); }
+        else if (m.downloaded) {
+          const sw = document.createElement("button"); sw.type = "button"; sw.className = "pill-btn primary-soft"; sw.textContent = "Switch";
           sw.addEventListener("click", async () => {
-            sw.textContent = "Switching…";
-            sw.disabled = true;
-            const r = await fetch("/nadia/ui/models/select", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ model_id: m.id }),
-            });
+            sw.textContent = "Switching…"; sw.disabled = true;
+            const r = await fetch("/nadia/ui/models/select", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_id: m.id }) });
             const res = await r.json();
-            if (r.ok && res.status === "switched") {
-              addMessage("system-note", `Switched active model to ${m.id} (${res.backend}).`);
-              await loadModelsInto(box, noteEl);
-              pollWidgets();
-            } else {
-              noteEl.textContent = res.command ? `Run: ${res.command}` : `Switch failed: ${res.detail || r.status}`;
-              sw.textContent = "Switch";
-              sw.disabled = false;
-            }
+            if (r.ok && res.status === "switched") { await loadModelsInto(box, noteEl); pollWidgets(); }
+            else { noteEl.textContent = res.command ? `Run: ${res.command}` : `Switch failed: ${res.detail || r.status}`; sw.textContent = "Switch"; sw.disabled = false; }
           });
           actions.appendChild(sw);
-        } else {
-          const dl = document.createElement("span");
-          dl.className = "mini-badge";
-          dl.textContent = `${m.disk_gb} GB`;
-          actions.appendChild(dl);
-        }
-        row.appendChild(main);
-        row.appendChild(actions);
-        box.appendChild(row);
+        } else { const dl = document.createElement("span"); dl.className = "mini-badge"; dl.textContent = `${m.disk_gb} GB`; actions.appendChild(dl); }
+        row.appendChild(main); row.appendChild(actions); box.appendChild(row);
       });
-    } catch (_) {
-      box.innerHTML = "<p class='hint'>Could not load models.</p>";
-    }
+    } catch (_) { box.innerHTML = "<p class='hint'>Could not load models.</p>"; }
   };
 
-  // --- Inline Composer Model Picker Popover ---
   const toggleQuickModelMenu = async () => {
     const menu = $("quickModelMenu");
-    if (!menu.classList.contains("hidden")) {
-      menu.classList.add("hidden");
-      return;
-    }
+    if (!menu.classList.contains("hidden")) { menu.classList.add("hidden"); return; }
     menu.innerHTML = "<div class='hint' style='padding:6px'>Loading models…</div>";
     menu.classList.remove("hidden");
     try {
       const data = await (await fetch("/nadia/ui/models")).json();
       menu.innerHTML = "";
-      const usable = (data.models || []).filter((m) => m.active || m.downloaded);
-      if (!usable.length) {
-        menu.innerHTML = "<div class='hint' style='padding:6px'>No downloaded models found.</div>";
-        return;
-      }
-      usable.forEach((m) => {
+      (data.models || []).filter((m) => m.active || m.downloaded).forEach((m) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "model-opt-btn" + (m.active ? " active" : "");
-        const left = document.createElement("span");
-        left.textContent = m.id;
-        const right = document.createElement("span");
-        right.className = "mini-badge " + (m.active ? "ok" : "cold");
+        const left = document.createElement("span"); left.textContent = m.id;
+        const right = document.createElement("span"); right.className = "mini-badge " + (m.active ? "ok" : "cold");
         right.textContent = m.active ? "active" : `${m.active_ram_gb}G`;
-        b.appendChild(left);
-        b.appendChild(right);
+        b.appendChild(left); b.appendChild(right);
         b.addEventListener("click", async () => {
           menu.classList.add("hidden");
           if (m.active) return;
           $("quickModelLabel").textContent = "switching…";
-          const r = await fetch("/nadia/ui/models/select", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model_id: m.id }),
-          });
-          if (r.ok) {
-            pollWidgets();
-            addMessage("system-note", `Switched active model to ${m.id}.`);
-          } else {
-            $("quickModelLabel").textContent = state.activeModel;
-          }
+          const r = await fetch("/nadia/ui/models/select", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_id: m.id }) });
+          if (r.ok) pollWidgets();
+          else $("quickModelLabel").textContent = state.activeModel;
         });
         menu.appendChild(b);
       });
-    } catch (_) {
-      menu.innerHTML = "<div class='hint' style='padding:6px'>Failed to load models.</div>";
-    }
+    } catch (_) { menu.innerHTML = "<div class='hint' style='padding:6px'>Failed to load models.</div>"; }
   };
 
-  // --- Workspace View Loaders: Calendar, Tasks & Notes, Memory ---
-  const loadCalendarView = async () => {
-    const list = $("calViewEvents");
-    const srcsBox = $("calViewSources");
-    const status = $("calViewStatus");
-    list.innerHTML = "<p class='hint'>Loading events…</p>";
-    try {
-      const data = await (await fetch(`/nadia/ui/calendar/events?range_desc=${encodeURIComponent(state.calRange)}`)).json();
-      srcsBox.innerHTML = "";
-      (data.sources || []).forEach((s) => {
-        const chip = document.createElement("span");
-        chip.className = "pill";
-        chip.textContent = `${s.name} · ${s.provider}`;
-        srcsBox.appendChild(chip);
+  // --- Google Calendar Default UI (Month / Week / Day / Schedule) ---
+  const calSourceColor = (name) => {
+    const idx = Math.max(0, state.calSourcesCache.findIndex((s) => s.name === name));
+    return CAL_COLORS[idx % CAL_COLORS.length];
+  };
+
+  const openCalCreateForDate = (dateStr, hour = "09:00") => {
+    $("calCreatePanel").classList.remove("hidden");
+    $("inpNewEvStart").value = `${dateStr} ${hour}`;
+    $("inpNewEvTitle").focus();
+  };
+
+  const showCalEventPopover = (ev) => {
+    $("calPopTitle").textContent = ev.title || "Untitled";
+    $("calPopTime").textContent = `${(ev.start_iso || "").replace("T", " ")} → ${(ev.end_iso || "").slice(11, 16)}`;
+    $("calPopMeta").textContent = [ev.calendar || "local", ev.location || "", ev.description || ""].filter(Boolean).join(" · ");
+    const actions = $("calPopActions");
+    actions.innerHTML = "";
+    if ((ev.provider || "local") === "local") {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "pill-btn";
+      del.textContent = "Delete Event";
+      del.addEventListener("click", async () => {
+        await fetch(`/nadia/ui/calendar/events/${encodeURIComponent(ev.id)}`, { method: "DELETE" });
+        $("calEventPopover").classList.add("hidden");
+        loadCalendarView();
+        pollWidgets();
       });
-      const events = data.events || [];
-      status.textContent = `${events.length} event(s) · ${data.range || state.calRange}`;
-      if ($("badgeNavCal")) {
-        $("badgeNavCal").textContent = events.length ? `${events.length}` : "";
-        $("badgeNavCal").classList.toggle("hidden", !events.length);
-      }
-      list.innerHTML = "";
-      if (!events.length) {
-        list.innerHTML = "<p class='hint'>No events in this range. Add one above or ask in Chat!</p>";
-        return;
-      }
-      events.forEach((ev) => {
-        const card = document.createElement("div");
-        card.className = "event-card";
-        const main = document.createElement("div");
-        main.className = "event-main";
-        const tm = document.createElement("div");
-        tm.className = "event-time";
-        tm.textContent = `${(ev.start_iso || "").replace("T", " ")} → ${(ev.end_iso || "").slice(11, 16)}`;
-        const ti = document.createElement("div");
-        ti.className = "event-title";
-        ti.textContent = ev.title || "Untitled";
-        const sub = document.createElement("div");
-        sub.className = "hint";
-        sub.textContent = [ev.calendar || "local", ev.location || "", ev.description || ""].filter(Boolean).join(" · ");
-        main.appendChild(tm);
-        main.appendChild(ti);
-        if (sub.textContent) main.appendChild(sub);
-        card.appendChild(main);
-        if ((ev.provider || "local") === "local") {
-          const del = document.createElement("button");
-          del.type = "button";
-          del.className = "icon-btn";
-          del.textContent = "Delete";
-          del.addEventListener("click", async () => {
-            await fetch(`/nadia/ui/calendar/events/${encodeURIComponent(ev.id)}`, { method: "DELETE" });
-            loadCalendarView();
-            pollWidgets();
-          });
-          card.appendChild(del);
+      actions.appendChild(del);
+    }
+    $("calEventPopover").classList.remove("hidden");
+  };
+
+  const makeEvPill = (ev, showTime = true) => {
+    const color = calSourceColor(ev.calendar || "local");
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.className = "gcal-ev-pill";
+    pill.style.borderLeftColor = color;
+    const tPrefix = showTime ? `${(ev.start_iso || "").slice(11, 16)} ` : "";
+    pill.textContent = `${tPrefix}${ev.title || "Untitled"}`;
+    pill.addEventListener("click", (e) => { e.stopPropagation(); showCalEventPopover(ev); });
+    return pill;
+  };
+
+  const getCalWindow = () => {
+    const c = state.calCursor;
+    if (state.calMode === "month") {
+      const first = new Date(c.getFullYear(), c.getMonth(), 1);
+      const offset = (first.getDay() + 6) % 7; // Monday-first like user's Google Calendar!
+      const start = new Date(first);
+      start.setDate(first.getDate() - offset);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 41);
+      return { start, end, title: c.toLocaleDateString("en-US", { month: "long", year: "numeric" }) };
+    }
+    if (state.calMode === "week") {
+      const offset = (c.getDay() + 6) % 7;
+      const start = new Date(c.getFullYear(), c.getMonth(), c.getDate() - offset);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      return {
+        start, end,
+        title: `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`,
+      };
+    }
+    if (state.calMode === "day") {
+      const d = new Date(c.getFullYear(), c.getMonth(), c.getDate());
+      return { start: d, end: d, title: d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) };
+    }
+    const start = new Date(c.getFullYear(), c.getMonth(), c.getDate());
+    const end = new Date(start);
+    end.setDate(start.getDate() + 30);
+    return { start, end, title: "Schedule · Next 30 Days" };
+  };
+
+  const renderCalendarStage = () => {
+    const stage = $("calGridStage");
+    stage.innerHTML = "";
+    const { start, end } = getCalWindow();
+    const todayStr = isoDate(new Date());
+    const visibleEvents = state.calEventsCache.filter((ev) => !state.calHiddenSources.has(ev.calendar || "local"));
+    const byDate = new Map();
+    visibleEvents.forEach((ev) => {
+      const dk = String(ev.start_iso || "").slice(0, 10);
+      if (!byDate.has(dk)) byDate.set(dk, []);
+      byDate.get(dk).push(ev);
+    });
+
+    if (state.calMode === "month") {
+      const head = document.createElement("div");
+      head.className = "gcal-month-head";
+      ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].forEach((dow) => {
+        const el = document.createElement("div"); el.className = "gcal-month-dow"; el.textContent = dow; head.appendChild(el);
+      });
+      stage.appendChild(head);
+      const grid = document.createElement("div");
+      grid.className = "gcal-month-grid";
+      const curMonth = state.calCursor.getMonth();
+      for (let i = 0; i < 42; i += 1) {
+        const day = new Date(start); day.setDate(start.getDate() + i);
+        const dk = isoDate(day);
+        const cell = document.createElement("div");
+        cell.className = "gcal-day-cell" + (day.getMonth() !== curMonth ? " other-month" : "") + (dk === todayStr ? " today" : "");
+        const num = document.createElement("div");
+        num.className = "gcal-day-num";
+        num.textContent = day.getDate() === 1 ? day.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : String(day.getDate());
+        cell.appendChild(num);
+        const dayEvs = byDate.get(dk) || [];
+        dayEvs.slice(0, 3).forEach((ev) => cell.appendChild(makeEvPill(ev, true)));
+        if (dayEvs.length > 3) {
+          const more = document.createElement("div");
+          more.className = "gcal-ev-more";
+          more.textContent = `+${dayEvs.length - 3} more`;
+          cell.appendChild(more);
         }
-        list.appendChild(card);
+        cell.addEventListener("click", () => openCalCreateForDate(dk, "09:00"));
+        grid.appendChild(cell);
+      }
+      stage.appendChild(grid);
+      return;
+    }
+
+    if (state.calMode === "week" || state.calMode === "day") {
+      const days = [];
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+      const scroll = document.createElement("div");
+      scroll.className = "gcal-time-scroll";
+      const head = document.createElement("div");
+      head.className = `gcal-time-head ${state.calMode}`;
+      head.appendChild(document.createElement("div"));
+      days.forEach((d) => {
+        const dk = isoDate(d);
+        const c = document.createElement("div");
+        c.className = "gcal-time-head-cell" + (dk === todayStr ? " today" : "");
+        c.textContent = d.toLocaleDateString("en-US", { weekday: "short", day: "numeric" });
+        head.appendChild(c);
       });
+      scroll.appendChild(head);
+      for (let hr = 7; hr <= 22; hr += 1) {
+        const row = document.createElement("div");
+        row.className = `gcal-time-row ${state.calMode}`;
+        const hLbl = document.createElement("div");
+        hLbl.className = "gcal-hour-label";
+        hLbl.textContent = `${pad2(hr)}:00`;
+        row.appendChild(hLbl);
+        days.forEach((d) => {
+          const dk = isoDate(d);
+          const cell = document.createElement("div");
+          cell.className = "gcal-hour-cell";
+          const evs = (byDate.get(dk) || []).filter((e) => Number((e.start_iso || "").slice(11, 13)) === hr);
+          evs.forEach((ev) => cell.appendChild(makeEvPill(ev, true)));
+          cell.addEventListener("click", () => openCalCreateForDate(dk, `${pad2(hr)}:00`));
+          row.appendChild(cell);
+        });
+        scroll.appendChild(row);
+      }
+      stage.appendChild(scroll);
+      return;
+    }
+
+    // Schedule (Agenda) view
+    const scroll = document.createElement("div");
+    scroll.className = "gcal-schedule-scroll";
+    const keys = Array.from(byDate.keys()).sort();
+    if (!keys.length) {
+      scroll.innerHTML = "<p class='hint'>No upcoming events scheduled. Click '+ Create' or ask in Chat!</p>";
+    } else {
+      keys.forEach((dk) => {
+        const row = document.createElement("div");
+        row.className = "gcal-sched-day";
+        const dEl = document.createElement("div");
+        dEl.className = "gcal-sched-date";
+        const dObj = new Date(`${dk}T00:00:00`);
+        dEl.textContent = dObj.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+        const list = document.createElement("div");
+        list.className = "gcal-sched-events";
+        (byDate.get(dk) || []).forEach((ev) => list.appendChild(makeEvPill(ev, true)));
+        row.appendChild(dEl); row.appendChild(list);
+        scroll.appendChild(row);
+      });
+    }
+    stage.appendChild(scroll);
+  };
+
+  const loadCalendarView = async () => {
+    const win = getCalWindow();
+    $("calPeriodTitle").textContent = win.title;
+    try {
+      const qs = `start_date=${encodeURIComponent(isoDate(win.start))}&end_date=${encodeURIComponent(isoDate(win.end))}`;
+      const data = await (await fetch(`/nadia/ui/calendar/events?${qs}`)).json();
+      state.calEventsCache = data.events || [];
+      state.calSourcesCache = data.sources || [];
+      $("calViewStatus").textContent = `${state.calEventsCache.length} event(s)`;
+      if ($("badgeNavCal")) {
+        $("badgeNavCal").textContent = state.calEventsCache.length ? `${state.calEventsCache.length}` : "";
+        $("badgeNavCal").classList.toggle("hidden", !state.calEventsCache.length);
+      }
+
+      const srcsBox = $("calViewSources");
+      srcsBox.innerHTML = "";
+      state.calSourcesCache.forEach((s) => {
+        const hidden = state.calHiddenSources.has(s.name);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill-toggle cal-src-chip";
+        setPressed(btn, !hidden);
+        const dot = document.createElement("span");
+        dot.className = "cal-src-dot";
+        dot.style.background = calSourceColor(s.name);
+        btn.appendChild(dot);
+        btn.appendChild(document.createTextNode(s.name));
+        btn.addEventListener("click", () => {
+          if (state.calHiddenSources.has(s.name)) state.calHiddenSources.delete(s.name);
+          else state.calHiddenSources.add(s.name);
+          setPressed(btn, !state.calHiddenSources.has(s.name));
+          renderCalendarStage();
+        });
+        srcsBox.appendChild(btn);
+      });
+      renderCalendarStage();
     } catch (_) {
-      list.innerHTML = "<p class='hint'>Could not load calendar events.</p>";
+      $("calGridStage").innerHTML = "<p class='hint' style='padding:14px'>Could not load calendar events.</p>";
     }
   };
 
+  // --- Tasks & Notes / Memory Views ---
   const loadTasksView = async () => {
     const tList = $("tasksViewList");
     const nList = $("notesViewList");
-    const status = $("tasksViewStatus");
     tList.innerHTML = "<p class='hint'>Loading…</p>";
     nList.innerHTML = "<p class='hint'>Loading…</p>";
     try {
@@ -836,95 +1102,51 @@
         ...(data.shopping || []).map((x) => ({ ...x, kind: "shopping", label: "Shopping" })),
       ];
       const pending = combined.filter((x) => !x.done).length;
-      status.textContent = `${pending} pending · ${(data.notes || []).length} note(s)`;
+      $("tasksViewStatus").textContent = `${pending} pending · ${(data.notes || []).length} note(s)`;
       if ($("badgeNavTasks")) {
         $("badgeNavTasks").textContent = pending ? `${pending}` : "";
         $("badgeNavTasks").classList.toggle("hidden", !pending);
       }
 
       tList.innerHTML = "";
-      if (!combined.length) {
-        tList.innerHTML = "<p class='hint'>No tasks or reminders yet. Add one above!</p>";
-      } else {
-        combined.forEach((it) => {
-          const row = document.createElement("div");
-          row.className = "task-item" + (it.done ? " done" : "");
-          const chk = document.createElement("button");
-          chk.type = "button";
-          chk.className = "task-check-btn";
-          setPressed(chk, Boolean(it.done));
-          chk.textContent = it.done ? "✓" : "";
-          chk.title = it.done ? "Mark undone" : "Mark done";
-          chk.addEventListener("click", async () => {
-            await fetch("/nadia/ui/tasks/toggle", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ kind: it.kind, id: it.id }),
-            });
-            loadTasksView();
-            pollWidgets();
-          });
-          const main = document.createElement("div");
-          main.className = "task-main";
-          const txt = document.createElement("div");
-          txt.className = "task-text";
-          txt.textContent = it.text || "";
-          const badge = document.createElement("span");
-          badge.className = "mini-badge";
-          badge.textContent = it.when ? `${it.label} · ${it.when}` : it.label;
-          main.appendChild(txt);
-          main.appendChild(badge);
-          const del = document.createElement("button");
-          del.type = "button";
-          del.className = "icon-btn";
-          del.textContent = "✕";
-          del.addEventListener("click", async () => {
-            await fetch(`/nadia/ui/tasks/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.id)}`, { method: "DELETE" });
-            loadTasksView();
-            pollWidgets();
-          });
-          row.appendChild(chk);
-          row.appendChild(main);
-          row.appendChild(del);
-          tList.appendChild(row);
+      if (!combined.length) tList.innerHTML = "<p class='hint'>No tasks or reminders yet. Add one above!</p>";
+      else combined.forEach((it) => {
+        const row = document.createElement("div"); row.className = "task-item" + (it.done ? " done" : "");
+        const chk = document.createElement("button"); chk.type = "button"; chk.className = "task-check-btn";
+        setPressed(chk, Boolean(it.done)); chk.textContent = it.done ? "✓" : "";
+        chk.addEventListener("click", async () => {
+          await fetch("/nadia/ui/tasks/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: it.kind, id: it.id }) });
+          loadTasksView(); pollWidgets();
         });
-      }
+        const main = document.createElement("div"); main.className = "task-main";
+        const txt = document.createElement("div"); txt.className = "task-text"; txt.textContent = it.text || "";
+        const badge = document.createElement("span"); badge.className = "mini-badge"; badge.textContent = it.when ? `${it.label} · ${it.when}` : it.label;
+        main.appendChild(txt); main.appendChild(badge);
+        const del = document.createElement("button"); del.type = "button"; del.className = "icon-btn"; del.textContent = "✕";
+        del.addEventListener("click", async () => {
+          await fetch(`/nadia/ui/tasks/${encodeURIComponent(it.kind)}/${encodeURIComponent(it.id)}`, { method: "DELETE" });
+          loadTasksView(); pollWidgets();
+        });
+        row.appendChild(chk); row.appendChild(main); row.appendChild(del); tList.appendChild(row);
+      });
 
       nList.innerHTML = "";
       const notes = data.notes || [];
-      if (!notes.length) {
-        nList.innerHTML = "<p class='hint'>No saved notes yet.</p>";
-      } else {
-        notes.slice().reverse().forEach((n) => {
-          const row = document.createElement("div");
-          row.className = "task-item";
-          const main = document.createElement("div");
-          main.className = "task-main";
-          const txt = document.createElement("div");
-          txt.className = "task-text";
-          txt.textContent = n.text || "";
-          const sub = document.createElement("div");
-          sub.className = "hint";
-          sub.textContent = (n.created_at || "").replace("T", " ");
-          main.appendChild(txt);
-          if (sub.textContent) main.appendChild(sub);
-          const del = document.createElement("button");
-          del.type = "button";
-          del.className = "icon-btn";
-          del.textContent = "✕";
-          del.addEventListener("click", async () => {
-            await fetch(`/nadia/ui/tasks/note/${encodeURIComponent(n.id)}`, { method: "DELETE" });
-            loadTasksView();
-            pollWidgets();
-          });
-          row.appendChild(main);
-          row.appendChild(del);
-          nList.appendChild(row);
+      if (!notes.length) nList.innerHTML = "<p class='hint'>No saved notes yet.</p>";
+      else notes.slice().reverse().forEach((n) => {
+        const row = document.createElement("div"); row.className = "task-item";
+        const main = document.createElement("div"); main.className = "task-main";
+        const txt = document.createElement("div"); txt.className = "task-text"; txt.textContent = n.text || "";
+        const sub = document.createElement("div"); sub.className = "hint"; sub.textContent = (n.created_at || "").replace("T", " ");
+        main.appendChild(txt); if (sub.textContent) main.appendChild(sub);
+        const del = document.createElement("button"); del.type = "button"; del.className = "icon-btn"; del.textContent = "✕";
+        del.addEventListener("click", async () => {
+          await fetch(`/nadia/ui/tasks/note/${encodeURIComponent(n.id)}`, { method: "DELETE" });
+          loadTasksView(); pollWidgets();
         });
-      }
-    } catch (_) {
-      tList.innerHTML = "<p class='hint'>Could not load tasks.</p>";
-    }
+        row.appendChild(main); row.appendChild(del); nList.appendChild(row);
+      });
+    } catch (_) { tList.innerHTML = "<p class='hint'>Could not load tasks.</p>"; }
   };
 
   const loadMemoryView = async () => {
@@ -942,127 +1164,87 @@
         return;
       }
       data.pages.forEach((p) => {
-        const card = document.createElement("div");
-        card.className = "mem-card";
-        const main = document.createElement("div");
-        main.className = "mem-main";
-        const ti = document.createElement("div");
-        ti.className = "mem-title";
+        const card = document.createElement("div"); card.className = "mem-card";
+        const main = document.createElement("div"); main.className = "mem-main";
+        const ti = document.createElement("div"); ti.className = "mem-title";
         ti.textContent = `${p.page_id || "page"} · session ${p.session_id || "local"} (turns ${p.turn_range || "?"})`;
-        const sum = document.createElement("div");
-        sum.className = "tool-row-desc";
-        sum.textContent = p.summary || "";
-        main.appendChild(ti);
-        main.appendChild(sum);
+        const sum = document.createElement("div"); sum.className = "tool-row-desc"; sum.textContent = p.summary || "";
+        main.appendChild(ti); main.appendChild(sum);
         if (Array.isArray(p.tags) && p.tags.length) {
-          const strip = document.createElement("div");
-          strip.className = "msg-meta";
-          p.tags.slice(0, 5).forEach((tg) => {
-            const pill = document.createElement("span");
-            pill.className = "mini-badge";
-            pill.textContent = tg;
-            strip.appendChild(pill);
-          });
+          const strip = document.createElement("div"); strip.className = "msg-meta";
+          p.tags.slice(0, 5).forEach((tg) => { const pill = document.createElement("span"); pill.className = "mini-badge"; pill.textContent = tg; strip.appendChild(pill); });
           main.appendChild(strip);
         }
-        card.appendChild(main);
-        box.appendChild(card);
+        card.appendChild(main); box.appendChild(card);
       });
-    } catch (_) {
-      box.innerHTML = "<p class='hint'>Could not load optical memory.</p>";
-    }
+    } catch (_) { box.innerHTML = "<p class='hint'>Could not load optical memory.</p>"; }
   };
 
-  // --- Settings -> Widgets Tab ---
+  // --- Grouped Settings -> Widgets Tab ---
   const renderSettingsWidgetsTab = () => {
     const list = $("settingsWidgetsList");
     const q = (state.widgetsSearchQuery || "").trim().toLowerCase();
-    const items = WIDGET_CATALOG.filter((w) => !q || `${w.name} ${w.id} ${w.desc}`.toLowerCase().includes(q));
+    const items = WIDGET_CATALOG.filter((w) => !q || `${w.name} ${w.id} ${w.category} ${w.desc}`.toLowerCase().includes(q));
     list.innerHTML = "";
-    if (!items.length) {
-      list.innerHTML = "<p class='hint'>No widgets match your search.</p>";
-      return;
-    }
-    items.forEach((w) => {
-      const active = state.widgets.includes(w.id);
-      const savedSz = state.widgetSizes[w.id] || {};
-      const span = savedSz.span || w.defaultSpan || 1;
-      const row = document.createElement("div");
-      row.className = "tool-row";
-      const main = document.createElement("div");
-      main.className = "tool-row-main";
-      const title = document.createElement("div");
-      title.className = "tool-row-title";
-      title.appendChild(document.createTextNode(w.name));
-      const szBadge = document.createElement("span");
-      szBadge.className = "mini-badge cold";
-      szBadge.textContent = `${span}× · resizable`;
-      title.appendChild(szBadge);
-      const desc = document.createElement("div");
-      desc.className = "tool-row-desc";
-      desc.textContent = w.desc;
-      main.appendChild(title);
-      main.appendChild(desc);
+    if (!items.length) { list.innerHTML = "<p class='hint'>No widgets match your search.</p>"; return; }
 
-      const actions = document.createElement("div");
-      actions.className = "tool-row-actions";
-      const sizeBtn = document.createElement("button");
-      sizeBtn.type = "button";
-      sizeBtn.className = "pill-btn";
-      sizeBtn.textContent = span === 2 ? "2× Wide" : "1× Compact";
-      sizeBtn.addEventListener("click", async () => {
-        const nextSpan = span === 2 ? 1 : 2;
-        state.widgetSizes[w.id] = { ...(state.widgetSizes[w.id] || {}), span: nextSpan };
-        await persistLayoutPrefs();
-        renderSettingsWidgetsTab();
-        pollWidgets();
+    WIDGET_GROUPS.forEach((grp) => {
+      const grpItems = items.filter((w) => w.category === grp);
+      if (!grpItems.length) return;
+      const gh = document.createElement("div");
+      gh.className = "group-header";
+      const gt = document.createElement("span"); gt.textContent = grp;
+      const gb = document.createElement("span"); gb.className = "mini-badge"; gb.textContent = `${grpItems.length}`;
+      gh.appendChild(gt); gh.appendChild(gb); list.appendChild(gh);
+
+      grpItems.forEach((w) => {
+        const active = state.widgets.includes(w.id);
+        const savedSz = state.widgetSizes[w.id] || {};
+        const span = savedSz.span || w.defaultSpan || 1;
+        const row = document.createElement("div"); row.className = "tool-row";
+        const main = document.createElement("div"); main.className = "tool-row-main";
+        const title = document.createElement("div"); title.className = "tool-row-title";
+        title.appendChild(document.createTextNode(w.name));
+        const szBadge = document.createElement("span"); szBadge.className = "mini-badge cold"; szBadge.textContent = `${span}× · resizable`;
+        title.appendChild(szBadge);
+        const desc = document.createElement("div"); desc.className = "tool-row-desc"; desc.textContent = w.desc;
+        main.appendChild(title); main.appendChild(desc);
+
+        const actions = document.createElement("div"); actions.className = "tool-row-actions";
+        const sizeBtn = document.createElement("button"); sizeBtn.type = "button"; sizeBtn.className = "pill-btn";
+        sizeBtn.textContent = span === 2 ? "2× Wide" : "1× Compact";
+        sizeBtn.addEventListener("click", async () => {
+          state.widgetSizes[w.id] = { ...(state.widgetSizes[w.id] || {}), span: span === 2 ? 1 : 2 };
+          await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets();
+        });
+        const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "pill-toggle";
+        setPressed(toggle, active); toggle.textContent = active ? "On" : "Off";
+        toggle.addEventListener("click", async () => {
+          if (state.widgets.includes(w.id)) state.widgets = state.widgets.filter((x) => x !== w.id);
+          else state.widgets.push(w.id);
+          await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets(w.id === "weather");
+        });
+        actions.appendChild(sizeBtn); actions.appendChild(toggle);
+        row.appendChild(main); row.appendChild(actions); list.appendChild(row);
       });
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "pill-toggle";
-      setPressed(toggle, active);
-      toggle.textContent = active ? "On" : "Off";
-      toggle.addEventListener("click", async () => {
-        if (state.widgets.includes(w.id)) state.widgets = state.widgets.filter((x) => x !== w.id);
-        else state.widgets.push(w.id);
-        await persistLayoutPrefs();
-        renderSettingsWidgetsTab();
-        pollWidgets(w.id === "weather");
-      });
-      actions.appendChild(sizeBtn);
-      actions.appendChild(toggle);
-      row.appendChild(main);
-      row.appendChild(actions);
-      list.appendChild(row);
     });
   };
 
   const loadAuditTab = async () => {
-    const body = $("auditBody");
-    body.innerHTML = "<p class='hint'>Loading audit trail…</p>";
+    const body = $("auditBody"); body.innerHTML = "<p class='hint'>Loading audit trail…</p>";
     try {
       const data = await (await fetch("/nadia/tools/audit?limit=40")).json();
       body.innerHTML = "";
-      if (!data.entries || !data.entries.length) {
-        body.innerHTML = "<p class='hint'>No tool executions recorded yet.</p>";
-        return;
-      }
+      if (!data.entries || !data.entries.length) { body.innerHTML = "<p class='hint'>No tool executions recorded yet.</p>"; return; }
       data.entries.slice().reverse().forEach((e) => {
-        const row = document.createElement("div");
-        row.className = "audit-row";
-        const badge = document.createElement("span");
-        badge.className = e.allowed && e.ok ? "ok" : "blocked";
+        const row = document.createElement("div"); row.className = "audit-row";
+        const badge = document.createElement("span"); badge.className = e.allowed && e.ok ? "ok" : "blocked";
         badge.textContent = e.allowed ? (e.ok ? "OK" : "ERR") : "BLOCKED";
-        row.appendChild(badge);
-        row.appendChild(document.createTextNode(` · ${e.tool} (${e.tier}) · ${e.elapsed_ms} ms`));
-        const reason = document.createElement("div");
-        reason.textContent = e.reason || "";
-        row.appendChild(reason);
+        row.appendChild(badge); row.appendChild(document.createTextNode(` · ${e.tool} (${e.tier}) · ${e.elapsed_ms} ms`));
+        const reason = document.createElement("div"); reason.textContent = e.reason || ""; row.appendChild(reason);
         body.appendChild(row);
       });
-    } catch (_) {
-      body.innerHTML = "<p class='hint'>Could not load audit log.</p>";
-    }
+    } catch (_) { body.innerHTML = "<p class='hint'>Could not load audit log.</p>"; }
   };
 
   const loadCalendarSources = async () => {
@@ -1071,26 +1253,16 @@
       const data = await (await fetch("/nadia/ui/calendars")).json();
       box.innerHTML = "";
       (data.sources || []).forEach((s) => {
-        const row = document.createElement("div");
-        row.className = "cal-src-row";
+        const row = document.createElement("div"); row.className = "cal-src-row";
         row.appendChild(document.createTextNode(`${s.name} (${s.provider})`));
         if (s.name !== "local") {
-          const rm = document.createElement("button");
-          rm.type = "button";
-          rm.className = "icon-btn";
-          rm.textContent = "✕";
-          rm.addEventListener("click", async () => {
-            await fetch(`/nadia/ui/calendars/${encodeURIComponent(s.name)}`, { method: "DELETE" });
-            loadCalendarSources();
-            pollWidgets();
-          });
+          const rm = document.createElement("button"); rm.type = "button"; rm.className = "icon-btn"; rm.textContent = "✕";
+          rm.addEventListener("click", async () => { await fetch(`/nadia/ui/calendars/${encodeURIComponent(s.name)}`, { method: "DELETE" }); loadCalendarSources(); pollWidgets(); });
           row.appendChild(rm);
         }
         box.appendChild(row);
       });
-    } catch (_) {
-      box.innerHTML = "<p class='hint'>Could not load calendars.</p>";
-    }
+    } catch (_) { box.innerHTML = "<p class='hint'>Could not load calendars.</p>"; }
   };
 
   const switchSettingsTab = (tab) => {
@@ -1114,34 +1286,25 @@
     switchSettingsTab(tab);
   };
 
-  // --- Customizable Resizable Dashboard Widgets ---
+  // --- Resizable Dashboard Widgets ---
   const attachResizeHandle = (card, wid, initialSpan) => {
     const handle = document.createElement("div");
     handle.className = "widget-resize-handle";
     handle.title = "Drag to resize width & height";
     handle.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const startX = e.clientX;
-      const startY = e.clientY;
+      e.preventDefault(); e.stopPropagation();
+      const startX = e.clientX; const startY = e.clientY;
       const startH = card.getBoundingClientRect().height;
-      let curSpan = initialSpan;
-      let curH = Math.round(startH);
-      state.resizingWidget = wid;
-      card.classList.add("resizing");
-      const badge = document.createElement("span");
-      badge.className = "widget-resize-badge";
-      badge.textContent = `${curSpan}× · ${curH}px`;
+      let curSpan = initialSpan; let curH = Math.round(startH);
+      state.resizingWidget = wid; card.classList.add("resizing");
+      const badge = document.createElement("span"); badge.className = "widget-resize-badge"; badge.textContent = `${curSpan}× · ${curH}px`;
       card.appendChild(badge);
       handle.setPointerCapture(e.pointerId);
-
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+        const dx = ev.clientX - startX; const dy = ev.clientY - startY;
         curH = Math.max(66, Math.min(260, Math.round(startH + dy)));
         card.style.minHeight = `${curH}px`;
-        if (dx > 40) curSpan = 2;
-        else if (dx < -40) curSpan = 1;
+        if (dx > 40) curSpan = 2; else if (dx < -40) curSpan = 1;
         card.classList.toggle("span-2", curSpan === 2);
         badge.textContent = `${curSpan}× · ${curH}px`;
       };
@@ -1149,8 +1312,7 @@
         handle.removeEventListener("pointermove", onMove);
         handle.removeEventListener("pointerup", onUp);
         handle.removeEventListener("pointercancel", onUp);
-        card.classList.remove("resizing");
-        badge.remove();
+        card.classList.remove("resizing"); badge.remove();
         state.resizingWidget = null;
         try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
         state.widgetSizes[wid] = { span: curSpan, height: curH };
@@ -1167,23 +1329,18 @@
 
   const renderWidgets = (data) => {
     if (state.resizingWidget) return;
+    state.lastWidgetData = data;
     if (data.widget_sizes && typeof data.widget_sizes === "object") state.widgetSizes = data.widget_sizes;
     const msInfo = data.model_speed || {};
     const modelName = msInfo.model || "local";
     state.activeModel = modelName;
     if ($("quickModelLabel")) $("quickModelLabel").textContent = modelName;
     if ($("heroModelPill")) {
-      $("heroModelPill").textContent = msInfo.tok_s
-        ? `${modelName} · ${msInfo.tok_s} tok/s · ${msInfo.backend}`
-        : `${modelName} · ${msInfo.backend || "local"}`;
+      $("heroModelPill").textContent = msInfo.tok_s ? `${modelName} · ${msInfo.tok_s} tok/s · ${msInfo.backend}` : `${modelName} · ${msInfo.backend || "local"}`;
     }
 
-    const dock = $("widgetDock");
-    dock.innerHTML = "";
-    const hiddenModel = document.createElement("span");
-    hiddenModel.id = "telModel";
-    hiddenModel.className = "hidden";
-    hiddenModel.textContent = modelName;
+    const dock = $("widgetDock"); dock.innerHTML = "";
+    const hiddenModel = document.createElement("span"); hiddenModel.id = "telModel"; hiddenModel.className = "hidden"; hiddenModel.textContent = modelName;
     dock.appendChild(hiddenModel);
 
     const makeCard = (wid, label, value, sub, extra = {}) => {
@@ -1194,56 +1351,36 @@
       card.dataset.widget = wid;
       if (savedSz.height) card.style.minHeight = `${Math.max(66, Math.min(260, Number(savedSz.height)))}px`;
 
-      const lbl = document.createElement("div");
-      lbl.className = "widget-label";
-      const lblTxt = document.createElement("span");
-      lblTxt.className = "widget-label-text";
-      lblTxt.textContent = label;
+      const lbl = document.createElement("div"); lbl.className = "widget-label";
+      const lblTxt = document.createElement("span"); lblTxt.className = "widget-label-text"; lblTxt.textContent = label;
       lbl.appendChild(lblTxt);
-
-      const actBox = document.createElement("span");
-      actBox.className = "widget-head-actions";
+      const actBox = document.createElement("span"); actBox.className = "widget-head-actions";
       if (extra.actionEl) actBox.appendChild(extra.actionEl);
-      const szBtn = document.createElement("button");
-      szBtn.type = "button";
-      szBtn.className = "widget-size-btn";
-      szBtn.textContent = span === 2 ? "2×" : "1×";
-      szBtn.title = "Toggle 1-col / 2-col width";
+      const szBtn = document.createElement("button"); szBtn.type = "button"; szBtn.className = "widget-size-btn";
+      szBtn.textContent = span === 2 ? "2×" : "1×"; szBtn.title = "Toggle 1-col / 2-col width";
       szBtn.addEventListener("click", async (e) => {
         e.stopPropagation();
-        const nextSpan = span === 2 ? 1 : 2;
-        state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: nextSpan };
-        await persistLayoutPrefs();
-        if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab();
-        pollWidgets();
+        state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: span === 2 ? 1 : 2 };
+        await persistLayoutPrefs(); if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab(); pollWidgets();
       });
-      actBox.appendChild(szBtn);
-      lbl.appendChild(actBox);
-      card.appendChild(lbl);
+      actBox.appendChild(szBtn); lbl.appendChild(actBox); card.appendChild(lbl);
 
-      if (value !== null) {
-        const val = document.createElement("div");
-        val.className = "widget-value";
-        val.textContent = value;
-        card.appendChild(val);
-      }
-      if (sub) {
-        const s = document.createElement("div");
-        s.className = "widget-sub";
-        s.textContent = sub;
-        card.appendChild(s);
-      }
+      if (value !== null) { const val = document.createElement("div"); val.className = "widget-value"; val.textContent = value; card.appendChild(val); }
+      if (sub) { const s = document.createElement("div"); s.className = "widget-sub"; s.textContent = sub; card.appendChild(s); }
       if (typeof extra.barPct === "number") {
-        const bar = document.createElement("div");
-        bar.className = "widget-bar";
-        const fill = document.createElement("div");
-        fill.style.width = `${Math.max(2, Math.min(100, extra.barPct))}%`;
-        bar.appendChild(fill);
-        card.appendChild(bar);
+        const bar = document.createElement("div"); bar.className = "widget-bar";
+        const fill = document.createElement("div"); fill.style.width = `${Math.max(2, Math.min(100, extra.barPct))}%`;
+        bar.appendChild(fill); card.appendChild(bar);
       }
       if (extra.bodyEl) card.appendChild(extra.bodyEl);
       attachResizeHandle(card, wid, span);
       dock.appendChild(card);
+    };
+
+    const mkMiniBtn = (txt, fn) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "widget-mini-btn"; b.textContent = txt;
+      b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+      return b;
     };
 
     state.widgets.forEach((wid) => {
@@ -1252,102 +1389,78 @@
         makeCard(wid, "Model", ms.model, ms.tok_s ? `${ms.tok_s} tok/s · ${ms.backend}` : ms.backend);
       } else if (wid === "ram" && data.ram) {
         const rm = data.ram;
-        const sub = rm.backend_rss_gb != null ? `RSS ${rm.backend_rss_gb} GiB` : `${rm.percent}% used`;
-        makeCard(wid, "RAM Free", `${rm.available_gb} GB`, sub, { barPct: rm.percent });
+        makeCard(wid, "RAM Free", `${rm.available_gb} GB`, rm.backend_rss_gb != null ? `RSS ${rm.backend_rss_gb} GiB` : `${rm.percent}% used`, { barPct: rm.percent });
       } else if (wid === "cpu" && data.cpu) {
         makeCard(wid, "CPU", `${data.cpu.percent}%`, `${data.cpu.cores} physical cores`, { barPct: data.cpu.percent });
       } else if (wid === "weather" && data.weather) {
         const w = data.weather;
         if (!w.configured) makeCard(wid, "Weather", "Set city", "Settings → Widgets");
         else {
-          const wrap = document.createElement("div");
-          wrap.className = "weather-row";
-          const cv = document.createElement("canvas");
-          cv.className = "weather-canvas";
+          const outer = document.createElement("div");
+          const wrap = document.createElement("div"); wrap.className = "weather-row";
+          const cv = document.createElement("canvas"); cv.className = "weather-canvas";
           renderPixelWeather(cv, w.icon_state || "sunny");
-          const info = document.createElement("div");
-          info.className = "weather-info";
-          const val = document.createElement("div");
-          val.className = "widget-value";
-          val.textContent = w.temp_c != null ? `${w.temp_c.toFixed(1)}°C` : "—";
-          const sub = document.createElement("div");
-          sub.className = "widget-sub";
-          const rain = w.rain_prob != null ? ` · ${w.rain_prob}% rain` : "";
-          sub.textContent = `${w.condition || ""}${rain}`;
-          info.appendChild(val);
-          info.appendChild(sub);
-          wrap.appendChild(cv);
-          wrap.appendChild(info);
-          makeCard(wid, w.city || "Weather", null, null, { span2: true, bodyEl: wrap });
+          const info = document.createElement("div"); info.className = "weather-info";
+          const val = document.createElement("div"); val.className = "widget-value"; val.textContent = w.temp_c != null ? `${w.temp_c.toFixed(1)}°C` : "—";
+          const sub = document.createElement("div"); sub.className = "widget-sub";
+          sub.textContent = `${w.condition || ""}${w.rain_prob != null ? ` · ${w.rain_prob}% rain` : ""}`;
+          info.appendChild(val); info.appendChild(sub); wrap.appendChild(cv); wrap.appendChild(info);
+          outer.appendChild(wrap);
+          const savedH = Number((state.widgetSizes[wid] || {}).height || 0);
+          if (savedH >= 125 && Array.isArray(w.forecast) && w.forecast.length > 1) {
+            const strip = document.createElement("div"); strip.className = "wx-mini-strip";
+            w.forecast.slice(1, 5).forEach((d) => {
+              const cell = document.createElement("div"); cell.className = "wx-mini-day";
+              const dl = document.createElement("span"); dl.textContent = d.day || "";
+              const dcv = document.createElement("canvas"); renderPixelWeather(dcv, d.icon_state || "sunny");
+              const dt = document.createElement("span"); dt.className = "wx-mini-temp"; dt.textContent = `${Math.round(d.low_c)}°/${Math.round(d.high_c)}°`;
+              cell.appendChild(dl); cell.appendChild(dcv); cell.appendChild(dt); strip.appendChild(cell);
+            });
+            outer.appendChild(strip);
+          }
+          makeCard(wid, w.city || "Weather", null, null, { span2: true, actionEl: mkMiniBtn("Expand", () => openWidgetExpand("weather")), bodyEl: outer });
         }
       } else if (wid === "location" && data.location) {
         makeCard(wid, "Location", data.location.time, `${data.location.city} · ${data.location.date}`);
       } else if (wid === "calendar_next" && data.calendar_next) {
         const cal = data.calendar_next;
-        const wrap = document.createElement("div");
-        wrap.className = "widget-events";
-        if (!cal.events || !cal.events.length) {
-          const empty = document.createElement("div");
-          empty.className = "widget-sub";
-          empty.textContent = "No upcoming events";
-          wrap.appendChild(empty);
-        } else {
+        const wrap = document.createElement("div"); wrap.className = "widget-events";
+        if (!cal.events || !cal.events.length) { const empty = document.createElement("div"); empty.className = "widget-sub"; empty.textContent = "No upcoming events"; wrap.appendChild(empty); }
+        else {
           const savedH = Number((state.widgetSizes[wid] || {}).height || 0);
           cal.events.slice(0, savedH >= 130 ? 6 : 3).forEach((ev) => {
-            const line = document.createElement("div");
-            line.className = "widget-ev";
-            const tm = document.createElement("span");
-            tm.className = "widget-ev-time";
-            tm.textContent = (ev.start_iso || "").slice(5, 16).replace("T", " ");
-            const ti = document.createElement("span");
-            ti.textContent = ev.title;
-            line.appendChild(tm);
-            line.appendChild(ti);
-            wrap.appendChild(line);
+            const line = document.createElement("div"); line.className = "widget-ev";
+            const tm = document.createElement("span"); tm.className = "widget-ev-time"; tm.textContent = (ev.start_iso || "").slice(5, 16).replace("T", " ");
+            const ti = document.createElement("span"); ti.textContent = ev.title;
+            line.appendChild(tm); line.appendChild(ti); wrap.appendChild(line);
           });
         }
-        makeCard(wid, `Calendar (${cal.sources_count})`, null, null, { span2: true, bodyEl: wrap });
+        const acts = document.createElement("span"); acts.style.display = "inline-flex"; acts.style.gap = "4px";
+        acts.appendChild(mkMiniBtn("Expand", () => openWidgetExpand("calendar")));
+        acts.appendChild(mkMiniBtn("Open", () => switchView("calendar")));
+        makeCard(wid, `Calendar (${cal.sources_count})`, null, null, { span2: true, actionEl: acts, bodyEl: wrap });
       } else if (wid === "tasks" && data.tasks) {
         const t = data.tasks;
-        const wrap = document.createElement("div");
-        wrap.className = "widget-events";
+        const wrap = document.createElement("div"); wrap.className = "widget-events";
         const todos = Array.isArray(t.todo_items) ? t.todo_items : [];
         const savedSz = state.widgetSizes[wid] || {};
         if (todos.length && (savedSz.span === 2 || Number(savedSz.height || 0) >= 110)) {
           todos.slice(0, 4).forEach((txt) => {
-            const line = document.createElement("div");
-            line.className = "widget-ev";
-            const dot = document.createElement("span");
-            dot.className = "widget-ev-time";
-            dot.textContent = "□";
-            const ti = document.createElement("span");
-            ti.textContent = txt;
-            line.appendChild(dot);
-            line.appendChild(ti);
-            wrap.appendChild(line);
+            const line = document.createElement("div"); line.className = "widget-ev";
+            const dot = document.createElement("span"); dot.className = "widget-ev-time"; dot.textContent = "□";
+            const ti = document.createElement("span"); ti.textContent = txt;
+            line.appendChild(dot); line.appendChild(ti); wrap.appendChild(line);
           });
         }
-        makeCard(wid, "Tasks", `${t.reminders} rem · ${t.checklists_pending} todo`, `${t.notes} note(s)`, wrap.childNodes.length ? { bodyEl: wrap } : {});
+        const acts = document.createElement("span"); acts.style.display = "inline-flex"; acts.style.gap = "4px";
+        acts.appendChild(mkMiniBtn("Expand", () => openWidgetExpand("tasks")));
+        acts.appendChild(mkMiniBtn("Open", () => switchView("tasks")));
+        makeCard(wid, "Tasks", `${t.reminders} rem · ${t.checklists_pending} todo`, `${t.notes} note(s)`, { actionEl: acts, ...(wrap.childNodes.length ? { bodyEl: wrap } : {}) });
       } else if (wid === "tools_status" && data.tools_status) {
         const ts = data.tools_status;
-        const actWrap = document.createElement("span");
-        actWrap.style.display = "inline-flex";
-        actWrap.style.gap = "4px";
-        const expBtn = document.createElement("button");
-        expBtn.type = "button";
-        expBtn.className = "widget-mini-btn";
-        expBtn.textContent = "Expand";
-        expBtn.addEventListener("click", openToolsDrawer);
-        const unBtn = document.createElement("button");
-        unBtn.type = "button";
-        unBtn.className = "widget-mini-btn";
-        unBtn.textContent = "Unload";
-        unBtn.addEventListener("click", async () => {
-          await fetch("/nadia/tools/unload", { method: "POST" });
-          pollWidgets();
-        });
-        actWrap.appendChild(expBtn);
-        actWrap.appendChild(unBtn);
+        const actWrap = document.createElement("span"); actWrap.style.display = "inline-flex"; actWrap.style.gap = "4px";
+        actWrap.appendChild(mkMiniBtn("Expand", openToolsDrawer));
+        actWrap.appendChild(mkMiniBtn("Unload", async () => { await fetch("/nadia/tools/unload", { method: "POST" }); pollWidgets(); }));
         makeCard(wid, "Tools", `${ts.hot} HOT · ${ts.cold} COLD`, `${ts.cold_loaded} cold loaded`, { span2: true, actionEl: actWrap });
       }
     });
@@ -1368,9 +1481,7 @@
           if (t.swap_pressure_warning || idleSec > limit) setMascotState("sleep");
         }
       }
-    } catch (_) {
-      $("healthDot").className = "dot";
-    }
+    } catch (_) { $("healthDot").className = "dot"; }
   };
 
   // --- Chat Send ---
@@ -1378,12 +1489,8 @@
     const text = (rawText || "").trim();
     if (!text || state.busy) return;
     if (state.activeView !== "chat") switchView("chat");
-    state.lastActivity = Date.now();
-    state.previewing = false;
-    state.busy = true;
-    speech.stop();
-    $("btnStop").classList.remove("hidden");
-    $("btnSend").disabled = true;
+    state.lastActivity = Date.now(); state.previewing = false; state.busy = true;
+    speech.stop(); $("btnStop").classList.remove("hidden"); $("btnSend").disabled = true;
 
     addMessage("user", text);
     const msgsToSend = [...state.messages, { role: "user", content: text }];
@@ -1391,74 +1498,41 @@
 
     const assistantEl = addMessage("assistant", "");
     const textNode = document.createTextNode("");
-    assistantEl.textContent = "";
-    assistantEl.appendChild(textNode);
+    assistantEl.textContent = ""; assistantEl.appendChild(textNode);
 
     const addon = ($("inpPersonaAddon").value || "").trim();
-    const apiMessages = addon
-      ? [{ role: "system", content: `Your name is ${$("personaTitle").textContent}. ${addon}` }, ...msgsToSend]
-      : msgsToSend;
-
+    const apiMessages = addon ? [{ role: "system", content: `Your name is ${$("personaTitle").textContent}. ${addon}` }, ...msgsToSend] : msgsToSend;
     setMascotState("thinking");
-    let full = "";
-    let speakBuf = "";
-    const autoSpeak = state.autoSpeak;
-    const ctrl = new AbortController();
-    state.abortCtrl = ctrl;
+    let full = ""; let speakBuf = ""; const autoSpeak = state.autoSpeak;
+    const ctrl = new AbortController(); state.abortCtrl = ctrl;
 
     try {
       const resp = await fetch("/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: ctrl.signal,
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
         body: JSON.stringify({
           model: ($("telModel") && $("telModel").textContent) || state.activeModel || "local",
-          messages: apiMessages,
-          stream: true,
-          web_search: state.searchMode,
-          assistant_tools: true,
-          use_default_prompt: !addon,
-          optical_recall: state.opticalRecall,
-          optical_ocr: state.opticalOcr,
-          optical_session_id: "companion",
-          nadia_ui_events: true,
+          messages: apiMessages, stream: true, web_search: state.searchMode, assistant_tools: true,
+          use_default_prompt: !addon, optical_recall: state.opticalRecall, optical_ocr: state.opticalOcr,
+          optical_session_id: "companion", nadia_ui_events: true,
         }),
       });
-      if (!resp.ok || !resp.body) {
-        textNode.nodeValue = `Error (${resp.status}): ${(await resp.text()).slice(0, 240)}`;
-        return;
-      }
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let pending = "";
+      if (!resp.ok || !resp.body) { textNode.nodeValue = `Error (${resp.status}): ${(await resp.text()).slice(0, 240)}`; return; }
+      const reader = resp.body.getReader(); const decoder = new TextDecoder(); let pending = "";
       while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+        const { done, value } = await reader.read(); if (done) break;
         pending += decoder.decode(value, { stream: true });
-        const lines = pending.split("\n");
-        pending = lines.pop() || "";
+        const lines = pending.split("\n"); pending = lines.pop() || "";
         for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith("data: ")) continue;
-          const payload = line.slice(6).trim();
-          if (payload === "[DONE]") continue;
-          let obj = null;
-          try { obj = JSON.parse(payload); } catch (_) { continue; }
+          const line = rawLine.trim(); if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6).trim(); if (payload === "[DONE]") continue;
+          let obj = null; try { obj = JSON.parse(payload); } catch (_) { continue; }
           if (obj.nadia_state) { setMascotState(obj.nadia_state, obj.detail); continue; }
           if (obj.nadia_meta) { appendMeta(assistantEl, obj.nadia_meta); continue; }
           if (obj.nadia_tool_call) { appendMeta(assistantEl, { tool: { tool: obj.nadia_tool_call } }); continue; }
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content;
           if (delta) {
-            full += delta;
-            textNode.nodeValue = full;
-            $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
-            if (autoSpeak) {
-              speakBuf += delta;
-              let s = null;
-              [s, speakBuf] = extractSentence(speakBuf);
-              if (s) speech.enqueue(s);
-            }
+            full += delta; textNode.nodeValue = full; $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
+            if (autoSpeak) { speakBuf += delta; let s = null; [s, speakBuf] = extractSentence(speakBuf); if (s) speech.enqueue(s); }
           }
         }
       }
@@ -1468,18 +1542,14 @@
         renderMessageText(assistantEl, full);
         if (metaEl) assistantEl.appendChild(metaEl);
         state.messages.push({ role: "assistant", content: full });
-        await persistCurrentConversation();
-        pollWidgets();
+        await persistCurrentConversation(); pollWidgets();
       }
     } catch (err) {
       if (err.name === "AbortError") textNode.nodeValue = full || "(Stopped)";
       else textNode.nodeValue = `Request error: ${err.message}`;
     } finally {
-      state.busy = false;
-      state.abortCtrl = null;
-      state.lastActivity = Date.now();
-      $("btnStop").classList.add("hidden");
-      $("btnSend").disabled = false;
+      state.busy = false; state.abortCtrl = null; state.lastActivity = Date.now();
+      $("btnStop").classList.add("hidden"); $("btnSend").disabled = false;
       if (!state.speakingAudio && !mic.recording) setMascotState("idle");
     }
   };
@@ -1489,12 +1559,9 @@
     setMascotState("searching", "Archiving chat to PNG…");
     try {
       const r = await fetch("/nadia/archive/render", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          session_id: "companion",
-          turn_range: `1-${state.messages.length}`,
-          turns: state.messages,
+          session_id: "companion", turn_range: `1-${state.messages.length}`, turns: state.messages,
           tags: ["companion", "chat", state.currentConvTitle.toLowerCase()],
           summary: state.messages.map((m) => m.content).join(" | ").slice(0, 500),
         }),
@@ -1502,41 +1569,25 @@
       const d = await r.json();
       addMessage("system-note", `Archived ${d.count || 0} PNG page(s) to optical memory.`);
       if (state.activeView === "memory") loadMemoryView();
-    } catch (err) {
-      addMessage("system-note", `Archive error: ${err.message}`);
-    } finally {
-      setMascotState("idle");
-    }
+    } catch (err) { addMessage("system-note", `Archive error: ${err.message}`); }
+    finally { setMascotState("idle"); }
   };
 
   const savePrefs = async () => {
     const payload = {
-      mascot_id: $("selMascot").value,
-      theme_id: $("selTheme").value,
-      accessory: $("selAccessory").value,
+      mascot_id: $("selMascot").value, theme_id: $("selTheme").value, accessory: $("selAccessory").value,
       persona_name: ($("inpPersonaName").value || "Mochi").trim(),
       persona_prompt_addon: ($("inpPersonaAddon").value || "").trim(),
-      auto_speak: state.autoSpeak,
-      web_search_mode: state.searchMode,
-      optical_recall: state.opticalRecall,
-      optical_ocr: state.opticalOcr,
+      auto_speak: state.autoSpeak, web_search_mode: state.searchMode,
+      optical_recall: state.opticalRecall, optical_ocr: state.opticalOcr,
       sleep_after_s: Number($("inpSleep").value) || 90,
-      widgets: state.widgets,
-      widget_sizes: state.widgetSizes,
+      widgets: state.widgets, widget_sizes: state.widgetSizes,
       widget_location: ($("inpWidgetCity").value || "").trim(),
-      right_dock_open: state.rightDockOpen,
-      left_rail_collapsed: state.leftRailCollapsed,
+      right_dock_open: state.rightDockOpen, left_rail_collapsed: state.leftRailCollapsed,
+      always_show_mascot: state.alwaysShowMascot,
     };
-    const r = await fetch("/nadia/ui/prefs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (r.ok) {
-      setPersonaName(payload.persona_name);
-      closeAllDrawers();
-      pollWidgets(true);
-    }
+    const r = await fetch("/nadia/ui/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (r.ok) { setPersonaName(payload.persona_name); applyLayoutState(); closeAllDrawers(); pollWidgets(true); }
   };
 
   const init = async () => {
@@ -1545,11 +1596,8 @@
       fetch("/nadia/ui/mascots").then((r) => r.json()),
       fetch("/nadia/ui/prefs").then((r) => r.json()),
     ]);
-    state.themes = thData.themes || [];
-    state.accessories = thData.accessories || [];
-    state.mascots = mData.mascots || [];
-    state.prefs = pr;
-
+    state.themes = thData.themes || []; state.accessories = thData.accessories || [];
+    state.mascots = mData.mascots || []; state.prefs = pr;
     state.mascots.forEach((m) => $("selMascot").add(new Option(m.builtin ? m.name : `${m.name} (custom)`, m.id)));
     state.themes.forEach((t) => $("selTheme").add(new Option(t.name, t.id)));
     state.accessories.forEach((a) => $("selAccessory").add(new Option(a.name, a.id)));
@@ -1560,15 +1608,12 @@
     $("inpPersonaName").value = pr.persona_name || "Mochi";
     setPersonaName(pr.persona_name || "Mochi");
     $("inpPersonaAddon").value = pr.persona_prompt_addon || "";
-    state.autoSpeak = Boolean(pr.auto_speak);
-    state.opticalRecall = Boolean(pr.optical_recall);
-    state.opticalOcr = Boolean(pr.optical_ocr);
-    state.widgets = Array.isArray(pr.widgets) && pr.widgets.length
-      ? pr.widgets
-      : ["model_speed", "ram", "cpu", "calendar_next"];
+    state.autoSpeak = Boolean(pr.auto_speak); state.opticalRecall = Boolean(pr.optical_recall); state.opticalOcr = Boolean(pr.optical_ocr);
+    state.widgets = Array.isArray(pr.widgets) && pr.widgets.length ? pr.widgets : ["model_speed", "ram", "cpu", "calendar_next"];
     state.widgetSizes = (pr.widget_sizes && typeof pr.widget_sizes === "object") ? pr.widget_sizes : {};
     state.rightDockOpen = pr.right_dock_open !== false;
     state.leftRailCollapsed = Boolean(pr.left_rail_collapsed);
+    state.alwaysShowMascot = pr.always_show_mascot !== false;
     $("inpWidgetCity").value = pr.widget_location || "";
     $("inpSleep").value = pr.sleep_after_s || 90;
 
@@ -1587,7 +1632,6 @@
     if (qp.get("acc")) { $("selAccessory").value = qp.get("acc"); mascot.setAccessory(qp.get("acc")); }
     if (qp.get("persona")) setPersonaName(qp.get("persona"));
     if (qp.get("state")) { state.previewing = true; setMascotState(qp.get("state"), qp.get("detail") || undefined); }
-    if (qp.get("drawer") === "1") { closeAllDrawers(); $("drawer").classList.remove("hidden"); $("drawerBackdrop").classList.remove("hidden"); }
 
     syncHeroVisibility();
     await refreshConversations();
@@ -1596,234 +1640,152 @@
     if (qp.get("ask")) sendMessage(qp.get("ask"));
   };
 
-  // --- Wire Navigation Rail & Layout Toggles ---
-  document.querySelectorAll(".rail-nav .rail-item").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
-  });
-  $("btnToggleLeftRail").addEventListener("click", () => {
-    state.leftRailCollapsed = !state.leftRailCollapsed;
-    applyLayoutState();
-    persistLayoutPrefs();
-  });
+  // --- Wire Navigation, Mascot, Calendar, Tasks, Tools & Drawers ---
+  document.querySelectorAll(".rail-nav .rail-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+  $("btnToggleLeftRail").addEventListener("click", () => { state.leftRailCollapsed = !state.leftRailCollapsed; applyLayoutState(); persistLayoutPrefs(); });
   $("btnMobileMenu").addEventListener("click", () => $("leftRail").classList.toggle("mobile-open"));
-  $("btnToggleRightDock").addEventListener("click", () => {
-    state.rightDockOpen = !state.rightDockOpen;
-    applyLayoutState();
-    persistLayoutPrefs();
-  });
-  $("btnCloseRightDock").addEventListener("click", () => {
-    state.rightDockOpen = false;
-    applyLayoutState();
-    persistLayoutPrefs();
-  });
+  $("btnToggleRightDock").addEventListener("click", () => { state.rightDockOpen = !state.rightDockOpen; applyLayoutState(); persistLayoutPrefs(); });
+  $("btnCloseRightDock").addEventListener("click", () => { state.rightDockOpen = false; applyLayoutState(); persistLayoutPrefs(); });
+  $("btnFloatOpenDock").addEventListener("click", (e) => { e.stopPropagation(); state.rightDockOpen = true; applyLayoutState(); persistLayoutPrefs(); });
+  const toggleAlwaysMascot = async () => { state.alwaysShowMascot = !state.alwaysShowMascot; applyLayoutState(); await persistLayoutPrefs(); };
+  $("btnAlwaysMascot").addEventListener("click", toggleAlwaysMascot);
+  $("btnAlwaysMascotWidgets").addEventListener("click", toggleAlwaysMascot);
+
   $("btnQuickTheme").addEventListener("click", async () => {
     if (!state.themes.length) return;
     const curIdx = state.themes.findIndex((t) => t.id === $("selTheme").value);
     const next = state.themes[(curIdx + 1) % state.themes.length];
-    $("selTheme").value = next.id;
-    applyTheme(next.id);
-    await persistLayoutPrefs({ theme_id: next.id });
+    $("selTheme").value = next.id; applyTheme(next.id); await persistLayoutPrefs({ theme_id: next.id });
   });
-  $("inpRailSearch").addEventListener("input", () => {
-    state.railSearchQuery = $("inpRailSearch").value;
-    renderRailChats();
-  });
+  $("inpRailSearch").addEventListener("input", () => { state.railSearchQuery = $("inpRailSearch").value; renderRailChats(); });
+  document.querySelectorAll(".starter-chip").forEach((b) => b.addEventListener("click", () => sendMessage(b.dataset.prompt)));
 
-  // Hero starter chips
-  document.querySelectorAll(".starter-chip").forEach((b) => {
-    b.addEventListener("click", () => sendMessage(b.dataset.prompt));
-  });
-
-  // Composer auto-resize & events
-  $("promptInput").addEventListener("input", () => {
-    const ta = $("promptInput");
-    ta.style.height = "auto";
-    ta.style.height = `${Math.min(140, ta.scrollHeight)}px`;
-  });
-  $("chatForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = $("promptInput").value;
-    $("promptInput").value = "";
-    $("promptInput").style.height = "auto";
-    sendMessage(val);
-  });
+  // Composer
+  $("promptInput").addEventListener("input", () => { const ta = $("promptInput"); ta.style.height = "auto"; ta.style.height = `${Math.min(140, ta.scrollHeight)}px`; });
+  $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("promptInput").value; $("promptInput").value = ""; $("promptInput").style.height = "auto"; sendMessage(v); });
   $("promptInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      const val = $("promptInput").value;
-      $("promptInput").value = "";
-      $("promptInput").style.height = "auto";
-      sendMessage(val);
-    }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const v = $("promptInput").value; $("promptInput").value = ""; $("promptInput").style.height = "auto"; sendMessage(v); }
   });
   $("btnStop").addEventListener("click", () => { if (state.abortCtrl) state.abortCtrl.abort(); speech.stop(); });
   $("btnQuickModel").addEventListener("click", (e) => { e.stopPropagation(); toggleQuickModelMenu(); });
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".model-picker-wrap")) $("quickModelMenu").classList.add("hidden");
-  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".model-picker-wrap")) $("quickModelMenu").classList.add("hidden"); });
 
   $("btnAutoSpeak").addEventListener("click", () => { state.autoSpeak = !state.autoSpeak; setPressed($("btnAutoSpeak"), state.autoSpeak); });
   $("btnOptical").addEventListener("click", () => { state.opticalRecall = !state.opticalRecall; setPressed($("btnOptical"), state.opticalRecall); });
   $("btnOcr").addEventListener("click", () => { state.opticalOcr = !state.opticalOcr; setPressed($("btnOcr"), state.opticalOcr); });
   $("segSearch").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => setSearchMode(b.dataset.mode)));
 
-  // Calendar View wiring
-  $("calRangeBar").querySelectorAll(".seg-btn").forEach((b) => {
+  // Google Calendar controls
+  $("btnCalToggleCreate").addEventListener("click", () => {
+    $("calCreatePanel").classList.toggle("hidden");
+    if (!$("calCreatePanel").classList.contains("hidden") && !$("inpNewEvStart").value) {
+      $("inpNewEvStart").value = `${isoDate(new Date())} 09:00`;
+      $("inpNewEvTitle").focus();
+    }
+  });
+  $("btnCalCancelCreate").addEventListener("click", () => $("calCreatePanel").classList.add("hidden"));
+  $("btnCloseCalPop").addEventListener("click", () => $("calEventPopover").classList.add("hidden"));
+  $("btnCalToday").addEventListener("click", () => { state.calCursor = new Date(); loadCalendarView(); });
+  $("btnCalPrev").addEventListener("click", () => {
+    const c = state.calCursor;
+    if (state.calMode === "month") state.calCursor = new Date(c.getFullYear(), c.getMonth() - 1, 1);
+    else if (state.calMode === "week") state.calCursor = new Date(c.getFullYear(), c.getMonth(), c.getDate() - 7);
+    else state.calCursor = new Date(c.getFullYear(), c.getMonth(), c.getDate() - 1);
+    loadCalendarView();
+  });
+  $("btnCalNext").addEventListener("click", () => {
+    const c = state.calCursor;
+    if (state.calMode === "month") state.calCursor = new Date(c.getFullYear(), c.getMonth() + 1, 1);
+    else if (state.calMode === "week") state.calCursor = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 7);
+    else state.calCursor = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1);
+    loadCalendarView();
+  });
+  $("calViewModeBar").querySelectorAll(".seg-btn").forEach((b) => {
     b.addEventListener("click", () => {
-      state.calRange = b.dataset.range;
-      $("calRangeBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.range === state.calRange));
+      state.calMode = b.dataset.mode;
+      $("calViewModeBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.mode === state.calMode));
       loadCalendarView();
     });
   });
   $("formAddCalEvent").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const title = $("inpNewEvTitle").value.trim();
-    const start = $("inpNewEvStart").value.trim();
+    const title = $("inpNewEvTitle").value.trim(); const start = $("inpNewEvStart").value.trim();
     const duration_minutes = Number($("inpNewEvDur").value) || 60;
+    const location = ($("inpNewEvLoc").value || "").trim();
     if (!title || !start) return;
-    await fetch("/nadia/ui/calendar/events", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, start, duration_minutes }),
-    });
-    $("inpNewEvTitle").value = "";
-    $("inpNewEvStart").value = "";
-    loadCalendarView();
-    pollWidgets();
-  });
-  $("btnMergeCalEvents").addEventListener("click", async () => {
-    const r = await (await fetch("/nadia/ui/calendar/merge", { method: "POST" })).json();
-    $("calViewStatus").textContent = r.summary || "Checked overlaps.";
-    loadCalendarView();
-    pollWidgets();
+    await fetch("/nadia/ui/calendar/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, start, duration_minutes, location }) });
+    $("inpNewEvTitle").value = ""; $("inpNewEvStart").value = ""; $("inpNewEvLoc").value = "";
+    $("calCreatePanel").classList.add("hidden");
+    loadCalendarView(); pollWidgets();
   });
   $("btnCalOpenIntegrations").addEventListener("click", () => openSettings("integrations"));
 
-  // Tasks & Notes View wiring
+  // Tasks & Notes View
   $("formAddTask").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const text = $("inpNewTask").value.trim();
-    const kind = $("selNewTaskKind").value;
-    if (!text) return;
-    await fetch("/nadia/ui/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind, text }),
-    });
-    $("inpNewTask").value = "";
-    loadTasksView();
-    pollWidgets();
+    e.preventDefault(); const text = $("inpNewTask").value.trim(); const kind = $("selNewTaskKind").value; if (!text) return;
+    await fetch("/nadia/ui/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, text }) });
+    $("inpNewTask").value = ""; loadTasksView(); pollWidgets();
   });
   $("formAddNote").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const text = $("inpNewNote").value.trim();
-    if (!text) return;
-    await fetch("/nadia/ui/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "note", text }),
-    });
-    $("inpNewNote").value = "";
-    loadTasksView();
-    pollWidgets();
+    e.preventDefault(); const text = $("inpNewNote").value.trim(); if (!text) return;
+    await fetch("/nadia/ui/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "note", text }) });
+    $("inpNewNote").value = ""; loadTasksView(); pollWidgets();
   });
 
-  // View Tools & Models wiring
-  $("inpViewToolsSearch").addEventListener("input", () => {
-    state.viewToolsQuery = $("inpViewToolsSearch").value;
+  // Tools, Models & Memory Views
+  $("inpViewToolsSearch").addEventListener("input", () => { state.viewToolsQuery = $("inpViewToolsSearch").value; renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), false); });
+  $("viewToolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
+    state.viewToolsFilter = b.dataset.filter;
+    $("viewToolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.viewToolsFilter));
     renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), false);
-  });
-  $("viewToolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      state.viewToolsFilter = b.dataset.filter;
-      $("viewToolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.viewToolsFilter));
-      renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), false);
-    });
-  });
-  $("btnViewUnloadCold").addEventListener("click", async () => {
-    await fetch("/nadia/tools/unload", { method: "POST" });
-    renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true);
-    pollWidgets();
-  });
+  }));
+  $("btnViewUnloadCold").addEventListener("click", async () => { await fetch("/nadia/tools/unload", { method: "POST" }); renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true); pollWidgets(); });
   $("btnViewAddTool").addEventListener("click", () => openSettings("tools"));
   $("btnRefreshModels").addEventListener("click", () => loadModelsInto($("viewModelsList"), $("viewModelsNote")));
   $("btnMemArchive").addEventListener("click", archiveCurrentChat);
 
-  // Tools & Widgets Search (Drawers)
-  $("inpToolsModalSearch").addEventListener("input", () => {
-    state.toolsModalQuery = $("inpToolsModalSearch").value;
-    renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), false);
-  });
-  $("inpSettingsToolsSearch").addEventListener("input", () => {
-    state.settingsToolsQuery = $("inpSettingsToolsSearch").value;
+  // Drawer Tools & Widgets search
+  $("inpToolsModalSearch").addEventListener("input", () => { state.toolsModalQuery = $("inpToolsModalSearch").value; renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), false); });
+  $("inpSettingsToolsSearch").addEventListener("input", () => { state.settingsToolsQuery = $("inpSettingsToolsSearch").value; renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), false); });
+  $("settingsToolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
+    state.settingsToolsFilter = b.dataset.filter;
+    $("settingsToolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.settingsToolsFilter));
     renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), false);
-  });
-  $("settingsToolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      state.settingsToolsFilter = b.dataset.filter;
-      $("settingsToolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.settingsToolsFilter));
-      renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), false);
-    });
-  });
-  $("inpWidgetsSearch").addEventListener("input", () => {
-    state.widgetsSearchQuery = $("inpWidgetsSearch").value;
-    renderSettingsWidgetsTab();
-  });
-  $("btnSaveWidgetCity").addEventListener("click", async () => {
-    await persistLayoutPrefs();
-    pollWidgets(true);
-    addMessage("system-note", `Weather city updated to '${($("inpWidgetCity").value || "").trim() || "auto"}'.`);
-  });
-  $("btnResetWidgetSizes").addEventListener("click", async () => {
-    state.widgetSizes = {};
-    await persistLayoutPrefs();
-    renderSettingsWidgetsTab();
-    pollWidgets();
-  });
+  }));
+  $("inpWidgetsSearch").addEventListener("input", () => { state.widgetsSearchQuery = $("inpWidgetsSearch").value; renderSettingsWidgetsTab(); });
+  $("btnSaveWidgetCity").addEventListener("click", async () => { await persistLayoutPrefs(); pollWidgets(true); addMessage("system-note", `Weather city updated to '${($("inpWidgetCity").value || "").trim() || "auto"}'.`); });
+  $("btnResetWidgetSizes").addEventListener("click", async () => { state.widgetSizes = {}; await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets(); });
 
-  // Mic / Voice
+  // Voice
   $("btnMic").addEventListener("click", async () => {
     state.lastActivity = Date.now();
     if (!mic.recording) {
       speech.stop();
-      try {
-        await mic.start();
-        $("btnMic").classList.add("recording");
-        $("btnMic").textContent = "Stop";
-        setMascotState("listening");
-      } catch (err) {
-        addMessage("system-note", `Microphone error: ${err.message}`);
-      }
+      try { await mic.start(); $("btnMic").classList.add("recording"); $("btnMic").textContent = "Stop"; setMascotState("listening"); }
+      catch (err) { addMessage("system-note", `Microphone error: ${err.message}`); }
       return;
     }
-    $("btnMic").classList.remove("recording");
-    $("btnMic").textContent = "Talk";
-    setMascotState("thinking", "Transcribing speech…");
-    const wav = await mic.stop();
-    if (!wav) return setMascotState("idle");
+    $("btnMic").classList.remove("recording"); $("btnMic").textContent = "Talk"; setMascotState("thinking", "Transcribing speech…");
+    const wav = await mic.stop(); if (!wav) return setMascotState("idle");
     try {
       const r = await fetch("/nadia/voice/transcribe-bytes", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
       const data = await r.json();
       if (!r.ok) { addMessage("system-note", `STT unavailable: ${data.detail || r.status}`); return setMascotState("idle"); }
       if (!data.speech_detected || !data.text) return setMascotState("idle", "No speech detected (VAD gated).");
       sendMessage(data.text);
-    } catch (err) {
-      addMessage("system-note", `STT error: ${err.message}`);
-      setMascotState("idle");
-    }
+    } catch (err) { addMessage("system-note", `STT error: ${err.message}`); setMascotState("idle"); }
   });
 
   const petMascot = () => {
-    state.lastActivity = Date.now();
-    state.previewing = false;
-    $("mascotCard").classList.add("wiggle");
-    setTimeout(() => $("mascotCard").classList.remove("wiggle"), 220);
+    state.lastActivity = Date.now(); state.previewing = false;
+    $("mascotCard").classList.add("wiggle"); setTimeout(() => $("mascotCard").classList.remove("wiggle"), 220);
     if (mascot.state === "sleep") setMascotState("idle", "Awake and ready!");
   };
   $("mascotCard").addEventListener("click", petMascot);
   if ($("heroMascotCanvas")) $("heroMascotCanvas").addEventListener("click", petMascot);
+  if ($("floatingMascot")) $("floatingMascot").addEventListener("click", petMascot);
 
-  // Drawers & Top Actions
+  // Drawers
   const openCustomize = () => { closeAllDrawers(); $("drawer").classList.remove("hidden"); $("drawerBackdrop").classList.remove("hidden"); };
   $("btnCustomize").addEventListener("click", openCustomize);
   $("btnCustomizeDock").addEventListener("click", openCustomize);
@@ -1834,6 +1796,7 @@
   $("btnChats").addEventListener("click", openChatsDrawer);
   $("btnCloseChats").addEventListener("click", closeAllDrawers);
   $("btnCloseTools").addEventListener("click", closeAllDrawers);
+  $("btnCloseWidgetExpand").addEventListener("click", closeAllDrawers);
   $("drawerBackdrop").addEventListener("click", closeAllDrawers);
   $("btnNewTop").addEventListener("click", startNewConversation);
   $("btnNewChatRail").addEventListener("click", startNewConversation);
@@ -1843,25 +1806,18 @@
   $("btnRefreshAudit").addEventListener("click", loadAuditTab);
 
   $("settingsTabs").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => switchSettingsTab(b.dataset.tab)));
-  $("toolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      state.toolsFilter = b.dataset.filter;
-      $("toolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.toolsFilter));
-      renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), false);
-    });
-  });
-  $("btnUnloadAllModal").addEventListener("click", async () => {
-    await fetch("/nadia/tools/unload", { method: "POST" });
-    renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), true);
-    pollWidgets();
-  });
+  $("toolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
+    state.toolsFilter = b.dataset.filter;
+    $("toolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.toolsFilter));
+    renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), false);
+  }));
+  $("btnUnloadAllModal").addEventListener("click", async () => { await fetch("/nadia/tools/unload", { method: "POST" }); renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), true); pollWidgets(); });
   $("btnOpenAddTool").addEventListener("click", () => openSettings("tools"));
 
-  // Custom Tool Save & Local AI Generator
+  // Custom tools & AI generator
   $("btnSaveCt").addEventListener("click", async () => {
     const payload = {
-      name: ($("inpCtName").value || "").trim(),
-      kind: $("selCtKind").value,
+      name: ($("inpCtName").value || "").trim(), kind: $("selCtKind").value,
       description: ($("inpCtDesc").value || "").trim() || "Custom tool",
       params: ($("inpCtParams").value || "").split(",").map((x) => x.trim()).filter(Boolean),
       expression: $("selCtKind").value === "formula" ? ($("inpCtExpr").value || "").trim() : "",
@@ -1869,48 +1825,29 @@
       template: ($("inpCtTemplate").value || "").trim(),
       keywords: [($("inpCtName").value || "").trim().replace(/_/g, " ")].filter(Boolean),
     };
-    const r = await fetch("/nadia/ui/tools/custom", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const r = await fetch("/nadia/ui/tools/custom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const d = await r.json();
     $("genToolStatus").textContent = r.ok ? `Saved custom tool '${d.tool.name}'!` : `Error: ${d.detail}`;
-    if (r.ok) {
-      renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), true);
-      pollWidgets();
-    }
+    if (r.ok) { renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), true); pollWidgets(); }
   });
-
   $("btnGenTool").addEventListener("click", async () => {
-    const idea = ($("inpToolIdea").value || "").trim();
-    if (!idea) return;
+    const idea = ($("inpToolIdea").value || "").trim(); if (!idea) return;
     $("genToolStatus").textContent = "Generating safe tool draft with local model…";
     try {
-      const r = await fetch("/nadia/ui/tools/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea }),
-      });
+      const r = await fetch("/nadia/ui/tools/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea }) });
       const d = await r.json();
       if (!r.ok) { $("genToolStatus").textContent = `Draft failed: ${d.detail}`; return; }
       const t = d.tool;
-      $("inpCtName").value = t.name || "";
-      $("selCtKind").value = t.kind || "formula";
-      $("inpCtDesc").value = t.description || "";
+      $("inpCtName").value = t.name || ""; $("selCtKind").value = t.kind || "formula"; $("inpCtDesc").value = t.description || "";
       $("inpCtParams").value = (t.params || []).join(", ");
       $("inpCtExpr").value = t.kind === "http_get" ? (t.url_template || "") : (t.expression || "");
       $("inpCtTemplate").value = t.template || "";
       $("genToolStatus").textContent = `Draft ready for '${t.name}' — review and click Save Custom Tool!`;
-    } catch (err) {
-      $("genToolStatus").textContent = `Error: ${err.message}`;
-    }
+    } catch (err) { $("genToolStatus").textContent = `Error: ${err.message}`; }
   });
 
-  // Customize controls
   $("selMascot").addEventListener("change", async () => {
-    const id = $("selMascot").value;
-    await loadPackAndApply(id);
+    const id = $("selMascot").value; await loadPackAndApply(id);
     const meta = state.mascots.find((m) => m.id === id);
     if (meta) {
       if (meta.default_theme) { $("selTheme").value = meta.default_theme; applyTheme(meta.default_theme); }
@@ -1922,31 +1859,13 @@
   $("btnSavePrefs").addEventListener("click", savePrefs);
 
   $("btnAddCal").addEventListener("click", async () => {
-    const name = ($("inpCalName").value || "").trim();
-    const provider = $("selCalProvider").value;
-    const url = ($("inpCalUrl").value || "").trim();
+    const name = ($("inpCalName").value || "").trim(); const provider = $("selCalProvider").value; const url = ($("inpCalUrl").value || "").trim();
     if (!name) return;
-    const r = await fetch("/nadia/ui/calendars", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, provider, url }),
-    });
-    if (r.ok) {
-      $("inpCalName").value = "";
-      $("inpCalUrl").value = "";
-      loadCalendarSources();
-      pollWidgets();
-      addMessage("system-note", `Connected calendar '${name}' (${provider}).`);
-    }
+    const r = await fetch("/nadia/ui/calendars", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, provider, url }) });
+    if (r.ok) { $("inpCalName").value = ""; $("inpCalUrl").value = ""; loadCalendarSources(); pollWidgets(); addMessage("system-note", `Connected calendar '${name}' (${provider}).`); }
   });
-  $("btnCalGuide").addEventListener("click", () => {
-    closeAllDrawers();
-    sendMessage("Can you help me connect to my Google Calendar?");
-  });
-
-  $("statePreviewRow").querySelectorAll("button").forEach((b) => {
-    b.addEventListener("click", () => { state.previewing = true; setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`); });
-  });
+  $("btnCalGuide").addEventListener("click", () => { closeAllDrawers(); sendMessage("Can you help me connect to my Google Calendar?"); });
+  $("statePreviewRow").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.previewing = true; setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`); }));
 
   init();
 })();

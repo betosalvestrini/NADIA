@@ -169,39 +169,59 @@
         </div>
       </section>
 
-      <!-- View 2: Calendar -->
+      <!-- View 2: Google Calendar Default UI -->
       <section class="workspace-view hidden" id="viewCalendar" aria-label="Calendar view">
-        <div class="view-inner">
-          <div class="view-header">
-            <div>
-              <h2>Calendar</h2>
-              <p class="hint">Local &amp; connected calendars, conflict merging, and quick scheduling.</p>
+        <div class="gcal-wrap">
+          <div class="gcal-toolbar">
+            <div class="gcal-toolbar-left">
+              <button type="button" id="btnCalToggleCreate" class="pill-btn primary-soft">+ Create</button>
+              <button type="button" id="btnCalToday" class="pill-btn">Today</button>
+              <div class="gcal-nav-arrows">
+                <button type="button" id="btnCalPrev" class="icon-btn" aria-label="Previous period">‹</button>
+                <button type="button" id="btnCalNext" class="icon-btn" aria-label="Next period">›</button>
+              </div>
+              <h2 class="gcal-period-title" id="calPeriodTitle">December 2026</h2>
             </div>
-            <div class="head-actions">
-              <button type="button" id="btnMergeCalEvents" class="pill-btn">Merge Overlaps</button>
-              <button type="button" id="btnCalOpenIntegrations" class="pill-btn primary-soft">Connect Calendar</button>
+            <div class="gcal-toolbar-right">
+              <div class="segmented" id="calViewModeBar">
+                <button type="button" class="seg-btn" data-mode="month" aria-pressed="true">Month</button>
+                <button type="button" class="seg-btn" data-mode="week" aria-pressed="false">Week</button>
+                <button type="button" class="seg-btn" data-mode="day" aria-pressed="false">Day</button>
+                <button type="button" class="seg-btn" data-mode="schedule" aria-pressed="false">Schedule</button>
+              </div>
+              <button type="button" id="btnCalOpenIntegrations" class="pill-btn subtle">Connect</button>
             </div>
           </div>
 
-          <div class="filter-row">
-            <div class="segmented" id="calRangeBar">
-              <button type="button" class="seg-btn" data-range="upcoming" aria-pressed="true">Upcoming</button>
-              <button type="button" class="seg-btn" data-range="today" aria-pressed="false">Today</button>
-              <button type="button" class="seg-btn" data-range="tomorrow" aria-pressed="false">Tomorrow</button>
-              <button type="button" class="seg-btn" data-range="week" aria-pressed="false">Week</button>
-            </div>
+          <!-- Compact Hidden Create Event Popover -->
+          <div class="gcal-create-panel hidden" id="calCreatePanel">
+            <form class="inline-form" id="formAddCalEvent">
+              <input type="text" id="inpNewEvTitle" class="search-input" placeholder="Add title" required />
+              <input type="text" id="inpNewEvStart" class="search-input" placeholder="e.g., 2026-12-28 12:00" required />
+              <input type="number" id="inpNewEvDur" class="search-input dur-input" value="60" min="5" max="720" title="Duration (minutes)" />
+              <input type="text" id="inpNewEvLoc" class="search-input" placeholder="Location (optional)" />
+              <button type="submit" id="btnAddCalEvent" class="pill-btn primary-soft">Save</button>
+              <button type="button" id="btnCalCancelCreate" class="icon-btn">Cancel</button>
+            </form>
+          </div>
+
+          <div class="gcal-subbar">
+            <div id="calViewSources" class="chip-strip"></div>
             <span class="hint" id="calViewStatus"></span>
           </div>
 
-          <form class="view-card inline-form" id="formAddCalEvent">
-            <input type="text" id="inpNewEvTitle" class="search-input" placeholder="Event title (e.g., Lunch with sister)" required />
-            <input type="text" id="inpNewEvStart" class="search-input" placeholder="When (e.g., tomorrow 12:00)" required />
-            <input type="number" id="inpNewEvDur" class="search-input dur-input" value="60" min="5" max="720" title="Duration (minutes)" />
-            <button type="submit" id="btnAddCalEvent" class="pill-btn primary-soft">+ Add</button>
-          </form>
+          <div class="gcal-stage" id="calGridStage"></div>
+        </div>
 
-          <div id="calViewSources" class="chip-strip"></div>
-          <div id="calViewEvents" class="view-list"></div>
+        <!-- Compact Event Detail Popover -->
+        <div class="gcal-popover hidden" id="calEventPopover" role="dialog" aria-label="Event details">
+          <div class="gcal-popover-head">
+            <strong id="calPopTitle"></strong>
+            <button type="button" id="btnCloseCalPop" class="icon-btn">✕</button>
+          </div>
+          <div class="hint" id="calPopTime"></div>
+          <div class="hint" id="calPopMeta"></div>
+          <div class="cal-btn-row" id="calPopActions"></div>
         </div>
       </section>
 
@@ -341,6 +361,25 @@
     </aside>
   </div>
 
+  <!-- Always-Visible Floating Mascot Buddy (shown when right dock is closed) -->
+  <div class="floating-mascot hidden" id="floatingMascot" title="Click to pet or wake!">
+    <span class="float-state-badge" id="floatStateBadge">idle</span>
+    <canvas id="floatMascotCanvas" width="76" height="76"></canvas>
+    <button type="button" id="btnFloatOpenDock" class="float-dock-btn" title="Open Companion &amp; Widgets dock">Dock</button>
+  </div>
+
+  <!-- Expandable Floating Widget Window (Calendar / Tasks / Weather) -->
+  <aside class="drawer drawer-wide hidden" id="widgetExpandDrawer" aria-label="Expanded widget">
+    <div class="drawer-head">
+      <h2 id="widgetExpandTitle">Widget</h2>
+      <div class="head-actions">
+        <button type="button" id="widgetExpandAction" class="pill-btn primary-soft hidden">Open</button>
+        <button type="button" id="btnCloseWidgetExpand" class="icon-btn">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="widgetExpandBody"></div>
+  </aside>
+
   <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
 
   <!-- Saved Conversations Drawer -->
@@ -479,6 +518,7 @@
           autocomplete="off"
         />
         <div class="cal-btn-row">
+          <button type="button" id="btnAlwaysMascotWidgets" class="pill-toggle" aria-pressed="true">Always Show Mascot</button>
           <button type="button" id="btnResetWidgetSizes" class="pill-btn">Reset Sizes</button>
         </div>
         <div id="settingsWidgetsList" class="tools-list"></div>
@@ -561,6 +601,10 @@
           <button type="button" class="mini-btn" data-state="speaking">speaking</button>
           <button type="button" class="mini-btn" data-state="sleep">sleep</button>
         </div>
+      </div>
+
+      <div class="cal-btn-row">
+        <button type="button" id="btnAlwaysMascot" class="pill-toggle" aria-pressed="true">Always Show Mascot</button>
       </div>
 
       <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>

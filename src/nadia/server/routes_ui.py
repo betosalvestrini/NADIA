@@ -29,6 +29,7 @@ from nadia.catalog.recommender import load_catalog, recommend_models
 from nadia.deploy.downloader import resolve_model_path
 from nadia.tools.calendar_tools import (
     CalendarSource,
+    _fetch_all_events,
     create_calendar_event,
     delete_calendar_event,
     list_calendar_events,
@@ -318,6 +319,14 @@ def register_ui_routes(
                     if wx_res.ok:
                         d = wx_res.data
                         cond = str(d.get("condition") or "")
+                        raw_fc = list(d.get("daily_forecast") or [])
+                        forecast = [
+                            {
+                                **item,
+                                "icon_state": _weather_icon_state(str(item.get("condition") or "")),
+                            }
+                            for item in raw_fc
+                        ]
                         weather_cache.update(
                             {
                                 "loc": city,
@@ -327,11 +336,15 @@ def register_ui_routes(
                                     "city": d.get("location", city),
                                     "temp_c": d.get("temperature_c"),
                                     "temp_f": d.get("temperature_f"),
+                                    "feels_like_c": d.get("feels_like_c"),
+                                    "wind_kmh": d.get("wind_kmh"),
                                     "low_c": d.get("low_c"),
                                     "high_c": d.get("high_c"),
                                     "condition": cond,
                                     "icon_state": _weather_icon_state(cond),
                                     "rain_prob": d.get("rain_prob_today"),
+                                    "umbrella_advice": d.get("umbrella_advice", ""),
+                                    "forecast": forecast,
                                 },
                             }
                         )
@@ -515,9 +528,32 @@ def register_ui_routes(
         return {"status": "deleted", "kind": k, "id": item_id}
 
     @app.get("/nadia/ui/calendar/events")
-    async def ui_calendar_events_list(range_desc: str = "upcoming") -> dict[str, Any]:
-        res = await anyio.to_thread.run_sync(lambda: list_calendar_events(range_desc))
+    async def ui_calendar_events_list(
+        range_desc: str = "upcoming",
+        start_date: str | None = None,
+        end_date: str | None = None,
+    ) -> dict[str, Any]:
         sources = [s.model_dump(mode="json") for s in load_calendar_sources()]
+        if start_date and end_date:
+            try:
+                sd = dt.date.fromisoformat(start_date.strip()[:10])
+                ed = dt.date.fromisoformat(end_date.strip()[:10])
+                w_start = dt.datetime(sd.year, sd.month, sd.day, 0, 0)
+                w_end = dt.datetime(ed.year, ed.month, ed.day, 23, 59, 59)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=400, detail="Invalid start_date/end_date (use YYYY-MM-DD)."
+                ) from exc
+            events, warnings = await anyio.to_thread.run_sync(
+                lambda: _fetch_all_events(w_start, w_end)
+            )
+            return {
+                "range": f"{sd.isoformat()}..{ed.isoformat()}",
+                "events": [e.model_dump(mode="json") for e in events],
+                "warnings": warnings,
+                "sources": sources,
+            }
+        res = await anyio.to_thread.run_sync(lambda: list_calendar_events(range_desc))
         return {
             "range": res.data.get("range", range_desc),
             "events": list(res.data.get("events") or []),

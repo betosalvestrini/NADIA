@@ -254,6 +254,7 @@ class UiPreferences(BaseModel):
     disabled_tools: list[str] = Field(default_factory=list)
     right_dock_open: bool = True
     left_rail_collapsed: bool = False
+    always_show_mascot: bool = True
 
 
 class CompanionUiGateResult(BaseModel):
