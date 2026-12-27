@@ -68,17 +68,18 @@ All 8 queries passed cleanly in **36 s** with default system prompt, determinist
 - **"What can you do?"** (`4.89 s`): friendly summary of real local + web + voice capabilities.
 - **Time / `25 C → F` / reminders / 5m tea timer** (`1.66–3.40 s`): 100% deterministic tool hits *(updated `get_current_datetime` to emit unambiguous 12h `AM/PM` alongside 24h time after noticing `00:44` was spoken as `12:44 PM`)*.
 
-## 5. Latest Re-Run — Gate 5 (`llm_qa=PASS`) & Gate 6A/6B (`4gb` vs `16gb` Warm, Early First-Clause TTS)
+## 5. Latest `v0.4.0` Re-Run — Gate 5 (`winrt` + `onnx-ppocr`) & Gate 6A/6B (Early First-Phrase Streaming)
 
-Updated JSON: [results/snapdragon_x_plus_phase4.json](results/snapdragon_x_plus_phase4.json) (schema `v1.1`, run offline with `web_search=False, assistant_tools=False` + early first-clause TTS):
+Updated JSON: [results/snapdragon_x_plus_phase4.json](results/snapdragon_x_plus_phase4.json) (schema `v1.2`, run offline with `web_search=False, assistant_tools=False` + word-boundary early first-phrase TTS):
 
 | Gate / Profile | Recall / Overlap | STT RTF | TTS RTF | Peak RSS / Leak | `llm_to_audio` (best / med) | E2E (best / med) | Verdict |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: |
-| **Gate 5 (`winrt` OCR)** | **`10/10` + `llm_qa=PASS`** | — | — | `50.3 MB` / `0.2 MB` leak | `36.8 ms`/page | — | **`PASS`** |
-| **Gate 6A (`4gb` transient)** | `0.88` (silence `PASS`) | `0.219` (`4.6×` RT) | `0.106` (`9.4×` RT) | `2.74 GiB` | **`910 ms`** / `1,290 ms` | `1,918 ms` / `2,254 ms` | Partial |
-| **Gate 6B (`16gb` warm)** | **`1.00`** | **`0.029` (`34.5×` RT)** | **`0.198` (`5.1×` RT)** | `5.70 GiB` | `1,088 ms` / `1,945 ms` | **`1,264 ms`** / `2,042 ms` | Partial |
+| **Gate 5 (`winrt` OCR)** | **`10/10` + `llm_qa=PASS`** | — | — | `52.9 MB` / `0.1 MB` leak | `36.1 ms`/page | — | **`PASS`** |
+| **Gate 5 (`onnx-ppocr`)** | **`10/10` (cross-platform)** | — | — | `111.5 MB` / `0.3 MB` leak | `330.2 ms`/page | — | **`PASS`** |
+| **Gate 6A (`4gb` transient)** | **`1.00`** (silence `PASS`) | `0.241` (`4.1×` RT) | `0.105` (`9.5×` RT) | `2.77 GiB` | **`863.5 ms` / `953.9 ms`** | `1,907.5 ms` / `1,978.9 ms` | **`PASS`** |
+| **Gate 6B (`16gb` warm)** | **`1.00`** | `0.058` (`17.2×` RT) | `0.326` (`3.1×` RT) | `5.68 GiB` | `1,105.2 ms` / `1,644.6 ms` | `1,307.6 ms` / `1,782.9 ms` | Partial |
 
-*(Early first-clause TTS + skipping unnecessary web lookups cut Gate 6A median `llm_to_audio` from `3,801 ms` → **`1,290 ms`** (`910 ms` best — **under 1 s!**) and Gate 6B `e2e` from `4,550 ms` → **`2,042 ms`** (`1,264 ms` best, only `~97 ms` warm STT overhead!).)*
+*(Adding word-boundary first-phrase flushing (`first_chunk_max_chars=44`) dropped Gate 6A median `llm_to_audio` from `1,290 ms` → **`953.9 ms` (`PASS`!)** and Gate 6B median from `1,945 ms` → **`1,644.6 ms`** (`1,782.9 ms` med E2E). Pure-ONNX `onnx-ppocr` hit **`10/10`** recall with zero WinRT/Tesseract/OpenCV dependencies!)*
 
 ## 6. Cross-Tool `nadia-vision` Comparison (`Llama-3.2-3B-Instruct-Q4_K_M`, `6,400` tok > `4K` Ctx)
 

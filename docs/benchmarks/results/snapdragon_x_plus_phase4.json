@@ -1,13 +1,13 @@
 {
-  "schema_version": "1.1",
-  "timestamp_utc": "2026-12-27T01:16:26.889621+00:00",
-  "git_commit": "30d9b81",
+  "schema_version": "1.2",
+  "timestamp_utc": "2026-12-27T15:14:01.182784+00:00",
+  "git_commit": "49afcfc",
   "power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
   "device": {
     "os": "Windows-11-10.0.26300-SP0",
     "machine": "ARM64",
     "ram_total_gib": 15.6,
-    "ram_available_start_gib": 10.103
+    "ram_available_start_gib": 8.449
   },
   "gate5_optical_ocr": {
     "engine": "winrt",
@@ -16,22 +16,22 @@
     "recall_rate": 1.0,
     "avg_png_kb": 8.98,
     "ocr_elapsed_ms": {
-      "median": 36.77,
-      "min": 34.86,
-      "max": 84.75,
-      "stdev": 15.28
+      "median": 36.12,
+      "min": 34.38,
+      "max": 52.87,
+      "stdev": 6.89
     },
     "transient_ram_mb": {
-      "median": 49.98,
-      "min": 49.93,
-      "max": 50.29,
-      "stdev": 0.15
+      "median": 52.55,
+      "min": 52.3,
+      "max": 52.92,
+      "stdev": 0.21
     },
-    "leaked_ram_mb_max": 0.22,
+    "leaked_ram_mb_max": 0.13,
     "gate": {
       "engine_id": "winrt",
-      "transient_ram_mb": 50.29,
-      "leaked_ram_mb": 0.22,
+      "transient_ram_mb": 52.92,
+      "leaked_ram_mb": 0.13,
       "max_transient_mb": 200.0,
       "max_leak_mb": 5.0,
       "passed_transient_cap": true,
@@ -41,8 +41,8 @@
     },
     "live_llm_ocr_qa": {
       "status": "PASS",
-      "wall_ms": 6357.9,
-      "answer": "The exact value of the build token is **KYOTO-42**.\n\nThis value was confirmed and logged in our session."
+      "wall_ms": 5886.6,
+      "answer": "The exact value of the `build_token` is **KYOTO-42**.\n\nThis value was confirmed and logged for you in our session."
     },
     "items": [
       {
@@ -50,8 +50,8 @@
         "tag": "backup_port",
         "secret": "51492",
         "found": true,
-        "elapsed_ms": 84.75,
-        "transient_ram_mb": 49.94,
+        "elapsed_ms": 38.36,
+        "transient_ram_mb": 52.92,
         "leaked_ram_mb": 0.0
       },
       {
@@ -59,26 +59,26 @@
         "tag": "project_name",
         "secret": "CEDAR-88",
         "found": true,
-        "elapsed_ms": 36.43,
-        "transient_ram_mb": 50.25,
-        "leaked_ram_mb": 0.03
+        "elapsed_ms": 38.75,
+        "transient_ram_mb": 52.32,
+        "leaked_ram_mb": 0.01
       },
       {
         "page_id": "p03",
         "tag": "latency_budget",
         "secret": "135",
         "found": true,
-        "elapsed_ms": 34.86,
-        "transient_ram_mb": 49.94,
-        "leaked_ram_mb": 0.04
+        "elapsed_ms": 35.28,
+        "transient_ram_mb": 52.39,
+        "leaked_ram_mb": 0.13
       },
       {
         "page_id": "p04",
         "tag": "primary_region",
         "secret": "eu-west-3",
         "found": true,
-        "elapsed_ms": 37.16,
-        "transient_ram_mb": 50.01,
+        "elapsed_ms": 34.38,
+        "transient_ram_mb": 52.66,
         "leaked_ram_mb": 0.0
       },
       {
@@ -86,35 +86,157 @@
         "tag": "build_token",
         "secret": "KYOTO-42",
         "found": true,
-        "elapsed_ms": 39.84,
-        "transient_ram_mb": 50.11,
-        "leaked_ram_mb": 0.22
+        "elapsed_ms": 51.29,
+        "transient_ram_mb": 52.7,
+        "leaked_ram_mb": 0.09
       },
       {
         "page_id": "p06",
         "tag": "retention_days",
         "secret": "60",
         "found": true,
-        "elapsed_ms": 36.19,
-        "transient_ram_mb": 49.96,
-        "leaked_ram_mb": 0.03
+        "elapsed_ms": 52.87,
+        "transient_ram_mb": 52.68,
+        "leaked_ram_mb": 0.04
       },
       {
         "page_id": "p07",
         "tag": "owner_name",
         "secret": "Nadia",
         "found": true,
-        "elapsed_ms": 37.11,
-        "transient_ram_mb": 49.93,
-        "leaked_ram_mb": 0.04
+        "elapsed_ms": 36.6,
+        "transient_ram_mb": 52.37,
+        "leaked_ram_mb": 0.0
       },
       {
         "page_id": "p08",
         "tag": "queue_limit",
         "secret": "2048",
         "found": true,
-        "elapsed_ms": 37.51,
-        "transient_ram_mb": 50.29,
+        "elapsed_ms": 34.46,
+        "transient_ram_mb": 52.43,
+        "leaked_ram_mb": 0.12
+      },
+      {
+        "page_id": "p09",
+        "tag": "api_version",
+        "secret": "v3.4",
+        "found": true,
+        "elapsed_ms": 35.54,
+        "transient_ram_mb": 52.71,
+        "leaked_ram_mb": 0.01
+      },
+      {
+        "page_id": "p10",
+        "tag": "thermal_limit",
+        "secret": "82",
+        "found": true,
+        "elapsed_ms": 35.64,
+        "transient_ram_mb": 52.3,
+        "leaked_ram_mb": 0.0
+      }
+    ]
+  },
+  "gate5_onnx_ppocr": {
+    "engine": "onnx-ppocr",
+    "pages_tested": 10,
+    "recall_hits": 10,
+    "recall_rate": 1.0,
+    "ocr_elapsed_ms": {
+      "median": 330.2,
+      "min": 315.26,
+      "max": 344.57,
+      "stdev": 9.37
+    },
+    "transient_ram_mb": {
+      "median": 110.54,
+      "min": 110.04,
+      "max": 111.46,
+      "stdev": 0.51
+    },
+    "leaked_ram_mb_max": 0.27,
+    "gate": {
+      "engine_id": "onnx-ppocr",
+      "transient_ram_mb": 111.46,
+      "leaked_ram_mb": 0.27,
+      "max_transient_mb": 200.0,
+      "max_leak_mb": 5.0,
+      "passed_transient_cap": true,
+      "passed_reclamation": true,
+      "overall_pass": true,
+      "notes": []
+    },
+    "items": [
+      {
+        "page_id": "p01",
+        "tag": "backup_port",
+        "secret": "51492",
+        "found": true,
+        "elapsed_ms": 335.97,
+        "transient_ram_mb": 110.46,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p02",
+        "tag": "project_name",
+        "secret": "CEDAR-88",
+        "found": true,
+        "elapsed_ms": 343.18,
+        "transient_ram_mb": 110.54,
+        "leaked_ram_mb": 0.25
+      },
+      {
+        "page_id": "p03",
+        "tag": "latency_budget",
+        "secret": "135",
+        "found": true,
+        "elapsed_ms": 322.67,
+        "transient_ram_mb": 110.54,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p04",
+        "tag": "primary_region",
+        "secret": "eu-west-3",
+        "found": true,
+        "elapsed_ms": 344.57,
+        "transient_ram_mb": 110.55,
+        "leaked_ram_mb": 0.27
+      },
+      {
+        "page_id": "p05",
+        "tag": "build_token",
+        "secret": "KYOTO-42",
+        "found": true,
+        "elapsed_ms": 333.78,
+        "transient_ram_mb": 111.42,
+        "leaked_ram_mb": 0.0
+      },
+      {
+        "page_id": "p06",
+        "tag": "retention_days",
+        "secret": "60",
+        "found": true,
+        "elapsed_ms": 326.63,
+        "transient_ram_mb": 111.46,
+        "leaked_ram_mb": 0.02
+      },
+      {
+        "page_id": "p07",
+        "tag": "owner_name",
+        "secret": "Nadia",
+        "found": true,
+        "elapsed_ms": 323.51,
+        "transient_ram_mb": 110.08,
+        "leaked_ram_mb": 0.17
+      },
+      {
+        "page_id": "p08",
+        "tag": "queue_limit",
+        "secret": "2048",
+        "found": true,
+        "elapsed_ms": 325.84,
+        "transient_ram_mb": 110.28,
         "leaked_ram_mb": 0.0
       },
       {
@@ -122,18 +244,18 @@
         "tag": "api_version",
         "secret": "v3.4",
         "found": true,
-        "elapsed_ms": 35.21,
-        "transient_ram_mb": 49.94,
-        "leaked_ram_mb": 0.11
+        "elapsed_ms": 333.84,
+        "transient_ram_mb": 111.07,
+        "leaked_ram_mb": 0.0
       },
       {
         "page_id": "p10",
         "tag": "thermal_limit",
         "secret": "82",
         "found": true,
-        "elapsed_ms": 35.47,
-        "transient_ram_mb": 50.25,
-        "leaked_ram_mb": 0.17
+        "elapsed_ms": 315.26,
+        "transient_ram_mb": 110.04,
+        "leaked_ram_mb": 0.25
       }
     ]
   },
@@ -148,58 +270,56 @@
       "segments": []
     },
     "transcript_word_overlap": {
-      "median": 0.88,
-      "min": 0.75,
+      "median": 1.0,
+      "min": 0.88,
       "max": 1.0,
-      "stdev": 0.1
+      "stdev": 0.07
     },
     "llm_to_first_audio_ms": {
-      "median": 1290.0,
-      "min": 910.3,
-      "max": 1724.0,
-      "stdev": 333.68
+      "median": 953.9,
+      "min": 863.5,
+      "max": 1041.5,
+      "stdev": 64.66
     },
     "end_to_end_first_audio_ms": {
-      "median": 2253.7,
-      "min": 1917.9,
-      "max": 2681.9,
-      "stdev": 313.42
+      "median": 1978.9,
+      "min": 1907.5,
+      "max": 2229.1,
+      "stdev": 122.46
     },
     "stt_rtf": {
-      "median": 0.22,
-      "min": 0.19,
-      "max": 0.38,
-      "stdev": 0.08
+      "median": 0.24,
+      "min": 0.21,
+      "max": 0.53,
+      "stdev": 0.14
     },
     "tts_rtf": {
-      "median": 0.11,
+      "median": 0.1,
       "min": 0.1,
       "max": 0.11,
       "stdev": 0.0
     },
     "combined_rss_gib": {
-      "median": 2.63,
-      "min": 2.46,
-      "max": 2.73,
+      "median": 2.65,
+      "min": 2.48,
+      "max": 2.77,
       "stdev": 0.11
     },
-    "budget_gb": 8.49,
+    "budget_gb": 7.39,
     "gate": {
       "stt_id": "moonshine-tiny",
       "tts_id": "piper-lessac",
-      "first_audio_ms": 1290.0,
-      "stt_rtf": 0.219,
-      "tts_rtf": 0.106,
-      "peak_total_ram_gb": 2.73,
-      "budget_gb": 8.49,
+      "first_audio_ms": 953.9,
+      "stt_rtf": 0.241,
+      "tts_rtf": 0.105,
+      "peak_total_ram_gb": 2.77,
+      "budget_gb": 7.39,
       "max_first_audio_ms": 1000.0,
-      "passed_latency": false,
+      "passed_latency": true,
       "passed_realtime": true,
       "passed_memory_budget": true,
-      "overall_pass": false,
-      "notes": [
-        "First-audio latency 1290 ms exceeded 1000 ms target."
-      ]
+      "overall_pass": true,
+      "notes": []
     },
     "turns": [
       {
@@ -209,13 +329,13 @@
         "transcript_word_overlap": 1.0,
         "reply": "The capital of France is Paris.",
         "speech_detected": true,
-        "first_audio_ms": 910.3,
-        "end_to_end_first_audio_ms": 1917.9,
-        "stt_rtf": 0.384,
-        "tts_rtf": 0.106,
-        "stt_transient_ram_mb": 215.91,
-        "stt_leaked_ram_mb": 0.2,
-        "combined_rss_gib": 2.458
+        "first_audio_ms": 1041.5,
+        "end_to_end_first_audio_ms": 2229.1,
+        "stt_rtf": 0.533,
+        "tts_rtf": 0.105,
+        "stt_transient_ram_mb": 219.32,
+        "stt_leaked_ram_mb": 0.0,
+        "combined_rss_gib": 2.481
       },
       {
         "idx": 1,
@@ -224,28 +344,28 @@
         "transcript_word_overlap": 0.875,
         "reply": "Local AI deployment ensures data privacy by keeping sensitive information on-premise, while it also guarantees faster response times and avoids reliance on external internet connectivity.",
         "speech_detected": true,
-        "first_audio_ms": 1290.0,
-        "end_to_end_first_audio_ms": 2253.7,
-        "stt_rtf": 0.193,
+        "first_audio_ms": 931.7,
+        "end_to_end_first_audio_ms": 1975.9,
+        "stt_rtf": 0.211,
         "tts_rtf": 0.109,
-        "stt_transient_ram_mb": 221.71,
+        "stt_transient_ram_mb": 217.98,
         "stt_leaked_ram_mb": 0.0,
-        "combined_rss_gib": 2.515
+        "combined_rss_gib": 2.59
       },
       {
         "idx": 2,
         "expected": "Explain what computer memory is in one sentence.",
-        "transcript": "Explain what computer memories in one sentence.",
-        "transcript_word_overlap": 0.75,
-        "reply": "Computer memories are electronic storage devices that hold data and instructions temporarily or permanently for the computer to access quickly.",
+        "transcript": "Explain what computer memory is in one sentence.",
+        "transcript_word_overlap": 1.0,
+        "reply": "Computer memory is a temporary storage area that holds data and instructions for the computer's processor to access quickly.",
         "speech_detected": true,
-        "first_audio_ms": 1724.0,
-        "end_to_end_first_audio_ms": 2681.9,
-        "stt_rtf": 0.225,
-        "tts_rtf": 0.108,
-        "stt_transient_ram_mb": 220.63,
+        "first_audio_ms": 973.7,
+        "end_to_end_first_audio_ms": 2023.8,
+        "stt_rtf": 0.247,
+        "tts_rtf": 0.112,
+        "stt_transient_ram_mb": 221.04,
         "stt_leaked_ram_mb": 0.0,
-        "combined_rss_gib": 2.626
+        "combined_rss_gib": 2.652
       },
       {
         "idx": 3,
@@ -254,28 +374,28 @@
         "transcript_word_overlap": 0.875,
         "reply": "Privacy is crucial because it ensures your personal voice data remains confidential and secure from unauthorized access or misuse.",
         "speech_detected": true,
-        "first_audio_ms": 1631.6,
-        "end_to_end_first_audio_ms": 2583.4,
-        "stt_rtf": 0.209,
-        "tts_rtf": 0.104,
-        "stt_transient_ram_mb": 216.96,
+        "first_audio_ms": 863.5,
+        "end_to_end_first_audio_ms": 1907.5,
+        "stt_rtf": 0.222,
+        "tts_rtf": 0.105,
+        "stt_transient_ram_mb": 217.72,
         "stt_leaked_ram_mb": 0.0,
-        "combined_rss_gib": 2.681
+        "combined_rss_gib": 2.706
       },
       {
         "idx": 4,
         "expected": "Give me one quick tip to save laptop battery.",
-        "transcript": "Give me one quick tip to save laptop battery",
+        "transcript": "Give me one quick tip to save laptop battery.",
         "transcript_word_overlap": 1.0,
-        "reply": "Turn your laptop to sleep mode instead of shutting it down to preserve power.",
+        "reply": "Turn off unnecessary apps and set your screen to \"Low Power Mode\" to extend battery life.",
         "speech_detected": true,
-        "first_audio_ms": 1178.8,
-        "end_to_end_first_audio_ms": 2157.2,
-        "stt_rtf": 0.219,
-        "tts_rtf": 0.103,
-        "stt_transient_ram_mb": 216.06,
+        "first_audio_ms": 953.9,
+        "end_to_end_first_audio_ms": 1978.9,
+        "stt_rtf": 0.241,
+        "tts_rtf": 0.104,
+        "stt_transient_ram_mb": 221.58,
         "stt_leaked_ram_mb": 0.0,
-        "combined_rss_gib": 2.735
+        "combined_rss_gib": 2.765
       }
     ]
   },
@@ -291,51 +411,51 @@
       "stdev": 0.06
     },
     "llm_to_first_audio_ms": {
-      "median": 1944.6,
-      "min": 1088.3,
-      "max": 2649.8,
-      "stdev": 697.21
+      "median": 1644.6,
+      "min": 1105.2,
+      "max": 2018.4,
+      "stdev": 378.76
     },
     "end_to_end_first_audio_ms": {
-      "median": 2041.5,
-      "min": 1263.8,
-      "max": 2758.6,
-      "stdev": 672.95
+      "median": 1782.9,
+      "min": 1307.6,
+      "max": 2208.9,
+      "stdev": 373.3
     },
     "stt_rtf": {
-      "median": 0.03,
+      "median": 0.06,
       "min": 0.03,
-      "max": 0.1,
+      "max": 0.12,
       "stdev": 0.03
     },
     "tts_rtf": {
-      "median": 0.2,
-      "min": 0.19,
-      "max": 0.23,
-      "stdev": 0.02
+      "median": 0.33,
+      "min": 0.24,
+      "max": 0.34,
+      "stdev": 0.04
     },
     "combined_rss_gib": {
-      "median": 5.46,
+      "median": 5.45,
       "min": 5.02,
-      "max": 5.7,
-      "stdev": 0.26
+      "max": 5.68,
+      "stdev": 0.25
     },
-    "budget_gb": 7.73,
+    "budget_gb": 6.81,
     "gate": {
       "stt_id": "parakeet-tdt-0.6b-v3",
       "tts_id": "kokoro-onnx",
-      "first_audio_ms": 1944.6,
-      "stt_rtf": 0.029,
-      "tts_rtf": 0.198,
-      "peak_total_ram_gb": 5.7,
-      "budget_gb": 7.73,
+      "first_audio_ms": 1644.6,
+      "stt_rtf": 0.058,
+      "tts_rtf": 0.326,
+      "peak_total_ram_gb": 5.68,
+      "budget_gb": 6.81,
       "max_first_audio_ms": 1000.0,
       "passed_latency": false,
       "passed_realtime": true,
       "passed_memory_budget": true,
       "overall_pass": false,
       "notes": [
-        "First-audio latency 1945 ms exceeded 1000 ms target."
+        "First-audio latency 1645 ms exceeded 1000 ms target."
       ]
     },
     "turns": [
@@ -345,11 +465,11 @@
         "transcript": "What is the capital of France?",
         "transcript_word_overlap": 1.0,
         "reply": "The capital of France is Paris.",
-        "first_audio_ms": 1088.3,
-        "end_to_end_first_audio_ms": 1263.8,
-        "stt_rtf": 0.1,
-        "tts_rtf": 0.235,
-        "combined_rss_gib": 5.02
+        "first_audio_ms": 1105.2,
+        "end_to_end_first_audio_ms": 1307.6,
+        "stt_rtf": 0.119,
+        "tts_rtf": 0.242,
+        "combined_rss_gib": 5.024
       },
       {
         "idx": 1,
@@ -357,11 +477,11 @@
         "transcript": "Name three benefits of running artificial intelligence locally.",
         "transcript_word_overlap": 1.0,
         "reply": "Running AI locally offers three key benefits: enhanced data privacy by keeping sensitive information on your own devices, improved performance by avoiding latency from slow internet connections, and greater control over how your data is used and stored.",
-        "first_audio_ms": 1191.4,
-        "end_to_end_first_audio_ms": 1326.6,
+        "first_audio_ms": 1644.6,
+        "end_to_end_first_audio_ms": 1782.9,
         "stt_rtf": 0.03,
-        "tts_rtf": 0.197,
-        "combined_rss_gib": 5.349
+        "tts_rtf": 0.332,
+        "combined_rss_gib": 5.331
       },
       {
         "idx": 2,
@@ -369,11 +489,11 @@
         "transcript": "Explain what computer memory is in one sentence.",
         "transcript_word_overlap": 1.0,
         "reply": "Computer memory is a temporary storage area that holds data and instructions for the computer's processor to access quickly.",
-        "first_audio_ms": 2380.9,
-        "end_to_end_first_audio_ms": 2491.5,
-        "stt_rtf": 0.029,
-        "tts_rtf": 0.194,
-        "combined_rss_gib": 5.461
+        "first_audio_ms": 2018.4,
+        "end_to_end_first_audio_ms": 2201.6,
+        "stt_rtf": 0.05,
+        "tts_rtf": 0.335,
+        "combined_rss_gib": 5.447
       },
       {
         "idx": 3,
@@ -381,11 +501,11 @@
         "transcript": "Why is privacy important for personal voice assistance?",
         "transcript_word_overlap": 0.875,
         "reply": "Privacy is crucial because it ensures your personal voice data remains confidential and secure from unauthorized access or misuse.",
-        "first_audio_ms": 2649.8,
-        "end_to_end_first_audio_ms": 2758.6,
-        "stt_rtf": 0.026,
-        "tts_rtf": 0.198,
-        "combined_rss_gib": 5.58
+        "first_audio_ms": 1987.4,
+        "end_to_end_first_audio_ms": 2208.9,
+        "stt_rtf": 0.058,
+        "tts_rtf": 0.31,
+        "combined_rss_gib": 5.567
       },
       {
         "idx": 4,
@@ -393,11 +513,11 @@
         "transcript": "Give me one quick tip to save laptop battery.",
         "transcript_word_overlap": 1.0,
         "reply": "Turn off unnecessary apps and set your screen to \"Low Power Mode\" to extend battery life.",
-        "first_audio_ms": 1944.6,
-        "end_to_end_first_audio_ms": 2041.5,
-        "stt_rtf": 0.027,
-        "tts_rtf": 0.198,
-        "combined_rss_gib": 5.695
+        "first_audio_ms": 1484.3,
+        "end_to_end_first_audio_ms": 1770.2,
+        "stt_rtf": 0.066,
+        "tts_rtf": 0.326,
+        "combined_rss_gib": 5.68
       }
     ]
   }

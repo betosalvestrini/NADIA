@@ -596,14 +596,108 @@ def bench_gate6_voice_loop_warm(llm_model_id: str = "qwen3.5-2b-mtp-q4") -> dict
     }
 
 
+def bench_gate5_onnx_ppocr() -> dict[str, Any]:
+    """Cross-platform Gate 5 check using pure ONNX Runtime PP-OCRv5 (no WinRT/Tesseract)."""
+    print(
+        "\n=== [1b/3] Gate 5 (Cross-Platform): Live onnx-ppocr Recall (10 PNGs) ===",
+        flush=True,
+    )
+    facts: list[tuple[str, str, str]] = [
+        ("p01", "backup_port", "51492"),
+        ("p02", "project_name", "CEDAR-88"),
+        ("p03", "latency_budget", "135"),
+        ("p04", "primary_region", "eu-west-3"),
+        ("p05", "build_token", "KYOTO-42"),
+        ("p06", "retention_days", "60"),
+        ("p07", "owner_name", "Nadia"),
+        ("p08", "queue_limit", "2048"),
+        ("p09", "api_version", "v3.4"),
+        ("p10", "thermal_limit", "82"),
+    ]
+    with tempfile.TemporaryDirectory(prefix="nadia_g5_onnx_") as tmp:
+        archive_dir = Path(tmp) / "optical_archive"
+        idx = OpticalMemoryIndex(archive_dir=archive_dir)
+        renderer = ConversationPageRenderer(max_lines_per_page=30)
+        for pid, tag, secret in facts:
+            archive_conversation_turns(
+                idx,
+                session_id="gate5_onnx",
+                turns=[
+                    {
+                        "role": "user",
+                        "content": f"Archived note for {tag}: the exact value is {secret}.",
+                    },
+                    {
+                        "role": "assistant",
+                        "content": f"Confirmed and logged {tag} as {secret}.",
+                    },
+                ],
+                turn_range=pid,
+                page_id_prefix=pid,
+                tags=[tag],
+                summary="",
+                renderer=renderer,
+            )
+        worker = SubprocessOcrWorker(engine="onnx-ppocr")
+        hits = 0
+        latencies_ms: list[float] = []
+        transient_mbs: list[float] = []
+        leaked_mbs: list[float] = []
+        details: list[dict[str, Any]] = []
+        for pid, tag, secret in facts:
+            recalled = idx.recall_with_ocr(tag, worker=worker, session_id="gate5_onnx", limit=1)
+            rec = recalled[0][1] if recalled else None
+            text = rec.extracted_text if rec else ""
+            found = secret.lower() in text.lower()
+            if found:
+                hits += 1
+            if worker.last_elapsed_ms is not None:
+                latencies_ms.append(worker.last_elapsed_ms)
+            if rec is not None:
+                transient_mbs.append(rec.transient_ram_mb)
+            leaked_mbs.append(worker.last_leaked_ram_mb)
+            details.append(
+                {
+                    "page_id": pid,
+                    "tag": tag,
+                    "secret": secret,
+                    "found": found,
+                    "elapsed_ms": worker.last_elapsed_ms,
+                    "transient_ram_mb": rec.transient_ram_mb if rec else None,
+                    "leaked_ram_mb": worker.last_leaked_ram_mb,
+                }
+            )
+        peak_mb = max(transient_mbs) if transient_mbs else 0.0
+        leak_mb = max(leaked_mbs) if leaked_mbs else 0.0
+        gate = evaluate_optical_recall_gate("onnx-ppocr", peak_mb, leak_mb)
+    print(
+        f"[Gate 5 onnx-ppocr] recall={hits}/10 transient_peak={peak_mb:.1f}MB "
+        f"leak_max={leak_mb:.1f}MB ocr_med={statistics.median(latencies_ms):.1f}ms "
+        f"gate={'PASS' if gate.overall_pass else 'FAIL'}",
+        flush=True,
+    )
+    return {
+        "engine": "onnx-ppocr",
+        "pages_tested": len(facts),
+        "recall_hits": hits,
+        "recall_rate": round(hits / len(facts), 3),
+        "ocr_elapsed_ms": summarize(latencies_ms),
+        "transient_ram_mb": summarize(transient_mbs),
+        "leaked_ram_mb_max": leak_mb,
+        "gate": gate.model_dump(mode="json"),
+        "items": details,
+    }
+
+
 def main() -> None:
     vm = psutil.virtual_memory()
     g5 = bench_gate5_optical_ocr()
+    g5_onnx = bench_gate5_onnx_ppocr()
     g6 = bench_gate6_voice_loop()
     g6b = bench_gate6_voice_loop_warm()
 
     record = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "git_commit": get_git_commit(),
         "power_scheme": get_power_scheme(),
@@ -614,6 +708,7 @@ def main() -> None:
             "ram_available_start_gib": bytes_to_gib(vm.available),
         },
         "gate5_optical_ocr": g5,
+        "gate5_onnx_ppocr": g5_onnx,
         "gate6_voice_loop": g6,
         "gate6b_voice_loop_16gb_warm": g6b,
     }

@@ -9,6 +9,7 @@ from nadia_vision import (
     OpticalMemoryIndex,
     SubprocessOcrWorker,
     archive_conversation_turns,
+    ensure_ppocr_onnx_model,
     evaluate_optical_recall_gate,
 )
 from rich.console import Console
@@ -19,6 +20,16 @@ vision_app = typer.Typer(
     no_args_is_help=True,
 )
 console = Console()
+
+
+@vision_app.command("setup")
+def vision_setup() -> None:
+    """Download the cross-platform PP-OCRv5 English ONNX model (~7.5 MB) for onnx-ppocr."""
+    rec_path, dict_path = ensure_ppocr_onnx_model()
+    size_mb = rec_path.stat().st_size / (1024**2)
+    console.print(
+        f"[green]Ready:[/green] {rec_path} ({size_mb:.1f} MB) + {dict_path.name}"
+    )
 
 
 @vision_app.command("archive")
