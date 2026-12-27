@@ -16,15 +16,18 @@
 
   const WIDGET_GROUPS = ["System & Performance", "Weather & Time", "Productivity & Schedule"];
   const WIDGET_CATALOG = [
-    { id: "model_speed", category: "System & Performance", name: "Model & Speed", desc: "Active local model, backend & tokens/sec.", defaultSpan: 1 },
-    { id: "ram", category: "System & Performance", name: "RAM Free", desc: "Available system RAM and backend RSS usage.", defaultSpan: 1 },
-    { id: "cpu", category: "System & Performance", name: "CPU Usage", desc: "Live CPU utilization and physical core count.", defaultSpan: 1 },
-    { id: "tools_status", category: "System & Performance", name: "Hot/Cold Tools", desc: "Active tool counts with Expand & Unload actions.", defaultSpan: 2 },
-    { id: "weather", category: "Weather & Time", name: "Weather", desc: "Live temperature, rain chance, pixel-art icon & 5-day forecast.", defaultSpan: 2 },
-    { id: "location", category: "Weather & Time", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1 },
-    { id: "calendar_next", category: "Productivity & Schedule", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2 },
-    { id: "tasks", category: "Productivity & Schedule", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 2 },
+    { id: "model_speed", category: "System & Performance", name: "Model & Speed", desc: "Active local model, backend & tokens/sec.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
+    { id: "ram", category: "System & Performance", name: "RAM Free", desc: "Available system RAM and backend RSS usage.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
+    { id: "cpu", category: "System & Performance", name: "CPU Usage", desc: "Live CPU utilization and physical core count.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
+    { id: "tools_status", category: "System & Performance", name: "Hot/Cold Tools", desc: "Active tool counts with Expand & Unload actions.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: false },
+    { id: "weather", category: "Weather & Time", name: "Weather", desc: "Live temperature, rain chance, pixel-art icon & 5-day forecast.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: true, minHeight: 92, maxHeight: 240 },
+    { id: "location", category: "Weather & Time", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
+    { id: "calendar_next", category: "Productivity & Schedule", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: true, minHeight: 92, maxHeight: 260 },
+    { id: "tasks", category: "Productivity & Schedule", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: true, minHeight: 92, maxHeight: 260 },
   ];
+  const getWidgetMeta = (wid) => WIDGET_CATALOG.find((w) => w.id === wid) || {
+    id: wid, defaultSpan: 1, minSpan: 1, maxSpan: 2, resizable: false, minHeight: 76, maxHeight: 260,
+  };
 
   const TOOL_GROUPS = [
     "Core & Web",
@@ -61,6 +64,8 @@
     opticalOcr: false,
     widgets: ["model_speed", "ram", "cpu", "calendar_next"],
     widgetSizes: {},
+    autoSortWidgets: true,
+    draggingWidget: null,
     lastWidgetData: null,
     resizingWidget: null,
     rightDockOpen: true,
@@ -276,6 +281,7 @@
         body: JSON.stringify({
           widgets: state.widgets,
           widget_sizes: state.widgetSizes,
+          auto_sort_widgets: state.autoSortWidgets,
           widget_location: ($("inpWidgetCity").value || "").trim(),
           right_dock_open: state.rightDockOpen,
           chat_companion_open: state.chatCompanionOpen,
@@ -304,6 +310,7 @@
     if (showFloat) applySavedFloatPos();
     setPressed($("btnAlwaysMascot"), state.alwaysShowMascot);
     setPressed($("btnAlwaysMascotWidgets"), state.alwaysShowMascot);
+    setPressed($("btnAutoSortWidgets"), state.autoSortWidgets);
     if ($("segUiTier")) {
       $("segUiTier").querySelectorAll(".seg-btn").forEach((b) => setPressed(b, b.dataset.tier === state.uiTier));
     }
@@ -1405,6 +1412,23 @@
   };
 
   // --- Grouped Settings -> Widgets Tab ---
+  const moveWidget = async (wid, delta) => {
+    const idx = state.widgets.indexOf(wid);
+    if (idx < 0) return;
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= state.widgets.length) return;
+    const arr = [...state.widgets];
+    const [item] = arr.splice(idx, 1);
+    arr.splice(nextIdx, 0, item);
+    state.widgets = arr;
+    state.autoSortWidgets = false;
+    setPressed($("btnAutoSortWidgets"), false);
+    await persistLayoutPrefs();
+    renderSettingsWidgetsTab();
+    if (state.lastWidgetData) renderWidgets(state.lastWidgetData);
+    else pollWidgets();
+  };
+
   const renderSettingsWidgetsTab = () => {
     const list = $("settingsWidgetsList");
     const q = (state.widgetsSearchQuery || "").trim().toLowerCase();
@@ -1422,25 +1446,41 @@
       gh.appendChild(gt); gh.appendChild(gb); list.appendChild(gh);
 
       grpItems.forEach((w) => {
-        const active = state.widgets.includes(w.id);
+        const activeIdx = state.widgets.indexOf(w.id);
+        const active = activeIdx >= 0;
+        const canResizeWidth = w.minSpan !== w.maxSpan;
         const savedSz = state.widgetSizes[w.id] || {};
-        const span = savedSz.span || w.defaultSpan || 1;
+        const span = Math.max(w.minSpan, Math.min(w.maxSpan, savedSz.span || w.defaultSpan || 1));
         const row = document.createElement("div"); row.className = "tool-row";
         const main = document.createElement("div"); main.className = "tool-row-main";
         const title = document.createElement("div"); title.className = "tool-row-title";
         title.appendChild(document.createTextNode(w.name));
-        const szBadge = document.createElement("span"); szBadge.className = "mini-badge cold"; szBadge.textContent = `${span}× · resizable`;
+        const szBadge = document.createElement("span");
+        szBadge.className = "mini-badge " + (w.resizable ? "ok" : "cold");
+        szBadge.textContent = w.resizable ? `${span}× resizable` : `${span}× fixed`;
         title.appendChild(szBadge);
         const desc = document.createElement("div"); desc.className = "tool-row-desc"; desc.textContent = w.desc;
         main.appendChild(title); main.appendChild(desc);
 
         const actions = document.createElement("div"); actions.className = "tool-row-actions";
-        const sizeBtn = document.createElement("button"); sizeBtn.type = "button"; sizeBtn.className = "pill-btn";
-        sizeBtn.textContent = span === 2 ? "2× Wide" : "1× Compact";
-        sizeBtn.addEventListener("click", async () => {
-          state.widgetSizes[w.id] = { ...(state.widgetSizes[w.id] || {}), span: span === 2 ? 1 : 2 };
-          await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets();
-        });
+        if (active) {
+          const upBtn = document.createElement("button"); upBtn.type = "button"; upBtn.className = "widget-mini-btn";
+          upBtn.textContent = "↑"; upBtn.title = "Move widget earlier"; upBtn.disabled = activeIdx === 0;
+          upBtn.addEventListener("click", () => moveWidget(w.id, -1));
+          const dnBtn = document.createElement("button"); dnBtn.type = "button"; dnBtn.className = "widget-mini-btn";
+          dnBtn.textContent = "↓"; dnBtn.title = "Move widget later"; dnBtn.disabled = activeIdx === state.widgets.length - 1;
+          dnBtn.addEventListener("click", () => moveWidget(w.id, 1));
+          actions.appendChild(upBtn); actions.appendChild(dnBtn);
+        }
+        if (canResizeWidth) {
+          const sizeBtn = document.createElement("button"); sizeBtn.type = "button"; sizeBtn.className = "pill-btn";
+          sizeBtn.textContent = span === 2 ? "2× Wide" : "1× Compact";
+          sizeBtn.addEventListener("click", async () => {
+            state.widgetSizes[w.id] = { ...(state.widgetSizes[w.id] || {}), span: span === 2 ? 1 : 2 };
+            await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets();
+          });
+          actions.appendChild(sizeBtn);
+        }
         const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "pill-toggle";
         setPressed(toggle, active); toggle.textContent = active ? "On" : "Off";
         toggle.addEventListener("click", async () => {
@@ -1448,7 +1488,7 @@
           else state.widgets.push(w.id);
           await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets(w.id === "weather");
         });
-        actions.appendChild(sizeBtn); actions.appendChild(toggle);
+        actions.appendChild(toggle);
         row.appendChild(main); row.appendChild(actions); list.appendChild(row);
       });
     });
@@ -1510,27 +1550,28 @@
     switchSettingsTab(tab);
   };
 
-  // --- Resizable Dashboard Widgets ---
-  const attachResizeHandle = (card, wid, initialSpan) => {
+  // --- Smart Dense Grid Widgets (Auto-Sort, Drag-and-Drop Reorder, Selective Vertical Resize) ---
+  const attachResizeHandle = (card, wid, meta) => {
+    if (!meta.resizable) return;
+    const minH = meta.minHeight || 92;
+    const maxH = meta.maxHeight || 260;
     const handle = document.createElement("div");
     handle.className = "widget-resize-handle";
-    handle.title = "Drag to resize width & height";
+    handle.title = "Drag to adjust height";
     handle.addEventListener("pointerdown", (e) => {
       e.preventDefault(); e.stopPropagation();
-      const startX = e.clientX; const startY = e.clientY;
+      const startY = e.clientY;
       const startH = card.getBoundingClientRect().height;
-      let curSpan = initialSpan; let curH = Math.round(startH);
+      let curH = Math.round(startH);
       state.resizingWidget = wid; card.classList.add("resizing");
-      const badge = document.createElement("span"); badge.className = "widget-resize-badge"; badge.textContent = `${curSpan}× · ${curH}px`;
+      const badge = document.createElement("span"); badge.className = "widget-resize-badge"; badge.textContent = `${curH}px`;
       card.appendChild(badge);
       handle.setPointerCapture(e.pointerId);
       const onMove = (ev) => {
-        const dx = ev.clientX - startX; const dy = ev.clientY - startY;
-        curH = Math.max(66, Math.min(260, Math.round(startH + dy)));
+        const dy = ev.clientY - startY;
+        curH = Math.max(minH, Math.min(maxH, Math.round(startH + dy)));
         card.style.minHeight = `${curH}px`;
-        if (dx > 40) curSpan = 2; else if (dx < -40) curSpan = 1;
-        card.classList.toggle("span-2", curSpan === 2);
-        badge.textContent = `${curSpan}× · ${curH}px`;
+        badge.textContent = `${curH}px`;
       };
       const onUp = async (ev) => {
         handle.removeEventListener("pointermove", onMove);
@@ -1539,7 +1580,7 @@
         card.classList.remove("resizing"); badge.remove();
         state.resizingWidget = null;
         try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
-        state.widgetSizes[wid] = { span: curSpan, height: curH };
+        state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: meta.minSpan, height: curH };
         await persistLayoutPrefs();
         if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab();
         pollWidgets();
@@ -1549,6 +1590,49 @@
       handle.addEventListener("pointercancel", onUp);
     });
     card.appendChild(handle);
+  };
+
+  const attachWidgetDrag = (card, wid) => {
+    card.draggable = true;
+    card.addEventListener("dragstart", (e) => {
+      if (state.resizingWidget || e.target.closest(".widget-resize-handle, button")) {
+        e.preventDefault();
+        return;
+      }
+      state.draggingWidget = wid;
+      card.classList.add("dragging-card");
+      if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", wid); }
+    });
+    card.addEventListener("dragover", (e) => {
+      if (!state.draggingWidget || state.draggingWidget === wid) return;
+      e.preventDefault();
+      card.classList.add("drag-over");
+    });
+    card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+    card.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      card.classList.remove("drag-over");
+      const src = state.draggingWidget;
+      if (!src || src === wid) return;
+      const fromIdx = state.widgets.indexOf(src);
+      const toIdx = state.widgets.indexOf(wid);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const nextOrder = [...state.widgets];
+      const [moved] = nextOrder.splice(fromIdx, 1);
+      nextOrder.splice(toIdx, 0, moved);
+      state.widgets = nextOrder;
+      state.autoSortWidgets = false;
+      setPressed($("btnAutoSortWidgets"), false);
+      state.draggingWidget = null;
+      await persistLayoutPrefs();
+      if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab();
+      if (state.lastWidgetData) renderWidgets(state.lastWidgetData);
+    });
+    card.addEventListener("dragend", () => {
+      state.draggingWidget = null;
+      card.classList.remove("dragging-card");
+      document.querySelectorAll(".widget-card.drag-over").forEach((el) => el.classList.remove("drag-over"));
+    });
   };
 
   const renderWidgets = (data) => {
@@ -1571,27 +1655,72 @@
     const hiddenModel = document.createElement("span"); hiddenModel.id = "telModel"; hiddenModel.className = "hidden"; hiddenModel.textContent = modelName;
     dock.appendChild(hiddenModel);
 
+    // Filter to active widgets with data available, then compute smart dense layout
+    const activeEntries = state.widgets.filter((wid) => {
+      if (wid === "model_speed") return Boolean(data.model_speed);
+      if (wid === "ram") return Boolean(data.ram);
+      if (wid === "cpu") return Boolean(data.cpu);
+      if (wid === "weather") return Boolean(data.weather);
+      if (wid === "location") return Boolean(data.location);
+      if (wid === "calendar_next") return Boolean(data.calendar_next);
+      if (wid === "tasks") return Boolean(data.tasks);
+      if (wid === "tools_status") return Boolean(data.tools_status);
+      return false;
+    });
+    const getEffectiveBaseSpan = (wid) => {
+      const meta = getWidgetMeta(wid);
+      const saved = (state.widgetSizes[wid] || {}).span;
+      return Math.max(meta.minSpan, Math.min(meta.maxSpan, saved || meta.defaultSpan || 1));
+    };
+    const orderedWidgets = state.autoSortWidgets
+      ? [
+        ...activeEntries.filter((wid) => getEffectiveBaseSpan(wid) === 1),
+        ...activeEntries.filter((wid) => getEffectiveBaseSpan(wid) === 2),
+      ]
+      : [...activeEntries];
+    // Zero-blank-space pass: stretch any odd trailing 1x card in a consecutive run to span-2
+    const autoFillSpan = new Set();
+    let run = [];
+    orderedWidgets.forEach((wid) => {
+      if (getEffectiveBaseSpan(wid) === 1) { run.push(wid); }
+      else {
+        if (run.length % 2 === 1) autoFillSpan.add(run[run.length - 1]);
+        run = [];
+      }
+    });
+    if (run.length % 2 === 1) autoFillSpan.add(run[run.length - 1]);
+
     const makeCard = (wid, label, value, sub, extra = {}) => {
+      const meta = getWidgetMeta(wid);
       const savedSz = state.widgetSizes[wid] || {};
-      const span = savedSz.span || (extra.span2 ? 2 : 1);
+      const baseSpan = getEffectiveBaseSpan(wid);
+      const span = autoFillSpan.has(wid) ? 2 : baseSpan;
+      const canToggleWidth = meta.minSpan !== meta.maxSpan;
       const card = document.createElement("div");
-      card.className = "widget-card" + (span === 2 ? " span-2" : "");
+      card.className = "widget-card" + (span === 2 ? " span-2" : "") + (meta.resizable ? " resizable" : "");
       card.dataset.widget = wid;
-      if (savedSz.height) card.style.minHeight = `${Math.max(66, Math.min(260, Number(savedSz.height)))}px`;
+      if (meta.resizable && savedSz.height) {
+        const clampedH = Math.max(meta.minHeight || 92, Math.min(meta.maxHeight || 260, Number(savedSz.height)));
+        card.style.minHeight = `${clampedH}px`;
+      }
 
       const lbl = document.createElement("div"); lbl.className = "widget-label";
       const lblTxt = document.createElement("span"); lblTxt.className = "widget-label-text"; lblTxt.textContent = label;
       lbl.appendChild(lblTxt);
       const actBox = document.createElement("span"); actBox.className = "widget-head-actions";
       if (extra.actionEl) actBox.appendChild(extra.actionEl);
-      const szBtn = document.createElement("button"); szBtn.type = "button"; szBtn.className = "widget-size-btn";
-      szBtn.textContent = span === 2 ? "2×" : "1×"; szBtn.title = "Toggle 1-col / 2-col width";
-      szBtn.addEventListener("click", async (e) => {
-        e.stopPropagation();
-        state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: span === 2 ? 1 : 2 };
-        await persistLayoutPrefs(); if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab(); pollWidgets();
-      });
-      actBox.appendChild(szBtn); lbl.appendChild(actBox); card.appendChild(lbl);
+      if (canToggleWidth) {
+        const szBtn = document.createElement("button"); szBtn.type = "button"; szBtn.className = "widget-size-btn";
+        szBtn.textContent = span === 2 ? "2×" : "1×"; szBtn.title = "Toggle 1-col / 2-col width";
+        szBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: span === 2 ? 1 : 2 };
+          await persistLayoutPrefs(); if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab(); pollWidgets();
+        });
+        actBox.appendChild(szBtn);
+      }
+      if (actBox.childNodes.length) lbl.appendChild(actBox);
+      card.appendChild(lbl);
 
       if (value !== null) { const val = document.createElement("div"); val.className = "widget-value"; val.textContent = value; card.appendChild(val); }
       if (sub) { const s = document.createElement("div"); s.className = "widget-sub"; s.textContent = sub; card.appendChild(s); }
@@ -1608,7 +1737,8 @@
           extra.onBodyClick();
         });
       }
-      attachResizeHandle(card, wid, span);
+      attachResizeHandle(card, wid, meta);
+      attachWidgetDrag(card, wid);
       dock.appendChild(card);
     };
 
@@ -1618,7 +1748,7 @@
       return b;
     };
 
-    state.widgets.forEach((wid) => {
+    orderedWidgets.forEach((wid) => {
       if (wid === "model_speed" && data.model_speed) {
         const ms = data.model_speed;
         makeCard(wid, "Model", ms.model, ms.tok_s ? `${ms.tok_s} tok/s · ${ms.backend}` : ms.backend);
@@ -1821,6 +1951,7 @@
       optical_recall: state.opticalRecall, optical_ocr: state.opticalOcr,
       sleep_after_s: Number($("inpSleep").value) || 90,
       widgets: state.widgets, widget_sizes: state.widgetSizes,
+      auto_sort_widgets: state.autoSortWidgets,
       widget_location: ($("inpWidgetCity").value || "").trim(),
       right_dock_open: state.rightDockOpen, chat_companion_open: state.chatCompanionOpen,
       left_rail_collapsed: state.leftRailCollapsed, always_show_mascot: state.alwaysShowMascot,
@@ -1851,6 +1982,7 @@
     state.autoSpeak = Boolean(pr.auto_speak); state.opticalRecall = Boolean(pr.optical_recall); state.opticalOcr = Boolean(pr.optical_ocr);
     state.widgets = Array.isArray(pr.widgets) && pr.widgets.length ? pr.widgets : ["model_speed", "ram", "cpu", "calendar_next"];
     state.widgetSizes = (pr.widget_sizes && typeof pr.widget_sizes === "object") ? pr.widget_sizes : {};
+    state.autoSortWidgets = pr.auto_sort_widgets !== false;
     state.rightDockOpen = pr.right_dock_open !== false;
     state.chatCompanionOpen = pr.chat_companion_open !== false;
     state.leftRailCollapsed = Boolean(pr.left_rail_collapsed);
@@ -2419,8 +2551,16 @@
     renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), false);
   }));
   $("inpWidgetsSearch").addEventListener("input", () => { state.widgetsSearchQuery = $("inpWidgetsSearch").value; renderSettingsWidgetsTab(); });
+  if ($("btnAutoSortWidgets")) {
+    $("btnAutoSortWidgets").addEventListener("click", async () => {
+      state.autoSortWidgets = !state.autoSortWidgets;
+      setPressed($("btnAutoSortWidgets"), state.autoSortWidgets);
+      await persistLayoutPrefs();
+      if (state.lastWidgetData) renderWidgets(state.lastWidgetData);
+    });
+  }
   $("btnSaveWidgetCity").addEventListener("click", async () => { await persistLayoutPrefs(); pollWidgets(true); addMessage("system-note", `Weather city updated to '${($("inpWidgetCity").value || "").trim() || "auto"}'.`); });
-  $("btnResetWidgetSizes").addEventListener("click", async () => { state.widgetSizes = {}; await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets(); });
+  $("btnResetWidgetSizes").addEventListener("click", async () => { state.widgetSizes = {}; state.autoSortWidgets = true; setPressed($("btnAutoSortWidgets"), true); await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets(); });
 
   // Voice (main chat mic icon beside Send)
   $("btnMic").addEventListener("click", () => runMicCapture($("btnMic"), sendMessage, (m) => addMessage("system-note", m)));

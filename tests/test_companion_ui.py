@@ -674,3 +674,41 @@ def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
         # Memory endpoint
         mem = client.get("/nadia/ui/memory").json()
         assert "count" in mem and "pages" in mem
+
+
+def test_smart_dense_widget_grid_and_skills(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    app = create_app(upstream_url="http://127.0.0.1:18081")
+    client = TestClient(app)
+    prefs = client.get("/nadia/ui/prefs").json()
+    assert prefs["auto_sort_widgets"] is True
+    saved = client.post("/nadia/ui/prefs", json={"auto_sort_widgets": False}).json()
+    assert saved["auto_sort_widgets"] is False
+    assert client.get("/nadia/ui/prefs").json()["auto_sort_widgets"] is False
+
+    html = client.get("/ui").text
+    assert 'id="btnAutoSortWidgets"' in html
+
+    css = client.get("/ui/static/style.css").text
+    assert "grid-auto-flow: dense;" in css
+    assert ".widget-card.resizable" in css
+    assert ".widget-card.drag-over" in css
+
+    js = client.get("/ui/static/app.js").text
+    for wide_id in ("weather", "calendar_next", "tasks", "tools_status"):
+        assert f'id: "{wide_id}"' in js
+        line = next(ln for ln in js.splitlines() if f'id: "{wide_id}"' in ln)
+        assert "minSpan: 2" in line
+    for fixed_id in ("ram", "cpu", "model_speed", "location", "tools_status"):
+        line = next(ln for ln in js.splitlines() if f'id: "{fixed_id}"' in ln)
+        assert "resizable: false" in line
+
+    skill_path = (
+        Path(__file__).resolve().parents[1]
+        / ".agents"
+        / "skills"
+        / "nadia-custom-tools-and-widgets"
+        / "SKILL.md"
+    )
+    assert skill_path.is_file() and skill_path.stat().st_size > 200

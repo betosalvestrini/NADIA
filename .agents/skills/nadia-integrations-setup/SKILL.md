@@ -14,7 +14,9 @@ Always verify live state first (`nadia calendar sources`, `nadia tools lifecycle
      ```powershell
      nadia calendar connect --name google-ics --provider ics --url "<SECRET_ICS_URL>"
      ```
-2. **Read + Write (OAuth REST v3):**
+2. **Read + Write (OAuth REST v3 — In-Browser Wizard or CLI):**
+   - In the UI, open **Settings → Integrations**, enter your Desktop OAuth Client ID, click **Get Auth Link**, paste the returned code + Client Secret, click **Connect Google Calendar**, and toggle **Allow Connected Calendar Writes** ON (`POST /nadia/ui/calendars/permission`).
+   - Or via CLI:
    ```powershell
    nadia calendar auth-google --client-id "<CLIENT_ID>"
    nadia calendar auth-google --client-id "<CLIENT_ID>" --client-secret "<SECRET>" --code "<CODE>"

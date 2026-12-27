@@ -13,7 +13,13 @@ All skills load only when matched by keywords or called directly via `nadia tool
 - `manage_checklist(action, list_name, item)` — Manages named checklists (`todo`, `shopping`, `packing`); supports comma/`and` multi-item additions, `list`, `check`, `remove`, and `clear_done`.
 - `convert_timezone(time_str, from_tz, to_tz)` — Offline city/IANA conversion with built-in Windows-safe UTC-offset fallbacks.
 - `split_bill(total, people, tip_percent, currency)` — Exact bill/tip/per-person math.
+- `save_recipe(title, ingredients, instructions)` — Saves structured recipes with complete ingredients and step-by-step instructions to local notes (searchable & editable in the draggable/resizable floating Notes modal).
+- `update_note`, `update_reminder`, `manage_checklist("edit")` — Intelligent fuzzy editing and merging without extra confirmation; **only delete operations require explicit confirmation**.
 - `search_personal_memory(query)` — Fast case-insensitive search across notes, reminders, checklists, and local calendar events.
+
+## Voice & Context Automation (`v0.5.0`)
+- **Mic silence auto-send**: Click the mic icon beside Send; audio stops and sends automatically after `voice_silence_s` seconds of silence (default `5s`, configurable in **Settings → Widgets**).
+- **Context Window Meter & Auto-Compact**: Live token bar above composer (`POST /nadia/ui/context/optimize`) automatically archives older turns into `nadia-vision` PNG pages at `auto_compact_pct` (default `82%`).
 
 ## Quick Commands
 ```powershell

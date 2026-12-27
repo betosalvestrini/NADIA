@@ -88,3 +88,18 @@ nadia ui mascot validate ~/.nadia/mascots/my-fox/mascot.json
   - `nadia-benchmark-and-compare` — Apples-to-apples measured benchmarking against other local tools
   - `nadia-embed-layers` — Embed individual N.A.D.I.A. layers into external Python apps
   - `nadia-troubleshoot-edge` — Fix tight-RAM stalls, QNN EP registration, Adreno Vulkan hangs, and Windows PDH issues
+  - `nadia-daily-assistant` — Use COLD daily skills (`morning_briefing`, `manage_checklist`, `save_recipe`, smart edit/merge, `nadia-vision` auto-compact)
+  - `nadia-calendar-connector` — Manage `local`/`ics`/`google`/`caldav` calendars with writable OAuth/CalDAV & duplicate merge
+  - `nadia-integrations-setup` — Honest step-by-step setup for Google OAuth, CalDAV, `.ics`, voice, OCR & tools
+  - `nadia-custom-tools-and-widgets` — Create safe custom tools (`formula`/`http_get`/`text_template`) & smart dense grid widgets
+
+## Household Workspace UI Endpoints (`v0.5.0`)
+- `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI)
+- `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
+- `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry
+- `GET / POST / PUT / DELETE /nadia/ui/tasks` — Local tasks, reminders, shopping lists & notes (with floating editable/draggable/resizable modal)
+- `GET / POST / DELETE /nadia/ui/calendar/events` — Multi-provider calendar events (`Month`/`Week`/`Day`/`Schedule`)
+- `POST /nadia/ui/calendars/permission` — Live `Allow Connected Calendar Writes` toggle (`google` / `caldav`)
+- `POST /nadia/ui/calendars/google/oauth-url` & `/exchange` — In-browser Google OAuth read+write wizard
+- `POST /nadia/ui/context/optimize` — Optimal KV/context sizing advisor (auto-compacts via `nadia-vision` at `82%`)
+- `POST /nadia/ui/tools/custom` & `/generate` — Safe custom tool creation & local-AI draft generation

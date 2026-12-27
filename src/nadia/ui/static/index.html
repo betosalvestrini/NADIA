@@ -579,7 +579,7 @@
       <!-- Widgets Tab -->
       <div class="tab-pane hidden" id="tabWidgets">
         <p class="hint">
-          Toggle Chat dock widgets, pick 1× or 2× width, or drag the bottom-right grip on any widget card to resize it.
+          Toggle Chat dock widgets. Auto-Sort pairs compact 1× cards cleanly with zero blank gaps, drag any card to rearrange manually, and pull the grip on rich widgets (Weather, Calendar, Tasks) taller to reveal more detail.
         </p>
         <div class="cal-connect-form">
           <div class="filter-row">
@@ -611,6 +611,7 @@
           autocomplete="off"
         />
         <div class="cal-btn-row">
+          <button type="button" id="btnAutoSortWidgets" class="pill-toggle" aria-pressed="true">Auto-Sort Grid</button>
           <button type="button" id="btnAlwaysMascotWidgets" class="pill-toggle" aria-pressed="true">Always Show Mascot</button>
           <button type="button" id="btnResetWidgetSizes" class="pill-btn">Reset Sizes</button>
         </div>
