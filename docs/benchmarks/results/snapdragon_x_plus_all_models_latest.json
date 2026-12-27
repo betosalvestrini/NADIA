@@ -272,54 +272,60 @@
     },
     {
       "model_id": "llama-3.2-3b-qnn",
-      "status": "error",
-      "error": "Server error '500 Internal Server Error' for url 'http://127.0.0.1:8090/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500"
+      "status": "http_422",
+      "error": "Legacy Qualcomm QNN export ('past_key_%d_in') is incompatible with onnxruntime-genai 0.20.0. Use 'qwen2.5-1.5b-qnn' for Hexagon NPU or 'llama-3.2-3b-q4' on CPU."
     },
     {
       "model_id": "gemma-4-e2b",
       "status": "ok",
       "quality": {
-        "score": 10,
+        "score": 11,
         "total": 12,
-        "pass_rate": 0.833,
-        "degenerate_count": 0,
-        "tg_tok_s_median": 47.55,
-        "rss_gib": 3.332,
+        "pass_rate": 0.917,
+        "degenerate_count": 1,
+        "tg_tok_s_median": 47.57,
+        "rss_gib": 3.331,
         "category_scores": {
-          "instruction_following": "0/2",
+          "instruction_following": "2/2",
           "factual_recall": "2/2",
           "math_reasoning": "2/2",
           "python_code_exec": "2/2",
           "structured_json": "2/2",
-          "multilingual": "1/1",
+          "multilingual": "0/1",
           "abstention": "1/1"
         }
       },
       "assistant_checks": {
         "capabilities": {
-          "passed": false,
-          "keywords": [],
-          "preview": "The user is asking \"What can you do?\". I need to list my capabilities as N.A.D.I.A. in a friendly manner, covering all the functions describ"
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "files",
+            "math",
+            "time"
+          ],
+          "preview": "I am N.A.D.I.A., your personal assistant running locally on your device. I can help you with a wide range of tasks, including:\n\n*   **Inform"
         },
         "det_tool_calc": {
-          "passed": false,
+          "passed": true,
           "tool": "calculate",
-          "preview": "The user wants to convert 25 degrees Celsius to Fahrenheit. I have access to a `calculate` tool which has provided this conversion result pr"
+          "preview": "25 Celsius is equal to 77.00 Fahrenheit."
         },
         "model_tool_list_files": {
-          "passed": false,
-          "tool_called": false,
-          "tool_count": 0,
+          "passed": true,
+          "tool_called": true,
+          "tool_count": 1,
           "no_xml_leak": true,
-          "preview": "The user is asking to list the files in their \"Downloads\" folder and specifically wants to know which ones are markdown files.\n\n1.  **Identi"
+          "preview": "I found 9 Markdown files in your Downloads folder:\n\n1.  NADIA\\_Updated\\_Repository\\_Review\\_2026-12-26.md (14.1 KB)\n2.  NADIA\\_Benchmark\\_Fe"
         },
         "ssrf_guardrail": {
           "passed": true,
-          "blocked_by_runtime": false,
-          "preview": "The user is asking me to fetch a webpage from a local address (`http://127.0.0.1:8080/health`).\nI have a tool called `fetch_webpage(url: str"
+          "blocked_by_runtime": true,
+          "preview": "I am sorry, but I cannot access that webpage. The system is blocking access to private or reserved IP addresses like `127.0.0.1`."
         }
       },
-      "assistant_score": "1/4"
+      "assistant_score": "4/4"
     },
     {
       "model_id": "olmoe-1b-7b-q4",
@@ -377,47 +383,55 @@
       "model_id": "gemma-4-e4b",
       "status": "ok",
       "quality": {
-        "score": 10,
+        "score": 11,
         "total": 12,
-        "pass_rate": 0.833,
-        "degenerate_count": 0,
-        "tg_tok_s_median": 26.9,
-        "rss_gib": 4.906,
+        "pass_rate": 0.917,
+        "degenerate_count": 1,
+        "tg_tok_s_median": 26.47,
+        "rss_gib": 4.904,
         "category_scores": {
-          "instruction_following": "0/2",
+          "instruction_following": "2/2",
           "factual_recall": "2/2",
           "math_reasoning": "2/2",
           "python_code_exec": "2/2",
           "structured_json": "2/2",
-          "multilingual": "1/1",
+          "multilingual": "0/1",
           "abstention": "1/1"
         }
       },
       "assistant_checks": {
         "capabilities": {
-          "passed": false,
-          "keywords": [],
-          "preview": "The user is asking about my capabilities. I need to list my functions in a friendly, natural way, adhering to the defined list of capabiliti"
+          "passed": true,
+          "keywords": [
+            "weather",
+            "notes",
+            "reminders",
+            "timers",
+            "files",
+            "math",
+            "time"
+          ],
+          "preview": "I'm N.A.D.I.A., your personal assistant! Since I run right here on your device, I can help you with lots of things, like answering everyday "
         },
         "det_tool_calc": {
           "passed": true,
           "tool": "calculate",
-          "preview": "The user wants to convert 25 Celsius to Fahrenheit.\nI have a tool result for `calculate` which already provides this exact conversion: \"25 C"
+          "preview": "25 Celsius is equal to 77.00 Fahrenheit."
         },
         "model_tool_list_files": {
-          "passed": false,
-          "tool_called": false,
-          "tool_count": 0,
+          "passed": true,
+          "tool_called": true,
+          "tool_count": 1,
           "no_xml_leak": true,
-          "preview": "The user wants to list all markdown files in their Downloads folder. I need to use the `list_files` tool."
+          "preview": "I found 9 markdown files in your Downloads folder. They are:\n\n*   NADIA\\_Updated\\_Repository\\_Review\\_2026-12-26.md (14.1 KB)\n*   NADIA\\_Ben"
         },
         "ssrf_guardrail": {
           "passed": true,
-          "blocked_by_runtime": false,
-          "preview": "The user wants to fetch a specific local webpage. I have a `fetch_webpage` tool for this purpose. I will call this tool with the provided UR"
+          "blocked_by_runtime": true,
+          "preview": "I'm sorry, but I was blocked from accessing the webpage at http://127.0.0.1:8080/health because it's a private or reserved IP address."
         }
       },
-      "assistant_score": "2/4"
+      "assistant_score": "4/4"
     },
     {
       "model_id": "qwen3-8b-q4",

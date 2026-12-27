@@ -82,10 +82,10 @@ Pure 12-prompt quality (`web_search=False, assistant_tools=False, use_default_pr
 | `qwen2.5-1.5b-qnn` | `qnn` (NPU) | `8/12` | `0` | `58.22` | `1.943` | `3/4` | `False` | `False` |
 | `qwen3.5-2b-mtp-q4` | `ik_llama` | `10/12` | `1` | `53.04` | `1.833` | **`4/4`** | **`True`** | **`True`** |
 | `llama-3.2-3b-q4` | `ik_llama` | **`12/12`** | `0` | `38.53` | `2.573` | `3/4` | `False` | `False` |
-| `llama-3.2-3b-qnn` | `qnn` (NPU) | *ERR 500* | — | — | — | — | — | — |
-| `gemma-4-e2b` | `ik_llama` | `10/12` | `0` | `47.55` | `3.332` | `1/4` | `False` | `False` |
+| `llama-3.2-3b-qnn` | `qnn` (NPU) | *HTTP 422* | — | — | — | — | — | *Legacy `past_key_%d_in` export* |
+| **`gemma-4-e2b`** | `ik_llama` | **`11/12`** | `1` | `47.57` | `3.331` | **`4/4`** | **`True`** | **`True`** |
 | `olmoe-1b-7b-q4` | `ik_llama` (MoE) | **`11/12`** | `1` | **`94.19`** | `4.526` | **`4/4`** | **`True`** | `False` |
-| `gemma-4-e4b` | `ik_llama` | `10/12` | `0` | `26.90` | `4.906` | `2/4` | `False` | `False` |
+| **`gemma-4-e4b`** | `ik_llama` | **`11/12`** | `1` | `26.47` | `4.904` | **`4/4`** | **`True`** | **`True`** |
 | **`qwen3-8b-q4`** | `ik_llama` | **`12/12`** | **`0`** | `18.92` | `5.124` | **`4/4`** | **`True`** | **`True`** |
 | **`gemma-4-26b-a4b-q2`** | `ik_llama` (MoE) | **`11/12`** | `1` | `19.63` | `7.153` | **`4/4`** | **`True`** | **`True`** |
 | **`qwen3-30b-a3b-q2`** | `ik_llama` (MoE) | **`12/12`** | **`0`** | **`26.84`** | `7.107` | **`4/4`** | **`True`** | **`True`** |
@@ -93,7 +93,8 @@ Pure 12-prompt quality (`web_search=False, assistant_tools=False, use_default_pr
 
 **Key Findings:**
 - **Overall winners (`12/12` quality, `0` loops, `4/4` assistant + tool calling + SSRF blocked):** **`qwen3-30b-a3b-q2`** (`26.84 tok/s`, `7.11 GiB`) and **`qwen3-8b-q4`** (`18.92 tok/s`, `5.12 GiB`).
-- **Best small assistants (`4/4` assistant with native `<tool_call>`):** **`qwen3.5-2b-mtp-q4`** (`53.04 tok/s`, `1.83 GiB`) and **`olmoe-1b-7b-q4`** (`94.19 tok/s`, `4.53 GiB`).
-- **Gaps to watch:** `llama-3.2-3b-qnn` returned HTTP `500` on QNN; `gemma-4-e2b`/`e4b` scored `10/12` on pure quality with `0` loops but `1/4`–`2/4` on the compact `<tool_call>` prompt.
+- **7 models pass `4/4` guardrailed assistant + native `<tool_call>`!** After adding `chat_template_kwargs: {"enable_thinking": false}` to the gateway, **`gemma-4-e2b`** jumped `1/4 → 4/4` (`10/12 → 11/12`) and **`gemma-4-e4b`** jumped `2/4 → 4/4` (`10/12 → 11/12`) — both calling `list_files` and getting `127.0.0.1` SSRF blocked cleanly!
+- **Best small assistants (`4/4` assistant with native `<tool_call>`):** **`qwen3.5-2b-mtp-q4`** (`53.04 tok/s`, `1.83 GiB`), **`gemma-4-e2b`** (`47.57 tok/s`, `3.33 GiB`), and **`olmoe-1b-7b-q4`** (`94.19 tok/s`, `4.53 GiB`).
+- **Clean QNN compatibility guard:** `llama-3.2-3b-qnn` (legacy Qualcomm `past_key_%d_in` export for `onnxruntime-genai 0.6.x`) now returns a clear **HTTP `422`** diagnostic instead of an opaque `500`.
 
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · [Raw Data Catalog](results/README.md).*

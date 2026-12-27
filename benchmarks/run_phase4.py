@@ -340,7 +340,13 @@ def bench_gate6_voice_loop(llm_model_id: str = "qwen3.5-2b-mtp-q4") -> dict[str,
 
             for idx, (expected_text, wav_in) in enumerate(input_wavs):
                 out_wav = tmp_dir / f"reply_{idx}.wav"
-                res = orch.run_turn_detailed(wav_in, out_wav, max_tokens=64)
+                res = orch.run_turn_detailed(
+                    wav_in,
+                    out_wav,
+                    max_tokens=64,
+                    web_search=False,
+                    assistant_tools=False,
+                )
                 overlap = _word_overlap(expected_text, res["transcript"])
                 llm_rss_gib = bytes_to_gib(proc_rss_bytes(proc.pid))
                 m = res["metrics"]
@@ -508,7 +514,13 @@ def bench_gate6_voice_loop_warm(llm_model_id: str = "qwen3.5-2b-mtp-q4") -> dict
             )
             for idx, (expected_text, wav_in) in enumerate(input_wavs):
                 out_wav = tmp_dir / f"reply_{idx}.wav"
-                res = orch.run_turn_detailed(wav_in, out_wav, max_tokens=64)
+                res = orch.run_turn_detailed(
+                    wav_in,
+                    out_wav,
+                    max_tokens=64,
+                    web_search=False,
+                    assistant_tools=False,
+                )
                 overlap = _word_overlap(expected_text, res["transcript"])
                 llm_rss_gib = bytes_to_gib(proc_rss_bytes(proc.pid))
                 m = res["metrics"]

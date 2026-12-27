@@ -68,16 +68,16 @@ All 8 queries passed cleanly in **36 s** with default system prompt, determinist
 - **"What can you do?"** (`4.89 s`): friendly summary of real local + web + voice capabilities.
 - **Time / `25 C → F` / reminders / 5m tea timer** (`1.66–3.40 s`): 100% deterministic tool hits *(updated `get_current_datetime` to emit unambiguous 12h `AM/PM` alongside 24h time after noticing `00:44` was spoken as `12:44 PM`)*.
 
-## 5. Latest Re-Run — Gate 5 (`llm_qa=PASS`) & Gate 6A/6B (`4gb` vs `16gb` Warm)
+## 5. Latest Re-Run — Gate 5 (`llm_qa=PASS`) & Gate 6A/6B (`4gb` vs `16gb` Warm, Early First-Clause TTS)
 
-Updated JSON: [results/snapdragon_x_plus_phase4.json](results/snapdragon_x_plus_phase4.json) (schema `v1.1`, run after guardrailed `<tool_call>` loop & SSE `passthrough` fix):
+Updated JSON: [results/snapdragon_x_plus_phase4.json](results/snapdragon_x_plus_phase4.json) (schema `v1.1`, run offline with `web_search=False, assistant_tools=False` + early first-clause TTS):
 
-| Gate / Profile | Recall / Overlap | STT RTF | TTS RTF | Peak RSS | `llm_to_audio` / E2E | Verdict |
-| :--- | :---: | ---: | ---: | ---: | ---: | :---: |
-| **Gate 5 (`winrt` OCR)** | **`10/10` + `llm_qa=PASS`** | — | — | `52.5 MB` (`0.7 MB` leak) | `34.2 ms`/page | **`PASS`** |
-| **Gate 6A (`4gb` transient)** | `1.00` (silence `PASS`) | `0.238` (`4.2×` RT) | `0.104` (`9.6×` RT) | `2.84 GiB` | `3,801 ms` / `4,813 ms` | Partial |
-| **Gate 6B (`16gb` warm)** | `1.00` | **`0.029` (`34.5×` RT)** | **`0.196` (`5.1×` RT)** | `5.87 GiB` | `4,421 ms` / `4,550 ms` | Partial |
+| Gate / Profile | Recall / Overlap | STT RTF | TTS RTF | Peak RSS / Leak | `llm_to_audio` (best / med) | E2E (best / med) | Verdict |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **Gate 5 (`winrt` OCR)** | **`10/10` + `llm_qa=PASS`** | — | — | `50.3 MB` / `0.2 MB` leak | `36.8 ms`/page | — | **`PASS`** |
+| **Gate 6A (`4gb` transient)** | `0.88` (silence `PASS`) | `0.219` (`4.6×` RT) | `0.106` (`9.4×` RT) | `2.74 GiB` | **`910 ms`** / `1,290 ms` | `1,918 ms` / `2,254 ms` | Partial |
+| **Gate 6B (`16gb` warm)** | **`1.00`** | **`0.029` (`34.5×` RT)** | **`0.198` (`5.1×` RT)** | `5.70 GiB` | `1,088 ms` / `1,945 ms` | **`1,264 ms`** / `2,042 ms` | Partial |
 
-*(Notice in Gate 6B: warm `parakeet-tdt-0.6b-v3` adds only **`~129 ms`** STT overhead end-to-end!)*
+*(Early first-clause TTS + skipping unnecessary web lookups cut Gate 6A median `llm_to_audio` from `3,801 ms` → **`1,290 ms`** (`910 ms` best — **under 1 s!**) and Gate 6B `e2e` from `4,550 ms` → **`2,042 ms`** (`1,264 ms` best, only `~97 ms` warm STT overhead!).)*
 
 *Back to [Cross-Size Benchmark Index](../BENCHMARKS.md) · See [Phase 4 Report](../PHASE4_REPORT.md).*

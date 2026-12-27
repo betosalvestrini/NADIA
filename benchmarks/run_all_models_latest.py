@@ -208,7 +208,9 @@ def main() -> None:
         "skipped": [
             {
                 "model_id": "bitnet-b1.58-2b4t-tq2",
-                "reason": "skipped_no_native_bitnet_cpp (ik_llama fallback disabled after 0/12 loop)",
+                "reason": (
+                    "skipped_no_native_bitnet_cpp (ik_llama fallback disabled after 0/12 loop)"
+                ),
             }
         ],
     }

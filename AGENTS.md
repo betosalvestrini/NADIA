@@ -11,9 +11,9 @@ All six layers live in standalone GitHub repositories that can be **embedded ind
 | Layer 2 / Service 2 | `nadia-router` | `pydantic`, `nadia-profiler` | Capability-aware CPU/iGPU/dGPU/NPU dispatcher (honest fallbacks) |
 | Layer 3 / Services 1 & 3 | `nadia-compute` | `pydantic`, `httpx`, `nadia-profiler` (`[qnn]` optional) | Native backend adapters (`ik_llama`, `qnn`, `bitnet`, `openset`, `beebit`) & prebuilt installer |
 | Layer 4 / Service 4 | `nadia-memory` | `pydantic`, `nadia-profiler` (`[zstd]` optional) | Storage-aware `mmap`/`mlock`/MoE residency, `ClassLruTracker`, `NKV1`/`NKV2`/`NKV3` KV store |
-| Layer 5 / Service 5 | `nadia-vision` | `pydantic` | Zero-residency `OpticalMemoryIndex`, OpenAI tool schema, Gate 5 evaluator |
-| Layer 6 / Service 6 | `nadia-voice` | `pydantic` | On-demand VAD/STT/TTS voice contracts & Gate 6 evaluator |
-| Orchestrator / Services 7–9 | `NADIA` (`nadia-ai`) | FastAPI, Typer, Rich, HF Hub + 6 layers | Catalogs, CLI, SSE gateway, web search, benchmark harness |
+| Layer 5 / Service 5 | `nadia-vision` | `pydantic` (`[ocr]` optional: `pillow`, `winrt-*`) | Zero-residency `OpticalMemoryIndex`, PNG archiver, transient OCR subprocess, Gate 5 |
+| Layer 6 / Service 6 | `nadia-voice` | `pydantic` (`[audio]`, `[kokoro]` optional) | Hardware-tiered VAD/STT/TTS (`moonshine-tiny`/`piper-lessac` 4 GB, `whisper-base`/`piper-kristin-medium` 8 GB, `parakeet-tdt-0.6b-v3`/`kokoro-onnx` 16 GB), mic cleanup, Gate 6 |
+| Orchestrator / Services 7–9 | `NADIA` (`nadia-ai`) | FastAPI, Typer, Rich, HF Hub + 6 layers | Modular CLI (`cli_vision.py`, `cli_voice.py`, `cli_tools.py`), gateway (`routes_sessions.py`, `routes_multimodal.py`), guardrailed tools (`tools/guardrails.py`, `tools/agent_loop.py`, `tools/assistant_tools.py`), benchmarks |
 
 ## Common Commands
 ```powershell
@@ -41,9 +41,13 @@ nadia bench llama-3.2-3b-q4 --url http://127.0.0.1:8080 --duration-min 1
 nadia quality llama-3.2-3b-q4 --url http://127.0.0.1:8080 --min-pass-rate 0.65
 nadia vision archive --session demo --turns "The secret port is 54321."
 nadia vision recall "secret port" --run-ocr
-nadia voice setup
+nadia voice setup --tier 16gb   # or omit --tier to auto-detect (4gb defaults preserved)
+nadia voice chat --url http://127.0.0.1:8080 --model qwen3.5-2b-mtp-q4
 nadia voice speak "Hello from NADIA." --out hello.wav --play
 nadia voice turn hello.wav --url http://127.0.0.1:8080 --out reply.wav --play
+nadia tools list
+nadia tools exec list_files --args '{"folder":"Downloads"}'
+nadia tools audit --limit 20
 ```
 
 ## Critical Engineering Invariants & Pitfalls
@@ -54,7 +58,10 @@ nadia voice turn hello.wav --url http://127.0.0.1:8080 --out reply.wav --play
 5. **Mixed & GPU Binary Selection**: Use `--offload mixed --gpu-layers N` (or `--offload igpu|dgpu|moe-hybrid`). `BackendManager` automatically selects GPU subdirs (`ik_llama_opencl_adreno`) when `prefer_gpu=True` and CPU subdirs otherwise.
 6. **OpenCL Adreno MoE Invariant**: On `ggml-org/llama.cpp b13721`, passing `--moe-cache-mib` to `ik_llama_opencl_adreno` crashes inside `ggml-opencl/repack.cpp` (`line 190`/`2092`). `IkLlamaAdapter` omits `--moe-cache-mib` on OpenCL binaries while keeping `--cpu-moe` and `-ngl`; `planner.py` also caps default `gpu_layers=8` for `> 6 GiB` MoE models and selects `-ctk f16 -ctv f16` for smaller OpenCL MoEs. CPU `mmap` (`--offload cpu`) remains faster on unified-RAM Snapdragon X Plus.
 7. **Phase 2–3 Gateway Endpoints & Optional `zstd`**: Use `GET/POST/DELETE /nadia/sessions` (`codec=lossless|kvtc`, `compression=auto|zstd|zlib`) and `GET /nadia/moe-telemetry`. Install `nadia-memory[zstd]` for optional fast lossless `NKV3` `.nkv` saves (falls back to `NKV1` `zlib` automatically).
-8. **QNN Model Cache & Sliding Windows**: `qnn.py` caches loaded `(model, tokenizer, max_ctx, window_size)` handles in-process (warm load `0.0s`), auto-detects Llama-3/Phi-3/ChatML templates, supports multi-turn `messages`, and pads `max_length` for sliding-window context binaries.
+8. **QNN Model Cache, Sliding Windows & Legacy Export Guard**: `qnn.py` caches loaded `(model, tokenizer, max_ctx, window_size)` handles in-process (warm load `0.0s`), auto-detects Llama-3/Phi-3/ChatML templates, supports multi-turn `messages`, pads `max_length` for sliding-window context binaries, and raises a clear `ValueError` (returned as HTTP `422` by the gateway) on legacy `past_key_%d_in` Qualcomm AI Hub exports (`llama-3.2-3b-qnn`).
+9. **Thinking Toggle (`Gemma 4` + `Qwen3.5`)**: Send **both** `"think": false` and `chat_template_kwargs: {"enable_thinking": false}` when `supports_thinking_toggle and thinking_disabled` — otherwise `Gemma 4 E2B/E4B` narrate reasoning inside `content` and drop from `4/4` to `1/4–2/4` on tool calling.
+10. **SSE Tool-Call Proxy (`StreamConsumed`)**: Never call `resp.aiter_lines()` twice or switch to `aiter_bytes()` inside `_stream_proxy()`; use a single `aiter_lines()` iterator with a `passthrough` flag.
+11. **Guardrailed Tools & Default Auto Search**: `nadia serve` enables default assistant prompt, guardrailed tools (`~/.nadia/tool_audit.jsonl`, `Desktop`/`Documents`/`Downloads` sandbox, SSRF protection, `--allow-side-effects` opt-in), and `web_search_mode="auto"` for `<= 4B` models. `nadia quality` explicitly passes `web_search=False, assistant_tools=False, use_default_prompt=False`.
 9. **Windows PDH Counters**: `psutil.swap_memory()` can raise `RuntimeError` inside restricted environments. Always guard it with `try/except (RuntimeError, OSError)`.
 10. **Windows Loopback Tests**: `fastapi.testclient.TestClient` can hang on `anyio` `socketpair()` inside sandboxes. Prefer in-process Starlette `Request` coroutine tests.
 11. **Catalog Accuracy**: `gemma-4-e4b` is `dense` with Per-Layer Embeddings (PLE), NOT sparse MoE.

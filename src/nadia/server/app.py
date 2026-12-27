@@ -322,6 +322,9 @@ def create_app(
             and "think" not in payload
         ):
             payload["think"] = False
+            ctk = dict(payload.get("chat_template_kwargs") or {})
+            ctk.setdefault("enable_thinking", False)
+            payload["chat_template_kwargs"] = ctk
 
         assert upstream_url is not None
         target = f"{upstream_url.rstrip('/')}/v1/chat/completions"
@@ -691,11 +694,14 @@ async def _handle_qnn_chat(
         return StreamingResponse(_qnn_sse_stream(), media_type="text/event-stream")
 
     async with qnn_lock:
-        result = await anyio.to_thread.run_sync(
-            lambda: run_qnn_prompt(
-                model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
+        try:
+            result = await anyio.to_thread.run_sync(
+                lambda: run_qnn_prompt(
+                    model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
+                )
             )
-        )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     metrics["requests"] = int(metrics["requests"]) + 1
     metrics["last_tok_s"] = result["decode_tok_s"]
     body: dict[str, Any] = {

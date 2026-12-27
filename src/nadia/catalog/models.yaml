@@ -43,7 +43,7 @@ models:
     hf_repo: llmware/llama-3.2-3b-onnx-qnn
     hf_filename: "*"
     tasks: [chat, reasoning, rag]
-    notes: "Pre-compiled Qualcomm Hexagon NPU package. Note: llmware context binary triggers past_key_0_in dim mismatch (got 1, expected 8) on onnxruntime-genai 0.20.0; use llama-3.2-3b-q4 or qwen2.5-1.5b-qnn instead."
+    notes: "Pre-compiled Qualcomm Hexagon NPU package (legacy past_key_%d_in export requires onnxruntime-genai 0.6.x; returns HTTP 422 on newer runtimes). Prefer qwen2.5-1.5b-qnn or llama-3.2-3b-q4."
 
   - id: llama-3.2-1b-q4
     name: Llama 3.2 1B Instruct Q4_K_M

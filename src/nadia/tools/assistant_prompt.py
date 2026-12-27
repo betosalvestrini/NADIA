@@ -50,6 +50,13 @@ _SKIP_SEARCH_PREFIXES = (
     "debug ",
     "create a function",
     "tell me a joke",
+    "explain what ",
+    "name three ",
+    "why is ",
+    "give me one ",
+    "give me a tip",
+    "what is computer ",
+    "what is the capital of ",
 )
 
 _FACT_QUERY_MARKERS = (

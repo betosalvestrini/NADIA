@@ -65,11 +65,25 @@ pip install git+https://github.com/betosalvestrini/nadia-memory.git
 # With optional fast zstandard lossless (.nkv NKV3) compression:
 pip install "nadia-memory[zstd] @ git+https://github.com/betosalvestrini/nadia-memory.git"
 
-# Layer 5: Zero-residency OpticalMemoryIndex & OpenAI OCR tool schema (pydantic only)
+# Layer 5: Zero-residency OpticalMemoryIndex, PNG archiver & transient OCR
 pip install git+https://github.com/betosalvestrini/nadia-vision.git
 
-# Layer 6: On-demand VAD/STT/TTS voice pipeline contracts & Gate 6 (pydantic only)
-pip install git+https://github.com/betosalvestrini/nadia-voice.git
+# Layer 6: Tiered VAD/STT/TTS voice pipeline (add [kokoro] on 12-16 GB+ for zero-OOV 24 kHz TTS)
+pip install "nadia-voice[audio,kokoro] @ git+https://github.com/betosalvestrini/nadia-voice.git"
+```
+
+### Live Voice Chat & Guardrailed Tools (Phase 4)
+```powershell
+# Download RAM-tier-matched voice sidecars (4gb defaults: moonshine-tiny + piper-lessac)
+nadia voice setup
+# Start gateway with default assistant prompt, guardrailed tools & smart auto web search
+nadia serve qwen3.5-2b-mtp-q4 --host 127.0.0.1 --port 8080 --backend-port 8081
+# Interactive push-to-talk voice chat (auto-selects Parakeet TDT 0.6B v3 + kokoro-onnx on 16 GB)
+nadia voice chat --url http://127.0.0.1:8080 --model qwen3.5-2b-mtp-q4
+# Inspect guardrailed tool executions & blocked attempts (side-effect tools require --allow-side-effects)
+nadia tools list
+nadia tools exec list_files --args '{"folder":"Downloads"}'
+nadia tools audit --limit 20
 ```
 
 See each layer repo's expanded `README.md` for copy-pasteable code snippets.
