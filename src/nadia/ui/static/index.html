@@ -15,9 +15,14 @@
           <span class="dot" id="healthDot"></span>
           <h1 id="personaTitle">N.A.D.I.A.</h1>
         </div>
-        <button id="btnCustomize" class="icon-btn" title="Customize Mascot, Widgets &amp; Integrations">
-          Customize
-        </button>
+        <div class="head-actions">
+          <button type="button" id="btnSettings" class="icon-btn" title="Models, Tools, Audit &amp; Integrations">
+            Settings
+          </button>
+          <button type="button" id="btnCustomize" class="icon-btn" title="Customize Mascot, Theme &amp; Widgets">
+            Customize
+          </button>
+        </div>
       </header>
 
       <div class="mascot-card" id="mascotCard" title="Click to pet or wake!">
@@ -37,13 +42,10 @@
       </section>
 
       <div class="quick-actions">
-        <button id="btnArchive" class="chip-btn" title="Archive chat turns as tiny PNGs">
-          Archive
+        <button type="button" id="btnArchive" class="chip-btn" title="Archive chat turns as tiny PNGs">
+          Archive Chat
         </button>
-        <button id="btnAudit" class="chip-btn" title="View guardrailed tool audit log">
-          Tool Audit
-        </button>
-        <button id="btnClear" class="chip-btn accent-outline" title="Start a fresh conversation">
+        <button type="button" id="btnClear" class="chip-btn accent-outline" title="Start a fresh conversation">
           + New Chat
         </button>
       </div>
@@ -73,7 +75,7 @@
           <textarea
             id="promptInput"
             rows="1"
-            placeholder="Ask anything, check weather, manage calendars, or talk…"
+            placeholder="Ask anything, paste a calendar .ics link, or talk…"
             autocomplete="off"
           ></textarea>
           <button type="button" id="btnStop" class="stop-btn hidden" title="Stop reply &amp; speech">
@@ -102,8 +104,9 @@
     </main>
   </div>
 
-  <!-- Slide-out Conversations Drawer -->
   <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+
+  <!-- Saved Conversations Drawer -->
   <aside class="drawer hidden" id="chatsDrawer" aria-label="Saved conversations">
     <div class="drawer-head">
       <h2>Conversations</h2>
@@ -115,7 +118,108 @@
     <div class="drawer-body" id="chatsList"></div>
   </aside>
 
-  <!-- Slide-out Customization Drawer -->
+  <!-- Expandable Floating Tools Window -->
+  <aside class="drawer drawer-wide hidden" id="toolsDrawer" aria-label="All tools">
+    <div class="drawer-head">
+      <h2>Hot / Cold Tools</h2>
+      <div class="head-actions">
+        <button type="button" id="btnUnloadAllModal" class="pill-btn">Unload Cold</button>
+        <button type="button" id="btnOpenAddTool" class="pill-btn primary-soft">+ Add Tool</button>
+        <button type="button" id="btnCloseTools" class="icon-btn">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <div class="segmented" id="toolsFilterBar">
+        <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
+        <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
+        <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+      </div>
+      <div id="toolsModalList" class="tools-list"></div>
+    </div>
+  </aside>
+
+  <!-- Unified Settings Drawer (Models, Tools, Audit, Integrations) -->
+  <aside class="drawer drawer-wide hidden" id="settingsDrawer" aria-label="Settings">
+    <div class="drawer-head">
+      <h2>Settings</h2>
+      <button type="button" id="btnCloseSettings" class="icon-btn">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="segmented tabs-bar" id="settingsTabs">
+        <button type="button" class="seg-btn" data-tab="models" aria-pressed="true">Models</button>
+        <button type="button" class="seg-btn" data-tab="tools" aria-pressed="false">Tools</button>
+        <button type="button" class="seg-btn" data-tab="audit" aria-pressed="false">Audit</button>
+        <button type="button" class="seg-btn" data-tab="integrations" aria-pressed="false">Integrations</button>
+      </div>
+
+      <!-- Models Tab -->
+      <div class="tab-pane" id="tabModels">
+        <p class="hint" id="modelsStatusNote">Loading hardware-compatible local models…</p>
+        <div id="modelsList" class="tools-list"></div>
+      </div>
+
+      <!-- Tools Tab (Enable/Disable + Add + AI Tool Generator) -->
+      <div class="tab-pane hidden" id="tabTools">
+        <div class="section-label">Generate Tool with Local AI</div>
+        <div class="cal-connect-form">
+          <textarea id="inpToolIdea" rows="2" placeholder="e.g., BMI calculator from weight_kg and height_cm"></textarea>
+          <div class="cal-btn-row">
+            <button type="button" id="btnGenTool" class="pill-btn primary-soft">Generate Draft</button>
+          </div>
+          <p class="hint" id="genToolStatus"></p>
+        </div>
+
+        <div class="section-label">Add / Edit Custom Tool</div>
+        <div class="cal-connect-form">
+          <div class="two-col">
+            <input type="text" id="inpCtName" placeholder="name (snake_case)" />
+            <select id="selCtKind">
+              <option value="formula">formula (AST math)</option>
+              <option value="http_get">http_get (SSRF-safe)</option>
+              <option value="text_template">text_template</option>
+            </select>
+          </div>
+          <input type="text" id="inpCtDesc" placeholder="Short description" />
+          <input type="text" id="inpCtParams" placeholder="params (comma-separated, e.g., weight_kg, height_cm)" />
+          <input type="text" id="inpCtExpr" placeholder="formula or https://... URL template" />
+          <input type="text" id="inpCtTemplate" placeholder="Output template (e.g., BMI is {result})" />
+          <button type="button" id="btnSaveCt" class="pill-btn primary-soft">Save Custom Tool</button>
+        </div>
+
+        <div class="section-label">Registered Tools (Enable / Disable)</div>
+        <div id="settingsToolsList" class="tools-list"></div>
+      </div>
+
+      <!-- Audit Tab -->
+      <div class="tab-pane hidden" id="tabAudit">
+        <div class="cal-btn-row">
+          <button type="button" id="btnRefreshAudit" class="pill-btn">Refresh</button>
+        </div>
+        <div id="auditBody" class="tools-list"></div>
+      </div>
+
+      <!-- Integrations Tab -->
+      <div class="tab-pane hidden" id="tabIntegrations">
+        <div id="calSourcesList" class="cal-sources"></div>
+        <div class="cal-connect-form">
+          <input type="text" id="inpCalName" placeholder="Alias (e.g., google-ics)" />
+          <select id="selCalProvider">
+            <option value="ics">ICS Feed (read-only)</option>
+            <option value="google">Google OAuth</option>
+            <option value="caldav">CalDAV (iCloud/Nextcloud)</option>
+          </select>
+          <input type="text" id="inpCalUrl" placeholder="ICS/CalDAV URL (blank for Google)" />
+          <div class="cal-btn-row">
+            <button type="button" id="btnAddCal" class="pill-btn primary-soft">Connect</button>
+            <button type="button" id="btnCalGuide" class="pill-btn">Walkthrough in Chat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Customize Mascot, Theme & Widgets Drawer -->
   <aside class="drawer hidden" id="drawer" aria-label="Customize companion">
     <div class="drawer-head">
       <h2>Customize Companion</h2>
@@ -183,37 +287,12 @@
         <input type="text" id="inpWidgetCity" placeholder="e.g., Madrid, New York, Tokyo" />
       </label>
 
-      <div class="section-label">Calendar &amp; Integrations</div>
-      <div id="calSourcesList" class="cal-sources"></div>
-      <div class="cal-connect-form">
-        <input type="text" id="inpCalName" placeholder="Alias (e.g., google-ics)" />
-        <select id="selCalProvider">
-          <option value="ics">ICS Feed (read-only)</option>
-          <option value="google">Google OAuth</option>
-          <option value="caldav">CalDAV (iCloud/Nextcloud)</option>
-        </select>
-        <input type="text" id="inpCalUrl" placeholder="ICS/CalDAV URL (blank for Google)" />
-        <div class="cal-btn-row">
-          <button type="button" id="btnAddCal" class="pill-btn primary-soft">Connect</button>
-          <button type="button" id="btnCalGuide" class="pill-btn">Setup Guide</button>
-        </div>
-      </div>
-
       <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>
       <p class="hint">
         Custom packs live in <code>~/.nadia/mascots/&lt;id&gt;/mascot.json</code> or run
         <code>nadia ui mascot init my-pet</code>.
       </p>
     </div>
-  </aside>
-
-  <!-- Tool Audit Drawer -->
-  <aside class="drawer hidden" id="auditPanel" aria-label="Tool audit log">
-    <div class="drawer-head">
-      <h2>Tool Audit Log</h2>
-      <button type="button" id="btnCloseAudit" class="icon-btn">✕</button>
-    </div>
-    <div class="drawer-body" id="auditBody"></div>
   </aside>
 
   <script src="/ui/static/mascot.js"></script>

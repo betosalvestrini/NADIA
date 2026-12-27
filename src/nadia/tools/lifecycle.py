@@ -440,6 +440,17 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             ],
             idle_ttl_s=90.0,
         ),
+        LazyToolSpec(
+            name="connect_calendar_from_chat",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="connect_calendar_from_chat",
+            signature="connect_calendar_from_chat(url: str, name: str = '')",
+            description="Connect an ICS calendar feed URL directly from chat.",
+            keywords=[".ics", "ical", "basic.ics", "calendar.google.com/calendar/ical"],
+            idle_ttl_s=90.0,
+        ),
     ]
 
 
@@ -452,17 +463,56 @@ class ToolLifecycleManager:
         self._loaded: dict[str, Callable[..., ToolExecutionResult]] = {}
         self._last_used: dict[str, float] = {}
         self._invocations: dict[str, int] = {s.name: 0 for s in items}
+        self._disabled: set[str] = set()
+        self._custom_names: set[str] = set()
+        self._custom_fns: dict[str, Callable[..., ToolExecutionResult]] = {}
         # Pre-compile keyword matchers once so prompt selection avoids per-turn re.compile.
         self._compiled_kw: dict[str, list[tuple[str, re.Pattern[str] | None]]] = {}
         for s in items:
-            compiled: list[tuple[str, re.Pattern[str] | None]] = []
-            for kw in s.keywords:
-                kw_low = kw.lower()
-                if any(ch in kw_low for ch in (".", "/", " ")):
-                    compiled.append((kw_low, None))
-                else:
-                    compiled.append((kw_low, re.compile(rf"\b{re.escape(kw_low)}\b")))
-            self._compiled_kw[s.name] = compiled
+            self._compile_spec_keywords(s)
+
+    def _compile_spec_keywords(self, spec: LazyToolSpec) -> None:
+        compiled: list[tuple[str, re.Pattern[str] | None]] = []
+        for kw in spec.keywords:
+            kw_low = kw.lower()
+            if any(ch in kw_low for ch in (".", "/", " ")):
+                compiled.append((kw_low, None))
+            else:
+                compiled.append((kw_low, re.compile(rf"\b{re.escape(kw_low)}\b")))
+        self._compiled_kw[spec.name] = compiled
+
+    def set_disabled_tools(self, names: list[str] | set[str]) -> None:
+        self._disabled = {str(n).strip().lower() for n in names if str(n).strip()}
+
+    def is_enabled(self, name: str) -> bool:
+        return name.strip().lower() not in self._disabled
+
+    def register_custom_spec(
+        self,
+        spec: LazyToolSpec,
+        fn: Callable[..., ToolExecutionResult],
+    ) -> None:
+        """Register or replace a user-defined COLD custom tool at runtime."""
+        self._specs[spec.name] = spec
+        self._custom_names.add(spec.name)
+        self._custom_fns[spec.name] = fn
+        self._loaded[spec.name] = fn
+        self._invocations.setdefault(spec.name, 0)
+        self._compile_spec_keywords(spec)
+
+    def unregister_spec(self, name: str) -> bool:
+        if name not in self._custom_names:
+            return False
+        self._specs.pop(name, None)
+        self._custom_names.discard(name)
+        self._custom_fns.pop(name, None)
+        self._loaded.pop(name, None)
+        self._compiled_kw.pop(name, None)
+        self._last_used.pop(name, None)
+        return True
+
+    def is_custom(self, name: str) -> bool:
+        return name in self._custom_names
 
     @property
     def specs(self) -> dict[str, LazyToolSpec]:
@@ -496,6 +546,8 @@ class ToolLifecycleManager:
         selected: list[LazyToolSpec] = []
         promoted: list[str] = []
         for spec in self._specs.values():
+            if not self.is_enabled(spec.name):
+                continue
             if spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
                 continue
             if spec.temperature == ToolTemperature.HOT:
@@ -514,8 +566,11 @@ class ToolLifecycleManager:
             raise KeyError(f"Unknown tool: '{name}'")
         fn = self._loaded.get(name)
         if fn is None:
-            mod = importlib.import_module(spec.module_path)
-            fn = getattr(mod, spec.attr_name)
+            if name in self._custom_fns:
+                fn = self._custom_fns[name]
+            else:
+                mod = importlib.import_module(spec.module_path)
+                fn = getattr(mod, spec.attr_name)
             self._loaded[name] = fn
         self._last_used[name] = time.monotonic()
         self._invocations[name] = self._invocations.get(name, 0) + 1
@@ -555,6 +610,8 @@ class ToolLifecycleManager:
         now = time.monotonic()
         rows: list[dict[str, Any]] = []
         for spec in self._specs.values():
+            if not self.is_enabled(spec.name):
+                continue
             if spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
                 continue
             loaded = spec.name in self._loaded
@@ -568,6 +625,8 @@ class ToolLifecycleManager:
                     "signature": spec.signature,
                     "description": spec.description,
                     "loaded": loaded,
+                    "enabled": self.is_enabled(spec.name),
+                    "custom": spec.name in self._custom_names,
                     "invocations": self._invocations.get(spec.name, 0),
                     "idle_s": round(max(now - last, 0.0), 1) if last is not None else None,
                     "idle_ttl_s": spec.idle_ttl_s,

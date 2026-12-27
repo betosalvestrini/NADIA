@@ -206,6 +206,101 @@ def _execute_serve(
         )
         raise typer.Exit(code=1)
 
+    import threading
+
+    from nadia.deploy.downloader import resolve_model_path
+
+    switch_lock = threading.Lock()
+    runtime_ctx: dict[str, object] = {
+        "plan": plan,
+        "upstream_url": None if plan.backend == "qnn" else f"http://127.0.0.1:{backend_port}",
+        "backend_pid": os.getpid() if plan.backend == "qnn" else None,
+        "in_process_qnn": plan.backend == "qnn",
+    }
+    proc_holder: dict[str, subprocess.Popen[bytes] | None] = {"proc": None}
+
+    def _stop_current_proc() -> None:
+        old = proc_holder.get("proc")
+        if old is not None:
+            try:
+                old.terminate()
+                old.wait(timeout=5)
+            except Exception:
+                try:
+                    old.kill()
+                except Exception:
+                    pass
+            proc_holder["proc"] = None
+
+    def _switch_model(new_model_id: str) -> dict[str, object]:
+        with switch_lock:
+            new_spec = find_model(new_model_id)
+            if new_spec is None:
+                raise FileNotFoundError(f"Model '{new_model_id}' not found in catalog.")
+            new_path = resolve_model_path(new_spec)
+            exists = (
+                (new_path.exists() and any(new_path.iterdir()))
+                if new_spec.hf_filename == "*"
+                else new_path.is_file()
+            )
+            if not exists:
+                raise FileNotFoundError(
+                    f"Model '{new_model_id}' is not downloaded yet. "
+                    f"Run: nadia models download {new_model_id}"
+                )
+            new_plan = create_deployment_plan(
+                model=new_spec,
+                profile=profile,
+                budget=budget,
+                backend_override="auto",
+                ctx_override=ctx,
+                offload=offload,
+                no_think=no_think,
+                host="127.0.0.1",
+                port=backend_port,
+                mode="serve",
+                model_path=new_path,
+                threads=threads,
+                gpu_layers=gpu_layers,
+                repack=repack,  # type: ignore[arg-type]
+                slot_save_path=slot_dir,
+                kv_quant=kv_quant,
+            )
+            if new_plan.binary_path is None:
+                raise RuntimeError(f"Backend '{new_plan.backend}' binary not installed.")
+            _stop_current_proc()
+            if new_plan.backend == "qnn":
+                runtime_ctx.update(
+                    {
+                        "plan": new_plan,
+                        "upstream_url": None,
+                        "backend_pid": os.getpid(),
+                        "in_process_qnn": True,
+                    }
+                )
+            else:
+                new_env = dict(os.environ)
+                new_env.update(new_plan.env)
+                new_proc = subprocess.Popen(new_plan.command, env=new_env)
+                proc_holder["proc"] = new_proc
+                new_upstream = f"http://127.0.0.1:{backend_port}"
+                if not _wait_for_backend(new_upstream, timeout_s=90.0):
+                    _stop_current_proc()
+                    raise RuntimeError(f"Backend for '{new_model_id}' failed to become healthy.")
+                runtime_ctx.update(
+                    {
+                        "plan": new_plan,
+                        "upstream_url": new_upstream,
+                        "backend_pid": new_proc.pid,
+                        "in_process_qnn": False,
+                    }
+                )
+            return {
+                "status": "switched",
+                "model_id": new_model_id,
+                "backend": new_plan.backend,
+            }
+
     if plan.backend == "qnn":
         console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
         fastapi_app = create_app(
@@ -218,13 +313,20 @@ def _execute_serve(
             allow_side_effects=allow_side_effects,
             default_system_prompt=default_system_prompt,
             optical_recall_enabled=optical_recall,
+            model_switcher=_switch_model,
+            runtime_ctx=runtime_ctx,
         )
-        uvicorn.run(fastapi_app, host=host, port=port)
+        try:
+            uvicorn.run(fastapi_app, host=host, port=port)
+        finally:
+            _stop_current_proc()
         return
 
     env = dict(os.environ)
     env.update(plan.env)
     proc = subprocess.Popen(plan.command, env=env)
+    proc_holder["proc"] = proc
+    runtime_ctx["backend_pid"] = proc.pid
     upstream = f"http://127.0.0.1:{backend_port}"
     try:
         console.print(f"[cyan]Waiting for {plan.backend} backend on {upstream}...[/cyan]")
@@ -240,14 +342,12 @@ def _execute_serve(
             allow_side_effects=allow_side_effects,
             default_system_prompt=default_system_prompt,
             optical_recall_enabled=optical_recall,
+            model_switcher=_switch_model,
+            runtime_ctx=runtime_ctx,
         )
         uvicorn.run(fastapi_app, host=host, port=port)
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        _stop_current_proc()
 
 
 def _execute_deploy(

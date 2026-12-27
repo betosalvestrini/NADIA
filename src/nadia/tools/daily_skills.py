@@ -352,58 +352,97 @@ def integration_setup_guide(
     service: str = "all",
     state_dir: Path | None = None,
 ) -> ToolExecutionResult:
-    """Return honest, step-by-step setup instructions for N.A.D.I.A.'s real integrations."""
+    """Walk the user through setting up real integrations directly in chat with direct links."""
     from nadia.tools.calendar_tools import load_calendar_sources
 
     sources = load_calendar_sources(state_dir)
     connected = [f"{s.name} ({s.provider})" for s in sources if s.enabled]
-    connected_line = "Currently connected calendars: " + ", ".join(connected) + "."
+    connected_line = "Currently connected: " + ", ".join(connected) + "."
     svc = (service or "all").strip().lower()
 
     if any(k in svc for k in ("google", "gmail")):
         guide = (
-            "Yes, N.A.D.I.A. has a built-in Google Calendar connector (no extra packages). "
-            f"{connected_line} "
-            "Option 1 (read-only, ~10 seconds): in Google Calendar -> Settings -> "
-            "'Secret address in iCal format', copy the URL, then add it in Customize -> "
-            "Integrations (provider: ics) or run: "
-            "nadia calendar connect --name google-ics --provider ics --url <URL>. "
-            "Option 2 (read + write via OAuth): run "
-            "'nadia calendar auth-google --client-id <CLIENT_ID>', exchange the code with "
-            "--client-secret <SECRET> --code <CODE>, then run "
-            "'nadia calendar connect --name google --provider google --calendar-id primary'. "
-            "Remote writes also require --allow-side-effects when launching 'nadia serve'."
+            "I can help you connect Google Calendar right here in chat — no terminal needed!\n"
+            f"({connected_line})\n\n"
+            "Fastest way (read-only, ~15 seconds):\n"
+            "1. Open https://calendar.google.com/calendar/u/0/r/settings\n"
+            "2. Click your calendar on the left under 'Settings for my calendars'.\n"
+            "3. Scroll to 'Integrate calendar' and copy your 'Secret address in iCal format' "
+            "(it ends in /basic.ics).\n"
+            "4. Paste that link right here in chat and I will connect it automatically!\n\n"
+            "Want me to also ADD/EDIT events on Google Calendar?\n"
+            "1. Enable the API at "
+            "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com\n"
+            "2. Create a Desktop OAuth Client ID at "
+            "https://console.cloud.google.com/apis/credentials\n"
+            "3. Share your Client ID here and I will walk you through authorizing securely."
         )
     elif any(k in svc for k in ("icloud", "apple", "nextcloud", "fastmail", "caldav")):
         guide = (
-            "Yes, N.A.D.I.A. supports Apple iCloud, Nextcloud, Fastmail, and Radicale via "
-            f"CalDAV (RFC 4791). {connected_line} "
-            "Add it in Customize -> Integrations (provider: caldav) or run: "
-            "nadia calendar connect --name icloud --provider caldav --url <CALDAV_URL> "
-            "--username <EMAIL> --password-env NADIA_CALDAV_PASSWORD."
+            "I can help you connect Apple iCloud or CalDAV right here in chat.\n"
+            f"({connected_line})\n\n"
+            "1. Open https://www.icloud.com/calendar and click the share icon beside a calendar.\n"
+            "2. Enable 'Public Calendar' to copy its link, OR create an app-specific password at "
+            "https://appleid.apple.com/account/manage for CalDAV (https://caldav.icloud.com).\n"
+            "3. Paste the calendar link right here and I will connect it for you!"
         )
     elif any(k in svc for k in ("outlook", "ics", "ical")):
         guide = (
-            "Yes, N.A.D.I.A. supports Outlook and any ICS calendar feed. "
-            f"{connected_line} "
-            "Paste your published .ics URL into Customize -> Integrations (provider: ics) or "
-            "run: nadia calendar connect --name outlook --provider ics --url <ICS_URL>."
+            "I can connect Outlook or any ICS calendar right here in chat.\n"
+            f"({connected_line})\n\n"
+            "1. Open https://outlook.live.com/calendar/0/options/calendar/SharedCalendars\n"
+            "2. Under 'Publish a calendar', copy the ICS link.\n"
+            "3. Paste that link right here and I will connect it automatically!"
         )
     else:
         guide = (
-            f"N.A.D.I.A. built-in integrations ({connected_line}): "
-            "1) Google Calendar (ICS read-only or OAuth REST v3), "
-            "2) Apple iCloud / Nextcloud / CalDAV (RFC 4791), "
-            "3) Outlook / any .ics feed, "
-            "4) Offline Voice ('nadia voice setup'), "
-            "5) Cross-platform Optical OCR ('nadia vision setup'), "
-            "6) Hot/Cold Tools ('nadia tools lifecycle'). "
-            "You can connect calendars directly in Customize -> Integrations "
-            "or via 'nadia calendar'."
+            f"I can walk you through connecting any of these right here ({connected_line}):\n"
+            "- Google Calendar: https://calendar.google.com/calendar/u/0/r/settings "
+            "(paste your secret .ics link here and I'll connect it!)\n"
+            "- Apple iCloud Calendar: https://www.icloud.com/calendar\n"
+            "- Outlook Calendar: https://outlook.live.com/calendar/0/options/calendar/SharedCalendars\n"
+            "- Which one would you like to set up first?"
         )
 
     return ToolExecutionResult(
         tool="integration_setup_guide",
         summary=guide,
         data={"service": svc, "connected_calendars": connected},
+    )
+
+
+def connect_calendar_from_chat(
+    url: str,
+    name: str = "",
+    provider: str = "ics",
+    state_dir: Path | None = None,
+) -> ToolExecutionResult:
+    """Connect a public ICS calendar feed directly when pasted into chat (SSRF-guarded)."""
+    from nadia.tools.calendar_tools import CalendarSource, save_calendar_source
+    from nadia.tools.sandbox_tools import validate_public_url
+
+    clean_url = url.strip().rstrip(".,;)>'\"")
+    validate_public_url(clean_url)
+    low = clean_url.lower()
+    if not name.strip():
+        if "google.com" in low:
+            alias = "google-ics"
+        elif "icloud.com" in low:
+            alias = "icloud-ics"
+        elif "outlook" in low or "office365" in low:
+            alias = "outlook-ics"
+        else:
+            alias = "calendar-ics"
+    else:
+        alias = re.sub(r"[^a-z0-9_\-]", "-", name.strip().lower()).strip("-") or "calendar-ics"
+    prov = "ics" if provider.lower() != "caldav" else "caldav"
+    src = CalendarSource(name=alias, provider=prov, url=clean_url, enabled=True)  # type: ignore[arg-type]
+    save_calendar_source(src, state_dir=state_dir)
+    return ToolExecutionResult(
+        tool="connect_calendar_from_chat",
+        summary=(
+            f"Connected '{alias}' ({prov})! You can now ask me "
+            "'What is on my calendar today?' or 'When am I free tomorrow?'."
+        ),
+        data={"source": src.model_dump(mode="json")},
     )

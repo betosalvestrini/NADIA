@@ -25,6 +25,8 @@ from nadia_voice import (
     select_voice_profile,
 )
 
+from nadia.catalog.recommender import load_catalog, recommend_models
+from nadia.deploy.downloader import resolve_model_path
 from nadia.tools.calendar_tools import (
     CalendarSource,
     list_calendar_events,
@@ -32,7 +34,16 @@ from nadia.tools.calendar_tools import (
     remove_calendar_source,
     save_calendar_source,
 )
-from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER
+from nadia.tools.custom_tools import (
+    CustomToolDef,
+    build_tool_generation_prompt,
+    delete_custom_tool,
+    load_custom_tools,
+    make_custom_tool_callable,
+    save_custom_tool,
+)
+from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER, ToolRiskTier
+from nadia.tools.lifecycle import LazyToolSpec, ToolTemperature
 from nadia.tools.personal_tools import _load_state
 from nadia.ui.conversations import (
     create_conversation,
@@ -75,19 +86,61 @@ def _resolve_tier_voice_dirs(
     return stt_dir, tts_dir, prof
 
 
+def _weather_icon_state(condition: str) -> str:
+    low = (condition or "").lower()
+    if any(k in low for k in ("thunder", "storm")):
+        return "storm"
+    if any(k in low for k in ("snow", "sleet", "blizzard", "ice")):
+        return "snow"
+    if any(k in low for k in ("rain", "drizzle", "shower")):
+        return "rain"
+    if any(k in low for k in ("fog", "mist", "haze")):
+        return "fog"
+    if "overcast" in low:
+        return "overcast"
+    if "partly" in low:
+        return "partly_cloudy"
+    if any(k in low for k in ("cloud",)):
+        return "cloudy"
+    return "sunny"
+
+
+def _register_custom_in_manager(spec: CustomToolDef) -> None:
+    sig_params = ", ".join(f"{p}" for p in spec.params)
+    lazy = LazyToolSpec(
+        name=spec.name,
+        risk_tier=ToolRiskTier.READ_ONLY,
+        temperature=ToolTemperature.COLD,
+        module_path="nadia.tools.custom_tools",
+        attr_name="run_custom_tool",
+        signature=f"{spec.name}({sig_params})",
+        description=spec.description,
+        keywords=spec.keywords or [spec.name.replace("_", " ")],
+        idle_ttl_s=90.0,
+    )
+    DEFAULT_TOOL_MANAGER.register_custom_spec(lazy, make_custom_tool_callable(spec))
+
+
 def register_ui_routes(
     app: FastAPI,
     *,
     host_profile: HardwareProfile,
     nadia_home: Path,
     telemetry_provider: Callable[[], dict[str, Any]] | None = None,
+    model_switcher: Callable[[str], dict[str, Any]] | None = None,
+    runtime_ctx: dict[str, Any] | None = None,
 ) -> None:
-    """Attach Companion UI, mascot pack APIs, prefs, conversations, widgets & browser voice."""
+    """Attach Companion UI, mascot packs, prefs, conversations, widgets, models & tools."""
     ram_tier = host_profile.ram_tier.value
     warm_enabled = host_profile.total_ram_gb >= 11.5
     cached_stt: dict[str, Any] = {"dir": None, "worker": None}
     cached_tts: dict[str, Any] = {"dir": None, "engine": None}
     weather_cache: dict[str, Any] = {"loc": "", "ts": 0.0, "data": None}
+    # Load persisted disabled_tools & custom tools into DEFAULT_TOOL_MANAGER once at boot.
+    init_prefs = load_ui_prefs(nadia_home=nadia_home)
+    DEFAULT_TOOL_MANAGER.set_disabled_tools(init_prefs.disabled_tools)
+    for ct in load_custom_tools():
+        _register_custom_in_manager(ct)
     # Prime non-blocking CPU percent counter.
     psutil.cpu_percent(interval=None)
 
@@ -259,6 +312,7 @@ def register_ui_routes(
                     wx_res = await anyio.to_thread.run_sync(lambda: get_weather(city))
                     if wx_res.ok:
                         d = wx_res.data
+                        cond = str(d.get("condition") or "")
                         weather_cache.update(
                             {
                                 "loc": city,
@@ -266,9 +320,13 @@ def register_ui_routes(
                                 "data": {
                                     "configured": True,
                                     "city": d.get("location", city),
-                                    "temp_c": d.get("temp_c"),
-                                    "condition": d.get("condition", ""),
-                                    "rain_prob": d.get("today_rain_prob"),
+                                    "temp_c": d.get("temperature_c"),
+                                    "temp_f": d.get("temperature_f"),
+                                    "low_c": d.get("low_c"),
+                                    "high_c": d.get("high_c"),
+                                    "condition": cond,
+                                    "icon_state": _weather_icon_state(cond),
+                                    "rain_prob": d.get("rain_prob_today"),
                                 },
                             }
                         )
@@ -354,6 +412,172 @@ def register_ui_routes(
         if not remove_calendar_source(name):
             raise HTTPException(status_code=404, detail=f"Cannot remove calendar source '{name}'.")
         return {"status": "removed", "name": name}
+
+    # --- Settings: Local Models Selector ---
+    @app.get("/nadia/ui/models")
+    async def ui_models_list() -> dict[str, Any]:
+        cat = load_catalog()
+        recs = recommend_models(host_profile, catalog=cat, include_incompatible=False)
+        active_id = None
+        if runtime_ctx is not None and runtime_ctx.get("plan") is not None:
+            active_id = runtime_ctx["plan"].model.id
+        elif telemetry_provider is not None:
+            active_id = telemetry_provider().get("active_model")
+        items: list[dict[str, Any]] = []
+        for rec in recs:
+            m = rec.model
+            target = resolve_model_path(m)
+            downloaded = (
+                (target.exists() and any(target.iterdir()))
+                if m.hf_filename == "*"
+                else target.is_file()
+            )
+            items.append(
+                {
+                    "id": m.id,
+                    "name": m.name,
+                    "backend": rec.recommended_backend,
+                    "disk_gb": m.disk_gb,
+                    "active_ram_gb": m.active_ram_gb,
+                    "status": rec.status.value,
+                    "downloaded": downloaded,
+                    "active": m.id == active_id,
+                    "can_switch": model_switcher is not None,
+                    "notes": m.notes,
+                }
+            )
+        items.sort(key=lambda x: (not x["active"], not x["downloaded"], x["active_ram_gb"]))
+        return {
+            "count": len(items),
+            "active_model": active_id,
+            "can_switch": model_switcher is not None,
+            "models": items,
+        }
+
+    @app.post("/nadia/ui/models/select")
+    async def ui_models_select(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        model_id = str(body.get("model_id") or "").strip()
+        if not model_id:
+            raise HTTPException(status_code=400, detail="Provide 'model_id'.")
+        if model_switcher is None:
+            return {
+                "status": "restart_required",
+                "model_id": model_id,
+                "command": f"nadia serve {model_id}",
+            }
+        try:
+            res = await anyio.to_thread.run_sync(model_switcher, model_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return res
+
+    # --- Settings: Tools Enable/Disable, Custom Add & AI Tool Generator ---
+    @app.get("/nadia/ui/tools")
+    async def ui_tools_list() -> dict[str, Any]:
+        rows = DEFAULT_TOOL_MANAGER.status_snapshot()
+        return {
+            "count": len(rows),
+            "hot_count": sum(1 for r in rows if r["temperature"] == "hot"),
+            "cold_count": sum(1 for r in rows if r["temperature"] == "cold"),
+            "cold_loaded_count": sum(
+                1 for r in rows if r["temperature"] == "cold" and r["loaded"]
+            ),
+            "custom_count": sum(1 for r in rows if r.get("custom")),
+            "tools": rows,
+        }
+
+    @app.post("/nadia/ui/tools/{name}/toggle")
+    async def ui_tools_toggle(name: str, request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        enabled = bool(body.get("enabled", True))
+        if DEFAULT_TOOL_MANAGER.get_spec(name) is None:
+            raise HTTPException(status_code=404, detail=f"Unknown tool: {name}")
+        prefs = load_ui_prefs(nadia_home=nadia_home)
+        disabled = set(prefs.disabled_tools)
+        if enabled:
+            disabled.discard(name)
+        else:
+            disabled.add(name)
+        updated_prefs = prefs.model_copy(update={"disabled_tools": sorted(disabled)})
+        save_ui_prefs(updated_prefs, nadia_home=nadia_home)
+        DEFAULT_TOOL_MANAGER.set_disabled_tools(updated_prefs.disabled_tools)
+        return {"status": "ok", "tool": name, "enabled": enabled}
+
+    @app.post("/nadia/ui/tools/custom")
+    async def ui_tools_custom_add(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        try:
+            spec = CustomToolDef.model_validate(body)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        save_custom_tool(spec)
+        _register_custom_in_manager(spec)
+        return {"status": "saved", "tool": spec.model_dump(mode="json")}
+
+    @app.delete("/nadia/ui/tools/custom/{name}")
+    async def ui_tools_custom_delete(name: str) -> dict[str, Any]:
+        if not delete_custom_tool(name):
+            raise HTTPException(status_code=404, detail=f"Custom tool not found: {name}")
+        DEFAULT_TOOL_MANAGER.unregister_spec(name)
+        return {"status": "deleted", "name": name}
+
+    @app.post("/nadia/ui/tools/generate")
+    async def ui_tools_generate(request: Request) -> dict[str, Any]:
+        import json as _json
+        import re as _re
+
+        import httpx as _httpx
+
+        body: dict[str, Any] = await request.json()
+        idea = str(body.get("idea") or "").strip()
+        if not idea:
+            raise HTTPException(status_code=400, detail="Provide a non-empty 'idea'.")
+
+        upstream = runtime_ctx.get("upstream_url") if runtime_ctx else None
+        if not upstream:
+            raise HTTPException(
+                status_code=503,
+                detail="No HTTP LLM backend attached to draft a custom tool right now.",
+            )
+        gen_prompt = build_tool_generation_prompt(idea)
+        payload = {
+            "model": (
+                runtime_ctx["plan"].model.id
+                if runtime_ctx and runtime_ctx.get("plan")
+                else "local"
+            ),
+            "messages": [{"role": "user", "content": gen_prompt}],
+            "temperature": 0.0,
+            "max_tokens": 280,
+            "think": False,
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+        try:
+            async with _httpx.AsyncClient(timeout=60.0) as client:
+                r = await client.post(
+                    f"{str(upstream).rstrip('/')}/v1/chat/completions", json=payload
+                )
+                r.raise_for_status()
+                raw_txt = str(
+                    ((r.json().get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                )
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Tool generation failed: {exc}") from exc
+
+        cleaned = _re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt.strip(), flags=_re.S | _re.I)
+        m_obj = _re.search(r"\{.*\}", cleaned, flags=_re.S)
+        if not m_obj:
+            raise HTTPException(
+                status_code=502, detail=f"Model did not return JSON: {raw_txt[:160]}"
+            )
+        try:
+            draft = CustomToolDef.model_validate(_json.loads(m_obj.group(0)))
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Invalid tool draft: {exc}") from exc
+        return {"status": "draft", "tool": draft.model_dump(mode="json")}
 
     @app.post("/nadia/voice/transcribe-bytes")
     async def ui_voice_transcribe_bytes(request: Request) -> dict[str, Any]:

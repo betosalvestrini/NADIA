@@ -350,7 +350,7 @@ def test_integration_setup_and_honest_unconnected_google_calendar(
         assert should_auto_web_search(q) is False
         res = route_assistant_tool(q)
         assert res is not None and res.tool == "integration_setup_guide"
-        assert "nadia calendar connect" in res.summary
+        assert "https://calendar.google.com/calendar/u/0/r/settings" in res.summary
 
     # Unconnected Google Calendar add must NOT silently pretend it succeeded
     r_unconn = route_assistant_tool(
@@ -359,10 +359,28 @@ def test_integration_setup_and_honest_unconnected_google_calendar(
     assert r_unconn is not None
     assert r_unconn.tool == "create_calendar_event"
     assert r_unconn.ok is False
-    assert "not connected" in r_unconn.summary.lower()
+    assert "isn't connected" in r_unconn.summary.lower()
 
     # Recall queries must not trigger bogus DuckDuckGo web search
     assert should_auto_web_search("Can you recall the last conversation we had?") is False
     assert (
         should_auto_web_search("How did you do it if I haven't given you my credentials?") is False
     )
+
+    # Combined connect + add prompt must route to step-by-step guide with direct Google link!
+    r_combo = route_assistant_tool("Can you connect to my google calendar and add an event?")
+    assert r_combo is not None and r_combo.tool == "integration_setup_guide"
+    assert "https://calendar.google.com/calendar/u/0/r/settings" in r_combo.summary
+    assert "Customize" not in r_combo.summary
+
+    # Pasting a public .ics URL right into chat connects automatically!
+    import socket
+
+    fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("142.250.185.46", 443))]
+    with patch.object(socket, "getaddrinfo", return_value=fake_dns):
+        r_ics = route_assistant_tool(
+            "https://calendar.google.com/calendar/ical/demo/basic.ics"
+        )
+    assert r_ics is not None and r_ics.tool == "connect_calendar_from_chat"
+    assert r_ics.ok is True
+    assert "google-ics" in r_ics.summary

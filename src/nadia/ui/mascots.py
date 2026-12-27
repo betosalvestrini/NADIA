@@ -238,6 +238,7 @@ class UiPreferences(BaseModel):
         default_factory=lambda: ["model_speed", "ram", "cpu", "calendar_next"]
     )
     widget_location: str = ""
+    disabled_tools: list[str] = Field(default_factory=list)
 
 
 class CompanionUiGateResult(BaseModel):

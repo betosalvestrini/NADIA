@@ -363,3 +363,71 @@ def test_ui_modern_controls_conversations_widgets_and_calendars(tmp_path: Path) 
         assert any(s["name"] == "family-ics" for s in srcs)
         assert client.delete("/nadia/ui/calendars/family-ics").status_code == 200
         assert client.delete("/nadia/ui/calendars/local").status_code == 404
+
+
+def test_ui_weather_pixel_models_tools_toggle_and_custom_tools(tmp_path: Path) -> None:
+    from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER, execute_guarded_tool
+    from nadia.tools.personal_tools import ToolExecutionResult
+
+    nadia_home = tmp_path / ".nadia"
+    state_dir = tmp_path / "state"
+    with patch.dict(
+        "os.environ", {"NADIA_HOME": str(nadia_home), "NADIA_STATE_DIR": str(state_dir)}
+    ):
+        app = create_app(upstream_url="http://127.0.0.1:18081")
+        client = TestClient(app)
+
+        # Weather widget must map temperature_c, rain_prob_today & icon_state accurately
+        client.post(
+            "/nadia/ui/prefs",
+            json={"widgets": ["weather", "tools_status"], "widget_location": "Madrid"},
+        )
+        fake_wx = ToolExecutionResult(
+            tool="get_weather",
+            summary="Overcast, 12.4°C",
+            data={
+                "location": "Madrid, Spain",
+                "condition": "Overcast",
+                "temperature_c": 12.4,
+                "temperature_f": 54.3,
+                "low_c": 6.0,
+                "high_c": 15.0,
+                "rain_prob_today": 25,
+            },
+        )
+        with patch("nadia.tools.web_tools.get_weather", return_value=fake_wx):
+            w = client.get("/nadia/ui/widgets?refresh_weather=true").json()
+        assert w["weather"]["temp_c"] == 12.4
+        assert w["weather"]["rain_prob"] == 25
+        assert w["weather"]["icon_state"] == "overcast"
+
+        # Models selector endpoint
+        m_resp = client.get("/nadia/ui/models").json()
+        assert m_resp["count"] > 0
+        sel = client.post("/nadia/ui/models/select", json={"model_id": "gemma-4-e2b"}).json()
+        assert sel["status"] in {"switched", "restart_required"}
+
+        # Tool toggle disable -> execute_guarded_tool refuses with [DISABLED]
+        t_off = client.post("/nadia/ui/tools/split_bill/toggle", json={"enabled": False})
+        assert t_off.status_code == 200
+        blocked = execute_guarded_tool("split_bill", {"total": 100, "people": 2})
+        assert blocked.ok is False and "[DISABLED]" in blocked.summary
+        client.post("/nadia/ui/tools/split_bill/toggle", json={"enabled": True})
+        assert DEFAULT_TOOL_MANAGER.is_enabled("split_bill") is True
+
+        # Custom formula tool add -> execute safely -> delete
+        add_ct = client.post(
+            "/nadia/ui/tools/custom",
+            json={
+                "name": "bmi_calc",
+                "description": "Compute BMI",
+                "kind": "formula",
+                "params": ["weight_kg", "height_m"],
+                "expression": "weight_kg / (height_m ** 2)",
+                "template": "BMI is {result}",
+            },
+        )
+        assert add_ct.status_code == 200
+        run_ct = execute_guarded_tool("bmi_calc", {"weight_kg": 70, "height_m": 1.75})
+        assert run_ct.ok is True and "22.8571" in run_ct.summary
+        assert client.delete("/nadia/ui/tools/custom/bmi_calc").status_code == 200

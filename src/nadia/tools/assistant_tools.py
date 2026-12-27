@@ -93,7 +93,18 @@ def route_assistant_tool(
         url = m_open_url.group(1).rstrip(".,;)?'\"")
         return execute_guarded_tool("open_url", {"url": url}, policy=policy)
 
-    # 0a. Integration / connector setup guidance (prevents bogus DuckDuckGo searches)
+    # 0a. Pasted .ics feed URL -> connect calendar automatically right from chat!
+    m_ics_url = re.search(r"(https?://\S+\.ics(?:\?\S*)?)", raw, flags=re.I)
+    if m_ics_url:
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        return execute_guarded_tool(
+            "connect_calendar_from_chat",
+            {"url": m_ics_url.group(1).rstrip(".,;)>'\"")},
+            policy=policy,
+        )
+
+    # 0a2. Integration / connector setup guidance (MUST run before m_cal_add!)
     if any(
         p in low
         for p in (
@@ -102,11 +113,16 @@ def route_assistant_tool(
             "set up the connector",
             "set up connector",
             "setup connector",
+            "connect to my google calendar",
             "connect my google calendar",
+            "connect to google calendar",
             "connect google calendar",
             "connect my calendar",
+            "connect to my calendar",
             "connect icloud",
+            "connect to my icloud",
             "connect outlook",
+            "connect to my outlook",
             "connect caldav",
             "set up google calendar",
             "setup google calendar",
@@ -232,11 +248,15 @@ def route_assistant_tool(
         from nadia.tools.guardrails import execute_guarded_tool
 
         # If user explicitly targets a remote calendar provider that isn't connected, be honest!
-        for label, prov in (
-            ("google calendar", "google"),
-            ("icloud", "caldav"),
-            ("caldav", "caldav"),
-            ("outlook", "ics"),
+        for label, prov, help_url in (
+            ("google calendar", "google", "https://calendar.google.com/calendar/u/0/r/settings"),
+            ("icloud", "caldav", "https://www.icloud.com/calendar"),
+            ("caldav", "caldav", "https://www.icloud.com/calendar"),
+            (
+                "outlook",
+                "ics",
+                "https://outlook.live.com/calendar/0/options/calendar/SharedCalendars",
+            ),
         ):
             if label in low:
                 sources = load_calendar_sources()
@@ -246,12 +266,12 @@ def route_assistant_tool(
                         tool="create_calendar_event",
                         ok=False,
                         summary=(
-                            f"Your {label.title()} is not connected yet, so I did not add this "
-                            "event there. Connect it in Customize -> Integrations (or run "
-                            "'nadia calendar connect'), or ask me to add it to your local "
-                            "N.A.D.I.A. calendar instead."
+                            f"Your {label.title()} isn't connected yet, so I didn't add this event "
+                            f"there. To connect it right here: open {help_url}, copy your secret "
+                            "iCal (.ics) link, and paste it directly into our chat — or say "
+                            "'add it to my local calendar' and I'll save it locally right now."
                         ),
-                        data={"missing_provider": prov, "blocked": False},
+                        data={"missing_provider": prov, "help_url": help_url, "blocked": False},
                     )
 
         body_cal = m_cal_add.group(1).strip(" .")

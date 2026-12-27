@@ -62,13 +62,19 @@ def create_app(
     optical_archive_dir: Path | None = None,
     slot_save_dir: Path | None = None,
     kv_store_dir: Path | None = None,
+    model_switcher: Any = None,
+    runtime_ctx: dict[str, Any] | None = None,
 ) -> FastAPI:
     """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend or in-process QNN NPU."""
     host_profile = profile if profile is not None else probe_hardware()
     mem_budget = compute_memory_budget(host_profile)
     catalog = load_catalog()
     metrics: dict[str, float | int] = {"requests": 0, "last_tok_s": 0.0}
-    in_process_qnn = plan is not None and plan.backend == "qnn"
+    ctx: dict[str, Any] = runtime_ctx if runtime_ctx is not None else {}
+    ctx.setdefault("plan", plan)
+    ctx.setdefault("upstream_url", upstream_url)
+    ctx.setdefault("backend_pid", backend_pid)
+    ctx.setdefault("in_process_qnn", plan is not None and plan.backend == "qnn")
     qnn_lock = asyncio.Lock()
     optical_index = OpticalMemoryIndex(optical_archive_dir)
     nadia_home = Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia"))
@@ -113,10 +119,13 @@ def create_app(
     def _collect_telemetry() -> dict[str, Any]:
         vm = psutil.virtual_memory()
         gw_rss_gb = round(psutil.Process(os.getpid()).memory_info().rss / (1024**3), 3)
-        b_rss = gw_rss_gb if in_process_qnn else read_rss_gb(backend_pid)
+        cur_plan = ctx.get("plan")
+        cur_pid = ctx.get("backend_pid")
+        cur_qnn = bool(ctx.get("in_process_qnn"))
+        b_rss = gw_rss_gb if cur_qnn else read_rss_gb(cur_pid)
         return {
-            "active_model": plan.model.id if plan else None,
-            "active_backend": plan.backend if plan else None,
+            "active_model": cur_plan.model.id if cur_plan else None,
+            "active_backend": cur_plan.backend if cur_plan else None,
             "gateway_rss_mb": round(gw_rss_gb * 1024, 2),
             "backend_rss_gb": b_rss,
             "system_available_ram_gb": round(vm.available / (1024**3), 2),
@@ -129,39 +138,45 @@ def create_app(
         host_profile=host_profile,
         nadia_home=nadia_home,
         telemetry_provider=_collect_telemetry,
+        model_switcher=model_switcher,
+        runtime_ctx=ctx,
     )
 
     @app.get("/health")
     async def health() -> dict[str, Any]:
+        cur_plan = ctx.get("plan")
+        cur_upstream = ctx.get("upstream_url")
+        cur_qnn = bool(ctx.get("in_process_qnn"))
         return {
             "status": "ok",
             "version": __version__,
             "ram_tier": host_profile.ram_tier.value,
-            "active_model": plan.model.id if plan else None,
-            "active_backend": plan.backend if plan else None,
-            "upstream_configured": upstream_url is not None or in_process_qnn,
+            "active_model": cur_plan.model.id if cur_plan else None,
+            "active_backend": cur_plan.backend if cur_plan else None,
+            "upstream_configured": cur_upstream is not None or cur_qnn,
             "web_search_enabled": resolved_search_mode != "off",
             "web_search_mode": resolved_search_mode,
             "assistant_tools_enabled": assistant_tools_enabled,
             "default_system_prompt": default_system_prompt,
             "optical_recall_enabled": optical_recall_enabled,
-            "backend_pid": backend_pid,
+            "backend_pid": ctx.get("backend_pid"),
         }
 
     @app.get("/v1/models")
     async def list_v1_models() -> dict[str, Any]:
         now = int(time.time())
-        if plan is not None:
+        cur_plan = ctx.get("plan")
+        if cur_plan is not None:
             data = [
                 {
-                    "id": plan.model.id,
+                    "id": cur_plan.model.id,
                     "object": "model",
                     "created": now,
                     "owned_by": "nadia-local",
                     "meta": {
-                        "backend": plan.backend,
-                        "ctx_tokens": plan.ctx_tokens,
-                        "kv_quant": plan.kv_quant,
+                        "backend": cur_plan.backend,
+                        "ctx_tokens": cur_plan.ctx_tokens,
+                        "kv_quant": cur_plan.kv_quant,
                     },
                 }
             ]
@@ -194,7 +209,10 @@ def create_app(
 
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Any:
-        if not upstream_url and not in_process_qnn:
+        cur_plan = ctx.get("plan")
+        cur_upstream = ctx.get("upstream_url")
+        cur_qnn = bool(ctx.get("in_process_qnn"))
+        if not cur_upstream and not cur_qnn:
             raise HTTPException(
                 status_code=503,
                 detail=(
@@ -237,8 +255,8 @@ def create_app(
                 web_search_enabled=(req_ws is not False and resolved_search_mode != "off")
                 or req_ws is True,
                 tools_enabled=use_tools,
-                model_id=plan.model.id if plan else None,
-                enable_model_tool_calls=(use_tools and not in_process_qnn),
+                model_id=cur_plan.model.id if cur_plan else None,
+                enable_model_tool_calls=(use_tools and not cur_qnn),
                 tool_policy=active_tool_policy,
                 user_query=user_query,
                 tool_already_ran=(tool_result is not None),
@@ -359,9 +377,9 @@ def create_app(
                     }
                 )
 
-        if in_process_qnn and plan is not None:
+        if cur_qnn and cur_plan is not None:
             return await handle_qnn_chat(
-                plan=plan,
+                plan=cur_plan,
                 payload=payload,
                 qnn_lock=qnn_lock,
                 metrics=metrics,
@@ -374,9 +392,9 @@ def create_app(
 
         payload.setdefault("cache_prompt", True)
         if (
-            plan is not None
-            and plan.model.supports_thinking_toggle
-            and plan.thinking_disabled
+            cur_plan is not None
+            and cur_plan.model.supports_thinking_toggle
+            and cur_plan.thinking_disabled
             and "think" not in payload
         ):
             payload["think"] = False
@@ -384,14 +402,14 @@ def create_app(
             ctk.setdefault("enable_thinking", False)
             payload["chat_template_kwargs"] = ctk
 
-        assert upstream_url is not None
-        target = f"{upstream_url.rstrip('/')}/v1/chat/completions"
+        assert cur_upstream is not None
+        target = f"{str(cur_upstream).rstrip('/')}/v1/chat/completions"
 
         if payload.get("stream") is True:
             return await proxy_chat_stream(
                 target=target,
                 payload=payload,
-                model_id=plan.model.id if plan else "local",
+                model_id=cur_plan.model.id if cur_plan else "local",
                 use_tools=use_tools,
                 active_tool_policy=active_tool_policy,
                 metrics=metrics,
@@ -454,10 +472,12 @@ def create_app(
 
     @app.get("/nadia/moe-telemetry")
     async def nadia_moe_telemetry() -> dict[str, Any]:
-        snap = moe_tracker.sample_process(backend_pid)
+        cur_plan = ctx.get("plan")
+        cur_pid = ctx.get("backend_pid")
+        snap = moe_tracker.sample_process(cur_pid)
         return {
-            "is_moe": bool(plan and plan.model.requires_moe_streaming),
-            "offload_mode": plan.offload_mode if plan else None,
+            "is_moe": bool(cur_plan and cur_plan.model.requires_moe_streaming),
+            "offload_mode": cur_plan.offload_mode if cur_plan else None,
             **snap.model_dump(mode="json"),
         }
 
@@ -465,11 +485,14 @@ def create_app(
     async def nadia_telemetry() -> dict[str, Any]:
         vm = psutil.virtual_memory()
         gw_rss_gb = round(psutil.Process(os.getpid()).memory_info().rss / (1024**3), 3)
-        if in_process_qnn:
+        cur_plan = ctx.get("plan")
+        cur_pid = ctx.get("backend_pid")
+        cur_qnn = bool(ctx.get("in_process_qnn"))
+        if cur_qnn:
             backend_rss_gb: float | None = gw_rss_gb
             total_rss_gb = gw_rss_gb
         else:
-            backend_rss_gb = read_rss_gb(backend_pid)
+            backend_rss_gb = read_rss_gb(cur_pid)
             total_rss_gb = round(gw_rss_gb + (backend_rss_gb or 0.0), 3)
         avail_gb = round(vm.available / (1024**3), 2)
         try:
@@ -491,13 +514,13 @@ def create_app(
             "swap_used_mb": swap_used_mb,
             "swap_percent": swap_percent,
             "swap_pressure_warning": swap_pressure_warning,
-            "active_backend": plan.backend if plan else None,
-            "active_model": plan.model.id if plan else None,
+            "active_backend": cur_plan.backend if cur_plan else None,
+            "active_model": cur_plan.model.id if cur_plan else None,
             "requests_served": metrics["requests"],
             "last_tok_s": metrics["last_tok_s"],
         }
-        if plan is not None and plan.model.requires_moe_streaming:
-            payload_out["moe_telemetry"] = moe_tracker.sample_process(backend_pid).model_dump(
+        if cur_plan is not None and cur_plan.model.requires_moe_streaming:
+            payload_out["moe_telemetry"] = moe_tracker.sample_process(cur_pid).model_dump(
                 mode="json"
             )
         return payload_out

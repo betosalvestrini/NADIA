@@ -208,6 +208,23 @@ def execute_guarded_tool(
         )
         return ToolExecutionResult(tool=clean_name, ok=False, summary=f"[BLOCKED] {reason}")
 
+    if not mgr.is_enabled(clean_name):
+        elapsed = (time.perf_counter() - t0) * 1000
+        reason = f"Tool '{clean_name}' is disabled in Settings."
+        _write_audit_entry(
+            pol,
+            tool=clean_name,
+            tier=lazy_spec.risk_tier.value,
+            temp=lazy_spec.temperature.value,
+            allowed=False,
+            ok=False,
+            reason=reason,
+            elapsed_ms=elapsed,
+        )
+        return ToolExecutionResult(
+            tool=clean_name, ok=False, summary=f"[DISABLED] {reason}", data={"disabled": True}
+        )
+
     if lazy_spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
         elapsed = (time.perf_counter() - t0) * 1000
         reason = f"Side-effect tool '{clean_name}' blocked (allow_side_effects=False)."

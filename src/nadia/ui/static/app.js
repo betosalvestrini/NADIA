@@ -1,9 +1,10 @@
 /**
- * N.A.D.I.A. Companion UI Controller (Phase 4.6+ Modernized)
- * - Highlighted pill toggle buttons (zero checkboxes) & segmented search control
- * - Persistent Conversations switcher
- * - Customizable live Dashboard Widgets under Mochi/Latte
- * - In-UI Calendar Integrations & Setup Guide shortcut
+ * N.A.D.I.A. Companion UI Controller
+ * - Pixel-art weather icons matching Mochi/Latte style
+ * - Expandable Hot/Cold Tools floating window
+ * - Unified Settings drawer (Models selector, Tools enable/disable/add/AI-generate, Audit, Integrations)
+ * - Safe clickable URLs & inline code in chat messages
+ * - Persistent conversations switcher & customizable dashboard widgets
  */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -24,11 +25,187 @@
     opticalRecall: false,
     opticalOcr: false,
     widgets: ["model_speed", "ram", "cpu", "calendar_next"],
+    toolsFilter: "all",
     abortCtrl: null,
     lastActivity: Date.now(),
     previewing: false,
     busy: false,
     speakingAudio: false,
+  };
+
+  // --- 16x16 Pixel-Art Weather Icons (zero external assets, matches mascot!) ---
+  const WX_PAL = {
+    ".": null,
+    "Y": "#fbbf24",
+    "O": "#f59e0b",
+    "W": "#f8fafc",
+    "L": "#cbd5e1",
+    "G": "#94a3b8",
+    "D": "#64748b",
+    "B": "#38bdf8",
+    "C": "#e0f2fe",
+    "Z": "#fde047",
+  };
+
+  const WX_SPRITES = {
+    sunny: [
+      ".......Y........",
+      "..Y....Y....Y...",
+      "...Y..YYY..Y....",
+      ".....YYYYY......",
+      "....YOOOOOY.....",
+      ".YY.YOOOOOY.YY..",
+      "....YOOOOOY.....",
+      ".....YYYYY......",
+      "...Y..YYY..Y....",
+      "..Y....Y....Y...",
+      ".......Y........",
+      "................",
+    ],
+    partly_cloudy: [
+      "....Y...Y.......",
+      "..Y.YYYYY.Y.....",
+      "...YOOOOOY......",
+      "....YOOOOWWW....",
+      "...WWWWWWWWWW...",
+      "..WWWWWWWWWWWW..",
+      ".WWLLLLLLLLLLWW.",
+      ".WWWWWWWWWWWWWW.",
+      "..LLLLLLLLLLLL..",
+      "................",
+      "................",
+      "................",
+    ],
+    cloudy: [
+      "................",
+      ".....WWWWW......",
+      "...WWWWWWWWW....",
+      "..WWWWWWWWWWWW..",
+      ".WWLLLLLLLLLLWW.",
+      "WWWWWWWWWWWWWWWW",
+      "WWLLLLLLLLLLLLWW",
+      ".LLLLLLLLLLLLLL.",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    overcast: [
+      "................",
+      "....GGGGGGG.....",
+      "..GGGGGGGGGGG...",
+      ".GGGGDDDDDGGGG..",
+      "GGGGGGGGGGGGGGGG",
+      "GGDDDDDDDDDDDDGG",
+      "DDDDDDDDDDDDDDDD",
+      ".DDDDDDDDDDDDDD.",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    fog: [
+      "....GGGGGGG.....",
+      "..GGGGGGGGGGG...",
+      ".GGGGDDDDDGGGG..",
+      "..LLLLLLLLLLLL..",
+      "................",
+      ".LLLLLLLLLLLLLL.",
+      "................",
+      "..DDDDDDDDDDDD..",
+      "................",
+      "...LLLLLLLLLL...",
+      "................",
+      "................",
+    ],
+    rain: [
+      ".....GGGGG......",
+      "...GGGGGGGGG....",
+      "..GGDDDDDDDGG...",
+      ".GGGGGGGGGGGGG..",
+      ".DDDDDDDDDDDDD..",
+      "................",
+      "...B...B...B....",
+      "..B...B...B.....",
+      "....B...B...B...",
+      "...B...B...B....",
+      "................",
+      "................",
+    ],
+    snow: [
+      ".....GGGGG......",
+      "...GGGGGGGGG....",
+      "..GGLLLLLLLGG...",
+      ".GGGGGGGGGGGGG..",
+      ".LLLLLLLLLLLLL..",
+      "................",
+      "..C....C....C...",
+      "....C....C......",
+      "..C...C....C....",
+      "....C...C...C...",
+      "................",
+      "................",
+    ],
+    storm: [
+      ".....DDDDD......",
+      "...DDDDDDDDD....",
+      "..DDGGGGGGGDD...",
+      ".DDDDDDDDDDDDD..",
+      "......ZZZ.......",
+      ".....ZZZ........",
+      "....ZZZZZ.......",
+      "......ZZ...B....",
+      ".....Z....B.....",
+      "....B....B......",
+      "................",
+      "................",
+    ],
+  };
+
+  const renderPixelWeather = (canvas, iconState) => {
+    const grid = WX_SPRITES[iconState] || WX_SPRITES.sunny;
+    const ctx = canvas.getContext("2d");
+    const w = grid[0].length;
+    const h = grid.length;
+    canvas.width = w;
+    canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 1) {
+      const row = grid[y];
+      for (let x = 0; x < w; x += 1) {
+        const color = WX_PAL[row[x]];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  };
+
+  // --- Safe DOM text renderer (clickable URLs + inline `code`, zero innerHTML) ---
+  const renderMessageText = (container, text) => {
+    container.textContent = "";
+    const parts = String(text || "").split(/(https?:\/\/[^\s<>)"'`]+|`[^`]+`)/g);
+    parts.forEach((part) => {
+      if (!part) return;
+      if (part.startsWith("http://") || part.startsWith("https://")) {
+        const cleanUrl = part.replace(/[.,;!?]+$/, "");
+        const trail = part.slice(cleanUrl.length);
+        const a = document.createElement("a");
+        a.className = "chat-link";
+        a.href = cleanUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = cleanUrl;
+        container.appendChild(a);
+        if (trail) container.appendChild(document.createTextNode(trail));
+      } else if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+        const code = document.createElement("code");
+        code.textContent = part.slice(1, -1);
+        container.appendChild(code);
+      } else {
+        container.appendChild(document.createTextNode(part));
+      }
+    });
   };
 
   const setPressed = (btn, val) => {
@@ -103,7 +280,8 @@
   const addMessage = (role, text, meta) => {
     const div = document.createElement("div");
     div.className = `msg ${role}`;
-    div.textContent = text;
+    if (role === "assistant" && text) renderMessageText(div, text);
+    else div.textContent = text;
     if (meta) appendMeta(div, meta);
     $("chatLog").appendChild(div);
     $("chatLog").scrollTop = $("chatLog").scrollHeight;
@@ -147,7 +325,16 @@
     return m ? [m[1], buf.slice(m[0].length)] : [null, buf];
   };
 
-  // --- Conversations persistence & switcher ---
+  // --- Drawers ---
+  const closeAllDrawers = () => {
+    $("drawer").classList.add("hidden");
+    $("chatsDrawer").classList.add("hidden");
+    $("toolsDrawer").classList.add("hidden");
+    $("settingsDrawer").classList.add("hidden");
+    $("drawerBackdrop").classList.add("hidden");
+  };
+
+  // --- Conversations ---
   const setActiveConvTitle = (title) => {
     state.currentConvTitle = title || "New Conversation";
     $("convTitle").textContent = state.currentConvTitle;
@@ -162,10 +349,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ title: "" }),
         });
-        if (r.ok) {
-          const c = await r.json();
-          state.currentConvId = c.id;
-        }
+        if (r.ok) state.currentConvId = (await r.json()).id;
       } catch (_) { return; }
     }
     try {
@@ -174,10 +358,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: state.messages }),
       });
-      if (r.ok) {
-        const updated = await r.json();
-        setActiveConvTitle(updated.title);
-      }
+      if (r.ok) setActiveConvTitle((await r.json()).title);
     } catch (_) {}
   };
 
@@ -200,11 +381,8 @@
       state.messages = Array.isArray(conv.messages) ? conv.messages : [];
       setActiveConvTitle(conv.title);
       $("chatLog").innerHTML = "";
-      if (!state.messages.length) {
-        addMessage("system-note", "Empty conversation.");
-      } else {
-        state.messages.forEach((m) => addMessage(m.role, m.content));
-      }
+      if (!state.messages.length) addMessage("system-note", "Empty conversation.");
+      else state.messages.forEach((m) => addMessage(m.role, m.content));
       closeAllDrawers();
     } catch (_) {}
   };
@@ -216,8 +394,7 @@
     const list = $("chatsList");
     list.innerHTML = "<p class='hint'>Loading conversations…</p>";
     try {
-      const r = await fetch("/nadia/ui/conversations");
-      const data = await r.json();
+      const data = await (await fetch("/nadia/ui/conversations")).json();
       list.innerHTML = "";
       if (!data.conversations || !data.conversations.length) {
         list.innerHTML = "<p class='hint'>No saved conversations yet. Start chatting!</p>";
@@ -237,12 +414,10 @@
         meta.appendChild(t);
         meta.appendChild(s);
         meta.addEventListener("click", () => loadConversation(c.id));
-
         const del = document.createElement("button");
         del.type = "button";
         del.className = "icon-btn";
         del.textContent = "✕";
-        del.title = "Delete conversation";
         del.addEventListener("click", async (e) => {
           e.stopPropagation();
           await fetch(`/nadia/ui/conversations/${encodeURIComponent(c.id)}`, { method: "DELETE" });
@@ -258,10 +433,258 @@
     }
   };
 
+  // --- Shared Tools List Renderer (used in Tools floating window & Settings -> Tools) ---
+  const renderToolsInto = async (container, filter = "all") => {
+    container.innerHTML = "<p class='hint'>Loading tools…</p>";
+    try {
+      const data = await (await fetch("/nadia/ui/tools")).json();
+      container.innerHTML = "";
+      const rows = (data.tools || []).filter((t) => {
+        if (filter === "hot") return t.temperature === "hot";
+        if (filter === "cold") return t.temperature === "cold";
+        if (filter === "custom") return Boolean(t.custom);
+        return true;
+      });
+      if (!rows.length) {
+        container.innerHTML = "<p class='hint'>No tools match this filter.</p>";
+        return;
+      }
+      rows.forEach((t) => {
+        const row = document.createElement("div");
+        row.className = "tool-row";
+        const main = document.createElement("div");
+        main.className = "tool-row-main";
+        const title = document.createElement("div");
+        title.className = "tool-row-title";
+        title.appendChild(document.createTextNode(t.name));
+        const tempB = document.createElement("span");
+        tempB.className = `mini-badge ${t.custom ? "custom" : t.temperature}`;
+        tempB.textContent = t.custom ? "custom" : t.temperature;
+        title.appendChild(tempB);
+        if (t.loaded) {
+          const ldB = document.createElement("span");
+          ldB.className = "mini-badge ok";
+          ldB.textContent = "loaded";
+          title.appendChild(ldB);
+        }
+        const desc = document.createElement("div");
+        desc.className = "tool-row-desc";
+        desc.textContent = t.description || t.signature;
+        main.appendChild(title);
+        main.appendChild(desc);
+
+        const actions = document.createElement("div");
+        actions.className = "tool-row-actions";
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "pill-toggle";
+        setPressed(toggle, t.enabled !== false);
+        toggle.textContent = t.enabled !== false ? "On" : "Off";
+        toggle.addEventListener("click", async () => {
+          const nextEn = toggle.getAttribute("aria-pressed") !== "true";
+          await fetch(`/nadia/ui/tools/${encodeURIComponent(t.name)}/toggle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: nextEn }),
+          });
+          setPressed(toggle, nextEn);
+          toggle.textContent = nextEn ? "On" : "Off";
+          pollWidgets();
+        });
+        actions.appendChild(toggle);
+        if (t.custom) {
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "icon-btn";
+          rm.textContent = "✕";
+          rm.addEventListener("click", async () => {
+            await fetch(`/nadia/ui/tools/custom/${encodeURIComponent(t.name)}`, { method: "DELETE" });
+            renderToolsInto(container, filter);
+            pollWidgets();
+          });
+          actions.appendChild(rm);
+        }
+        row.appendChild(main);
+        row.appendChild(actions);
+        container.appendChild(row);
+      });
+    } catch (_) {
+      container.innerHTML = "<p class='hint'>Could not load tools.</p>";
+    }
+  };
+
+  const openToolsDrawer = () => {
+    closeAllDrawers();
+    $("toolsDrawer").classList.remove("hidden");
+    $("drawerBackdrop").classList.remove("hidden");
+    renderToolsInto($("toolsModalList"), state.toolsFilter);
+  };
+
+  // --- Unified Settings Drawer ---
+  const loadModelsTab = async () => {
+    const note = $("modelsStatusNote");
+    const box = $("modelsList");
+    box.innerHTML = "<p class='hint'>Loading models…</p>";
+    try {
+      const data = await (await fetch("/nadia/ui/models")).json();
+      note.textContent = data.can_switch
+        ? `Active: ${data.active_model || "none"} · Click Switch to hot-swap any downloaded model.`
+        : `Active: ${data.active_model || "none"} · Restart with the shown command to switch.`;
+      box.innerHTML = "";
+      (data.models || []).forEach((m) => {
+        const row = document.createElement("div");
+        row.className = "tool-row";
+        const main = document.createElement("div");
+        main.className = "tool-row-main";
+        const title = document.createElement("div");
+        title.className = "tool-row-title";
+        title.appendChild(document.createTextNode(m.name));
+        if (m.active) {
+          const ab = document.createElement("span");
+          ab.className = "mini-badge ok";
+          ab.textContent = "active";
+          title.appendChild(ab);
+        } else if (m.downloaded) {
+          const db = document.createElement("span");
+          db.className = "mini-badge cold";
+          db.textContent = "ready";
+          title.appendChild(db);
+        }
+        const desc = document.createElement("div");
+        desc.className = "tool-row-desc";
+        desc.textContent = `${m.id} · ${m.backend} · ${m.active_ram_gb} GB RAM`;
+        main.appendChild(title);
+        main.appendChild(desc);
+
+        const actions = document.createElement("div");
+        actions.className = "tool-row-actions";
+        if (m.active) {
+          const b = document.createElement("span");
+          b.className = "pill";
+          b.textContent = "In use";
+          actions.appendChild(b);
+        } else if (m.downloaded) {
+          const sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "pill-btn primary-soft";
+          sw.textContent = "Switch";
+          sw.addEventListener("click", async () => {
+            sw.textContent = "Switching…";
+            sw.disabled = true;
+            const r = await fetch("/nadia/ui/models/select", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ model_id: m.id }),
+            });
+            const res = await r.json();
+            if (r.ok && res.status === "switched") {
+              addMessage("system-note", `Switched active model to ${m.id} (${res.backend}).`);
+              await loadModelsTab();
+              pollWidgets();
+            } else {
+              note.textContent = res.command
+                ? `Run: ${res.command}`
+                : `Switch failed: ${res.detail || r.status}`;
+              sw.textContent = "Switch";
+              sw.disabled = false;
+            }
+          });
+          actions.appendChild(sw);
+        } else {
+          const dl = document.createElement("span");
+          dl.className = "mini-badge";
+          dl.textContent = `${m.disk_gb} GB`;
+          actions.appendChild(dl);
+        }
+        row.appendChild(main);
+        row.appendChild(actions);
+        box.appendChild(row);
+      });
+    } catch (_) {
+      box.innerHTML = "<p class='hint'>Could not load models.</p>";
+    }
+  };
+
+  const loadAuditTab = async () => {
+    const body = $("auditBody");
+    body.innerHTML = "<p class='hint'>Loading audit trail…</p>";
+    try {
+      const data = await (await fetch("/nadia/tools/audit?limit=40")).json();
+      body.innerHTML = "";
+      if (!data.entries || !data.entries.length) {
+        body.innerHTML = "<p class='hint'>No tool executions recorded yet.</p>";
+        return;
+      }
+      data.entries.slice().reverse().forEach((e) => {
+        const row = document.createElement("div");
+        row.className = "audit-row";
+        const badge = document.createElement("span");
+        badge.className = e.allowed && e.ok ? "ok" : "blocked";
+        badge.textContent = e.allowed ? (e.ok ? "OK" : "ERR") : "BLOCKED";
+        row.appendChild(badge);
+        row.appendChild(document.createTextNode(` · ${e.tool} (${e.tier}) · ${e.elapsed_ms} ms`));
+        const reason = document.createElement("div");
+        reason.textContent = e.reason || "";
+        row.appendChild(reason);
+        body.appendChild(row);
+      });
+    } catch (_) {
+      body.innerHTML = "<p class='hint'>Could not load audit log.</p>";
+    }
+  };
+
+  const loadCalendarSources = async () => {
+    const box = $("calSourcesList");
+    try {
+      const data = await (await fetch("/nadia/ui/calendars")).json();
+      box.innerHTML = "";
+      (data.sources || []).forEach((s) => {
+        const row = document.createElement("div");
+        row.className = "cal-src-row";
+        row.appendChild(document.createTextNode(`${s.name} (${s.provider})`));
+        if (s.name !== "local") {
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "icon-btn";
+          rm.textContent = "✕";
+          rm.addEventListener("click", async () => {
+            await fetch(`/nadia/ui/calendars/${encodeURIComponent(s.name)}`, { method: "DELETE" });
+            loadCalendarSources();
+            pollWidgets();
+          });
+          row.appendChild(rm);
+        }
+        box.appendChild(row);
+      });
+    } catch (_) {
+      box.innerHTML = "<p class='hint'>Could not load calendars.</p>";
+    }
+  };
+
+  const switchSettingsTab = (tab) => {
+    $("settingsTabs").querySelectorAll(".seg-btn").forEach((b) => {
+      setPressed(b, b.dataset.tab === tab);
+    });
+    $("tabModels").classList.toggle("hidden", tab !== "models");
+    $("tabTools").classList.toggle("hidden", tab !== "tools");
+    $("tabAudit").classList.toggle("hidden", tab !== "audit");
+    $("tabIntegrations").classList.toggle("hidden", tab !== "integrations");
+    if (tab === "models") loadModelsTab();
+    if (tab === "tools") renderToolsInto($("settingsToolsList"), "all");
+    if (tab === "audit") loadAuditTab();
+    if (tab === "integrations") loadCalendarSources();
+  };
+
+  const openSettings = (tab = "models") => {
+    closeAllDrawers();
+    $("settingsDrawer").classList.remove("hidden");
+    $("drawerBackdrop").classList.remove("hidden");
+    switchSettingsTab(tab);
+  };
+
   // --- Customizable Dashboard Widgets ---
   const renderWidgets = (data) => {
     const dock = $("widgetDock");
-    // Preserve hidden #telModel for sendMessage()
     const modelName = (data.model_speed && data.model_speed.model) || "local";
     dock.innerHTML = "";
     const hiddenModel = document.createElement("span");
@@ -275,7 +698,7 @@
       card.className = "widget-card" + (extra.span2 ? " span-2" : "");
       const lbl = document.createElement("div");
       lbl.className = "widget-label";
-      lbl.textContent = label;
+      lbl.appendChild(document.createTextNode(label));
       if (extra.actionEl) lbl.appendChild(extra.actionEl);
       card.appendChild(lbl);
       if (value !== null) {
@@ -317,9 +740,25 @@
         if (!w.configured) {
           makeCard("Weather", "Set city", "Customize → City");
         } else {
-          const temp = w.temp_c != null ? `${w.temp_c}°C` : "—";
+          const wrap = document.createElement("div");
+          wrap.className = "weather-row";
+          const cv = document.createElement("canvas");
+          cv.className = "weather-canvas";
+          renderPixelWeather(cv, w.icon_state || "sunny");
+          const info = document.createElement("div");
+          info.className = "weather-info";
+          const val = document.createElement("div");
+          val.className = "widget-value";
+          val.textContent = w.temp_c != null ? `${w.temp_c.toFixed(1)}°C` : "—";
+          const sub = document.createElement("div");
+          sub.className = "widget-sub";
           const rain = w.rain_prob != null ? ` · ${w.rain_prob}% rain` : "";
-          makeCard("Weather", temp, `${w.condition || ""}${rain}`);
+          sub.textContent = `${w.condition || ""}${rain}`;
+          info.appendChild(val);
+          info.appendChild(sub);
+          wrap.appendChild(cv);
+          wrap.appendChild(info);
+          makeCard(w.city || "Weather", null, null, { span2: true, bodyEl: wrap });
         }
       } else if (wid === "location" && data.location) {
         makeCard("Location", data.location.time, `${data.location.city} · ${data.location.date}`);
@@ -352,15 +791,28 @@
         makeCard("Tasks", `${t.reminders} rem · ${t.checklists_pending} todo`, `${t.notes} note(s)`);
       } else if (wid === "tools_status" && data.tools_status) {
         const ts = data.tools_status;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "widget-mini-btn";
-        btn.textContent = "Unload";
-        btn.addEventListener("click", async () => {
+        const actWrap = document.createElement("span");
+        actWrap.style.display = "inline-flex";
+        actWrap.style.gap = "4px";
+        const expBtn = document.createElement("button");
+        expBtn.type = "button";
+        expBtn.className = "widget-mini-btn";
+        expBtn.textContent = "Expand";
+        expBtn.addEventListener("click", openToolsDrawer);
+        const unBtn = document.createElement("button");
+        unBtn.type = "button";
+        unBtn.className = "widget-mini-btn";
+        unBtn.textContent = "Unload";
+        unBtn.addEventListener("click", async () => {
           await fetch("/nadia/tools/unload", { method: "POST" });
           pollWidgets();
         });
-        makeCard("Tools", `${ts.hot} HOT · ${ts.cold} COLD`, `${ts.cold_loaded} cold loaded`, { actionEl: btn });
+        actWrap.appendChild(expBtn);
+        actWrap.appendChild(unBtn);
+        makeCard("Tools", `${ts.hot} HOT · ${ts.cold} COLD`, `${ts.cold_loaded} cold loaded`, {
+          span2: true,
+          actionEl: actWrap,
+        });
       }
     });
   };
@@ -385,38 +837,6 @@
       }
     } catch (_) {
       $("healthDot").className = "dot";
-    }
-  };
-
-  // --- Calendar Integrations in Customize Drawer ---
-  const loadCalendarSources = async () => {
-    const box = $("calSourcesList");
-    try {
-      const r = await fetch("/nadia/ui/calendars");
-      const data = await r.json();
-      box.innerHTML = "";
-      (data.sources || []).forEach((s) => {
-        const row = document.createElement("div");
-        row.className = "cal-src-row";
-        const info = document.createElement("span");
-        info.textContent = `${s.name} (${s.provider})`;
-        row.appendChild(info);
-        if (s.name !== "local") {
-          const rm = document.createElement("button");
-          rm.type = "button";
-          rm.className = "icon-btn";
-          rm.textContent = "✕";
-          rm.addEventListener("click", async () => {
-            await fetch(`/nadia/ui/calendars/${encodeURIComponent(s.name)}`, { method: "DELETE" });
-            loadCalendarSources();
-            pollWidgets();
-          });
-          row.appendChild(rm);
-        }
-        box.appendChild(row);
-      });
-    } catch (_) {
-      box.innerHTML = "<p class='hint'>Could not load calendars.</p>";
     }
   };
 
@@ -471,15 +891,13 @@
         }),
       });
       if (!resp.ok || !resp.body) {
-        const errText = await resp.text();
-        textNode.nodeValue = `Error (${resp.status}): ${errText.slice(0, 240)}`;
+        textNode.nodeValue = `Error (${resp.status}): ${(await resp.text()).slice(0, 240)}`;
         return;
       }
 
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let pending = "";
-
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -493,18 +911,9 @@
           if (payload === "[DONE]") continue;
           let obj = null;
           try { obj = JSON.parse(payload); } catch (_) { continue; }
-          if (obj.nadia_state) {
-            setMascotState(obj.nadia_state, obj.detail);
-            continue;
-          }
-          if (obj.nadia_meta) {
-            appendMeta(assistantEl, obj.nadia_meta);
-            continue;
-          }
-          if (obj.nadia_tool_call) {
-            appendMeta(assistantEl, { tool: { tool: obj.nadia_tool_call } });
-            continue;
-          }
+          if (obj.nadia_state) { setMascotState(obj.nadia_state, obj.detail); continue; }
+          if (obj.nadia_meta) { appendMeta(assistantEl, obj.nadia_meta); continue; }
+          if (obj.nadia_tool_call) { appendMeta(assistantEl, { tool: { tool: obj.nadia_tool_call } }); continue; }
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content;
           if (delta) {
             full += delta;
@@ -521,6 +930,10 @@
       }
       if (autoSpeak && speakBuf.trim()) speech.enqueue(speakBuf.trim());
       if (full) {
+        // Re-render final text with safe clickable URLs & inline code, preserving meta pills!
+        const metaEl = assistantEl.querySelector(".msg-meta");
+        renderMessageText(assistantEl, full);
+        if (metaEl) assistantEl.appendChild(metaEl);
         state.messages.push({ role: "assistant", content: full });
         await persistCurrentConversation();
         pollWidgets();
@@ -535,49 +948,6 @@
       $("btnStop").classList.add("hidden");
       $("btnSend").disabled = false;
       if (!state.speakingAudio && !mic.recording) setMascotState("idle");
-    }
-  };
-
-  // --- Drawers ---
-  const closeAllDrawers = () => {
-    $("drawer").classList.add("hidden");
-    $("chatsDrawer").classList.add("hidden");
-    $("auditPanel").classList.add("hidden");
-    $("drawerBackdrop").classList.add("hidden");
-  };
-
-  const toggleDrawer = (open) => {
-    closeAllDrawers();
-    if (open) {
-      $("drawer").classList.remove("hidden");
-      $("drawerBackdrop").classList.remove("hidden");
-      loadCalendarSources();
-    }
-  };
-
-  const openAudit = async () => {
-    closeAllDrawers();
-    $("drawerBackdrop").classList.remove("hidden");
-    $("auditPanel").classList.remove("hidden");
-    const body = $("auditBody");
-    body.innerHTML = "<p class='hint'>Loading audit trail…</p>";
-    try {
-      const r = await fetch("/nadia/tools/audit?limit=30");
-      const data = await r.json();
-      body.innerHTML = "";
-      if (!data.entries || !data.entries.length) {
-        body.innerHTML = "<p class='hint'>No tool executions recorded yet.</p>";
-        return;
-      }
-      data.entries.slice().reverse().forEach((e) => {
-        const row = document.createElement("div");
-        row.className = "audit-row";
-        const cls = e.allowed && e.ok ? "ok" : "blocked";
-        row.innerHTML = `<span class="${cls}">${e.allowed ? (e.ok ? "OK" : "ERR") : "BLOCKED"}</span> · <b>${e.tool}</b> (${e.tier}) · ${e.elapsed_ms} ms<div>${e.reason || ""}</div>`;
-        body.appendChild(row);
-      });
-    } catch (_) {
-      body.innerHTML = "<p class='hint'>Could not load audit log.</p>";
     }
   };
 
@@ -604,31 +974,26 @@
     if (r.ok) {
       $("personaTitle").textContent = payload.persona_name;
       addMessage("system-note", "Preferences saved.");
-      toggleDrawer(false);
+      closeAllDrawers();
       pollWidgets(true);
     }
   };
 
   const init = async () => {
-    const [thRes, mRes, pRes] = await Promise.all([
-      fetch("/nadia/ui/themes"),
-      fetch("/nadia/ui/mascots"),
-      fetch("/nadia/ui/prefs"),
+    const [thData, mData, pr] = await Promise.all([
+      fetch("/nadia/ui/themes").then((r) => r.json()),
+      fetch("/nadia/ui/mascots").then((r) => r.json()),
+      fetch("/nadia/ui/prefs").then((r) => r.json()),
     ]);
-    const thData = await thRes.json();
-    const mData = await mRes.json();
     state.themes = thData.themes || [];
     state.accessories = thData.accessories || [];
     state.mascots = mData.mascots || [];
-    state.prefs = await pRes.json();
+    state.prefs = pr;
 
-    state.mascots.forEach((m) => {
-      $("selMascot").add(new Option(m.builtin ? m.name : `${m.name} (custom)`, m.id));
-    });
+    state.mascots.forEach((m) => $("selMascot").add(new Option(m.builtin ? m.name : `${m.name} (custom)`, m.id)));
     state.themes.forEach((t) => $("selTheme").add(new Option(t.name, t.id)));
     state.accessories.forEach((a) => $("selAccessory").add(new Option(a.name, a.id)));
 
-    const pr = state.prefs;
     $("selMascot").value = pr.mascot_id || "shiba-default";
     $("selTheme").value = pr.theme_id || "pumpkin-spice-mochi";
     $("selAccessory").value = pr.accessory || "none";
@@ -655,32 +1020,20 @@
     await loadPackAndApply($("selMascot").value);
 
     const qp = new URLSearchParams(window.location.search);
-    if (qp.get("mascot")) {
-      $("selMascot").value = qp.get("mascot");
-      await loadPackAndApply(qp.get("mascot"));
-    }
-    if (qp.get("theme")) {
-      $("selTheme").value = qp.get("theme");
-      applyTheme(qp.get("theme"));
-    }
-    if (qp.get("acc")) {
-      $("selAccessory").value = qp.get("acc");
-      mascot.setAccessory(qp.get("acc"));
-    }
+    if (qp.get("mascot")) { $("selMascot").value = qp.get("mascot"); await loadPackAndApply(qp.get("mascot")); }
+    if (qp.get("theme")) { $("selTheme").value = qp.get("theme"); applyTheme(qp.get("theme")); }
+    if (qp.get("acc")) { $("selAccessory").value = qp.get("acc"); mascot.setAccessory(qp.get("acc")); }
     if (qp.get("persona")) $("personaTitle").textContent = qp.get("persona");
-    if (qp.get("state")) {
-      state.previewing = true;
-      setMascotState(qp.get("state"), qp.get("detail") || undefined);
-    }
-    if (qp.get("drawer") === "1") toggleDrawer(true);
+    if (qp.get("state")) { state.previewing = true; setMascotState(qp.get("state"), qp.get("detail") || undefined); }
+    if (qp.get("drawer") === "1") { closeAllDrawers(); $("drawer").classList.remove("hidden"); $("drawerBackdrop").classList.remove("hidden"); }
 
-    addMessage("system-note", "Welcome! Talk, type below, switch saved Chats, or customize your widgets.");
+    addMessage("system-note", "Welcome! Talk, type below, paste a calendar .ics link, or open Settings.");
     pollWidgets();
     setInterval(pollWidgets, 5000);
     if (qp.get("ask")) sendMessage(qp.get("ask"));
   };
 
-  // Wire composer events
+  // Wire composer
   $("chatForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const val = $("promptInput").value;
@@ -695,27 +1048,12 @@
       sendMessage(val);
     }
   });
-  $("btnStop").addEventListener("click", () => {
-    if (state.abortCtrl) state.abortCtrl.abort();
-    speech.stop();
-  });
+  $("btnStop").addEventListener("click", () => { if (state.abortCtrl) state.abortCtrl.abort(); speech.stop(); });
 
-  // Highlighted pill toggles (no checkboxes!)
-  $("btnAutoSpeak").addEventListener("click", () => {
-    state.autoSpeak = !state.autoSpeak;
-    setPressed($("btnAutoSpeak"), state.autoSpeak);
-  });
-  $("btnOptical").addEventListener("click", () => {
-    state.opticalRecall = !state.opticalRecall;
-    setPressed($("btnOptical"), state.opticalRecall);
-  });
-  $("btnOcr").addEventListener("click", () => {
-    state.opticalOcr = !state.opticalOcr;
-    setPressed($("btnOcr"), state.opticalOcr);
-  });
-  $("segSearch").querySelectorAll(".seg-btn").forEach((b) => {
-    b.addEventListener("click", () => setSearchMode(b.dataset.mode));
-  });
+  $("btnAutoSpeak").addEventListener("click", () => { state.autoSpeak = !state.autoSpeak; setPressed($("btnAutoSpeak"), state.autoSpeak); });
+  $("btnOptical").addEventListener("click", () => { state.opticalRecall = !state.opticalRecall; setPressed($("btnOptical"), state.opticalRecall); });
+  $("btnOcr").addEventListener("click", () => { state.opticalOcr = !state.opticalOcr; setPressed($("btnOcr"), state.opticalOcr); });
+  $("segSearch").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => setSearchMode(b.dataset.mode)));
   $("widgetPicker").querySelectorAll(".pill-toggle").forEach((b) => {
     b.addEventListener("click", () => {
       const wid = b.dataset.widget;
@@ -746,21 +1084,10 @@
     const wav = await mic.stop();
     if (!wav) return setMascotState("idle");
     try {
-      const r = await fetch("/nadia/voice/transcribe-bytes", {
-        method: "POST",
-        headers: { "Content-Type": "audio/wav" },
-        body: wav,
-      });
+      const r = await fetch("/nadia/voice/transcribe-bytes", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
       const data = await r.json();
-      if (!r.ok) {
-        addMessage("system-note", `STT unavailable: ${data.detail || r.status}`);
-        setMascotState("idle");
-        return;
-      }
-      if (!data.speech_detected || !data.text) {
-        setMascotState("idle", "No speech detected (VAD gated).");
-        return;
-      }
+      if (!r.ok) { addMessage("system-note", `STT unavailable: ${data.detail || r.status}`); return setMascotState("idle"); }
+      if (!data.speech_detected || !data.text) return setMascotState("idle", "No speech detected (VAD gated).");
       sendMessage(data.text);
     } catch (err) {
       addMessage("system-note", `STT error: ${err.message}`);
@@ -776,31 +1103,92 @@
     if (mascot.state === "sleep") setMascotState("idle", "Awake and ready!");
   });
 
-  // Drawers & conversations
-  $("btnCustomize").addEventListener("click", () => toggleDrawer(true));
-  $("btnCloseDrawer").addEventListener("click", () => toggleDrawer(false));
+  // Drawers
+  $("btnCustomize").addEventListener("click", () => { closeAllDrawers(); $("drawer").classList.remove("hidden"); $("drawerBackdrop").classList.remove("hidden"); });
+  $("btnCloseDrawer").addEventListener("click", closeAllDrawers);
+  $("btnSettings").addEventListener("click", () => openSettings("models"));
+  $("btnCloseSettings").addEventListener("click", closeAllDrawers);
   $("btnChats").addEventListener("click", openChatsDrawer);
   $("btnCloseChats").addEventListener("click", closeAllDrawers);
-  $("btnAudit").addEventListener("click", openAudit);
-  $("btnCloseAudit").addEventListener("click", closeAllDrawers);
+  $("btnCloseTools").addEventListener("click", closeAllDrawers);
   $("drawerBackdrop").addEventListener("click", closeAllDrawers);
   $("btnNewTop").addEventListener("click", startNewConversation);
   $("btnNewInDrawer").addEventListener("click", () => { startNewConversation(); closeAllDrawers(); });
   $("btnClear").addEventListener("click", startNewConversation);
+  $("btnRefreshAudit").addEventListener("click", loadAuditTab);
 
+  $("settingsTabs").querySelectorAll(".seg-btn").forEach((b) => {
+    b.addEventListener("click", () => switchSettingsTab(b.dataset.tab));
+  });
+  $("toolsFilterBar").querySelectorAll(".seg-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.toolsFilter = b.dataset.filter;
+      $("toolsFilterBar").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.filter === state.toolsFilter));
+      renderToolsInto($("toolsModalList"), state.toolsFilter);
+    });
+  });
+  $("btnUnloadAllModal").addEventListener("click", async () => {
+    await fetch("/nadia/tools/unload", { method: "POST" });
+    renderToolsInto($("toolsModalList"), state.toolsFilter);
+    pollWidgets();
+  });
+  $("btnOpenAddTool").addEventListener("click", () => openSettings("tools"));
+
+  // Custom Tool save & Local AI Generator
+  $("btnSaveCt").addEventListener("click", async () => {
+    const payload = {
+      name: ($("inpCtName").value || "").trim(),
+      kind: $("selCtKind").value,
+      description: ($("inpCtDesc").value || "").trim() || "Custom tool",
+      params: ($("inpCtParams").value || "").split(",").map((x) => x.trim()).filter(Boolean),
+      expression: $("selCtKind").value === "formula" ? ($("inpCtExpr").value || "").trim() : "",
+      url_template: $("selCtKind").value === "http_get" ? ($("inpCtExpr").value || "").trim() : "",
+      template: ($("inpCtTemplate").value || "").trim(),
+      keywords: [($("inpCtName").value || "").trim().replace(/_/g, " ")].filter(Boolean),
+    };
+    const r = await fetch("/nadia/ui/tools/custom", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    $("genToolStatus").textContent = r.ok ? `Saved custom tool '${d.tool.name}'!` : `Error: ${d.detail}`;
+    if (r.ok) { renderToolsInto($("settingsToolsList"), "all"); pollWidgets(); }
+  });
+
+  $("btnGenTool").addEventListener("click", async () => {
+    const idea = ($("inpToolIdea").value || "").trim();
+    if (!idea) return;
+    $("genToolStatus").textContent = "Generating safe tool draft with local model…";
+    try {
+      const r = await fetch("/nadia/ui/tools/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idea }),
+      });
+      const d = await r.json();
+      if (!r.ok) { $("genToolStatus").textContent = `Draft failed: ${d.detail}`; return; }
+      const t = d.tool;
+      $("inpCtName").value = t.name || "";
+      $("selCtKind").value = t.kind || "formula";
+      $("inpCtDesc").value = t.description || "";
+      $("inpCtParams").value = (t.params || []).join(", ");
+      $("inpCtExpr").value = t.kind === "http_get" ? (t.url_template || "") : (t.expression || "");
+      $("inpCtTemplate").value = t.template || "";
+      $("genToolStatus").textContent = `Draft ready for '${t.name}' — review and click Save Custom Tool!`;
+    } catch (err) {
+      $("genToolStatus").textContent = `Error: ${err.message}`;
+    }
+  });
+
+  // Customize controls
   $("selMascot").addEventListener("change", async () => {
     const id = $("selMascot").value;
     await loadPackAndApply(id);
     const meta = state.mascots.find((m) => m.id === id);
     if (meta) {
-      if (meta.default_theme) {
-        $("selTheme").value = meta.default_theme;
-        applyTheme(meta.default_theme);
-      }
-      if (meta.persona_name) {
-        $("inpPersonaName").value = meta.persona_name;
-        $("personaTitle").textContent = meta.persona_name;
-      }
+      if (meta.default_theme) { $("selTheme").value = meta.default_theme; applyTheme(meta.default_theme); }
+      if (meta.persona_name) { $("inpPersonaName").value = meta.persona_name; $("personaTitle").textContent = meta.persona_name; }
     }
   });
   $("selTheme").addEventListener("change", () => applyTheme($("selTheme").value));
@@ -811,7 +1199,7 @@
     const name = ($("inpCalName").value || "").trim();
     const provider = $("selCalProvider").value;
     const url = ($("inpCalUrl").value || "").trim();
-    if (!name) return addMessage("system-note", "Enter a short calendar alias first.");
+    if (!name) return;
     const r = await fetch("/nadia/ui/calendars", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -826,15 +1214,12 @@
     }
   });
   $("btnCalGuide").addEventListener("click", () => {
-    toggleDrawer(false);
-    sendMessage("Can you help me set up the Google Calendar connector?");
+    closeAllDrawers();
+    sendMessage("Can you help me connect to my Google Calendar?");
   });
 
   $("statePreviewRow").querySelectorAll("button").forEach((b) => {
-    b.addEventListener("click", () => {
-      state.previewing = true;
-      setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`);
-    });
+    b.addEventListener("click", () => { state.previewing = true; setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`); });
   });
 
   $("btnArchive").addEventListener("click", async () => {
