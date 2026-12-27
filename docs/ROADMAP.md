@@ -107,6 +107,7 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [ ] **Local Network & Self-Hosted Service Discovery:** lightweight mDNS/Zeroconf + LAN discovery for Home Assistant, Ollama/`llama.cpp` nodes, CalDAV/Nextcloud, Pi-hole, Jellyfin, and other local services.
 - [ ] **Dedicated Recipes Section:** structured ingredients with measurements, step-by-step instructions, servings scaler, and one-click "add missing ingredients to shopping list".
 - [ ] **Household Budgeting & Expense Tracker:** lightweight local JSON ledger, recurring bills, monthly category breakdown, and optional receipt OCR via `nadia-vision`.
+- [ ] **Opt-In Cloud Frontier LLM API Providers:** optional connector for **OpenAI**, **Google Gemini**, **Anthropic Claude**, and custom OpenAI-compatible endpoints (BYO API key stored via env/local keyring, local-first by default) so users can route hard tasks to frontier models while keeping N.A.D.I.A.'s Household Workspace, mascots, voice, optical memory, and guardrailed tools.
 
 **Validation Gate**: Discover and safely control at least one local Home Assistant entity (blocked without confirmation/policy flag), manage recipes + shopping lists end-to-end, and keep total UI overhead within the tiered host budget (`4 GB` Lite / `8–16 GB+` Full).
 
