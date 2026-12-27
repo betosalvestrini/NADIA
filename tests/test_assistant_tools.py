@@ -94,8 +94,12 @@ def test_system_prompt_and_auto_web_search() -> None:
 
     p_voice = build_nadia_system_prompt(voice_mode=True)
     assert "speaking aloud" in p_voice
+    assert "no markdown" in p_voice.lower()
+    assert "never claim you cannot find information" in p_voice.lower()
 
     assert should_auto_web_search("What are Florence Pugh's MCU appearances?") is True
+    assert should_auto_web_search("Has Florence Pugh appeared in any MCU movies?") is True
+    assert should_auto_web_search("Tell me about Florence Pugh MCU movies") is True
     assert should_auto_web_search("Florence Pugh MCU appearances") is True
     assert should_auto_web_search("What can you do?") is False
     assert should_auto_web_search("hello") is False
@@ -122,3 +126,90 @@ def test_gateway_tools_and_health_endpoints() -> None:
     run_resp = client.post("/nadia/tools/run", json={"query": "convert 0 C to F"}).json()
     assert run_resp["matched"] is True
     assert "32.00" in run_resp["result"]["summary"]
+
+
+def test_enrich_wikipedia_hit_preserves_matched_snippet() -> None:
+    from nadia.tools.web_search import SearchResult, _enrich_wikipedia_hit
+
+    item = SearchResult(
+        title="Florence Pugh",
+        url="https://en.wikipedia.org/wiki/Florence_Pugh",
+        snippet="Pugh starred as Yelena Belova in MCU films Black Widow and Thunderbolts.",
+        source="wikipedia",
+    )
+    with patch(
+        "nadia.tools.web_search._fetch_wikipedia_extract",
+        return_value=(
+            "Florence Pugh (born 3 January 1996) is an English actress known for "
+            "Midsommar and Little Women."
+        ),
+    ):
+        enriched = _enrich_wikipedia_hit(None, item, query="Florence Pugh MCU appearances")  # type: ignore[arg-type]
+    assert "Yelena Belova" in enriched.snippet
+    assert "Thunderbolts" in enriched.snippet
+    assert "English actress" in enriched.snippet
+
+
+def test_multiturn_injects_context_before_latest_user_message() -> None:
+    from unittest.mock import AsyncMock, MagicMock
+
+    from nadia_profiler import StorageClass, simulate_profile
+
+    from nadia.catalog.recommender import find_model
+    from nadia.deploy.planner import create_deployment_plan
+    from nadia.tools.web_search import SearchResult
+
+    profile = simulate_profile(16, StorageClass.NVME, channels=2)
+    qwen = find_model("qwen2.5-1.5b-q4")
+    assert qwen is not None
+    plan = create_deployment_plan(qwen, profile, mode="serve")
+    app = create_app(
+        plan=plan,
+        profile=profile,
+        upstream_url="http://127.0.0.1:18081",
+        web_search_mode="auto",
+        assistant_tools_enabled=True,
+        default_system_prompt=True,
+    )
+    client = TestClient(app)
+
+    fake_hits = [
+        SearchResult(
+            title="Yelena Belova",
+            url="https://en.wikipedia.org/wiki/Yelena_Belova",
+            snippet="Florence Pugh played Yelena Belova in Black Widow and Hawkeye.",
+            source="wikipedia",
+        )
+    ]
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "id": "cmpl-2",
+        "choices": [{"message": {"role": "assistant", "content": "Black Widow and Hawkeye."}}],
+        "usage": {"completion_tokens": 5},
+    }
+    mock_client = MagicMock()
+    mock_client.post = AsyncMock(return_value=mock_resp)
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+
+    with (
+        patch("nadia.server.app.search_web_live", return_value=fake_hits),
+        patch("nadia.server.app.httpx.AsyncClient", return_value=mock_client),
+    ):
+        resp = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "qwen2.5-1.5b-q4",
+                "messages": [
+                    {"role": "user", "content": "What can you do?"},
+                    {"role": "assistant", "content": "I can help with everyday tasks."},
+                    {"role": "user", "content": "What are Florence Pugh's MCU appearances?"},
+                ],
+            },
+        )
+    assert resp.status_code == 200
+    sent_msgs = mock_client.post.call_args.kwargs["json"]["messages"]
+    assert sent_msgs[-1]["role"] == "user"
+    assert "[WEB SEARCH FACTS" in sent_msgs[-1]["content"]
+    assert "Black Widow and Hawkeye" in sent_msgs[-1]["content"]

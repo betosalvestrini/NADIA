@@ -276,11 +276,13 @@ def voice_chat(
                 user_text = user_line
 
             messages.append({"role": "user", "content": user_text})
+            # Keep system prompt + sliding window of last 6 messages for crisp small-model focus.
+            window_messages = [messages[0], *messages[1:][-6:]]
 
-            def _token_stream() -> Any:
+            def _token_stream(msgs: list[dict[str, str]] = window_messages) -> Any:
                 payload: dict[str, Any] = {
                     "model": model,
-                    "messages": messages,
+                    "messages": msgs,
                     "max_tokens": 192,
                     "temperature": 0.2,
                     "stream": True,

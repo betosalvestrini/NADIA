@@ -95,7 +95,7 @@ def build_nadia_system_prompt(
 
     style = (
         "You are speaking aloud. Reply in 2 to 4 clear, natural spoken sentences. "
-        "Do not use markdown bullets, asterisks, hashes, or bracket citations."
+        "Write natural spoken prose with no markdown, italics, bold, bullets, URLs, or brackets."
         if voice_mode
         else "Be concise, clear, accurate, and friendly."
     )
@@ -104,9 +104,11 @@ def build_nadia_system_prompt(
         f"on the user's device{model_note}. Today is {today}. "
         f"You can: {caps_str} "
         "If asked what you can do, briefly list these real capabilities in friendly language. "
-        "If [TOOL RESULT] or [WEB SEARCH FACTS] is provided, answer directly and accurately "
-        "using those exact facts without inventing details or contradicting them. "
-        "If you do not have enough information, say so honestly. "
+        "For factual questions about people, movies, news, dates, or real-world events, rely on "
+        "[TOOL RESULT] or [WEB SEARCH FACTS] and synthesize all relevant snippets completely. "
+        "Never claim you cannot find information if relevant facts appear in any provided snippet. "
+        "If snippets are partial, state the verified facts you have clearly without contradicting "
+        "them. If neither tools nor search provide facts, say so honestly. "
         f"{style}"
     )
 
@@ -128,6 +130,19 @@ def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
         return False
     if len(low.split()) <= 1:
         return False
+    # Verification / factual lookup questions should always check live search.
+    verify_prefixes = (
+        "tell me about ",
+        "did ",
+        "has ",
+        "have ",
+        "does ",
+        "is it true",
+        "check online",
+        "verify ",
+    )
+    if low.startswith(verify_prefixes):
+        return True
     # External / factual / entertainment / current-events queries benefit strongly from search.
     if "?" in raw:
         return True

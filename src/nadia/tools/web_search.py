@@ -246,7 +246,43 @@ def _search_github_repo(
     return results
 
 
-def _fetch_wikipedia_extract(client: httpx.Client, title: str, max_chars: int = 650) -> str:
+def _search_ddg_lite(client: httpx.Client, query: str, max_results: int) -> list[SearchResult]:
+    """Fallback parser for https://lite.duckduckgo.com/lite/ when HTML endpoint throttles."""
+    resp = client.post(
+        "https://lite.duckduckgo.com/lite/",
+        data={"q": query},
+        headers={"User-Agent": _USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
+    )
+    if resp.status_code != 200:
+        return []
+    links = re.findall(
+        r'<a[^>]+href="([^"]+)"[^>]+class=[\'"]result-link[\'"][^>]*>(.*?)</a>',
+        resp.text,
+        flags=re.S | re.I,
+    )
+    snippets = re.findall(
+        r'<td[^>]+class=[\'"]result-snippet[\'"][^>]*>(.*?)</td>',
+        resp.text,
+        flags=re.S | re.I,
+    )
+    results: list[SearchResult] = []
+    for idx, (href, raw_title) in enumerate(links[:max_results]):
+        title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", raw_title))).strip()
+        raw_snip = snippets[idx] if idx < len(snippets) else ""
+        snippet = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", raw_snip))).strip()
+        if title and href:
+            results.append(
+                SearchResult(
+                    title=title,
+                    url=_clean_ddg_url(href),
+                    snippet=snippet,
+                    source="duckduckgo_lite",
+                )
+            )
+    return results
+
+
+def _fetch_wikipedia_extract(client: httpx.Client, title: str, max_chars: int = 1100) -> str:
     """Fetch a clean plain-text intro extract for a Wikipedia article title."""
     resp = client.get(
         "https://en.wikipedia.org/w/api.php",
@@ -273,14 +309,29 @@ def _fetch_wikipedia_extract(client: httpx.Client, title: str, max_chars: int = 
     return ""
 
 
-def _enrich_wikipedia_hit(client: httpx.Client, item: SearchResult) -> SearchResult:
-    """Expand short snippets when a result points to an English Wikipedia page."""
+def _enrich_wikipedia_hit(
+    client: httpx.Client, item: SearchResult, query: str = ""
+) -> SearchResult:
+    """Enrich a Wikipedia hit with its intro extract without discarding matched snippet text."""
     if "en.wikipedia.org/wiki/" not in item.url:
         return item
     try:
         title = unquote(urlparse(item.url).path.split("/wiki/", 1)[1]).replace("_", " ")
         ext = _fetch_wikipedia_extract(client, title)
-        if ext and len(ext) > len(item.snippet):
+        if not ext:
+            return item
+        orig = item.snippet.strip()
+        if not orig:
+            return item.model_copy(update={"snippet": ext})
+        # Never discard query-matched snippet keywords missing from the article intro.
+        q_tokens = [t.lower() for t in _simplify_query(query).split() if len(t) >= 3]
+        orig_low = orig.lower()
+        ext_low = ext.lower()
+        missing_in_ext = [t for t in q_tokens if t in orig_low and t not in ext_low]
+        if missing_in_ext:
+            combined = f"{orig} | {ext}"
+            return item.model_copy(update={"snippet": combined[:1300]})
+        if len(ext) > len(orig):
             return item.model_copy(update={"snippet": ext})
     except (httpx.HTTPError, ValueError, IndexError):
         pass
@@ -292,14 +343,20 @@ def search_web_live(
     max_results: int = 4,
     timeout: float = 10.0,
 ) -> list[SearchResult]:
-    """Run live internet search with DuckDuckGo -> GitHub API -> Wikipedia fallbacks."""
+    """Run live internet search with DDG HTML -> DDG Lite -> GitHub -> DDG Instant -> Wiki."""
     cleaned = query.strip()
     if not cleaned:
         return []
 
     results: list[SearchResult] = []
     with httpx.Client(timeout=timeout, follow_redirects=True) as client:
-        for fn in (_search_ddg_html, _search_github_repo, _search_ddg_instant, _search_wikipedia):
+        for fn in (
+            _search_ddg_html,
+            _search_ddg_lite,
+            _search_github_repo,
+            _search_ddg_instant,
+            _search_wikipedia,
+        ):
             try:
                 found = fn(client, cleaned, max_results)
             except (httpx.HTTPError, ValueError):
@@ -313,8 +370,13 @@ def search_web_live(
                     results.append(item)
             if len(results) >= max_results:
                 break
-        if results:
-            results[0] = _enrich_wikipedia_hit(client, results[0])
+        enriched_count = 0
+        for idx, item in enumerate(results):
+            if enriched_count >= 2:
+                break
+            if "en.wikipedia.org/wiki/" in item.url:
+                results[idx] = _enrich_wikipedia_hit(client, item, query=cleaned)
+                enriched_count += 1
     return results[:max_results]
 
 

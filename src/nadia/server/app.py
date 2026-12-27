@@ -268,7 +268,12 @@ def create_app(
 
         if context_blocks:
             joined_ctx = "\n\n".join(context_blocks)
-            if messages and messages[0].get("role") == "system":
+            has_prior_assistant = any(m.get("role") == "assistant" for m in messages)
+            if has_prior_assistant:
+                # In multi-turn chats, place fresh tool/search facts right on the active turn
+                # so small 2B-3B models never overlook them behind earlier conversation history.
+                messages = _inject_before_last_user(messages, joined_ctx)
+            elif messages and messages[0].get("role") == "system":
                 messages[0] = {
                     **messages[0],
                     "content": f"{messages[0].get('content', '')}\n\n{joined_ctx}".strip(),
