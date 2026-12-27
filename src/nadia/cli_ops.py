@@ -22,7 +22,7 @@ from rich.table import Table
 
 from nadia.bench.quality import run_quality_suite, save_quality_report
 from nadia.bench.runner import run_server_benchmark
-from nadia.catalog.recommender import find_model, recommend_models
+from nadia.catalog.recommender import compute_optimal_context, find_model, recommend_models
 from nadia.catalog.schema import CompatibilityStatus
 from nadia.deploy.downloader import ensure_model_downloaded
 
@@ -157,9 +157,23 @@ def register_ops_commands(app: typer.Typer) -> None:
             "--gpu-backend",
             help="Prebuilt llama.cpp variant: auto|cpu|opencl-adreno|vulkan.",
         ),
+        interactive: bool = typer.Option(
+            False,
+            "--interactive",
+            "-i",
+            help="Run guided wizard (model evaluation, context sizing, skills, mascot & theme).",
+        ),
+        yes: bool = typer.Option(
+            False, "--yes", "-y", help="Accept recommended defaults inside the setup wizard."
+        ),
         dry_run: bool = typer.Option(False, "--dry-run", help="Show plan without downloading."),
     ) -> None:
         """Zero-config setup: probe host, install optimal runtime, download model & audit OS."""
+        if interactive:
+            from nadia.setup_wizard import run_interactive_setup
+
+            run_interactive_setup(dry_run=dry_run, yes=yes, gpu_backend=gpu_backend)
+            return
         profile = probe_hardware()
         budget = compute_memory_budget(profile)
         manager = BackendManager()
@@ -231,7 +245,9 @@ def register_ops_commands(app: typer.Typer) -> None:
                 actions.append(f"Runtime: ik_llama ({chosen_gpu}) already installed.")
 
         model_path = ensure_model_downloaded(chosen, dry_run=dry_run)
+        opt_ctx, opt_kv, _ctx_reason = compute_optimal_context(chosen, profile, budget)
         actions.append(f"Model: {chosen.id} -> {model_path}")
+        actions.append(f"Optimal Context: {opt_ctx:,} tokens ({opt_kv} KV cache)")
 
         report = audit_os_tuning(profile)
         warns = [i.name for i in report.items if i.status == "warn"]

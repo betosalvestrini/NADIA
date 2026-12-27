@@ -8,6 +8,44 @@
 
 N.A.D.I.A. is a hardware-aware local AI inference orchestrator and CLI engineered to turn discarded, legacy, and edge hardware with **4 GB to 16 GB of system RAM** into self-sufficient, privacy-preserving, voice-capable intelligence nodes with expansive cross-conversation memory. It translates the [N.A.D.I.A. Hypothesis](docs/NADIA_HYPOTHESIS.md) and [Engineering Implementation Specification](docs/IMPLEMENTATION_SPEC.md) into a single Python orchestrator that profiles host hardware, recommends LLMs **and multimodal OCR/voice sidecars** tailored to actual RAM/bandwidth/storage limits, composes proven native C++/Rust inference runtimes, and exposes an OpenAI-compatible local API gateway.
 
+## Self-Hosted Household Workspace & Hardware-Tiered UI (`v0.5.0`)
+
+N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://127.0.0.1:8080/ui`) that automatically adapts to your hardware's RAM tier (`Auto | Lite | Full`):
+
+| UI Tier | Target Hardware | What's Active | Measured Overhead (`v0.5.0`) |
+| :--- | :--- | :--- | :--- |
+| **`Lite`** | **`4 GB` RAM** *(default in `Auto`)* | Built-in Chat + animated Mascot + core widgets (`Model`, `RAM`, `CPU`), `15s` polling, no floating overlays | Streamlined low-RAM footprint |
+| **`Full`** | **`8–16 GB+` RAM** *(default in `Auto`)* | Full Household Workspace: **Google Calendar UI** (`Month`/`Week`/`Day`/`Schedule`), **Writable Google OAuth & CalDAV calendars**, **Notes/Tasks/Recipes** draggable & resizable editor, **Smart Dense Auto-Sorting Widget Grid**, **Optical Memory** viewer, draggable Quick-Chat mascot, `4s` polling | **`-3.2 MB` to `+3.5 MB`** gateway RSS Δ vs. Lite! |
+
+- **Smart Dense Widget Grid:** Compact `1×` metric cards (`Model`, `RAM`, `CPU`, `Location`) pair cleanly side-by-side with zero clipping; rich `2×` cards (`Weather` 5-day pixel-art forecast, `Next Events`, `Tasks`) expand taller for extra detail; drag any card to reorder or leave **Auto-Sort Grid** ON for zero blank spaces.
+- **Auto-Optimal Context Sizing + `nadia-vision` Auto-Compact:** Automatically computes the safest context window & KV quant (`4K` → `8K` → `16K` → `32K`) per host RAM + model `max_context`, and compacts older chat turns into tiny PNGs at `82%`.
+- **Voice Mic Silence Auto-Send:** Click the mic button beside Send — stops & sends automatically after configurable silence (`5s` default).
+
+### 10 Animated Pixel-Art Mascots & 7 Built-In Themes
+
+Every mascot ships as a crisp `28×28` animated sprite with **6 reactive states** (`idle`, `listening`, `thinking`, `searching`, `speaking` with audio lip-sync, and `sleep`), plus **7 pixel accessories** (including the Cyber Visor!). Drop custom JSON or sprite-sheet packs into `~/.nadia/mascots/` (`nadia ui mascot init my-pet`).
+
+<p align="center">
+  <img src="assets/mascots_showcase.png" alt="N.A.D.I.A. 10 Built-In Animated Pixel-Art Mascots" width="900" />
+</p>
+
+| Mascot ID | Persona & Character | Default Theme |
+| :--- | :--- | :--- |
+| `shiba-default` | **Mochi** — Warm ginger Shiba Inu (repo logo default) | `pumpkin-spice-mochi` |
+| `shiba-latte` | **Latte** — Fluffy white Shiba Inu | `vanilla-latte` |
+| `cat-tuxedo` | **Oreo** — Black & white tuxedo cat | `vanilla-latte` |
+| `capybara` | **Yuzu** — Chill capybara with orange yuzu citrus | `matcha-sage` |
+| `spider` | **Pixel** — Friendly fuzzy jumping spider | `cyber-teal` |
+| `bat` | **Nyx** — Midnight fruit bat with flapping wings | `voyage-slate` |
+| `hamster` | **Biscuit** — Round golden-cream hamster | `pumpkin-spice-mochi` |
+| `bunny` | **Clover** — Snow-white bunny with twitching ears | `paper-light` |
+| `rat` | **Remy** — Hooded grey-and-white fancy rat | `vanilla-latte` |
+| `skull` | **Bones** — Cute glowing animated skull | `voyage-slate` |
+
+<p align="center">
+  <img src="assets/themes_showcase.png" alt="N.A.D.I.A. 7 Built-In Color Themes" width="900" />
+</p>
+
 ## Modular Six-Layer Repository Architecture
 
 Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHITECTURE_REVIEW.md), each N.A.D.I.A. layer is maintained as an independent Python package orchestrated by this repository in **embedded mode** by default (zero extra daemon overhead on 4-8 GB machines):
@@ -56,6 +94,7 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 - **[docs/PHASE4_REPORT.md](docs/PHASE4_REPORT.md)** — Phase 4 multimodal report (**Gate 5 `PASS`: `10/10` OCR + `KYOTO-42`**, tiered `Parakeet TDT 0.6B v3` + zero-OOV `kokoro-onnx` voice, guardrailed assistant tools)
 - **[docs/PHASE4_5_REPORT.md](docs/PHASE4_5_REPORT.md)** — Phase 4.5 **Interactive Companion UI** (**`PASSED`: `+6.14 MB` UI overhead**, `42.86 KB` offline animated Shiba Inu UI, custom mascot packs, browser voice)
 - **[docs/PHASE4_6_REPORT.md](docs/PHASE4_6_REPORT.md)** — Phase 4.6 **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`30/30` on `gemma-4-e2b` & `qwen3-30b-a3b-q2`, `4` HOT + `27` COLD tools)
+- **[docs/benchmarks/v05_tiered_ui_and_context.md](docs/benchmarks/v05_tiered_ui_and_context.md)** — **`v0.5.0` Auto-Optimal Context Sizing & 11-Model Tiered UI / Tools Benchmark** (`0` OOMs, `7/10` `5/5` QA, `-3.2 to +3.5 MB` Full vs Lite RSS Δ)
 - **[docs/benchmarks/QUALITY.md](docs/benchmarks/QUALITY.md)** — Latest **12-model quality + guardrailed tool-use sweep** (`1B → 30.5B`) & Ollama/raw `llama.cpp` comparison
 - **[docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md)** — **Golden Assistant Dataset & Hot/Cold Tool Calling** (**`81.5%–90.0%` smaller tool prompt**, `0` safety breaches)
 - **[docs/benchmarks/LAYER_BASELINES.md](docs/benchmarks/LAYER_BASELINES.md)** — Per-layer baseline docs (`docs/benchmarks/layers/`) & raw JSON archive (`docs/benchmarks/results/README.md`)
@@ -69,11 +108,19 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 pip install -e ".[dev]"
 ```
 
-### 1. Zero-config automatic setup (recommended)
+### 1. Guided Interactive Initial Setup (Recommended)
 
 ```bash
-nadia setup            # Probes host, installs optimal runtime, downloads best model
-nadia setup --dry-run  # Preview the plan without downloading
+# Evaluates models for your hardware, sets optimal context window & KV quant,
+# lets you pick Tool/Skill packs, optional Voice/OCR sidecars, UI Tier, Mascot & Theme
+python scripts/setup_wizard.py
+# Or via the CLI:
+nadia setup --interactive
+nadia setup --interactive --dry-run  # Preview without downloading
+
+# Non-interactive zero-config setup:
+nadia setup
+nadia setup --dry-run
 ```
 
 ### 2. Probe host hardware and deterministic memory budget
