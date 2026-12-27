@@ -333,3 +333,36 @@ def test_geocode_ttl_cache_avoids_duplicate_http_calls() -> None:
         b = _geocode_city("madrid")
     assert a == b and calls == 1
     clear_web_tool_caches()
+
+
+def test_integration_setup_and_honest_unconnected_google_calendar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nadia.tools.assistant_prompt import should_auto_web_search
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+
+    # Connector Q&A routes to integration_setup_guide and suppresses bogus web search
+    for q in (
+        "do you have a google calendar connector?",
+        "Okay, can you set up the connector for the Google Calendar?",
+    ):
+        assert should_auto_web_search(q) is False
+        res = route_assistant_tool(q)
+        assert res is not None and res.tool == "integration_setup_guide"
+        assert "nadia calendar connect" in res.summary
+
+    # Unconnected Google Calendar add must NOT silently pretend it succeeded
+    r_unconn = route_assistant_tool(
+        "Uh Nadia, can you add an event to my Google Calendar tomorrow at 12 pm to meet my sister"
+    )
+    assert r_unconn is not None
+    assert r_unconn.tool == "create_calendar_event"
+    assert r_unconn.ok is False
+    assert "not connected" in r_unconn.summary.lower()
+
+    # Recall queries must not trigger bogus DuckDuckGo web search
+    assert should_auto_web_search("Can you recall the last conversation we had?") is False
+    assert (
+        should_auto_web_search("How did you do it if I haven't given you my credentials?") is False
+    )

@@ -110,10 +110,25 @@ def create_app(
         resolved_slot_dir=Path(resolved_slot_dir),
         upstream_url=upstream_url,
     )
+    def _collect_telemetry() -> dict[str, Any]:
+        vm = psutil.virtual_memory()
+        gw_rss_gb = round(psutil.Process(os.getpid()).memory_info().rss / (1024**3), 3)
+        b_rss = gw_rss_gb if in_process_qnn else read_rss_gb(backend_pid)
+        return {
+            "active_model": plan.model.id if plan else None,
+            "active_backend": plan.backend if plan else None,
+            "gateway_rss_mb": round(gw_rss_gb * 1024, 2),
+            "backend_rss_gb": b_rss,
+            "system_available_ram_gb": round(vm.available / (1024**3), 2),
+            "system_ram_percent": vm.percent,
+            "last_tok_s": metrics["last_tok_s"],
+        }
+
     register_ui_routes(
         app,
         host_profile=host_profile,
         nadia_home=nadia_home,
+        telemetry_provider=_collect_telemetry,
     )
 
     @app.get("/health")
@@ -195,6 +210,7 @@ def create_app(
         voice_mode = bool(payload.pop("voice_mode", False))
         use_optical = bool(payload.pop("optical_recall", optical_recall_enabled))
         use_optical_ocr = bool(payload.pop("optical_ocr", False))
+        optical_session_id = payload.pop("optical_session_id", None)
         ui_events = bool(payload.pop("nadia_ui_events", False))
         ui_prelude: list[dict[str, Any]] = []
         recalled_pages = []
@@ -229,12 +245,33 @@ def create_app(
             )
             messages = [{"role": "system", "content": sys_prompt}, *messages]
 
-        if use_optical and user_query:
-            if use_optical_ocr:
+        q_low = user_query.lower()
+        recall_intent = any(
+            k in q_low
+            for k in (
+                "last conversation",
+                "previous conversation",
+                "earlier conversation",
+                "our conversation",
+                "recall",
+                "archived",
+                "we talked about",
+                "we discussed",
+                "what did we",
+            )
+        )
+        should_optical = bool(user_query) and (
+            use_optical or (recall_intent and bool(optical_index.list_pages()))
+        )
+        if should_optical:
+            sid = str(optical_session_id).strip() if optical_session_id else None
+            if sid and not optical_index.list_pages(session_id=sid):
+                sid = None
+            if use_optical_ocr or recall_intent:
                 ocr_worker = SubprocessOcrWorker(engine="auto")
                 pairs = await anyio.to_thread.run_sync(
                     lambda: optical_index.recall_with_ocr(
-                        user_query, worker=ocr_worker, limit=3
+                        user_query, worker=ocr_worker, session_id=sid, limit=2
                     )
                 )
                 recalled_pages = [p for p, _ in pairs]
@@ -246,7 +283,7 @@ def create_app(
                     if (r is not None and r.extracted_text.strip()) or p.summary
                 ]
             else:
-                recalled_pages = optical_index.search(user_query, limit=3)
+                recalled_pages = optical_index.search(user_query, session_id=sid, limit=3)
                 snippet_lines = [f"- {p.summary}" for p in recalled_pages if p.summary]
             if recalled_pages and snippet_lines:
                 messages = inject_before_last_user(
@@ -255,6 +292,9 @@ def create_app(
 
         if isinstance(req_ws, bool):
             do_search = req_ws
+        elif recalled_pages:
+            # Never pollute archived conversation recall with unrelated DuckDuckGo results.
+            do_search = False
         elif isinstance(req_ws, str) and req_ws.strip().lower() in {"auto", "always", "off"}:
             mode = req_ws.strip().lower()
             do_search = (

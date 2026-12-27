@@ -346,3 +346,64 @@ def search_personal_memory(
         summary=f"Found {len(hits)} match(es) for '{query}': " + "; ".join(hits) + ".",
         data={"query": query, "hits": hits},
     )
+
+
+def integration_setup_guide(
+    service: str = "all",
+    state_dir: Path | None = None,
+) -> ToolExecutionResult:
+    """Return honest, step-by-step setup instructions for N.A.D.I.A.'s real integrations."""
+    from nadia.tools.calendar_tools import load_calendar_sources
+
+    sources = load_calendar_sources(state_dir)
+    connected = [f"{s.name} ({s.provider})" for s in sources if s.enabled]
+    connected_line = "Currently connected calendars: " + ", ".join(connected) + "."
+    svc = (service or "all").strip().lower()
+
+    if any(k in svc for k in ("google", "gmail")):
+        guide = (
+            "Yes, N.A.D.I.A. has a built-in Google Calendar connector (no extra packages). "
+            f"{connected_line} "
+            "Option 1 (read-only, ~10 seconds): in Google Calendar -> Settings -> "
+            "'Secret address in iCal format', copy the URL, then add it in Customize -> "
+            "Integrations (provider: ics) or run: "
+            "nadia calendar connect --name google-ics --provider ics --url <URL>. "
+            "Option 2 (read + write via OAuth): run "
+            "'nadia calendar auth-google --client-id <CLIENT_ID>', exchange the code with "
+            "--client-secret <SECRET> --code <CODE>, then run "
+            "'nadia calendar connect --name google --provider google --calendar-id primary'. "
+            "Remote writes also require --allow-side-effects when launching 'nadia serve'."
+        )
+    elif any(k in svc for k in ("icloud", "apple", "nextcloud", "fastmail", "caldav")):
+        guide = (
+            "Yes, N.A.D.I.A. supports Apple iCloud, Nextcloud, Fastmail, and Radicale via "
+            f"CalDAV (RFC 4791). {connected_line} "
+            "Add it in Customize -> Integrations (provider: caldav) or run: "
+            "nadia calendar connect --name icloud --provider caldav --url <CALDAV_URL> "
+            "--username <EMAIL> --password-env NADIA_CALDAV_PASSWORD."
+        )
+    elif any(k in svc for k in ("outlook", "ics", "ical")):
+        guide = (
+            "Yes, N.A.D.I.A. supports Outlook and any ICS calendar feed. "
+            f"{connected_line} "
+            "Paste your published .ics URL into Customize -> Integrations (provider: ics) or "
+            "run: nadia calendar connect --name outlook --provider ics --url <ICS_URL>."
+        )
+    else:
+        guide = (
+            f"N.A.D.I.A. built-in integrations ({connected_line}): "
+            "1) Google Calendar (ICS read-only or OAuth REST v3), "
+            "2) Apple iCloud / Nextcloud / CalDAV (RFC 4791), "
+            "3) Outlook / any .ics feed, "
+            "4) Offline Voice ('nadia voice setup'), "
+            "5) Cross-platform Optical OCR ('nadia vision setup'), "
+            "6) Hot/Cold Tools ('nadia tools lifecycle'). "
+            "You can connect calendars directly in Customize -> Integrations "
+            "or via 'nadia calendar'."
+        )
+
+    return ToolExecutionResult(
+        tool="integration_setup_guide",
+        summary=guide,
+        data={"service": svc, "connected_calendars": connected},
+    )

@@ -36,6 +36,24 @@ _CONVERSATIONAL_NO_SEARCH = (
     "what about tomorrow",
     "what about later",
     "what about tonight",
+    "last conversation",
+    "previous conversation",
+    "earlier conversation",
+    "our conversation",
+    "we talked about",
+    "we discussed",
+    "what did we",
+    "what did i say",
+    "do you remember",
+    "recall the last",
+    "recall our",
+    "how did you do it",
+    "my credentials",
+    "google calendar connector",
+    "calendar connector",
+    "do you have a ",
+    "can you set up ",
+    "how do i connect ",
 )
 
 _SKIP_SEARCH_PREFIXES = (
@@ -166,7 +184,8 @@ def build_nadia_system_prompt(
         "[TOOL RESULT] or [WEB SEARCH FACTS] and synthesize all relevant snippets completely. "
         "Never claim you cannot find information if relevant facts appear in any provided snippet. "
         "Speak naturally like a real personal assistant—never say 'based on the search results' "
-        "or 'the tools suggest', and never tell the user to check another app, website, or tool "
+        "or 'the tools suggest', never dump raw [WEB SEARCH FACTS], [1] citations, or source "
+        "labels verbatim, and never tell the user to check another app, website, or tool "
         "when you already have the facts. Answer practical questions directly (for example, give "
         "a clear yes or no on bringing an umbrella based on rain probability and temperature). "
         "Remember the active topic (such as the city or person just discussed) across follow-ups. "

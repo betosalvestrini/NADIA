@@ -297,3 +297,69 @@ def test_cli_ui_mascot_commands(tmp_path: Path) -> None:
         r_val = runner.invoke(cli_app, ["ui", "mascot", "validate", str(manifest)])
         assert r_val.exit_code == 0
         assert "VALID" in r_val.output
+
+
+def test_ui_modern_controls_conversations_widgets_and_calendars(tmp_path: Path) -> None:
+    nadia_home = tmp_path / ".nadia"
+    state_dir = tmp_path / "state"
+    with patch.dict(
+        "os.environ", {"NADIA_HOME": str(nadia_home), "NADIA_STATE_DIR": str(state_dir)}
+    ):
+        app = create_app(upstream_url="http://127.0.0.1:18081")
+        client = TestClient(app)
+
+        # Zero legacy checkboxes in index.html — all modern highlighted pill toggles.
+        html = client.get("/ui").text
+        assert 'type="checkbox"' not in html
+        assert "pill-toggle" in html
+        assert "widgetDock" in html
+        assert "chatsDrawer" in html
+
+        # Persist custom widgets & city
+        p_resp = client.post(
+            "/nadia/ui/prefs",
+            json={
+                "widgets": ["model_speed", "cpu", "calendar_next", "tasks", "tools_status"],
+                "widget_location": "Madrid",
+            },
+        )
+        assert p_resp.status_code == 200
+        loaded_p = client.get("/nadia/ui/prefs").json()
+        assert "cpu" in loaded_p["widgets"]
+        assert loaded_p["widget_location"] == "Madrid"
+
+        # Widgets payload
+        w = client.get("/nadia/ui/widgets").json()
+        assert "cpu" in w and "cores" in w["cpu"]
+        assert "calendar_next" in w
+        assert "tasks" in w
+        assert "tools_status" in w and w["tools_status"]["hot"] == 4
+
+        # Conversations CRUD + auto-title
+        created = client.post("/nadia/ui/conversations", json={}).json()
+        cid = created["id"]
+        saved = client.put(
+            f"/nadia/ui/conversations/{cid}",
+            json={
+                "messages": [
+                    {"role": "user", "content": "Help me plan a weekend trip to Toledo"},
+                    {"role": "assistant", "content": "Sure! Let's plan it."},
+                ]
+            },
+        ).json()
+        assert "Toledo" in saved["title"]
+        assert len(client.get("/nadia/ui/conversations").json()["conversations"]) == 1
+        assert client.get(f"/nadia/ui/conversations/{cid}").json()["messages"][0]["role"] == "user"
+        assert client.delete(f"/nadia/ui/conversations/{cid}").status_code == 200
+        assert client.get("/nadia/ui/conversations").json()["count"] == 0
+
+        # Calendar connector UI endpoints
+        c_add = client.post(
+            "/nadia/ui/calendars",
+            json={"name": "family-ics", "provider": "ics", "url": "https://example.com/fam.ics"},
+        )
+        assert c_add.status_code == 200
+        srcs = client.get("/nadia/ui/calendars").json()["sources"]
+        assert any(s["name"] == "family-ics" for s in srcs)
+        assert client.delete("/nadia/ui/calendars/family-ics").status_code == 200
+        assert client.delete("/nadia/ui/calendars/local").status_code == 404

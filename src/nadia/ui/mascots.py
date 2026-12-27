@@ -234,6 +234,10 @@ class UiPreferences(BaseModel):
     optical_recall: bool = False
     optical_ocr: bool = False
     sleep_after_s: int = Field(default=90, ge=15, le=3600)
+    widgets: list[str] = Field(
+        default_factory=lambda: ["model_speed", "ram", "cpu", "calendar_next"]
+    )
+    widget_location: str = ""
 
 
 class CompanionUiGateResult(BaseModel):

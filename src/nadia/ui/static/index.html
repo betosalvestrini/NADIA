@@ -8,15 +8,15 @@
 </head>
 <body>
   <div class="shell">
-    <!-- Left Column: Animated Mascot Stage & Live Telemetry -->
+    <!-- Left Column: Animated Mascot Stage & Customizable Widgets -->
     <aside class="stage-panel">
       <header class="brand">
         <div class="brand-title">
           <span class="dot" id="healthDot"></span>
           <h1 id="personaTitle">N.A.D.I.A.</h1>
         </div>
-        <button id="btnCustomize" class="icon-btn" title="Customize Mascot &amp; Theme">
-          ⚙ Customize
+        <button id="btnCustomize" class="icon-btn" title="Customize Mascot, Widgets &amp; Integrations">
+          Customize
         </button>
       </header>
 
@@ -31,93 +31,99 @@
         </div>
       </div>
 
-      <section class="telemetry" aria-label="Hardware telemetry">
-        <div class="metric">
-          <span class="label">Model</span>
-          <span class="value" id="telModel">…</span>
-        </div>
-        <div class="metric">
-          <span class="label">RAM Free</span>
-          <span class="value" id="telRam">…</span>
-        </div>
-        <div class="metric">
-          <span class="label">Backend RSS</span>
-          <span class="value" id="telRss">…</span>
-        </div>
-        <div class="metric">
-          <span class="label">Speed</span>
-          <span class="value" id="telSpeed">…</span>
-        </div>
+      <!-- Customizable Dashboard Widgets Dock -->
+      <section class="widget-dock" id="widgetDock" aria-label="Companion widgets">
+        <span id="telModel" class="hidden">…</span>
       </section>
 
       <div class="quick-actions">
         <button id="btnArchive" class="chip-btn" title="Archive chat turns as tiny PNGs">
-          📷 Archive Chat
+          Archive
         </button>
         <button id="btnAudit" class="chip-btn" title="View guardrailed tool audit log">
-          🛡 Tool Audit
+          Tool Audit
         </button>
-        <button id="btnClear" class="chip-btn" title="Start a fresh conversation">
-          ↺ New Chat
+        <button id="btnClear" class="chip-btn accent-outline" title="Start a fresh conversation">
+          + New Chat
         </button>
       </div>
     </aside>
 
-    <!-- Right Column: Chat Transcript & Voice/Text Composer -->
+    <!-- Right Column: Conversations Bar, Chat Transcript & Modern Composer -->
     <main class="chat-panel">
+      <div class="chat-topbar">
+        <div class="chat-topbar-left">
+          <button type="button" id="btnChats" class="pill-btn" title="Switch saved conversations">
+            Chats
+          </button>
+          <span class="conv-title" id="convTitle">New Conversation</span>
+        </div>
+        <div class="chat-topbar-right">
+          <button type="button" id="btnNewTop" class="pill-btn primary-soft">+ New</button>
+        </div>
+      </div>
+
       <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
 
       <form class="composer" id="chatForm">
         <div class="composer-row">
           <button type="button" id="btnMic" class="mic-btn" title="Talk (click start / stop)">
-            🎤 Talk
+            Talk
           </button>
           <textarea
             id="promptInput"
             rows="1"
-            placeholder="Ask anything, check weather, manage notes, or talk…"
+            placeholder="Ask anything, check weather, manage calendars, or talk…"
             autocomplete="off"
           ></textarea>
           <button type="button" id="btnStop" class="stop-btn hidden" title="Stop reply &amp; speech">
-            ■ Stop
+            Stop
           </button>
           <button type="submit" id="btnSend" class="send-btn">Send</button>
         </div>
         <div class="composer-toggles">
-          <label class="toggle">
-            <input type="checkbox" id="chkAutoSpeak" />
-            <span>Auto-Speak</span>
-          </label>
-          <label class="toggle">
-            <span>Web Search</span>
-            <select id="selSearch">
-              <option value="auto">Auto</option>
-              <option value="always">Always</option>
-              <option value="off">Off</option>
-            </select>
-          </label>
-          <label class="toggle">
-            <input type="checkbox" id="chkOptical" />
-            <span>Optical Recall</span>
-          </label>
-          <label class="toggle">
-            <input type="checkbox" id="chkOcr" />
-            <span>Live OCR</span>
-          </label>
+          <button type="button" id="btnAutoSpeak" class="pill-toggle" aria-pressed="false">
+            Auto-Speak
+          </button>
+          <div class="segmented" role="group" aria-label="Web search mode" id="segSearch">
+            <span class="seg-label">Search</span>
+            <button type="button" class="seg-btn" data-mode="auto" aria-pressed="true">Auto</button>
+            <button type="button" class="seg-btn" data-mode="always" aria-pressed="false">On</button>
+            <button type="button" class="seg-btn" data-mode="off" aria-pressed="false">Off</button>
+          </div>
+          <button type="button" id="btnOptical" class="pill-toggle" aria-pressed="false">
+            Optical Recall
+          </button>
+          <button type="button" id="btnOcr" class="pill-toggle" aria-pressed="false">
+            Live OCR
+          </button>
         </div>
       </form>
     </main>
   </div>
 
-  <!-- Slide-out Customization Drawer -->
+  <!-- Slide-out Conversations Drawer -->
   <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="drawer hidden" id="chatsDrawer" aria-label="Saved conversations">
+    <div class="drawer-head">
+      <h2>Conversations</h2>
+      <div class="head-actions">
+        <button type="button" id="btnNewInDrawer" class="pill-btn primary-soft">+ New</button>
+        <button type="button" id="btnCloseChats" class="icon-btn">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="chatsList"></div>
+  </aside>
+
+  <!-- Slide-out Customization Drawer -->
   <aside class="drawer hidden" id="drawer" aria-label="Customize companion">
     <div class="drawer-head">
       <h2>Customize Companion</h2>
-      <button id="btnCloseDrawer" class="icon-btn">✕</button>
+      <button type="button" id="btnCloseDrawer" class="icon-btn">✕</button>
     </div>
 
     <div class="drawer-body">
+      <div class="section-label">Mascot &amp; Style</div>
       <label class="field">
         <span>Mascot Pack</span>
         <select id="selMascot"></select>
@@ -160,22 +166,55 @@
         </div>
       </div>
 
+      <div class="section-label">Dashboard Widgets</div>
+      <div class="widget-picker" id="widgetPicker">
+        <button type="button" class="pill-toggle" data-widget="model_speed" aria-pressed="true">Model &amp; Speed</button>
+        <button type="button" class="pill-toggle" data-widget="ram" aria-pressed="true">RAM</button>
+        <button type="button" class="pill-toggle" data-widget="cpu" aria-pressed="true">CPU Usage</button>
+        <button type="button" class="pill-toggle" data-widget="weather" aria-pressed="false">Weather</button>
+        <button type="button" class="pill-toggle" data-widget="location" aria-pressed="false">Location &amp; Clock</button>
+        <button type="button" class="pill-toggle" data-widget="calendar_next" aria-pressed="true">Next Events</button>
+        <button type="button" class="pill-toggle" data-widget="tasks" aria-pressed="false">Tasks</button>
+        <button type="button" class="pill-toggle" data-widget="tools_status" aria-pressed="false">Hot/Cold Tools</button>
+      </div>
+
+      <label class="field">
+        <span>Weather &amp; Location City</span>
+        <input type="text" id="inpWidgetCity" placeholder="e.g., Madrid, New York, Tokyo" />
+      </label>
+
+      <div class="section-label">Calendar &amp; Integrations</div>
+      <div id="calSourcesList" class="cal-sources"></div>
+      <div class="cal-connect-form">
+        <input type="text" id="inpCalName" placeholder="Alias (e.g., google-ics)" />
+        <select id="selCalProvider">
+          <option value="ics">ICS Feed (read-only)</option>
+          <option value="google">Google OAuth</option>
+          <option value="caldav">CalDAV (iCloud/Nextcloud)</option>
+        </select>
+        <input type="text" id="inpCalUrl" placeholder="ICS/CalDAV URL (blank for Google)" />
+        <div class="cal-btn-row">
+          <button type="button" id="btnAddCal" class="pill-btn primary-soft">Connect</button>
+          <button type="button" id="btnCalGuide" class="pill-btn">Setup Guide</button>
+        </div>
+      </div>
+
       <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>
       <p class="hint">
-        Drop custom packs into <code>~/.nadia/mascots/&lt;id&gt;/mascot.json</code> or run
+        Custom packs live in <code>~/.nadia/mascots/&lt;id&gt;/mascot.json</code> or run
         <code>nadia ui mascot init my-pet</code>.
       </p>
     </div>
   </aside>
 
-  <!-- Tool Audit Modal -->
-  <div class="drawer hidden" id="auditPanel" aria-label="Tool audit log">
+  <!-- Tool Audit Drawer -->
+  <aside class="drawer hidden" id="auditPanel" aria-label="Tool audit log">
     <div class="drawer-head">
       <h2>Tool Audit Log</h2>
-      <button id="btnCloseAudit" class="icon-btn">✕</button>
+      <button type="button" id="btnCloseAudit" class="icon-btn">✕</button>
     </div>
     <div class="drawer-body" id="auditBody"></div>
-  </div>
+  </aside>
 
   <script src="/ui/static/mascot.js"></script>
   <script src="/ui/static/voice.js"></script>

@@ -426,6 +426,20 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             keywords=["search my notes", "search my calendar", "personal memory", "find anything"],
             idle_ttl_s=90.0,
         ),
+        LazyToolSpec(
+            name="integration_setup_guide",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="integration_setup_guide",
+            signature="integration_setup_guide(service: str = 'all')",
+            description="Step-by-step setup guide for Google Calendar, ICS, CalDAV, voice & OCR.",
+            keywords=[
+                "connector", "integration", "integrations", "google calendar", "icloud",
+                "caldav", "set up", "connect", "credentials", "oauth",
+            ],
+            idle_ttl_s=90.0,
+        ),
     ]
 
 

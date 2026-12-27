@@ -762,8 +762,9 @@ def create_calendar_event(
     return ToolExecutionResult(
         tool="create_calendar_event",
         summary=(
-            f"Scheduled '{ev.title}' on {st.strftime('%A, %Y-%m-%d')} from "
-            f"{st.strftime('%H:%M')} to {en.strftime('%H:%M')} (id: {ev.id}).{warn}"
+            f"Scheduled '{ev.title}' on your local N.A.D.I.A. calendar on "
+            f"{st.strftime('%A, %Y-%m-%d')} from {st.strftime('%H:%M')} to "
+            f"{en.strftime('%H:%M')} (id: {ev.id}).{warn}"
         ),
         data={"event": ev.model_dump(mode="json"), "conflicts": conflicts},
     )

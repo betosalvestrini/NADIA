@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import mimetypes
 import tempfile
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import anyio
+import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from nadia_profiler import HardwareProfile
@@ -21,6 +25,22 @@ from nadia_voice import (
     select_voice_profile,
 )
 
+from nadia.tools.calendar_tools import (
+    CalendarSource,
+    list_calendar_events,
+    load_calendar_sources,
+    remove_calendar_source,
+    save_calendar_source,
+)
+from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER
+from nadia.tools.personal_tools import _load_state
+from nadia.ui.conversations import (
+    create_conversation,
+    delete_conversation,
+    get_conversation,
+    list_conversations,
+    save_conversation,
+)
 from nadia.ui.mascots import (
     BUILTIN_ACCESSORIES,
     BUILTIN_THEMES,
@@ -60,12 +80,16 @@ def register_ui_routes(
     *,
     host_profile: HardwareProfile,
     nadia_home: Path,
+    telemetry_provider: Callable[[], dict[str, Any]] | None = None,
 ) -> None:
-    """Attach Companion UI, mascot pack APIs, prefs, and browser-voice routes."""
+    """Attach Companion UI, mascot pack APIs, prefs, conversations, widgets & browser voice."""
     ram_tier = host_profile.ram_tier.value
     warm_enabled = host_profile.total_ram_gb >= 11.5
     cached_stt: dict[str, Any] = {"dir": None, "worker": None}
     cached_tts: dict[str, Any] = {"dir": None, "engine": None}
+    weather_cache: dict[str, Any] = {"loc": "", "ts": 0.0, "data": None}
+    # Prime non-blocking CPU percent counter.
+    psutil.cpu_percent(interval=None)
 
     @app.get("/", include_in_schema=False)
     async def ui_root_redirect() -> RedirectResponse:
@@ -155,6 +179,181 @@ def register_ui_routes(
         prefs = UiPreferences.model_validate(current)
         saved = save_ui_prefs(prefs, nadia_home=nadia_home)
         return saved.model_dump(mode="json")
+
+    # --- Phase 4.6+ Conversations Persistence ---
+    @app.get("/nadia/ui/conversations")
+    async def ui_conversations_list() -> dict[str, Any]:
+        items = list_conversations()
+        return {"count": len(items), "conversations": items}
+
+    @app.post("/nadia/ui/conversations")
+    async def ui_conversations_create(request: Request) -> dict[str, Any]:
+        try:
+            body: dict[str, Any] = await request.json()
+        except Exception:
+            body = {}
+        return create_conversation(title=str(body.get("title") or ""))
+
+    @app.get("/nadia/ui/conversations/{conv_id}")
+    async def ui_conversations_get(conv_id: str) -> dict[str, Any]:
+        conv = get_conversation(conv_id)
+        if conv is None:
+            raise HTTPException(status_code=404, detail=f"Conversation not found: {conv_id}")
+        return conv
+
+    @app.put("/nadia/ui/conversations/{conv_id}")
+    async def ui_conversations_save(conv_id: str, request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        msgs = list(body.get("messages") or [])
+        title = body.get("title")
+        return save_conversation(conv_id, msgs, title=str(title) if title else None)
+
+    @app.delete("/nadia/ui/conversations/{conv_id}")
+    async def ui_conversations_delete(conv_id: str) -> dict[str, Any]:
+        if not delete_conversation(conv_id):
+            raise HTTPException(status_code=404, detail=f"Conversation not found: {conv_id}")
+        return {"status": "deleted", "id": conv_id}
+
+    # --- Customizable Dashboard Widgets ---
+    @app.get("/nadia/ui/widgets")
+    async def ui_widgets(refresh_weather: bool = False) -> dict[str, Any]:
+        prefs = load_ui_prefs(nadia_home=nadia_home)
+        enabled = set(prefs.widgets)
+        tel = telemetry_provider() if telemetry_provider is not None else {}
+        vm = psutil.virtual_memory()
+        out: dict[str, Any] = {
+            "enabled": list(prefs.widgets),
+            "model_speed": {
+                "model": tel.get("active_model") or "catalog",
+                "backend": tel.get("active_backend") or "—",
+                "tok_s": tel.get("last_tok_s") or 0.0,
+            },
+            "ram": {
+                "available_gb": round(vm.available / (1024**3), 2),
+                "total_gb": round(vm.total / (1024**3), 2),
+                "percent": vm.percent,
+                "backend_rss_gb": tel.get("backend_rss_gb"),
+            },
+            "cpu": {
+                "percent": round(psutil.cpu_percent(interval=None), 1),
+                "cores": host_profile.physical_cores,
+            },
+        }
+        p_state = _load_state()
+        city = (prefs.widget_location or "").strip() or str(
+            (p_state.get("context") or {}).get("last_location") or ""
+        ).strip()
+        out["location"] = {
+            "city": city or "Not set",
+            "time": dt.datetime.now().strftime("%H:%M"),
+            "date": dt.datetime.now().strftime("%a, %b %d"),
+        }
+        if "weather" in enabled or refresh_weather:
+            if not city:
+                out["weather"] = {"configured": False}
+            else:
+                age = time.monotonic() - float(weather_cache["ts"])
+                if refresh_weather or weather_cache["loc"].lower() != city.lower() or age > 600:
+                    from nadia.tools.web_tools import get_weather
+
+                    wx_res = await anyio.to_thread.run_sync(lambda: get_weather(city))
+                    if wx_res.ok:
+                        d = wx_res.data
+                        weather_cache.update(
+                            {
+                                "loc": city,
+                                "ts": time.monotonic(),
+                                "data": {
+                                    "configured": True,
+                                    "city": d.get("location", city),
+                                    "temp_c": d.get("temp_c"),
+                                    "condition": d.get("condition", ""),
+                                    "rain_prob": d.get("today_rain_prob"),
+                                },
+                            }
+                        )
+                    else:
+                        weather_cache.update(
+                            {
+                                "loc": city,
+                                "ts": time.monotonic(),
+                                "data": {"configured": False, "city": city, "error": True},
+                            }
+                        )
+                out["weather"] = weather_cache["data"] or {"configured": False}
+
+        if "calendar_next" in enabled:
+            cal_sources = load_calendar_sources()
+            cal_res = await anyio.to_thread.run_sync(lambda: list_calendar_events("upcoming"))
+            evs = (cal_res.data.get("events") or [])[:3]
+            out["calendar_next"] = {
+                "sources_count": sum(1 for s in cal_sources if s.enabled),
+                "events": [
+                    {
+                        "title": e.get("title", ""),
+                        "start_iso": e.get("start_iso", ""),
+                        "calendar": e.get("calendar", "local"),
+                    }
+                    for e in evs
+                ],
+            }
+
+        if "tasks" in enabled:
+            rems = [r for r in (p_state.get("reminders") or []) if not r.get("done")]
+            pending_chk = sum(
+                1
+                for lst in (p_state.get("checklists") or {}).values()
+                for it in lst
+                if not it.get("done")
+            )
+            out["tasks"] = {
+                "reminders": len(rems),
+                "checklists_pending": pending_chk,
+                "notes": len(p_state.get("notes") or []),
+            }
+
+        if "tools_status" in enabled:
+            rows = DEFAULT_TOOL_MANAGER.status_snapshot()
+            out["tools_status"] = {
+                "hot": sum(1 for r in rows if r["temperature"] == "hot"),
+                "cold": sum(1 for r in rows if r["temperature"] == "cold"),
+                "cold_loaded": sum(1 for r in rows if r["temperature"] == "cold" and r["loaded"]),
+            }
+
+        return out
+
+    # --- UI Calendar Connectors Management ---
+    @app.get("/nadia/ui/calendars")
+    async def ui_calendars_list() -> dict[str, Any]:
+        items = [s.model_dump(mode="json") for s in load_calendar_sources()]
+        return {"count": len(items), "sources": items}
+
+    @app.post("/nadia/ui/calendars")
+    async def ui_calendars_connect(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        name = str(body.get("name") or "").strip()
+        prov = str(body.get("provider") or "").strip().lower()
+        if not name or prov not in {"ics", "google", "caldav"}:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide 'name' and provider ('ics', 'google', or 'caldav').",
+            )
+        src = CalendarSource(
+            name=name,
+            provider=prov,  # type: ignore[arg-type]
+            url=str(body.get("url") or "").strip(),
+            calendar_id=str(body.get("calendar_id") or "primary").strip() or "primary",
+            username=str(body.get("username") or "").strip(),
+            password_env=str(body.get("password_env") or "").strip(),
+        )
+        save_calendar_source(src)
+        return {"status": "connected", "source": src.model_dump(mode="json")}
+
+    @app.delete("/nadia/ui/calendars/{name}")
+    async def ui_calendars_remove(name: str) -> dict[str, Any]:
+        if not remove_calendar_source(name):
+            raise HTTPException(status_code=404, detail=f"Cannot remove calendar source '{name}'.")
+        return {"status": "removed", "name": name}
 
     @app.post("/nadia/voice/transcribe-bytes")
     async def ui_voice_transcribe_bytes(request: Request) -> dict[str, Any]:

@@ -93,6 +93,35 @@ def route_assistant_tool(
         url = m_open_url.group(1).rstrip(".,;)?'\"")
         return execute_guarded_tool("open_url", {"url": url}, policy=policy)
 
+    # 0a. Integration / connector setup guidance (prevents bogus DuckDuckGo searches)
+    if any(
+        p in low
+        for p in (
+            "google calendar connector",
+            "calendar connector",
+            "set up the connector",
+            "set up connector",
+            "setup connector",
+            "connect my google calendar",
+            "connect google calendar",
+            "connect my calendar",
+            "connect icloud",
+            "connect outlook",
+            "connect caldav",
+            "set up google calendar",
+            "setup google calendar",
+            "do you have a google calendar",
+            "do you support google calendar",
+            "do you have a calendar connector",
+            "how do i connect",
+            "give you my credentials",
+            "connect the credentials",
+        )
+    ):
+        from nadia.tools.daily_skills import integration_setup_guide
+
+        return integration_setup_guide(service=raw)
+
     # 0b. Phase 4.6 COLD day-to-day skills & multi-provider calendar routing
     if any(p in low for p in ("daily briefing", "morning briefing", "what's my day look like")):
         m_loc = re.search(r"\bfor\s+([A-Za-z\s,'\-]{2,35})$", raw, flags=re.I)
@@ -193,15 +222,47 @@ def route_assistant_tool(
             dur *= 60
         return find_free_slots(date_desc=raw, duration_minutes=dur)
 
-    m_cal_add = re.match(
-        r"^(?:schedule|book|create|add)\s+(?:a\s+)?(?:meeting|event|call|appointment)\s+(.+)$",
+    m_cal_add = re.search(
+        r"\b(?:schedule|book|create|add)\s+(?:an?\s+)?(?:meeting|event|call|appointment)\b(.+)$",
         raw,
         flags=re.I,
     )
     if m_cal_add:
+        from nadia.tools.calendar_tools import load_calendar_sources
         from nadia.tools.guardrails import execute_guarded_tool
 
+        # If user explicitly targets a remote calendar provider that isn't connected, be honest!
+        for label, prov in (
+            ("google calendar", "google"),
+            ("icloud", "caldav"),
+            ("caldav", "caldav"),
+            ("outlook", "ics"),
+        ):
+            if label in low:
+                sources = load_calendar_sources()
+                has_prov = any(s.enabled and s.provider == prov for s in sources)
+                if not has_prov:
+                    return ToolExecutionResult(
+                        tool="create_calendar_event",
+                        ok=False,
+                        summary=(
+                            f"Your {label.title()} is not connected yet, so I did not add this "
+                            "event there. Connect it in Customize -> Integrations (or run "
+                            "'nadia calendar connect'), or ask me to add it to your local "
+                            "N.A.D.I.A. calendar instead."
+                        ),
+                        data={"missing_provider": prov, "blocked": False},
+                    )
+
         body_cal = m_cal_add.group(1).strip(" .")
+        # Strip leading filler like "to my calendar", "on my google calendar"
+        body_cal = re.sub(
+            r"^\s*(?:to|on|in)\s+(?:my\s+)?(?:google\s+|local\s+|icloud\s+|outlook\s+)?calendar"
+            r"[?.!,\s]*",
+            "",
+            body_cal,
+            flags=re.I,
+        ).strip()
         m_quoted = re.search(r"['\"]([^'\"]+)['\"]", body_cal)
         m_dur = re.search(r"\bfor\s+(\d+)\s*(min|minute|minutes|hour|hours|hr)\b", body_cal, re.I)
         dur_m = 60
@@ -220,7 +281,7 @@ def route_assistant_tool(
                 maxsplit=1,
                 flags=re.I,
             )
-            title_cal = m_split[0].strip(" ,")
+            title_cal = m_split[0].strip(" ,") or "Untitled Event"
             when_cal = m_split[1] if len(m_split) > 1 else "today 09:00"
         return execute_guarded_tool(
             "create_calendar_event",
