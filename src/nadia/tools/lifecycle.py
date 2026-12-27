@@ -376,12 +376,13 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             module_path="nadia.tools.daily_skills",
             attr_name="manage_checklist",
             signature=(
-                "manage_checklist(action: str = 'list', list_name: str = 'todo', item: str = '')"
+                "manage_checklist(action: str = 'list', list_name: str = 'todo', "
+                "item: str = '', new_text: str = '')"
             ),
             description="Manage tasks, todo, shopping, or packing checklists locally.",
             keywords=[
                 "checklist", "shopping list", "todo list", "to-do", "packing list",
-                "task", "tasks", "todo", "list",
+                "task", "tasks", "todo", "edit task", "update task", "list",
             ],
             idle_ttl_s=120.0,
         ),
@@ -503,7 +504,93 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             ],
             idle_ttl_s=60.0,
         ),
+        LazyToolSpec(
+            name="save_recipe",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.daily_skills",
+            attr_name="save_recipe",
+            signature=(
+                "save_recipe(title: str, ingredients: str, instructions: str, prep_time: str = '')"
+            ),
+            description="Save a complete recipe with ingredients and instructions as a note.",
+            keywords=["recipe", "recipes", "ingredients", "bake", "cook"],
+            idle_ttl_s=120.0,
+        ),
+        LazyToolSpec(
+            name="update_note",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="update_note",
+            signature="update_note(note_ref: str, new_text: str)",
+            description="Edit or update an existing local note by ID or keyword.",
+            keywords=["edit note", "update note", "change note", "modify note", "note"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="update_reminder",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.personal_tools",
+            attr_name="update_reminder",
+            signature="update_reminder(reminder_ref: str, text: str = '', when: str = '')",
+            description="Edit or update an existing reminder by ID or keyword.",
+            keywords=["edit reminder", "update reminder", "change reminder", "reminder"],
+            idle_ttl_s=90.0,
+        ),
     ]
+
+
+_TOOL_CATEGORIES: dict[str, str] = {
+    "web_search": "Core & Web",
+    "get_weather": "Core & Web",
+    "calculate": "Core & Web",
+    "get_current_datetime": "Core & Web",
+    "fetch_webpage": "Core & Web",
+    "open_url": "Core & Web",
+    "get_news_headlines": "Core & Web",
+    "define_word": "Core & Web",
+    "convert_currency": "Core & Web",
+    "days_until": "Core & Web",
+    "convert_timezone": "Core & Web",
+    "list_calendar_events": "Calendar & Schedule",
+    "create_calendar_event": "Calendar & Schedule",
+    "update_calendar_event": "Calendar & Schedule",
+    "merge_calendar_events": "Calendar & Schedule",
+    "delete_calendar_event": "Calendar & Schedule",
+    "find_free_slots": "Calendar & Schedule",
+    "connect_calendar_from_chat": "Calendar & Schedule",
+    "manage_checklist": "Productivity & Tasks",
+    "add_note": "Productivity & Tasks",
+    "list_notes": "Productivity & Tasks",
+    "delete_note": "Productivity & Tasks",
+    "add_reminder": "Productivity & Tasks",
+    "list_reminders": "Productivity & Tasks",
+    "complete_reminder": "Productivity & Tasks",
+    "set_timer": "Productivity & Tasks",
+    "list_timers": "Productivity & Tasks",
+    "cancel_timer": "Productivity & Tasks",
+    "morning_briefing": "Productivity & Tasks",
+    "split_bill": "Productivity & Tasks",
+    "random_pick": "Productivity & Tasks",
+    "save_recipe": "Productivity & Tasks",
+    "update_note": "Productivity & Tasks",
+    "update_reminder": "Productivity & Tasks",
+    "list_files": "Files & Memory",
+    "read_text_file": "Files & Memory",
+    "search_personal_memory": "Files & Memory",
+    "recall_archived_context": "Files & Memory",
+    "get_device_status": "System & Integrations",
+    "integration_setup_guide": "System & Integrations",
+}
+
+
+def tool_category(name: str, is_custom: bool = False) -> str:
+    """Return a clean UI grouping category for a registered tool."""
+    if is_custom:
+        return "Custom Tools"
+    return _TOOL_CATEGORIES.get(name, "System & Integrations")
 
 
 class ToolLifecycleManager:
@@ -684,6 +771,7 @@ class ToolLifecycleManager:
                     "loaded": loaded,
                     "enabled": self.is_enabled(spec.name),
                     "custom": spec.name in self._custom_names,
+                    "category": tool_category(spec.name, spec.name in self._custom_names),
                     "invocations": self._invocations.get(spec.name, 0),
                     "idle_s": round(max(now - last, 0.0), 1) if last is not None else None,
                     "idle_ttl_s": spec.idle_ttl_s,

@@ -232,7 +232,11 @@ def _execute_serve(
                     pass
             proc_holder["proc"] = None
 
-    def _switch_model(new_model_id: str) -> dict[str, object]:
+    def _switch_model(
+        new_model_id: str,
+        ctx_override: int | None = None,
+        kv_quant_override: str | None = None,
+    ) -> dict[str, object]:
         with switch_lock:
             new_spec = find_model(new_model_id)
             if new_spec is None:
@@ -248,12 +252,14 @@ def _execute_serve(
                     f"Model '{new_model_id}' is not downloaded yet. "
                     f"Run: nadia models download {new_model_id}"
                 )
+            override_ctx = ctx_override if ctx_override is not None else ctx
+            override_kv = kv_quant_override if kv_quant_override is not None else kv_quant
             new_plan = create_deployment_plan(
                 model=new_spec,
                 profile=profile,
                 budget=budget,
                 backend_override="auto",
-                ctx_override=ctx,
+                ctx_override=override_ctx,
                 offload=offload,
                 no_think=no_think,
                 host="127.0.0.1",
@@ -264,7 +270,7 @@ def _execute_serve(
                 gpu_layers=gpu_layers,
                 repack=repack,  # type: ignore[arg-type]
                 slot_save_path=slot_dir,
-                kv_quant=kv_quant,
+                kv_quant=override_kv,
             )
             if new_plan.binary_path is None:
                 raise RuntimeError(f"Backend '{new_plan.backend}' binary not installed.")

@@ -55,12 +55,13 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 - **[docs/PHASE3_REPORT.md](docs/PHASE3_REPORT.md)** — Phase 3 MoE report (**`Qwen3-30B-A3B` `31.99 tok/s`**, `OLMoE-1B-7B` `89.97 tok/s`, live `/nadia/moe-telemetry`)
 - **[docs/PHASE4_REPORT.md](docs/PHASE4_REPORT.md)** — Phase 4 multimodal report (**Gate 5 `PASS`: `10/10` OCR + `KYOTO-42`**, tiered `Parakeet TDT 0.6B v3` + zero-OOV `kokoro-onnx` voice, guardrailed assistant tools)
 - **[docs/PHASE4_5_REPORT.md](docs/PHASE4_5_REPORT.md)** — Phase 4.5 **Interactive Companion UI** (**`PASSED`: `+6.14 MB` UI overhead**, `42.86 KB` offline animated Shiba Inu UI, custom mascot packs, browser voice)
+- **[docs/PHASE4_6_REPORT.md](docs/PHASE4_6_REPORT.md)** — Phase 4.6 **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`30/30` on `gemma-4-e2b` & `qwen3-30b-a3b-q2`, `4` HOT + `27` COLD tools)
 - **[docs/benchmarks/QUALITY.md](docs/benchmarks/QUALITY.md)** — Latest **12-model quality + guardrailed tool-use sweep** (`1B → 30.5B`) & Ollama/raw `llama.cpp` comparison
-- **[docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md)** — **20-case Golden Assistant Dataset & Hot/Cold Tool Calling** (**`81.5%` smaller tool prompt**, `0` safety breaches, **`7` models `20/20`**)
+- **[docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md)** — **Golden Assistant Dataset & Hot/Cold Tool Calling** (**`81.5%–90.0%` smaller tool prompt**, `0` safety breaches)
 - **[docs/benchmarks/LAYER_BASELINES.md](docs/benchmarks/LAYER_BASELINES.md)** — Per-layer baseline docs (`docs/benchmarks/layers/`) & raw JSON archive (`docs/benchmarks/results/README.md`)
 - **[docs/decisions/README.md](docs/decisions/README.md)** — Architecture Decision Records (ADRs 0001–0007)
 - **[AGENTS.md](AGENTS.md)** — Concise project context, engineering invariants, and quick commands for AI coding agents
-- **`.agents/skills/`** — Ready-to-use agent skills (`nadia-deploy-and-run`, `nadia-benchmark-and-compare`, `nadia-embed-layers`, `nadia-troubleshoot-edge`)
+- **`.agents/skills/`** — Ready-to-use agent skills (`nadia-deploy-and-run`, `nadia-benchmark-and-compare`, `nadia-embed-layers`, `nadia-troubleshoot-edge`, `nadia-daily-assistant`, `nadia-calendar-connector`, `nadia-integrations-setup`, `nadia-custom-tools-and-widgets`)
 
 ## Quickstart
 
@@ -152,8 +153,11 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and 
 - **Phase 2 (Scaffolded)**: `SubTernary` unified-graph speculative decoding & `kvtc-poc` 5-20x KV session compression.
 - **Phase 3 (Scaffolded)**: `ToRc` / `OpenVINO` heterogeneous NPU/iGPU prefill offload and live MoE hot-expert cache telemetry.
 - **Phase 4 (Scaffolded)**: Live image-archived context renderer, zero-residency OCR worker invocation, and `silero-vad` + STT/TTS voice loop.
-- **Phase 4.5 (Planned)**: **Interactive Companion UI — Animated Customizable Mascot** (default: pixel-art **Shiba Inu**) with reactive animation states (`idle`, `listening`, `thinking`, `searching`, `speaking`, `sleep`), customizable sprites/palettes/personas, and dual **chat + voice** interaction synced with Layer 6 (`nadia-voice`) inside a strict `<= 80 MB` UI memory budget.
-- **Phase 5 (Scaffolded)**: `Cascadia` LAN peer-pooling across multiple 4-8 GB nodes and optional `Model Forge` (`--estimate-imatrix`, `BitDistiller`, `EfficientQAT`).
+- **Phase 4.5 (`PASSED`)**: **Interactive Companion UI — Animated Customizable Mascot** (`Mochi` & `Latte` pixel-art Shiba Inu, 6 reactive states, custom sprite packs, browser voice, `+6.14 MB` overhead).
+- **Phase 4.6 (`PASSED`)**: **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`local`/`ics`/`google`/`caldav`, `manage_checklist`, `convert_timezone`, `split_bill`, `morning_briefing`, `search_personal_memory`).
+- **Phase 4.7 (`PASSED — v0.5.0`)**: **Self-Hosted Household Workspace, Tiered UI & Writable Calendars** — Offline multi-view UI (`Auto | Lite | Full` hardware tiering), Google Calendar `Month`/`Week`/`Day`/`Schedule` UI, in-browser Google OAuth wizard + live `Allow Connected Calendar Writes` toggle, smart dense **Auto-Sorting Widget Grid** with drag-and-drop reordering and selective vertical resizing, resizable/draggable floating Notes & Tasks editor, `save_recipe` structured recipes, smart fuzzy edit/merge with delete-only verification, Context Window Meter/Optimizer + `nadia-vision` auto-compact, and mic silence auto-send.
+- **Phase 5 (Planned)**: Home Assistant smart home connector, LAN/mDNS self-hosted service discovery, dedicated Recipes Hub, and Household Budgeting tracker.
+- **Phase 6 (Planned)**: `Cascadia` LAN peer-pooling across multiple 4-8 GB nodes and optional `Model Forge` (`--estimate-imatrix`, `BitDistiller`, `EfficientQAT`).
 - **macOS Milestone (Planned)**: Apple Silicon / Metal / Accelerate probing and native backend builds.
 
 ## Reference Specifications & Upstream Ecosystem

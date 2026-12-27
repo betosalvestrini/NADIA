@@ -191,6 +191,10 @@ def build_nadia_system_prompt(
         "Remember the active topic (such as the city or person just discussed) across follow-ups. "
         "If snippets are partial, state the verified facts you have clearly without contradicting "
         "them. If neither tools nor search provide facts, say so honestly. "
+        "When asked to add or save a recipe to notes, ALWAYS call save_recipe with the FULL "
+        "recipe including exact Ingredients with measurements and numbered step-by-step "
+        "Instructions—never save a short teaser or description. Apply edits and merges to events, "
+        "notes, and tasks immediately; ONLY ask confirmation before deleting items. "
         f"{style}{tool_block}"
     )
 
@@ -259,13 +263,21 @@ _LOCAL_ACTION_NO_SEARCH_RE = re.compile(
 )
 _SHORT_FOLLOWUP_NO_SEARCH_RE = re.compile(
     r"^(?:merge|combine|consolidate|delete|cancel|remove|reschedule|move|update|rename|change|"
-    r"mark|check|add|save)\s+(?:it|them|both|this|that|the\s+events?|the\s+meetings?|"
-    r"the\s+tasks?)\b",
+    r"mark|check|add|save|edit|yes\s*,?\s*confirm)\s+(?:it|them|both|this|that|the\s+events?|"
+    r"the\s+meetings?|the\s+tasks?|my\s+|delete\b)",
+    re.I,
+)
+_RECIPE_SAVE_NO_SEARCH_RE = re.compile(
+    r"\b(?:add|save|put|write|store)\b.{0,40}\brecipe\b.{0,25}\b(?:notes?|list)\b",
     re.I,
 )
 
 
-def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
+def should_auto_web_search(
+    user_text: str,
+    tool_handled: bool = False,
+    messages: list[dict[str, Any]] | None = None,
+) -> bool:
     """Decide whether a prompt should trigger automatic live web search for small models."""
     if tool_handled:
         return False
@@ -286,6 +298,18 @@ def should_auto_web_search(user_text: str, tool_handled: bool = False) -> bool:
         return False
     if _SHORT_FOLLOWUP_NO_SEARCH_RE.search(low):
         return False
+    if _RECIPE_SAVE_NO_SEARCH_RE.search(low):
+        return False
+    if "confirm delete" in low or "duplicated event" in low or "duplicate event" in low:
+        return False
+    if messages:
+        recent_cal = " ".join(str(m.get("content") or "") for m in messages[-6:]).lower()
+        if any(w in recent_cal for w in ("calendar", "event", "duplicate", "overlap", "merge")):
+            if any(
+                p in low
+                for p in ("check all", "all the events", "all my events", "what about")
+            ):
+                return False
     if low.startswith(_SKIP_SEARCH_PREFIXES):
         return False
     if any(

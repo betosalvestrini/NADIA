@@ -13,7 +13,7 @@ Every phase and package distinguishes **code existence** from **validated accept
 - `SUSTAINED_VALIDATED`: Long-duration (10–30 min) thermal and memory soak test passed.
 - `ACCEPTANCE_PASSED`: Every phase validation gate passed on the required target hardware.
 
-> **Current overall status (2026-12-27, `v0.4.0`):** Phases 1–4.5 are **`IMPLEMENTED` and `UNIT_TESTED`**, with **Phase 3 (`Qwen3-30B-A3B` MoE soak)**, **Phase 4 Gate 5 (`winrt` + cross-platform `onnx-ppocr` `10/10` OCR)**, **Phase 4 Gate 6A (`4gb` voice: `953.9 ms` med LLM→audio!)**, and **Phase 4.5 (`+6.14 MB` UI overhead, 6 synced states, custom pack hot-load)** **`PASSED`** on Windows 11 ARM64. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a **physical 4 GB Linux machine**, and Phase 4 Gate 6B (`16gb` `kokoro-onnx`) sits at `PARTIAL` (`1,644.6 ms` med vs `1.0 s` target).
+> **Current overall status (2026-12-27, `v0.5.0`):** Phases 1–4.7 are **`IMPLEMENTED` and `UNIT_TESTED`**, with **Phase 3 (`Qwen3-30B-A3B` MoE soak)**, **Phase 4 Gate 5 (`winrt` + cross-platform `onnx-ppocr` `10/10` OCR)**, **Phase 4 Gate 6A (`4gb` voice: `953.9 ms` med LLM→audio!)**, **Phase 4.5 (`+6.14 MB` UI overhead, 6 synced states, custom pack hot-load)**, **Phase 4.6 (`30/30` Golden v2.0)**, and **Phase 4.7 (`v0.5.0` Household Workspace, Smart Dense Widget Grid & Writable Calendars)** **`PASSED`** on Windows 11 ARM64. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a **physical 4 GB Linux machine**, and Phase 4 Gate 6B (`16gb` `kokoro-onnx`) sits at `PARTIAL` (`1,644.6 ms` med vs `1.0 s` target).
 
 ## Phase 1: Static Runtime Core & Hardware-Aware Deployer (`INTEGRATION_TESTED` — Acceptance Pending)
 
@@ -94,7 +94,23 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [x] Expanded Golden Dataset to **`v2.0` (`30` cases / `10` categories)**, added `test_assistant_real_e2e.py`, and ran live across 6 models (`gemma-4-e2b` **`30/30`**, `qwen3-30b-a3b-q2` **`30/30`**, `qwen3.5-2b-mtp-q4` **`29/30`**, `llama-3.2-3b-q4` **`28/30`**, `qwen2.5-1.5b-q4` **`27/30`**, `qwen2.5-1.5b-qnn` `24/30`, **`0` breaches, `0` leaks, `cold_loaded: 4 → 0`**).
 - [x] Added `.agents/skills/nadia-daily-assistant/SKILL.md` and `.agents/skills/nadia-calendar-connector/SKILL.md`.
 
-## Phase 5: Decentralization & Model Forge
+## Phase 4.7: Self-Hosted Household Workspace, Tiered UI & Writable Calendars (`PASSED — Released v0.5.0`)
+
+- [x] Built a lightweight offline multi-view workspace (`0` npm/React, `0` external CDNs): built-in Chat mascot + **Smart Dense Widget Grid** (`grid-auto-flow: dense`, auto-sort zero-gap packing, drag-and-drop reordering, `↑`/`↓` Settings controls, selective vertical resizing strictly on `weather`/`calendar_next`/`tasks`, wide-only lock on rich widgets), Google Calendar default UI (`Month`/`Week`/`Day`/`Schedule`, hidden `+ Create`), resizable & draggable floating Notes/Tasks editor, draggable quick-chat mascot on non-Chat tabs, grouped Tools/Widgets, and Android-style 5-day pixel-art weather forecast.
+- [x] Added structured recipe saving (`save_recipe` requiring complete ingredients + step-by-step instructions), intelligent fuzzy edit/merge for calendar events, notes, reminders, and tasks, and delete-only verification guardrails.
+- [x] Added writable connected Google OAuth & CalDAV calendars with live `Allow Connected Calendar Writes` toggle (`POST /nadia/ui/calendars/permission`) and in-browser Google OAuth wizard, Context Window Meter/Optimizer (`POST /nadia/ui/context/optimize`) + `nadia-vision` auto-compact (`82%`), and mic silence auto-send (`voice_silence_s`).
+- [x] Added **Hardware-Tiered UI Deployment (`Auto | Lite | Full`)** so `4 GB` hosts automatically run the streamlined Lite Companion UI (Chat + Mascot + core widgets + 15s polling) while `8–16 GB+` hosts unlock the full household workspace.
+
+## Phase 5: Self-Hosted Smart Home & Household Operations
+
+- [ ] **Home Assistant Connector:** opt-in local REST/WebSocket skill with side-effect guardrails (toggle lights, scenes, climate, sensors, and automations).
+- [ ] **Local Network & Self-Hosted Service Discovery:** lightweight mDNS/Zeroconf + LAN discovery for Home Assistant, Ollama/`llama.cpp` nodes, CalDAV/Nextcloud, Pi-hole, Jellyfin, and other local services.
+- [ ] **Dedicated Recipes Section:** structured ingredients with measurements, step-by-step instructions, servings scaler, and one-click "add missing ingredients to shopping list".
+- [ ] **Household Budgeting & Expense Tracker:** lightweight local JSON ledger, recurring bills, monthly category breakdown, and optional receipt OCR via `nadia-vision`.
+
+**Validation Gate**: Discover and safely control at least one local Home Assistant entity (blocked without confirmation/policy flag), manage recipes + shopping lists end-to-end, and keep total UI overhead within the tiered host budget (`4 GB` Lite / `8–16 GB+` Full).
+
+## Phase 6: Decentralization & Model Forge
 
 - [ ] Build `Cascadia`-style OpenVINO peer-pooling coordinator over LAN for clusters of 4-8 GB legacy nodes.
 - [ ] Build optional `Model Forge` CLI pipeline wrapping `ik_llama.cpp --estimate-imatrix` regex mixes and `BitDistiller` / `EfficientQAT` QAT distillation.

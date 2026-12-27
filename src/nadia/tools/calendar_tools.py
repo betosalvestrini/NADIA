@@ -149,6 +149,21 @@ _WEEKDAYS = {
     "friday": 4, "saturday": 5, "sunday": 6,
 }
 
+_MONTHS = {
+    "january": 1, "jan": 1,
+    "february": 2, "feb": 2,
+    "march": 3, "mar": 3,
+    "april": 4, "apr": 4,
+    "may": 5,
+    "june": 6, "jun": 6,
+    "july": 7, "jul": 7,
+    "august": 8, "aug": 8,
+    "september": 9, "sep": 9, "sept": 9,
+    "october": 10, "oct": 10,
+    "november": 11, "nov": 11,
+    "december": 12, "dec": 12,
+}
+
 
 def _parse_clock_time(text: str) -> tuple[int, int] | None:
     m12 = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", text, flags=re.I)
@@ -221,6 +236,35 @@ def _resolve_range_window(
             dt.datetime(d.year, d.month, d.day, 0, 0),
             dt.datetime(end.year, end.month, end.day, 23, 59, 59),
             "the next 7 days",
+        )
+    # Named month lookup (e.g., "what about the one in January")
+    m_month = re.search(
+        r"\b(" + "|".join(sorted(_MONTHS.keys(), key=len, reverse=True)) + r")\b",
+        low,
+    )
+    if m_month:
+        month_num = _MONTHS[m_month.group(1)]
+        m_yr = re.search(r"\b(20\d{2})\b", low)
+        year = int(m_yr.group(1)) if m_yr else (
+            ref.year + 1 if month_num < ref.month else ref.year
+        )
+        start_d = dt.date(year, month_num, 1)
+        if month_num == 12:
+            end_d = dt.date(year, 12, 31)
+        else:
+            end_d = dt.date(year, month_num + 1, 1) - dt.timedelta(days=1)
+        return (
+            dt.datetime(start_d.year, start_d.month, start_d.day, 0, 0),
+            dt.datetime(end_d.year, end_d.month, end_d.day, 23, 59, 59),
+            start_d.strftime("%B %Y"),
+        )
+    if "all" in low:
+        start_d = ref.date() - dt.timedelta(days=1)
+        end_d = ref.date() + dt.timedelta(days=120)
+        return (
+            dt.datetime(start_d.year, start_d.month, start_d.day, 0, 0),
+            dt.datetime(end_d.year, end_d.month, end_d.day, 23, 59, 59),
+            "all upcoming events (next 120 days)",
         )
     if "upcoming" in low:
         d = ref.date()
@@ -874,69 +918,219 @@ def find_free_slots(
     )
 
 
+def _google_update_event(
+    source: CalendarSource,
+    event_id: str,
+    title: str,
+    start_dt: dt.datetime,
+    end_dt: dt.datetime,
+    *,
+    location: str = "",
+    description: str = "",
+    state_dir: Path | None = None,
+) -> dict[str, Any]:
+    token = _get_google_access_token(state_dir)
+    cal_id = urllib.parse.quote(source.calendar_id or "primary", safe="")
+    eid = urllib.parse.quote(event_id, safe="")
+    url = f"https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events/{eid}"
+    payload: dict[str, Any] = {
+        "summary": title,
+        "start": {"dateTime": start_dt.astimezone().isoformat()},
+        "end": {"dateTime": end_dt.astimezone().isoformat()},
+    }
+    if location:
+        payload["location"] = location
+    if description:
+        payload["description"] = description
+    with httpx.Client(timeout=15.0) as client:
+        resp = client.patch(url, json=payload, headers={"Authorization": f"Bearer {token}"})
+        resp.raise_for_status()
+        return resp.json()
+
+
+def _caldav_update_event(source: CalendarSource, ev: CalendarEvent) -> None:
+    validate_public_url(source.url)
+    ics_doc = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//NADIA//CalDAV//EN\r\n"
+        + _event_to_vevent(ev)
+        + "\r\nEND:VCALENDAR\r\n"
+    )
+    pwd = os.environ.get(source.password_env, "") if source.password_env else ""
+    auth = (source.username, pwd) if source.username else None
+    put_url = source.url.rstrip("/") + f"/{ev.id}.ics"
+    with httpx.Client(timeout=15.0) as client:
+        resp = client.put(
+            put_url, content=ics_doc, auth=auth, headers={"Content-Type": "text/calendar"}
+        )
+        resp.raise_for_status()
+
+
 def update_calendar_event(
     event_id: str,
     title: str = "",
     start: str = "",
     duration_minutes: int | None = None,
     location: str = "",
+    calendar: str = "all",
     state_dir: Path | None = None,
+    policy: ToolPolicy | None = None,
 ) -> ToolExecutionResult:
-    """Update a local calendar event's title, time, duration, or location."""
-    events = _load_local_events(state_dir)
+    """Update a local or connected writable calendar event (remote writes need permission)."""
+    pol = policy if policy is not None else ToolPolicy()
     target_key = event_id.strip().lower()
-    target = next((e for e in events if e.id.lower() == target_key), None)
-    if target is None and target_key:
-        target = next((e for e in events if target_key in e.title.lower()), None)
-    if target is None:
-        return ToolExecutionResult(
-            tool="update_calendar_event",
-            ok=False,
-            summary=f"Event '{event_id}' not found on local calendar.",
+
+    def _fuzzy_match(pool: list[CalendarEvent]) -> CalendarEvent | None:
+        hit = next((e for e in pool if e.id.lower() == target_key), None)
+        if hit is not None:
+            return hit
+        if target_key:
+            hit = next((e for e in pool if target_key in e.title.lower()), None)
+            if hit is not None:
+                return hit
+            q_words = set(re.findall(r"[a-z0-9]+", target_key))
+            best_score = 0.0
+            for ev in pool:
+                ew = set(re.findall(r"[a-z0-9]+", ev.title.lower()))
+                if not q_words or not ew:
+                    continue
+                score = len(q_words & ew) / len(q_words | ew)
+                if score > best_score:
+                    best_score = score
+                    hit = ev
+            if best_score < 0.3:
+                return None
+        return hit
+
+    def _compute_updated(ev: CalendarEvent) -> tuple[str, dt.datetime, dt.datetime, str]:
+        old_start = dt.datetime.fromisoformat(ev.start_iso)
+        old_end = dt.datetime.fromisoformat(ev.end_iso)
+        orig_dur = max(dt.timedelta(minutes=5), old_end - old_start)
+        new_title = title.strip() or ev.title
+        new_loc = location.strip() if location.strip() else ev.location
+        if start.strip():
+            new_start = parse_event_datetime(start)
+            dur = (
+                dt.timedelta(minutes=max(5, int(duration_minutes)))
+                if duration_minutes is not None
+                else orig_dur
+            )
+            new_end = new_start + dur
+        elif duration_minutes is not None:
+            new_start = old_start
+            new_end = old_start + dt.timedelta(minutes=max(5, int(duration_minutes)))
+        else:
+            new_start, new_end = old_start, old_end
+        return new_title, new_start, new_end, new_loc
+
+    # 1. Try local calendar first when calendar is "local" or "all"
+    if calendar.lower() in {"local", "all"}:
+        events = _load_local_events(state_dir)
+        target = _fuzzy_match(events)
+        if target is not None:
+            new_title, new_start, new_end, new_loc = _compute_updated(target)
+            target.title = new_title
+            target.start_iso = new_start.isoformat(timespec="minutes")
+            target.end_iso = new_end.isoformat(timespec="minutes")
+            target.location = new_loc
+            _save_local_events(events, state_dir)
+            return ToolExecutionResult(
+                tool="update_calendar_event",
+                summary=(
+                    f"Updated '{target.title}' on your local calendar to "
+                    f"{new_start.strftime('%A, %Y-%m-%d')} from {new_start.strftime('%H:%M')} to "
+                    f"{new_end.strftime('%H:%M')} (id: {target.id})."
+                ),
+                data={"event": target.model_dump(mode="json")},
+            )
+
+    # 2. Search connected external calendars
+    if calendar.lower() != "local":
+        w_start, w_end, _ = _resolve_range_window("all")
+        ext_events, _ = _fetch_all_events(
+            w_start, w_end, calendar=calendar, state_dir=state_dir
         )
+        remote_pool = [e for e in ext_events if e.provider != "local"]
+        remote_target = _fuzzy_match(remote_pool)
+        if remote_target is not None:
+            if remote_target.provider == "ics":
+                return ToolExecutionResult(
+                    tool="update_calendar_event",
+                    ok=False,
+                    summary=(
+                        f"'{remote_target.title}' is on read-only ICS feed "
+                        f"'{remote_target.calendar}'. Connect Google Calendar OAuth or CalDAV in "
+                        "Settings → Integrations and enable 'Allow Connected Calendar Writes' to "
+                        "edit it directly."
+                    ),
+                )
+            if not pol.allow_side_effects:
+                raise PermissionError(
+                    f"Editing '{remote_target.title}' on '{remote_target.calendar}' "
+                    f"({remote_target.provider}) requires write permission. Enable "
+                    "'Allow Connected Calendar Writes' in Settings → Integrations."
+                )
+            src = next(
+                (s for s in load_calendar_sources(state_dir) if s.name == remote_target.calendar),
+                None,
+            )
+            if src is None:
+                return ToolExecutionResult(
+                    tool="update_calendar_event",
+                    ok=False,
+                    summary=f"Calendar source '{remote_target.calendar}' not found.",
+                )
+            new_title, new_start, new_end, new_loc = _compute_updated(remote_target)
+            if src.provider == "google":
+                _google_update_event(
+                    src,
+                    remote_target.id,
+                    new_title,
+                    new_start,
+                    new_end,
+                    location=new_loc,
+                    description=remote_target.description,
+                    state_dir=state_dir,
+                )
+            else:
+                updated_ev = CalendarEvent(
+                    id=remote_target.id,
+                    title=new_title,
+                    start_iso=new_start.isoformat(timespec="minutes"),
+                    end_iso=new_end.isoformat(timespec="minutes"),
+                    location=new_loc,
+                    description=remote_target.description,
+                    calendar=src.name,
+                    provider="caldav",
+                )
+                _caldav_update_event(src, updated_ev)
+            return ToolExecutionResult(
+                tool="update_calendar_event",
+                summary=(
+                    f"Updated '{new_title}' on '{src.name}' ({src.provider}) to "
+                    f"{new_start.strftime('%A, %Y-%m-%d')} from {new_start.strftime('%H:%M')} to "
+                    f"{new_end.strftime('%H:%M')} (id: {remote_target.id})."
+                ),
+                data={"id": remote_target.id, "calendar": src.name, "provider": src.provider},
+            )
 
-    old_start = dt.datetime.fromisoformat(target.start_iso)
-    old_end = dt.datetime.fromisoformat(target.end_iso)
-    orig_dur = max(dt.timedelta(minutes=5), old_end - old_start)
-
-    new_title = title.strip() or target.title
-    new_location = location.strip() if location.strip() else target.location
-    if start.strip():
-        new_start = parse_event_datetime(start)
-        dur = (
-            dt.timedelta(minutes=max(5, int(duration_minutes)))
-            if duration_minutes is not None
-            else orig_dur
-        )
-        new_end = new_start + dur
-    elif duration_minutes is not None:
-        new_start = old_start
-        new_end = old_start + dt.timedelta(minutes=max(5, int(duration_minutes)))
-    else:
-        new_start = old_start
-        new_end = old_end
-
-    target.title = new_title
-    target.start_iso = new_start.isoformat(timespec="minutes")
-    target.end_iso = new_end.isoformat(timespec="minutes")
-    target.location = new_location
-    _save_local_events(events, state_dir)
     return ToolExecutionResult(
         tool="update_calendar_event",
-        summary=(
-            f"Updated '{target.title}' on your local calendar to "
-            f"{new_start.strftime('%A, %Y-%m-%d')} from {new_start.strftime('%H:%M')} to "
-            f"{new_end.strftime('%H:%M')} (id: {target.id})."
-        ),
-        data={"event": target.model_dump(mode="json")},
+        ok=False,
+        summary=f"Event '{event_id}' not found on local or connected calendars.",
     )
 
 
+def _title_tokens(title: str) -> set[str]:
+    stop = {"with", "the", "a", "an", "to", "at", "for", "on", "my", "her", "his", "meet"}
+    return {w for w in re.findall(r"[a-z0-9]+", title.lower()) if w not in stop}
+
+
 def _find_overlap_group(events: list[CalendarEvent]) -> list[CalendarEvent]:
-    """Return the first overlapping group of 2+ events sorted by start time."""
+    """Return the first overlapping or duplicate-title group of 2+ events."""
     ordered = sorted(events, key=lambda e: e.start_iso)
     if len(ordered) < 2:
         return []
+    # 1. Time-overlapping group
     group: list[CalendarEvent] = [ordered[0]]
     group_end = dt.datetime.fromisoformat(ordered[0].end_iso)
     for ev in ordered[1:]:
@@ -951,7 +1145,26 @@ def _find_overlap_group(events: list[CalendarEvent]) -> list[CalendarEvent]:
         else:
             group = [ev]
             group_end = ev_end
-    return group if len(group) >= 2 else []
+    if len(group) >= 2:
+        return group
+    # 2. Exact duplicate or same-day highly similar titles
+    for i in range(len(ordered)):
+        a = ordered[i]
+        ta = _title_tokens(a.title)
+        a_day = a.start_iso[:10]
+        dup_group = [a]
+        for j in range(i + 1, len(ordered)):
+            b = ordered[j]
+            tb = _title_tokens(b.title)
+            if a.title.strip().lower() == b.title.strip().lower():
+                dup_group.append(b)
+            elif a_day == b.start_iso[:10] and ta and tb:
+                overlap = len(ta & tb) / len(ta | tb)
+                if overlap >= 0.6:
+                    dup_group.append(b)
+        if len(dup_group) >= 2:
+            return dup_group
+    return []
 
 
 def _choose_merged_title(
@@ -992,92 +1205,235 @@ def _choose_merged_title(
     return " / ".join(unique_titles), unique_titles
 
 
+def _find_all_duplicate_groups(events: list[CalendarEvent]) -> list[list[CalendarEvent]]:
+    """Find every overlapping or duplicate-title group inside an event list."""
+    remaining = sorted(events, key=lambda e: e.start_iso)
+    groups: list[list[CalendarEvent]] = []
+    while True:
+        grp = _find_overlap_group(remaining)
+        if not grp:
+            break
+        groups.append(grp)
+        g_ids = {e.id for e in grp}
+        remaining = [e for e in remaining if e.id not in g_ids]
+    return groups
+
+
 def merge_calendar_events(
-    date_desc: str = "upcoming",
+    date_desc: str = "all",
     title: str = "",
     state_dir: Path | None = None,
+    policy: ToolPolicy | None = None,
 ) -> ToolExecutionResult:
-    """Merge overlapping local calendar events into a single combined event."""
-    all_events = _load_local_events(state_dir)
-    if len(all_events) < 2:
-        return ToolExecutionResult(
-            tool="merge_calendar_events",
-            ok=False,
-            summary="No overlapping calendar events found to merge (fewer than 2 local events).",
-        )
-
-    low_desc = (date_desc or "upcoming").strip().lower()
+    """Merge local & writable remote overlaps/duplicates (remote writes require permission)."""
+    pol = policy if policy is not None else ToolPolicy()
+    low_desc = (date_desc or "all").strip().lower()
     has_specific_date = bool(
         any(k in low_desc for k in ("today", "tomorrow", *_WEEKDAYS.keys()))
         or re.search(r"\d{4}-\d{2}-\d{2}", low_desc)
+        or re.search(
+            r"\b(" + "|".join(sorted(_MONTHS.keys(), key=len, reverse=True)) + r")\b",
+            low_desc,
+        )
     )
-
-    group: list[CalendarEvent] = []
     if has_specific_date:
-        w_start, w_end, _ = _resolve_range_window(date_desc)
-        scoped = [
-            e
-            for e in all_events
-            if dt.datetime.fromisoformat(e.end_iso) >= w_start
-            and dt.datetime.fromisoformat(e.start_iso) <= w_end
-        ]
-        group = _find_overlap_group(scoped)
-    if not group:
-        # Fallback: check upcoming events first, then all local events.
-        now_min = dt.datetime.combine(dt.date.today(), dt.time.min)
-        upcoming = [e for e in all_events if dt.datetime.fromisoformat(e.end_iso) >= now_min]
-        group = _find_overlap_group(upcoming) or _find_overlap_group(all_events)
+        w_start, w_end, range_label = _resolve_range_window(date_desc)
+    else:
+        w_start, w_end, range_label = _resolve_range_window("all")
 
-    if not group:
+    # Fetch ALL enabled calendars (local + ICS + Google + CalDAV)
+    all_fetched, warnings = _fetch_all_events(w_start, w_end, calendar="all", state_dir=state_dir)
+    external_events = [e for e in all_fetched if e.provider != "local"]
+    all_local = _load_local_events(state_dir)
+
+    # 1. Auto-merge overlapping/duplicate groups on the writable local calendar
+    merged_events: list[CalendarEvent] = []
+    total_merged_from = 0
+    while True:
+        group: list[CalendarEvent] = []
+        if has_specific_date:
+            scoped = [
+                e
+                for e in all_local
+                if dt.datetime.fromisoformat(e.end_iso) >= w_start
+                and dt.datetime.fromisoformat(e.start_iso) <= w_end
+            ]
+            group = _find_overlap_group(scoped)
+        else:
+            now_min = dt.datetime.combine(dt.date.today(), dt.time.min)
+            upcoming = [e for e in all_local if dt.datetime.fromisoformat(e.end_iso) >= now_min]
+            group = _find_overlap_group(upcoming) or _find_overlap_group(all_local)
+        if not group:
+            break
+
+        merged_ids = {e.id for e in group}
+        start_dt = min(dt.datetime.fromisoformat(e.start_iso) for e in group)
+        end_dt = max(dt.datetime.fromisoformat(e.end_iso) for e in group)
+        merged_title, other_titles = _choose_merged_title(group, explicit_title=title)
+
+        locations: list[str] = []
+        for e in group:
+            loc = e.location.strip()
+            if loc and loc not in locations:
+                locations.append(loc)
+        descs: list[str] = []
+        for e in group:
+            d = e.description.strip()
+            if d and d not in descs:
+                descs.append(d)
+        if other_titles:
+            descs.append("Merged from: " + ", ".join(other_titles))
+
+        merged_ev = CalendarEvent(
+            id=uuid.uuid4().hex[:8],
+            title=merged_title,
+            start_iso=start_dt.isoformat(timespec="minutes"),
+            end_iso=end_dt.isoformat(timespec="minutes"),
+            location=", ".join(locations),
+            description=" | ".join(descs),
+            calendar="local",
+            provider="local",
+        )
+        all_local = [e for e in all_local if e.id not in merged_ids]
+        all_local.append(merged_ev)
+        all_local.sort(key=lambda e: e.start_iso)
+        merged_events.append(merged_ev)
+        total_merged_from += len(group)
+        if title.strip():
+            break
+
+    if merged_events:
+        _save_local_events(all_local, state_dir)
+
+    # 2. Scan external calendars (ICS / Google / CalDAV) & merge writable ones when permitted
+    ext_groups = _find_all_duplicate_groups(external_events)
+    ext_merged_report: list[str] = []
+    ext_needs_perm: list[str] = []
+    ext_readonly_report: list[str] = []
+    sources_by_name = {s.name: s for s in load_calendar_sources(state_dir)}
+    total_remote_merged = 0
+    for grp in ext_groups:
+        g0 = grp[0]
+        label_txt = (
+            f"{len(grp)} duplicate/overlapping events on '{g0.calendar}' ({g0.provider}): "
+            f"{g0.start_iso[:16].replace('T', ' ')}-{g0.end_iso[11:16]} '{g0.title}'"
+        )
+        if g0.provider == "ics":
+            ext_readonly_report.append(label_txt)
+            continue
+        if not pol.allow_side_effects:
+            ext_needs_perm.append(label_txt)
+            continue
+        src = sources_by_name.get(g0.calendar)
+        if src is None:
+            ext_needs_perm.append(label_txt)
+            continue
+        # Perform real remote merge: update primary event, delete extra copies
+        ordered_grp = sorted(grp, key=lambda e: e.start_iso)
+        primary = ordered_grp[0]
+        extras = ordered_grp[1:]
+        m_title, other_titles = _choose_merged_title(ordered_grp, explicit_title=title)
+        m_start = min(dt.datetime.fromisoformat(e.start_iso) for e in ordered_grp)
+        m_end = max(dt.datetime.fromisoformat(e.end_iso) for e in ordered_grp)
+        m_loc = ", ".join(
+            dict.fromkeys(e.location.strip() for e in ordered_grp if e.location.strip())
+        )
+        m_desc_parts = [e.description.strip() for e in ordered_grp if e.description.strip()]
+        if other_titles:
+            m_desc_parts.append("Merged from: " + ", ".join(other_titles))
+        m_desc = " | ".join(dict.fromkeys(m_desc_parts))
+        if src.provider == "google":
+            _google_update_event(
+                src,
+                primary.id,
+                m_title,
+                m_start,
+                m_end,
+                location=m_loc,
+                description=m_desc,
+                state_dir=state_dir,
+            )
+        else:
+            _caldav_update_event(
+                src,
+                CalendarEvent(
+                    id=primary.id,
+                    title=m_title,
+                    start_iso=m_start.isoformat(timespec="minutes"),
+                    end_iso=m_end.isoformat(timespec="minutes"),
+                    location=m_loc,
+                    description=m_desc,
+                    calendar=src.name,
+                    provider="caldav",
+                ),
+            )
+        for ex in extras:
+            delete_calendar_event(ex.id, calendar=src.name, state_dir=state_dir, policy=pol)
+        total_remote_merged += len(ordered_grp)
+        ext_merged_report.append(
+            f"Merged {len(ordered_grp)} events on '{src.name}' ({src.provider}) into "
+            f"'{m_title}' ({m_start.strftime('%Y-%m-%d %H:%M')}-{m_end.strftime('%H:%M')})"
+        )
+
+    parts: list[str] = []
+    if merged_events:
+        last_ev = merged_events[-1]
+        st_dt = dt.datetime.fromisoformat(last_ev.start_iso)
+        en_dt = dt.datetime.fromisoformat(last_ev.end_iso)
+        parts.append(
+            f"Merged {total_merged_from} local event(s) into '{last_ev.title}' on "
+            f"{st_dt.strftime('%A, %Y-%m-%d')} from {st_dt.strftime('%H:%M')} to "
+            f"{en_dt.strftime('%H:%M')} (id: {last_ev.id})."
+        )
+    if ext_merged_report:
+        parts.append("; ".join(ext_merged_report) + ".")
+    if ext_needs_perm:
+        parts.append(
+            "Found duplicates on writable connected calendar(s): "
+            + "; ".join(ext_needs_perm)
+            + ". Enable 'Allow Connected Calendar Writes' in Settings → Integrations "
+            "(or pass --allow-side-effects) so I can merge them directly."
+        )
+    if ext_readonly_report:
+        parts.append(
+            "Found duplicates on read-only ICS feed(s): "
+            + "; ".join(ext_readonly_report)
+            + ". ICS subscriptions are read-only by protocol — connect Google Calendar OAuth "
+            "or CalDAV in Settings → Integrations and enable 'Allow Connected Calendar Writes' "
+            "so I can modify them directly (or remove the extra copy at https://calendar.google.com)."
+        )
+    if parts:
+        return ToolExecutionResult(
+            tool="merge_calendar_events",
+            ok=bool(merged_events or ext_merged_report or ext_groups),
+            summary=" ".join(parts),
+            data={
+                "merged_count": total_merged_from + total_remote_merged,
+                "remote_merged_count": total_remote_merged,
+                "external_duplicate_groups": [
+                    [e.model_dump(mode="json") for e in g] for g in ext_groups
+                ],
+                "warnings": warnings,
+            },
+        )
+
+    if not all_fetched:
         return ToolExecutionResult(
             tool="merge_calendar_events",
             ok=False,
-            summary="No overlapping calendar events found to merge.",
+            summary=f"No events found in {range_label} to check for duplicates.",
+            data={"merged_count": 0},
         )
-
-    merged_ids = {e.id for e in group}
-    start_dt = min(dt.datetime.fromisoformat(e.start_iso) for e in group)
-    end_dt = max(dt.datetime.fromisoformat(e.end_iso) for e in group)
-    merged_title, other_titles = _choose_merged_title(group, explicit_title=title)
-
-    locations: list[str] = []
-    for e in group:
-        loc = e.location.strip()
-        if loc and loc not in locations:
-            locations.append(loc)
-    descs: list[str] = []
-    for e in group:
-        d = e.description.strip()
-        if d and d not in descs:
-            descs.append(d)
-    if other_titles:
-        descs.append("Merged from: " + ", ".join(other_titles))
-
-    merged_ev = CalendarEvent(
-        id=uuid.uuid4().hex[:8],
-        title=merged_title,
-        start_iso=start_dt.isoformat(timespec="minutes"),
-        end_iso=end_dt.isoformat(timespec="minutes"),
-        location=", ".join(locations),
-        description=" | ".join(descs),
-        calendar="local",
-        provider="local",
+    cur_list = "; ".join(
+        f"{e.start_iso[:16].replace('T', ' ')}-{e.end_iso[11:16]} '{e.title}' [{e.calendar}]"
+        for e in all_fetched[:6]
     )
-    remaining = [e for e in all_events if e.id not in merged_ids]
-    remaining.append(merged_ev)
-    remaining.sort(key=lambda e: e.start_iso)
-    _save_local_events(remaining, state_dir)
-
     return ToolExecutionResult(
         tool="merge_calendar_events",
+        ok=False,
         summary=(
-            f"Merged {len(group)} overlapping events into '{merged_ev.title}' on "
-            f"{start_dt.strftime('%A, %Y-%m-%d')} from {start_dt.strftime('%H:%M')} to "
-            f"{end_dt.strftime('%H:%M')} (id: {merged_ev.id})."
+            f"No duplicate or overlapping events found across {range_label}. "
+            f"Checked {len(all_fetched)} event(s): {cur_list}."
         ),
-        data={
-            "event": merged_ev.model_dump(mode="json"),
-            "merged_count": len(group),
-            "merged_titles": [e.title for e in group],
-        },
+        data={"merged_count": 0, "checked_count": len(all_fetched)},
     )

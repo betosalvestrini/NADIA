@@ -22,6 +22,8 @@ from nadia.tools.personal_tools import (
     list_reminders,
     list_timers,
     set_timer,
+    update_note,
+    update_reminder,
 )
 from nadia.tools.web_tools import (
     _convert_units,
@@ -85,10 +87,23 @@ _HAS_CONNECTOR_RE = re.compile(
     re.I,
 )
 _MERGE_INTENT_RE = re.compile(
-    r"\b(?:merge|combine|consolidate|deduplicate)\b.{0,30}"
-    r"\b(?:events?|meetings?|them|it|both|into\s+one)\b",
+    r"\b(?:merge|combine|consolidate|deduplicate)\b.{0,35}"
+    r"\b(?:events?|meetings?|duplicates?|duplicated|overlapping|them|it|both|into\s+one|"
+    r"calendar)\b",
     re.I,
 )
+
+
+def _is_delete_confirmed(low: str, messages: list[dict[str, Any]] | None) -> bool:
+    if any(p in low for p in ("confirm delete", "yes, confirm", "yes delete", "confirmed")):
+        return True
+    if messages and len(messages) >= 2:
+        prev = str(messages[-2].get("content") or "").lower()
+        if ("confirm delete" in prev or "are you sure you want to" in prev) and any(
+            w in low for w in ("yes", "confirm", "go ahead", "do it", "proceed")
+        ):
+            return True
+    return False
 
 
 def route_assistant_tool(
@@ -261,6 +276,107 @@ def route_assistant_tool(
             state_path=state_path,
         )
 
+    # Delete-only verification guardrail (bulk delete + confirmed follow-up)
+    if re.search(
+        r"\b(?:delete|clear|remove|wipe)\s+(?:all\s+)?(?:my\s+)?"
+        r"(notes?|to-?dos?|tasks?|reminders?|events?)\b",
+        low,
+    ) and ("all " in low or "everything" in low or "wipe" in low):
+        if not _is_delete_confirmed(low, messages):
+            return ToolExecutionResult(
+                tool="confirm_delete",
+                ok=False,
+                summary=(
+                    "Are you sure you want to permanently delete the requested items? "
+                    "Reply 'yes, confirm delete' to proceed (nothing has been deleted yet)."
+                ),
+                data={"needs_confirmation": True, "request": raw},
+            )
+        st = _load_state(state_path)
+        cleared: list[str] = []
+        if "note" in low:
+            st["notes"] = []
+            cleared.append("notes")
+        if "todo" in low or "to-do" in low or "task" in low:
+            ch = dict(st.get("checklists") or {})
+            ch["todo"] = []
+            st["checklists"] = ch
+            cleared.append("tasks")
+        if "reminder" in low:
+            st["reminders"] = []
+            cleared.append("reminders")
+        _save_state(st, state_path)
+        return ToolExecutionResult(
+            tool="confirm_delete",
+            ok=True,
+            summary=f"Confirmed and deleted all {', '.join(cleared) or 'requested items'}.",
+            data={"deleted": cleared},
+        )
+
+    # Confirm pending bulk delete when user replies "yes, confirm delete"
+    if _is_delete_confirmed(low, messages) and messages and len(messages) >= 2:
+        prev_u = " ".join(
+            str(m.get("content") or "").lower()
+            for m in messages[-4:-1]
+            if m.get("role") == "user"
+        )
+        if any(w in prev_u for w in ("delete all", "clear all", "wipe")):
+            st = _load_state(state_path)
+            cleared = []
+            if "note" in prev_u:
+                st["notes"] = []
+                cleared.append("notes")
+            if "todo" in prev_u or "to-do" in prev_u or "task" in prev_u:
+                ch = dict(st.get("checklists") or {})
+                ch["todo"] = []
+                st["checklists"] = ch
+                cleared.append("tasks")
+            if "reminder" in prev_u:
+                st["reminders"] = []
+                cleared.append("reminders")
+            _save_state(st, state_path)
+            return ToolExecutionResult(
+                tool="confirm_delete",
+                ok=True,
+                summary=f"Confirmed and deleted all {', '.join(cleared) or 'requested items'}.",
+                data={"deleted": cleared},
+            )
+
+    # Non-destructive edits execute immediately without confirmation
+    m_edit_note = re.match(
+        r"^(?:edit|update|change|modify)\s+(?:my\s+)?note\s+#?(.+?)\s+(?:to|with)\s+(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_edit_note:
+        return update_note(m_edit_note.group(1), m_edit_note.group(2), state_path=state_path)
+
+    m_edit_task = re.match(
+        r"^(?:edit|update|change|rename)\s+(?:my\s+)?(?:task|to-?do)\s+#?(.+?)\s+to\s+(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_edit_task:
+        from nadia.tools.daily_skills import manage_checklist
+
+        return manage_checklist(
+            "edit",
+            list_name="todo",
+            item=m_edit_task.group(1).strip(),
+            new_text=m_edit_task.group(2).strip(),
+            state_path=state_path,
+        )
+
+    m_edit_rem = re.match(
+        r"^(?:edit|update|change)\s+(?:my\s+)?reminder\s+#?(.+?)\s+to\s+(.+)$",
+        raw,
+        flags=re.I,
+    )
+    if m_edit_rem:
+        return update_reminder(
+            m_edit_rem.group(1).strip(), text=m_edit_rem.group(2).strip(), state_path=state_path
+        )
+
     m_task_del = re.search(
         r"\b(?:delete|remove)\s+(?:the\s+)?(?:task|to-?do)\s+#?(.+)$",
         raw,
@@ -276,11 +392,35 @@ def route_assistant_tool(
             state_path=state_path,
         )
 
+    # Calendar follow-up routing ("did you check all the events?", "what about the one in January?")
+    _recent_cal_blob = " ".join(str(m.get("content") or "") for m in (messages or [])[-6:]).lower()
+    _in_cal_ctx = any(
+        w in _recent_cal_blob for w in ("calendar", "event", "meeting", "duplicate", "overlap")
+    )
+    if _in_cal_ctx and (
+        re.search(r"\b(check\s+all|all\s+(?:the\s+|my\s+)?events)\b", low)
+        or re.search(
+            r"\bwhat\s+about\b.*\b(january|february|march|april|may|june|july|august|"
+            r"september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\b",
+            low,
+        )
+    ):
+        from nadia.tools.guardrails import execute_guarded_tool
+
+        if any(w in _recent_cal_blob for w in ("duplicate", "merge", "overlap")):
+            desc = "all" if "all" in low else raw
+            return execute_guarded_tool(
+                "merge_calendar_events", {"date_desc": desc}, policy=policy
+            )
+        from nadia.tools.calendar_tools import list_calendar_events
+
+        return list_calendar_events(range_desc="all" if "all" in low else raw)
+
     # Calendar conflict merge & reschedule routing
     if _MERGE_INTENT_RE.search(low):
         recent_ctx = " ".join(str(m.get("content") or "") for m in (messages or [])[-6:]).lower()
-        cal_words = ("event", "meeting", "calendar", "conflict", "overlap", "schedule")
-        if any(w in low for w in ("event", "meeting", "calendar")) or any(
+        cal_words = ("event", "meeting", "calendar", "conflict", "overlap", "duplicate", "schedule")
+        if any(w in low for w in ("event", "meeting", "calendar", "duplicate")) or any(
             w in recent_ctx for w in cal_words
         ):
             from nadia.tools.guardrails import execute_guarded_tool

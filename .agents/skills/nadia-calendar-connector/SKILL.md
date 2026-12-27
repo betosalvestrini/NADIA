@@ -30,5 +30,8 @@ nadia calendar auth-google --client-id <CLIENT_ID>
 nadia calendar connect --name google --provider google --calendar-id primary
 ```
 
-## Safety Guardrail
-Remote writes and deletes (`google`, `caldav`) **require `--allow-side-effects`** (`ToolPolicy(allow_side_effects=True)`). Local calendar writes stay under `LOCAL_STATE`.
+## Safety Guardrail & Cross-Calendar Duplicate Merge
+Remote writes and deletes (`google`, `caldav`) **require `--allow-side-effects`** OR toggling **Allow Connected Calendar Writes** ON in **Settings → Integrations** (`POST /nadia/ui/calendars/permission`). `merge_calendar_events` scans across all connected calendars (including `ics`, `google`, and `caldav`) to find duplicates and overlaps; when write permission is granted on `google` or `caldav`, edits and merges apply directly to the remote calendar. Local calendar writes stay under `LOCAL_STATE`.
+
+## Workspace Calendar UI (`v0.5.0`)
+The **Calendar** tab defaults to Google Calendar's layout (`Month`, `Week`, `Day`, and `Schedule` views) with a compact hidden `+ Create` popover and no destructive `Merge Overlaps` button (merging runs through the N.A.D.I.A. chat skill).

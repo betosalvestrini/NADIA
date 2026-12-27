@@ -187,6 +187,11 @@ nadia serve qwen2.5-1.5b-qnn --web-search --host 127.0.0.1 --port 8080
 ```
 
 Gateway endpoints:
+- `GET /ui` — Offline Household Workspace Companion UI (`Auto | Lite | Full` RAM-tiered deployment)
+- `GET / POST /nadia/ui/prefs` — UI preferences (mascot, theme, smart dense widget grid `auto_sort_widgets`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`)
+- `GET /nadia/ui/widgets` — Live widget metrics (5-day pixel-art weather, calendar, tasks, RAM/CPU/Model, context meter)
+- `POST /nadia/ui/calendars/permission` — Live toggle for writable connected Google OAuth & CalDAV calendars
+- `POST /nadia/ui/context/optimize` — Context window optimizer (pairs with `nadia-vision` auto-compaction)
 - `GET /nadia/telemetry` — Live gateway RSS, backend RSS, system RAM headroom, and `moe_telemetry`
 - `GET /nadia/moe-telemetry` — Phase 3 `ClassLruTracker` disk-read throughput, storage pressure, and RSS
 - `GET /nadia/sessions` — List saved KV-cache sessions (`.nkv` `NKV1` `zlib`, `NKV2` `KVT2`, `NKV3` `zstd`)

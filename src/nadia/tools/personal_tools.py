@@ -89,6 +89,38 @@ def list_notes(state_path: Path | None = None) -> ToolExecutionResult:
     )
 
 
+def update_note(
+    note_ref: str,
+    new_text: str,
+    state_path: Path | None = None,
+) -> ToolExecutionResult:
+    """Update an existing local note by ID or fuzzy text match without asking confirmation."""
+    cleaned_new = new_text.strip()
+    if not cleaned_new:
+        return ToolExecutionResult(
+            tool="update_note", ok=False, summary="New note text cannot be empty."
+        )
+    state = _load_state(state_path)
+    notes = state["notes"]
+    ref = str(note_ref).strip().lstrip("#")
+    target = next((n for n in notes if str(n.get("id")) == ref), None)
+    if target is None and ref:
+        ref_low = ref.lower()
+        target = next((n for n in notes if ref_low in str(n.get("text", "")).lower()), None)
+    if target is None:
+        return ToolExecutionResult(
+            tool="update_note", ok=False, summary=f"Note '{note_ref}' not found."
+        )
+    target["text"] = cleaned_new
+    target["updated_at"] = dt.datetime.now().isoformat(timespec="seconds")
+    _save_state(state, state_path)
+    return ToolExecutionResult(
+        tool="update_note",
+        summary=f"Updated note #{target['id']}.",
+        data={"note": target},
+    )
+
+
 def delete_note(note_id: int, state_path: Path | None = None) -> ToolExecutionResult:
     state = _load_state(state_path)
     before = len(state["notes"])
@@ -139,6 +171,37 @@ def list_reminders(state_path: Path | None = None) -> ToolExecutionResult:
         tool="list_reminders",
         summary=f"You have {len(rems)} active reminder(s): " + "; ".join(lines),
         data={"reminders": rems},
+    )
+
+
+def update_reminder(
+    reminder_ref: str,
+    text: str = "",
+    when: str = "",
+    state_path: Path | None = None,
+) -> ToolExecutionResult:
+    """Update a reminder by ID or fuzzy text match."""
+    state = _load_state(state_path)
+    rems = state["reminders"]
+    ref = str(reminder_ref).strip().lstrip("#")
+    target = next((r for r in rems if str(r.get("id")) == ref), None)
+    if target is None and ref:
+        ref_low = ref.lower()
+        target = next((r for r in rems if ref_low in str(r.get("text", "")).lower()), None)
+    if target is None:
+        return ToolExecutionResult(
+            tool="update_reminder", ok=False, summary=f"Reminder '{reminder_ref}' not found."
+        )
+    if text.strip():
+        target["text"] = text.strip()
+    if when.strip():
+        target["when"] = when.strip()
+    target["updated_at"] = dt.datetime.now().isoformat(timespec="seconds")
+    _save_state(state, state_path)
+    return ToolExecutionResult(
+        tool="update_reminder",
+        summary=f"Updated reminder #{target['id']}: {target['text']}.",
+        data={"reminder": target},
     )
 
 

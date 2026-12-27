@@ -458,3 +458,257 @@ def test_ui_weather_pixel_models_tools_toggle_and_custom_tools(tmp_path: Path) -
         run_ct = execute_guarded_tool("bmi_calc", {"weight_kg": 70, "height_m": 1.75})
         assert run_ct.ok is True and "22.8571" in run_ct.summary
         assert client.delete("/nadia/ui/tools/custom/bmi_calc").status_code == 200
+
+
+def test_odysseus_inspired_workspace_views_and_theme(tmp_path: Path) -> None:
+    import datetime as dt
+
+    nadia_home = tmp_path / ".nadia"
+    state_dir = tmp_path / "state"
+    arch_dir = tmp_path / "archive"
+    with patch.dict(
+        "os.environ", {"NADIA_HOME": str(nadia_home), "NADIA_STATE_DIR": str(state_dir)}
+    ):
+        app = create_app(upstream_url="http://127.0.0.1:18081", optical_archive_dir=arch_dir)
+        client = TestClient(app)
+
+        # New Voyage Slate theme present
+        themes = client.get("/nadia/ui/themes").json()["themes"]
+        assert any(t["id"] == "voyage-slate" for t in themes)
+
+        # New Odysseus-inspired workspace markers, Google Calendar UI & zero checkboxes
+        html = client.get("/ui").text
+        assert 'type="checkbox"' not in html
+        assert "btnMergeCalEvents" not in html
+        assert "btnToggleRightDock" not in html
+        assert 'id="btnClear"' not in html
+        for marker in (
+            "leftRail",
+            "companionDock",
+            "chatHero",
+            "viewCalendar",
+            "viewTasks",
+            "viewTools",
+            "viewModels",
+            "viewMemory",
+            "btnQuickModel",
+            "heroMascotCanvas",
+            "miniMascotCanvas",
+            "floatingMascot",
+            "floatMascotCanvas",
+            "widgetExpandDrawer",
+            "itemEditModal",
+            "itemEditHeader",
+            "itemModalResizeHandle",
+            "btnAllowCalWrites",
+            "btnGcalAuthUrl",
+            "inpEditItemText",
+            "btnSaveItemEdit",
+            "btnCtxPill",
+            "ctxPopover",
+            "inpVoiceSilence",
+            "data-tip=",
+            "segUiTier",
+            "calViewModeBar",
+            "btnCalToggleCreate",
+            "calCreatePanel",
+            "floatingChatPop",
+            "floatChatLog",
+            "floatChatInput",
+            "btnFloatMic",
+            "btnFloatSend",
+            'width="200" height="200"',
+        ):
+            assert marker in html, f"missing marker {marker}"
+
+        # Voice silence timeout & context optimizer API
+        client.post("/nadia/ui/prefs", json={"voice_silence_s": 7, "auto_compact_pct": 80})
+        pf = client.get("/nadia/ui/prefs").json()
+        assert pf["voice_silence_s"] == 7 and pf["auto_compact_pct"] == 80
+        w_ctx = client.get("/nadia/ui/widgets").json()["context"]
+        assert "current_ctx" in w_ctx and "optimal_ctx" in w_ctx
+        opt_r = client.post("/nadia/ui/context/optimize", json={}).json()
+        assert opt_r["status"] in {"optimized", "recommended"}
+
+        # Calendar write permission toggle & OAuth URL helper
+        p_on = client.post("/nadia/ui/calendars/permission", json={"allow_writes": True})
+        assert p_on.status_code == 200 and p_on.json()["allow_calendar_writes"] is True
+        assert client.get("/nadia/ui/prefs").json()["allow_calendar_writes"] is True
+        ou = client.post(
+            "/nadia/ui/calendars/google/oauth-url", json={"client_id": "test-cid"}
+        ).json()
+        assert "accounts.google.com" in ou["auth_url"]
+        client.post("/nadia/ui/calendars/permission", json={"allow_writes": False})
+
+        css_src = client.get("/ui/static/style.css").text
+        assert "::-webkit-scrollbar" in css_src
+        voice_src = client.get("/ui/static/voice.js").text
+        assert "silenceTimeoutMs" in voice_src
+        js_src = client.get("/ui/static/app.js").text
+        assert "makeDraggableWindow" in js_src
+
+        # Tiered UI metadata exposed via /nadia/ui/prefs
+        pr_info = client.get("/nadia/ui/prefs").json()
+        assert pr_info["effective_ui_tier"] in {"lite", "full"}
+        assert "host_ram_tier" in pr_info
+        client.post("/nadia/ui/prefs", json={"ui_tier": "lite"})
+        assert client.get("/nadia/ui/prefs").json()["effective_ui_tier"] == "lite"
+        client.post("/nadia/ui/prefs", json={"ui_tier": "auto"})
+
+        js_src = client.get("/ui/static/app.js").text
+        assert r"\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)" in js_src
+        assert "nadia_float_mascot_pos" in js_src
+        assert "openItemDetailDrawer" in js_src
+
+        # Layout prefs + always_show_mascot persist
+        lp = client.post(
+            "/nadia/ui/prefs",
+            json={
+                "right_dock_open": False,
+                "left_rail_collapsed": True,
+                "always_show_mascot": False,
+            },
+        )
+        assert lp.status_code == 200
+        got_p = client.get("/nadia/ui/prefs").json()
+        assert got_p["right_dock_open"] is False
+        assert got_p["left_rail_collapsed"] is True
+        assert got_p["always_show_mascot"] is False
+
+        # Tools carry UI grouping categories
+        tools_rows = client.get("/nadia/ui/tools").json()["tools"]
+        cats = {t.get("category") for t in tools_rows}
+        assert {"Core & Web", "Calendar & Schedule", "Productivity & Tasks"}.issubset(cats)
+
+        # Weather widget returns 5-day forecast with pixel-art icon_state
+        from nadia.tools.personal_tools import ToolExecutionResult
+
+        client.post(
+            "/nadia/ui/prefs",
+            json={"widgets": ["weather"], "widget_location": "Madrid"},
+        )
+        fake_wx = ToolExecutionResult(
+            tool="get_weather",
+            summary="Partly cloudy, 14°C",
+            data={
+                "location": "Madrid, Spain",
+                "condition": "Partly cloudy",
+                "temperature_c": 14.0,
+                "feels_like_c": 13.0,
+                "wind_kmh": 8.0,
+                "low_c": 6.0,
+                "high_c": 16.0,
+                "rain_prob_today": 10,
+                "umbrella_advice": "No, you do not need an umbrella today.",
+                "daily_forecast": [
+                    {
+                        "date": "2026-12-27",
+                        "day": "Sun",
+                        "condition": "Partly cloudy",
+                        "low_c": 6.0,
+                        "high_c": 16.0,
+                        "rain_prob": 10,
+                    },
+                    {
+                        "date": "2026-12-28",
+                        "day": "Mon",
+                        "condition": "Slight rain",
+                        "low_c": 5.0,
+                        "high_c": 12.0,
+                        "rain_prob": 70,
+                    },
+                ],
+            },
+        )
+        with patch("nadia.tools.web_tools.get_weather", return_value=fake_wx):
+            w_fc = client.get("/nadia/ui/widgets?refresh_weather=true").json()["weather"]
+        assert len(w_fc["forecast"]) == 2
+        assert w_fc["forecast"][1]["icon_state"] == "rain"
+
+        # Interactive Tasks & Notes endpoints
+        r_t = client.post("/nadia/ui/tasks", json={"kind": "todo", "text": "Buy dog food"})
+        r_r = client.post("/nadia/ui/tasks", json={"kind": "reminder", "text": "Call sister"})
+        r_n = client.post("/nadia/ui/tasks", json={"kind": "note", "text": "Gate code 1234"})
+        assert r_t.status_code == 200 and r_r.status_code == 200 and r_n.status_code == 200
+        tasks_data = client.get("/nadia/ui/tasks").json()
+        assert len(tasks_data["todos"]) == 1
+        assert len(tasks_data["reminders"]) == 1
+        assert len(tasks_data["notes"]) == 1
+        tid = tasks_data["todos"][0]["id"]
+        toggled = client.post("/nadia/ui/tasks/toggle", json={"kind": "todo", "id": tid}).json()
+        assert toggled["done"] is True
+        nid = tasks_data["notes"][0]["id"]
+        edited = client.put(
+            f"/nadia/ui/tasks/note/{nid}",
+            json={"text": "Gate code 5678 (updated)"},
+        )
+        assert edited.status_code == 200
+        assert edited.json()["item"]["text"] == "Gate code 5678 (updated)"
+        assert client.delete(f"/nadia/ui/tasks/todo/{tid}").status_code == 200
+        assert client.delete(f"/nadia/ui/tasks/note/{nid}").status_code == 200
+
+        # Interactive Calendar CRUD + Merge endpoint
+        tmr = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+        ev1 = client.post(
+            "/nadia/ui/calendar/events",
+            json={"title": "Meet sister", "start": f"{tmr} 12:00", "duration_minutes": 60},
+        ).json()
+        ev2 = client.post(
+            "/nadia/ui/calendar/events",
+            json={
+                "title": "Lunch with sister at her house",
+                "start": f"{tmr} 12:00",
+                "duration_minutes": 60,
+            },
+        ).json()
+        assert ev1["ok"] and ev2["ok"]
+        listed = client.get("/nadia/ui/calendar/events?range_desc=tomorrow").json()
+        assert len(listed["events"]) == 2
+        merged = client.post("/nadia/ui/calendar/merge").json()
+        assert merged["ok"] is True
+        after_merge = client.get("/nadia/ui/calendar/events?range_desc=tomorrow").json()
+        assert len(after_merge["events"]) == 1
+        eid = after_merge["events"][0]["id"]
+        assert client.delete(f"/nadia/ui/calendar/events/{eid}").status_code == 200
+
+        # Memory endpoint
+        mem = client.get("/nadia/ui/memory").json()
+        assert "count" in mem and "pages" in mem
+
+
+def test_smart_dense_widget_grid_and_skills(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    app = create_app(upstream_url="http://127.0.0.1:18081")
+    client = TestClient(app)
+    prefs = client.get("/nadia/ui/prefs").json()
+    assert prefs["auto_sort_widgets"] is True
+    saved = client.post("/nadia/ui/prefs", json={"auto_sort_widgets": False}).json()
+    assert saved["auto_sort_widgets"] is False
+    assert client.get("/nadia/ui/prefs").json()["auto_sort_widgets"] is False
+
+    html = client.get("/ui").text
+    assert 'id="btnAutoSortWidgets"' in html
+
+    css = client.get("/ui/static/style.css").text
+    assert "grid-auto-flow: dense;" in css
+    assert ".widget-card.resizable" in css
+    assert ".widget-card.drag-over" in css
+
+    js = client.get("/ui/static/app.js").text
+    for wide_id in ("weather", "calendar_next", "tasks", "tools_status"):
+        assert f'id: "{wide_id}"' in js
+        line = next(ln for ln in js.splitlines() if f'id: "{wide_id}"' in ln)
+        assert "minSpan: 2" in line
+    for fixed_id in ("ram", "cpu", "model_speed", "location", "tools_status"):
+        line = next(ln for ln in js.splitlines() if f'id: "{fixed_id}"' in ln)
+        assert "resizable: false" in line
+
+    skill_path = (
+        Path(__file__).resolve().parents[1]
+        / ".agents"
+        / "skills"
+        / "nadia-custom-tools-and-widgets"
+        / "SKILL.md"
+    )
+    assert skill_path.is_file() and skill_path.stat().st_size > 200

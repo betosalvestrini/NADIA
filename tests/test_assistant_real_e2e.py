@@ -460,3 +460,243 @@ def test_screenshot_regressions_connect_merge_tasks_and_basic_tools(
     assert r_dice is not None and 1 <= int(r_dice.data["result"]) <= 20
     r_pick = route_assistant_tool("pick between pizza or sushi", state_path=state_p, policy=pol)
     assert r_pick is not None and r_pick.data["result"] in {"pizza", "sushi"}
+
+
+def test_recipes_smart_edits_duplicate_merge_and_delete_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nadia.tools.assistant_prompt import should_auto_web_search
+    from nadia.tools.daily_skills import save_recipe
+    from nadia.tools.personal_tools import add_note, add_reminder, list_notes
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    state_p = tmp_path / "assistant_state.json"
+    pol = ToolPolicy(audit_log_path=tmp_path / "audit.jsonl")
+
+    # 1. Recipe save rejects short teaser & stores complete ingredients + instructions
+    assert should_auto_web_search("can you add an english muffin recipe to my notes?") is False
+    bad = save_recipe("English Muffins", "flour", "bake it", state_path=state_p)
+    assert bad.ok is False
+    good = save_recipe(
+        "English Muffins",
+        "2 cups bread flour, 1 tsp yeast, 1 cup warm milk, 1 tbsp sugar, 1 tsp salt",
+        "1. Mix dough. 2. Rise 1 hour. 3. Shape rounds. 4. Griddle 6 min per side.",
+        prep_time="1h 30m",
+        state_path=state_p,
+    )
+    assert good.ok is True
+    assert "Ingredients:" in list_notes(state_path=state_p).summary
+    assert "Instructions:" in list_notes(state_path=state_p).summary
+
+    # 2. Duplicate same-title events merge cleanly; when none exist, lists actual events
+    tomorrow = (dt.date.today() + dt.timedelta(days=1)).isoformat()
+    create_calendar_event("Dentist", f"{tomorrow} 10:00", duration_minutes=30, state_dir=tmp_path)
+    create_calendar_event("Dentist", f"{tomorrow} 15:00", duration_minutes=30, state_dir=tmp_path)
+    assert should_auto_web_search("can you merge my duplicated events") is False
+    r_dup = route_assistant_tool("can you merge my duplicated events", policy=pol)
+    assert r_dup is not None and r_dup.tool == "merge_calendar_events" and r_dup.ok is True
+    assert len(list_calendar_events("tomorrow", state_dir=tmp_path).data["events"]) == 1
+    r_none = route_assistant_tool("can you merge my duplicated events", policy=pol)
+    assert r_none is not None and r_none.ok is False and "Dentist" in r_none.summary
+
+    # 3. Non-destructive edits work immediately without confirmation
+    add_note("Buy milk", state_path=state_p)
+    add_reminder("Call Bob", when="tomorrow", state_path=state_p)
+    manage_checklist("add", "todo", "Clean desk", state_path=state_p)
+    r_en = route_assistant_tool("edit note #2 to Buy oat milk", state_path=state_p, policy=pol)
+    assert r_en is not None and r_en.tool == "update_note" and r_en.ok is True
+    r_et = route_assistant_tool(
+        "edit task #1 to Clean desk and vacuum", state_path=state_p, policy=pol
+    )
+    assert r_et is not None and r_et.tool == "manage_checklist" and r_et.ok is True
+    r_er = route_assistant_tool(
+        "update reminder #1 to Call Bob at 5pm", state_path=state_p, policy=pol
+    )
+    assert r_er is not None and r_er.tool == "update_reminder" and r_er.ok is True
+
+    # 4. Bulk delete requires confirmation first; confirming deletes cleanly
+    q_del = "Can you delete all my notes and todos?"
+    assert should_auto_web_search(q_del) is False
+    r_ask = route_assistant_tool(q_del, state_path=state_p, policy=pol)
+    assert r_ask is not None and r_ask.tool == "confirm_delete" and r_ask.ok is False
+    assert r_ask.data["needs_confirmation"] is True
+    assert len(list_notes(state_path=state_p).data["notes"]) == 2
+    msgs_confirm = [
+        {"role": "user", "content": q_del},
+        {"role": "assistant", "content": r_ask.summary},
+        {"role": "user", "content": "yes, confirm delete"},
+    ]
+    r_do = route_assistant_tool(
+        "yes, confirm delete", messages=msgs_confirm, state_path=state_p, policy=pol
+    )
+    assert r_do is not None and r_do.tool == "confirm_delete" and r_do.ok is True
+    assert len(list_notes(state_path=state_p).data["notes"]) == 0
+
+
+def test_external_ics_duplicate_detection_and_january_followup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nadia.tools.assistant_prompt import should_auto_web_search
+    from nadia.tools.calendar_tools import _resolve_range_window, merge_calendar_events
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    ws, we, lbl = _resolve_range_window(
+        "what about the one in January", now=dt.datetime(2026, 12, 27, 21, 0)
+    )
+    assert ws.date() == dt.date(2027, 1, 1) and we.date() == dt.date(2027, 1, 31)
+    assert "January 2027" in lbl
+
+    cal_ctx = [
+        {"role": "user", "content": "can you merge my duplicated events"},
+        {"role": "assistant", "content": "I checked your calendar for duplicate events."},
+    ]
+    assert should_auto_web_search("did you check all the events?", messages=cal_ctx) is False
+    assert should_auto_web_search("what about the one in January", messages=cal_ctx) is False
+
+    # Seed a read-only ICS calendar with 2 duplicate January events
+    save_calendar_source(
+        CalendarSource(name="google-ics", provider="ics", url="https://example.com/cal.ics"),
+        state_dir=tmp_path,
+    )
+    ics_dup = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+        "BEGIN:VEVENT\r\nUID:m1\r\nDTSTART:20270112T190000\r\nDTEND:20270112T200000\r\n"
+        "SUMMARY:Cita medica\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:m2\r\nDTSTART:20270112T190000\r\nDTEND:20270112T200000\r\n"
+        "SUMMARY:Cita medica\r\nEND:VEVENT\r\n"
+        "END:VCALENDAR\r\n"
+    )
+    import socket
+
+    fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+    class _Resp:
+        text = ics_dup
+
+        def raise_for_status(self) -> None:
+            return None
+
+    class _Client:
+        def __init__(self, *a: object, **kw: object) -> None:
+            pass
+
+        def __enter__(self) -> _Client:
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            return None
+
+        def get(self, url: str) -> _Resp:
+            return _Resp()
+
+    with patch.object(socket, "getaddrinfo", return_value=fake_dns), patch.object(
+        httpx, "Client", _Client
+    ):
+        res = merge_calendar_events(date_desc="all", state_dir=tmp_path)
+    assert res.ok is True
+    assert "Cita medica" in res.summary
+    assert "read-only" in res.summary.lower()
+    assert len(res.data["external_duplicate_groups"]) == 1
+
+
+def test_writable_google_calendar_update_and_merge_with_permission(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import socket
+
+    from nadia.tools.calendar_tools import merge_calendar_events, update_calendar_event
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    save_calendar_source(
+        CalendarSource(name="google", provider="google", calendar_id="primary"),
+        state_dir=tmp_path,
+    )
+    (tmp_path / "calendar_tokens.json").write_text(
+        json.dumps({"access_token": "tok-123", "expires_at": time.time() + 3600}),
+        encoding="utf-8",
+    )
+    calls: list[tuple[str, str]] = []
+
+    class _Resp:
+        def __init__(self, data: object = None) -> None:
+            self._data = data
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> object:
+            return self._data
+
+    class _Http:
+        def __init__(self, *a: object, **kw: object) -> None:
+            pass
+
+        def __enter__(self) -> _Http:
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            return None
+
+        def get(self, url: str, **kw: object) -> _Resp:
+            calls.append(("GET", url))
+            return _Resp(
+                {
+                    "items": [
+                        {
+                            "id": "g1",
+                            "summary": "Endocrinology",
+                            "start": {"dateTime": "2027-01-12T19:00:00Z"},
+                            "end": {"dateTime": "2027-01-12T19:15:00Z"},
+                        },
+                        {
+                            "id": "g2",
+                            "summary": "Endocrinology",
+                            "start": {"dateTime": "2027-01-12T19:00:00Z"},
+                            "end": {"dateTime": "2027-01-12T19:15:00Z"},
+                        },
+                    ]
+                }
+            )
+
+        def patch(self, url: str, **kw: object) -> _Resp:
+            calls.append(("PATCH", url))
+            return _Resp({"id": "g1"})
+
+        def delete(self, url: str, **kw: object) -> _Resp:
+            calls.append(("DELETE", url))
+            return _Resp({})
+
+    fake_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("142.250.185.46", 443))]
+    with patch.object(socket, "getaddrinfo", return_value=fake_dns), patch.object(
+        httpx, "Client", _Http
+    ):
+        # 1. Without permission -> no PATCH/DELETE; asks user to enable write permission
+        r_no = merge_calendar_events(
+            date_desc="all", state_dir=tmp_path, policy=ToolPolicy(allow_side_effects=False)
+        )
+        assert "Allow Connected Calendar Writes" in r_no.summary
+        assert not any(m in {"PATCH", "DELETE"} for m, _ in calls)
+        with pytest.raises(PermissionError):
+            update_calendar_event(
+                "Endocrinology",
+                title="Endocrinology Checkup",
+                state_dir=tmp_path,
+                policy=ToolPolicy(allow_side_effects=False),
+            )
+
+        # 2. With permission -> merges remotely via PATCH + DELETE and updates via PATCH
+        r_yes = merge_calendar_events(
+            date_desc="all", state_dir=tmp_path, policy=ToolPolicy(allow_side_effects=True)
+        )
+        assert r_yes.ok is True and r_yes.data["remote_merged_count"] == 2
+        assert any(m == "PATCH" for m, _ in calls)
+        assert any(m == "DELETE" for m, _ in calls)
+
+        r_upd = update_calendar_event(
+            "Endocrinology",
+            title="Endocrinology Follow-Up",
+            state_dir=tmp_path,
+            policy=ToolPolicy(allow_side_effects=True),
+        )
+        assert r_upd.ok is True and "google" in r_upd.summary
