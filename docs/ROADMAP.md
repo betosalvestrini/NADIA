@@ -125,6 +125,7 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [ ] **Declarative Service Connector Manifest & SDK:** allow users who already run self-hosted apps (e.g., **sure.am**, Firefly III, Mealie, n8n, or any REST/OpenAPI/MCP service) to register and integrate them into N.A.D.I.A. without modifying core code.
 - [ ] **Safe Interaction Guardrails:** scoped credentials/tokens via env or local keyring, explicit endpoint/action allowlists, read-only default with confirmation gates on writes/deletes, SSRF rules allowing explicitly trusted LAN hosts, and full audit logging in `tool_audit.jsonl`.
 - [ ] **Connector Setup Assistant:** guided in-chat & UI onboarding wizard (`Settings → Integrations → Add Service`) that validates connectivity, imports tool definitions as COLD lazy-loaded skills, and exposes optional widget cards.
+- [ ] **AI-Assisted Connector Creation Skill:** built-in skill letting N.A.D.I.A. inspect a service's OpenAPI spec, documentation, or example requests and draft a validated, least-privilege connector manifest (read-only defaults, allowlisted paths, scoped auth) for the user to review and approve before enabling.
 
 **Validation Gate**: Connect at least one external self-hosted service (e.g., `sure.am` or OpenAPI/MCP endpoint) purely via manifest/UI, perform a guarded read + confirmed write end-to-end, and confirm zero idle prompt/RAM bloat.
 
