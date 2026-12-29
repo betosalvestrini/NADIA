@@ -1960,3 +1960,64 @@ button:active { transform: scale(0.97); }
   .view-two-col { grid-template-columns: 1fr; }
   .dock-toggle-label { display: none; }
 }
+
+/* ---------- Connected Services, Recipes & Cloud Cards ---------- */
+.connector-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.connector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.connector-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.connector-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.connector-badges .mini-badge {
+  white-space: nowrap;
+}
+.connector-desc {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+  word-break: break-word;
+}
+.connector-key-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.connector-key-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.connector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.connector-actions .pill-btn {
+  white-space: nowrap;
+}

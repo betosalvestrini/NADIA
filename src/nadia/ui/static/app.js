@@ -1557,15 +1557,15 @@
       }
       items.forEach((c) => {
         const card = document.createElement("div");
-        card.className = "tool-row";
+        card.className = "connector-card";
         const top = document.createElement("div");
-        top.className = "tool-row-top";
+        top.className = "connector-head";
         const title = document.createElement("div");
-        title.className = "tool-name";
+        title.className = "connector-title";
         title.textContent = `${c.name} (${c.id})`;
         top.appendChild(title);
         const badges = document.createElement("div");
-        badges.className = "head-actions";
+        badges.className = "connector-badges";
         const mkBadge = (txt, cls) => {
           const s = document.createElement("span");
           s.className = `mini-badge ${cls}`;
@@ -1581,12 +1581,46 @@
         card.appendChild(top);
 
         const desc = document.createElement("div");
-        desc.className = "tool-desc";
+        desc.className = "connector-desc";
         desc.textContent = `${c.base_url || ""}${c.description ? " — " + c.description : ""}`;
         card.appendChild(desc);
 
+        // Inline API Key / Token row (stored locally 0600, never exposed back)
+        const keyRow = document.createElement("div");
+        keyRow.className = "connector-key-row";
+        const keyInp = document.createElement("input");
+        keyInp.type = "password";
+        keyInp.autocomplete = "off";
+        keyInp.placeholder = hasKey ? "Replace API key / token (0600 vault)…" : "Paste API key / token (stored 0600)…";
+        const keyBtn = document.createElement("button");
+        keyBtn.type = "button";
+        keyBtn.className = "pill-btn primary-soft";
+        keyBtn.textContent = hasKey ? "Update Key" : "Save Key";
+        keyBtn.addEventListener("click", async () => {
+          const val = (keyInp.value || "").trim();
+          if (!val) {
+            if ($("connStatus")) $("connStatus").textContent = `Paste a key/token for '${c.id}' first.`;
+            return;
+          }
+          const r = await fetch(`/nadia/ui/connectors/${encodeURIComponent(c.id)}/secret`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ secret_value: val }),
+          });
+          keyInp.value = "";
+          if ($("connStatus")) {
+            $("connStatus").textContent = r.ok
+              ? `Saved API key for '${c.id}' (stored locally 0600). Click Test to verify!`
+              : `Failed to save key for '${c.id}'.`;
+          }
+          await loadConnectors();
+        });
+        keyRow.appendChild(keyInp);
+        keyRow.appendChild(keyBtn);
+        card.appendChild(keyRow);
+
         const acts = document.createElement("div");
-        acts.className = "cal-btn-row";
+        acts.className = "connector-actions";
         const mkBtn = (txt, cls, fn) => {
           const b = document.createElement("button");
           b.type = "button";
@@ -2909,15 +2943,15 @@
       const items = data.recipes || [];
       if (!items.length) { box.innerHTML = "<p class='hint'>No saved recipes yet.</p>"; return; }
       items.forEach((r) => {
-        const card = document.createElement("div"); card.className = "tool-row";
-        const top = document.createElement("div"); top.className = "tool-row-top";
-        const t = document.createElement("div"); t.className = "tool-name";
+        const card = document.createElement("div"); card.className = "connector-card";
+        const top = document.createElement("div"); top.className = "connector-head";
+        const t = document.createElement("div"); t.className = "connector-title";
         t.textContent = `${r.title} (${r.servings} serv${r.prep_time ? " · " + r.prep_time : ""})`;
         top.appendChild(t); card.appendChild(top);
-        const desc = document.createElement("div"); desc.className = "tool-desc";
+        const desc = document.createElement("div"); desc.className = "connector-desc";
         desc.textContent = (r.ingredients || []).slice(0, 6).join(", ");
         card.appendChild(desc);
-        const acts = document.createElement("div"); acts.className = "cal-btn-row";
+        const acts = document.createElement("div"); acts.className = "connector-actions";
         const mkB = (txt, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = `pill-btn ${cls}`; b.textContent = txt; b.addEventListener("click", fn); return b; };
         acts.appendChild(mkB("2× Scale", "", async () => {
           const s = await (await fetch(`/nadia/ui/recipes/${encodeURIComponent(r.id)}/scale`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ servings: Number(r.servings || 1) * 2 }) })).json();
