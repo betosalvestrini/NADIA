@@ -179,6 +179,12 @@ def route_assistant_tool(
             _ha_target_text,
             flags=re.I,
         )
+        m_ha_split = re.search(
+            r"\b(?:turn|switch)\s+(.+?)\s+(on|off)(?:\s+please)?[?.!]*$",
+            _ha_target_text,
+            flags=re.I,
+        )
+        _ha_pair: tuple[str, str] | None = None
         if m_ha_act:
             verb_low = m_ha_act.group(1).lower()
             act = (
@@ -186,7 +192,36 @@ def route_assistant_tool(
                 if "on" in verb_low
                 else ("turn_off" if "off" in verb_low else "toggle")
             )
-            return ha_control_by_name(act, m_ha_act.group(2).strip(), policy=policy)
+            _ha_pair = (act, m_ha_act.group(2).strip())
+        elif m_ha_split:
+            act = "turn_on" if m_ha_split.group(2).lower() == "on" else "turn_off"
+            _ha_pair = (act, m_ha_split.group(1).strip())
+        if _ha_pair is not None:
+            act, target_str = _ha_pair
+            target_clean = re.sub(r"\bplease\b", "", target_str, flags=re.I).strip(" .,!?")
+            if target_clean.lower() in {"it", "them", "that", "that one", "this"} and messages:
+                resolved = ""
+                for msg in reversed(messages[:-1]):
+                    txt = str(msg.get("content") or "")
+                    if msg.get("role") == "assistant":
+                        m_eid = re.search(r"\(([a-z_]+\.[a-z0-9_]+)\)", txt)
+                        if m_eid:
+                            resolved = m_eid.group(1).split(".", 1)[-1].replace("_", " ")
+                            break
+                if not resolved:
+                    for msg in reversed(messages[:-1]):
+                        if msg.get("role") == "user":
+                            m_prev = re.search(
+                                r"\b(?:turn\s+(?:on|off)|switch\s+(?:on|off)|toggle)\s+(.+?)[?.!]*$",
+                                str(msg.get("content") or ""),
+                                flags=re.I,
+                            )
+                            if m_prev:
+                                resolved = m_prev.group(1).strip()
+                                break
+                if resolved:
+                    target_clean = resolved
+            return ha_control_by_name(act, target_clean, policy=policy)
         m_ha_status = re.search(
             r"\bis\s+(?:my|the)\s+(.+?)\s+(?:on|off)\b",
             _ha_target_text,

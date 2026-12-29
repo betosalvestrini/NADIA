@@ -200,11 +200,19 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
 
         with pytest.raises(PermissionError):
             ha_call_service(
-                "light", "turn_on", "light.desk", policy=ToolPolicy(allow_side_effects=False)
+                "light",
+                "turn_on",
+                "light.desk",
+                policy=ToolPolicy(allow_side_effects=False),
+                state_dir=tmp_path,
             )
 
         lock_res = ha_call_service(
-            "lock", "unlock", "lock.front_door", policy=ToolPolicy(allow_side_effects=True)
+            "lock",
+            "unlock",
+            "lock.front_door",
+            policy=ToolPolicy(allow_side_effects=True),
+            state_dir=tmp_path,
         )
         assert lock_res.ok is False and "[CONFIRMATION REQUIRED]" in lock_res.summary
 
@@ -258,6 +266,25 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
             state_dir=tmp_path,
         )
         assert lamp_res.ok is True and "light.lamp" in lamp_res.summary
+
+        # Split verb-object follow-up with pronoun resolution ("turn it off please")
+        from nadia.tools.assistant_tools import route_assistant_tool
+
+        monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+        follow_res = route_assistant_tool(
+            "turn it off please",
+            messages=[
+                {"role": "user", "content": "Can you turn on my lamp"},
+                {
+                    "role": "assistant",
+                    "content": "Turned on 'Lamp' (light.lamp) via Home Assistant.",
+                },
+                {"role": "user", "content": "turn it off please"},
+            ],
+            policy=ToolPolicy(allow_side_effects=False),
+        )
+        assert follow_res is not None and follow_res.ok is True
+        assert "Turned off" in follow_res.summary and "light.lamp" in follow_res.summary
     finally:
         httpd.shutdown()
         httpd.server_close()
