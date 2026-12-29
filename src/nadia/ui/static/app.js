@@ -1015,9 +1015,10 @@
     try {
       const data = await (await fetch("/nadia/ui/models")).json();
       if (data.active_model) { state.activeModel = data.active_model; if ($("quickModelLabel")) $("quickModelLabel").textContent = data.active_model; }
+      const hostTag = data.host_ram_gb ? `${data.count || 0} models compatible with ${data.host_ram_gb} GB (${data.host_ram_tier || ""}) host` : `${data.count || 0} compatible models`;
       noteEl.textContent = data.can_switch
-        ? `Active: ${data.active_model || "none"} · Click Switch to hot-swap any downloaded model.`
-        : `Active: ${data.active_model || "none"} · Restart with the shown command to switch.`;
+        ? `Active: ${data.active_model || "none"} · ${hostTag} · Click Switch to hot-swap.`
+        : `Active: ${data.active_model || "none"} · ${hostTag} · Restart with shown command to switch.`;
       box.innerHTML = "";
       (data.models || []).forEach((m) => {
         const row = document.createElement("div"); row.className = "tool-row";
@@ -1027,7 +1028,7 @@
         if (m.active) { const b = document.createElement("span"); b.className = "mini-badge ok"; b.textContent = "active"; title.appendChild(b); }
         else if (m.downloaded) { const b = document.createElement("span"); b.className = "mini-badge cold"; b.textContent = "ready"; title.appendChild(b); }
         const desc = document.createElement("div"); desc.className = "tool-row-desc";
-        desc.textContent = `${m.id} · ${m.backend} · ${m.active_ram_gb} GB RAM`;
+        desc.textContent = `${m.id} · ${m.backend} · ${m.active_ram_gb} GB RAM · ${m.status || "compatible"}`;
         main.appendChild(title); main.appendChild(desc);
         const actions = document.createElement("div"); actions.className = "tool-row-actions";
         if (m.active) { const b = document.createElement("span"); b.className = "pill"; b.textContent = "In use"; actions.appendChild(b); }
@@ -1921,6 +1922,20 @@
         makeCard(wid, "Tools", `${ts.hot} HOT · ${ts.cold} COLD`, `${ts.cold_loaded} cold loaded`, { span2: true, actionEl: actWrap });
       }
     });
+    if (Array.isArray(data.connector_widgets) && data.connector_widgets.length) {
+      data.connector_widgets.forEach((cw) => {
+        const card = document.createElement("div");
+        card.className = "widget-card";
+        card.dataset.widget = `connector_${cw.id}`;
+        const lbl = document.createElement("div"); lbl.className = "widget-label";
+        const lblTxt = document.createElement("span"); lblTxt.className = "widget-label-text"; lblTxt.textContent = cw.title || cw.id;
+        lbl.appendChild(lblTxt); card.appendChild(lbl);
+        const val = document.createElement("div"); val.className = "widget-value"; val.textContent = cw.value || "—";
+        card.appendChild(val);
+        if (cw.sub) { const s = document.createElement("div"); s.className = "widget-sub"; s.textContent = cw.sub; card.appendChild(s); }
+        dock.appendChild(card);
+      });
+    }
   };
 
   const pollWidgets = async (refreshWeather = false) => {

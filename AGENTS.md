@@ -100,10 +100,11 @@ nadia connectors enable sure
   - `nadia-custom-tools-and-widgets` — Create safe custom tools (`formula`/`http_get`/`text_template`) & smart dense grid widgets
   - `nadia-integrate-your-service` — 3-layer endpoint discovery & least-privilege self-hosted connector creation (`sure.am`, Firefly III, Mealie, n8n, OpenAPI)
 
-## Household Workspace UI Endpoints (`v0.5.0`)
+## Household Workspace UI Endpoints (`v0.6.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
-- `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry
+- `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + optional read-only `connector_widgets`
+- `GET /nadia/ui/models` — Hardware-aware model list (filters by host RAM tier/NPU rather than temporarily low free RAM)
 - `GET / POST / PUT / DELETE /nadia/ui/tasks` — Local tasks, reminders, shopping lists & notes (with floating editable/draggable/resizable modal)
 - `GET / POST / DELETE /nadia/ui/calendar/events` — Multi-provider calendar events (`Month`/`Week`/`Day`/`Schedule`)
 - `POST /nadia/ui/calendars/permission` — Live `Allow Connected Calendar Writes` toggle (`google` / `caldav`)

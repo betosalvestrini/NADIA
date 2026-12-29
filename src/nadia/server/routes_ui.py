@@ -14,7 +14,7 @@ import anyio
 import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
-from nadia_profiler import HardwareProfile
+from nadia_profiler import AcceleratorKind, HardwareProfile, RamTier
 from nadia_voice import (
     SherpaOnnxTts,
     SileroVadGatekeeper,
@@ -197,6 +197,7 @@ def register_ui_routes(
     cached_stt: dict[str, Any] = {"dir": None, "worker": None}
     cached_tts: dict[str, Any] = {"dir": None, "engine": None}
     weather_cache: dict[str, Any] = {"loc": "", "ts": 0.0, "data": None}
+    connector_widget_cache: dict[str, dict[str, Any]] = {}
     # Load persisted disabled_tools & custom tools into DEFAULT_TOOL_MANAGER once at boot.
     init_prefs = load_ui_prefs(nadia_home=nadia_home)
     DEFAULT_TOOL_MANAGER.set_disabled_tools(init_prefs.disabled_tools)
@@ -473,6 +474,54 @@ def register_ui_routes(
                 "cold": sum(1 for r in rows if r["temperature"] == "cold"),
                 "cold_loaded": sum(1 for r in rows if r["temperature"] == "cold" and r["loaded"]),
             }
+
+        # Optional read-only connector metric widget cards (Phase 7)
+        from nadia.connectors.runtime import _extract_dotted, execute_connector_action
+        from nadia.connectors.store import load_connectors
+
+        conn_cards: list[dict[str, Any]] = []
+        now_ts = time.monotonic()
+        for m in load_connectors():
+            if not (m.enabled and m.protocol == "rest" and m.widget and m.widget.enabled):
+                continue
+            if not m.widget.action_name:
+                continue
+            action = next(
+                (a for a in m.actions if a.name == m.widget.action_name and not a.is_write),
+                None,
+            )
+            if action is None:
+                continue
+            cached = connector_widget_cache.get(m.id)
+            if cached and (now_ts - float(cached.get("ts", 0.0))) < m.widget.refresh_s:
+                conn_cards.append(cached["card"])
+                continue
+            try:
+                res = await anyio.to_thread.run_sync(
+                    lambda mm=m, aa=action: execute_connector_action(mm, aa)
+                )
+                payload = res.data.get("result") if isinstance(res.data, dict) else res.data
+                val = _extract_dotted(payload, m.widget.value_path) if m.widget.value_path else None
+                sub = _extract_dotted(payload, m.widget.sub_path) if m.widget.sub_path else None
+                card = {
+                    "id": m.id,
+                    "title": m.widget.title or m.name,
+                    "value": str(val) if val is not None else (res.summary[:60] if res.ok else "—"),
+                    "sub": str(sub) if sub is not None else (m.name if res.ok else "Unavailable"),
+                    "ok": bool(res.ok),
+                }
+            except Exception as exc:
+                card = {
+                    "id": m.id,
+                    "title": m.widget.title or m.name,
+                    "value": "—",
+                    "sub": str(exc)[:60] or "Error",
+                    "ok": False,
+                }
+            connector_widget_cache[m.id] = {"ts": now_ts, "card": card}
+            conn_cards.append(card)
+        if conn_cards:
+            out["connector_widgets"] = conn_cards
 
         return out
 
@@ -830,13 +879,33 @@ def register_ui_routes(
 
     @app.get("/nadia/ui/models")
     async def ui_models_list() -> dict[str, Any]:
+        tier_rank = {RamTier.TIER_4GB: 0, RamTier.TIER_8GB: 1, RamTier.TIER_12_16GB: 2}
+        host_rank = tier_rank.get(host_profile.ram_tier, 0)
+        has_qnn_npu = any(
+            acc.kind == AcceleratorKind.SNAPDRAGON_NPU
+            or any(k in f"{acc.name} {acc.vendor}".lower() for k in ("qualcomm", "hexagon", "qnn"))
+            for acc in host_profile.accelerators
+        )
+
+        tel = telemetry_provider() if telemetry_provider is not None else {}
+        vm = psutil.virtual_memory()
+        active_rss = float(tel.get("backend_rss_gb") or 0.0)
+        switch_avail_gb = min(
+            round(host_profile.total_ram_gb * 0.85, 2),
+            round(vm.available / (1024**3) + active_rss, 2),
+        )
+        eval_profile = host_profile.model_copy(
+            update={"available_ram_gb": max(host_profile.available_ram_gb, switch_avail_gb)}
+        )
+
         cat = load_catalog()
-        recs = recommend_models(host_profile, catalog=cat, include_incompatible=False)
+        recs = recommend_models(eval_profile, catalog=cat, include_incompatible=True)
         active_id = None
         if runtime_ctx is not None and runtime_ctx.get("plan") is not None:
             active_id = runtime_ctx["plan"].model.id
         elif telemetry_provider is not None:
-            active_id = telemetry_provider().get("active_model")
+            active_id = tel.get("active_model")
+
         items: list[dict[str, Any]] = []
         for rec in recs:
             m = rec.model
@@ -846,6 +915,20 @@ def register_ui_routes(
                 if m.hf_filename == "*"
                 else target.is_file()
             )
+            # Filter strictly by host hardware capability (not temporarily occupied free RAM).
+            if tier_rank.get(m.min_tier, 2) > host_rank:
+                continue
+            if m.active_ram_gb > host_profile.total_ram_gb * 0.70:
+                continue
+            if m.requires_moe_streaming and host_profile.ram_tier == RamTier.TIER_4GB:
+                continue
+            if m.preferred_backend == "qnn" and not has_qnn_npu:
+                continue
+            if not downloaded and m.disk_gb > host_profile.free_disk_gb:
+                continue
+            ui_status = rec.status.value
+            if ui_status == "incompatible":
+                ui_status = "tight"
             items.append(
                 {
                     "id": m.id,
@@ -853,7 +936,8 @@ def register_ui_routes(
                     "backend": rec.recommended_backend,
                     "disk_gb": m.disk_gb,
                     "active_ram_gb": m.active_ram_gb,
-                    "status": rec.status.value,
+                    "min_tier": m.min_tier.value,
+                    "status": ui_status,
                     "downloaded": downloaded,
                     "active": m.id == active_id,
                     "can_switch": model_switcher is not None,
@@ -862,6 +946,8 @@ def register_ui_routes(
             )
         items.sort(key=lambda x: (not x["active"], not x["downloaded"], x["active_ram_gb"]))
         return {
+            "host_ram_gb": host_profile.total_ram_gb,
+            "host_ram_tier": host_profile.ram_tier.value,
             "count": len(items),
             "active_model": active_id,
             "can_switch": model_switcher is not None,

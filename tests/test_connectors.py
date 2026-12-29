@@ -20,6 +20,7 @@ from nadia.connectors.schema import (
     ConnectorAction,
     ConnectorAuth,
     ConnectorParam,
+    ConnectorWidgetSpec,
     ServiceConnectorManifest,
 )
 from nadia.connectors.store import (
@@ -391,3 +392,57 @@ async def test_gateway_routes_and_cli(tmp_path, monkeypatch) -> None:
     assert runner.invoke(cli_app, ["connectors", "enable", "sure"]).exit_code == 0
     assert runner.invoke(cli_app, ["connectors", "disable", "sure"]).exit_code == 0
     assert runner.invoke(cli_app, ["connectors", "remove", "sure"]).exit_code == 0
+
+
+@pytest.mark.anyio
+async def test_connector_widget_card_in_ui_widgets(tmp_path, monkeypatch) -> None:
+    from nadia.server.app import create_app
+
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    monkeypatch.delenv("SURE_WIDGET_KEY", raising=False)
+
+    with _SureMockServer() as srv:
+        manifest = ServiceConnectorManifest(
+            id="sure",
+            name="Sure",
+            base_url=srv.base_url,
+            allow_lan=True,
+            enabled=True,
+            auth=ConnectorAuth(
+                kind="header_env",
+                header_name="X-Api-Key",
+                secret_env="SURE_WIDGET_KEY",
+            ),
+            actions=[
+                ConnectorAction(
+                    name="list_accounts",
+                    method="GET",
+                    path="/api/v1/accounts",
+                    description="List accounts",
+                )
+            ],
+            widget=ConnectorWidgetSpec(
+                enabled=True,
+                action_name="list_accounts",
+                title="Sure Accounts",
+                value_path="accounts.0.name",
+                refresh_s=60,
+            ),
+        )
+        save_connector(manifest, state_dir=tmp_path)
+        set_connector_secret("sure", srv.API_KEY, state_dir=tmp_path)
+
+        app = create_app(upstream_url="http://127.0.0.1:18081")
+        routes = {
+            (next(iter(r.methods)), r.path): r.endpoint
+            for r in app.routes
+            if hasattr(r, "path")
+        }
+        payload = await routes[("GET", "/nadia/ui/widgets")]()
+        cards = payload.get("connector_widgets") or []
+        assert len(cards) == 1
+        assert cards[0]["id"] == "sure"
+        assert cards[0]["title"] == "Sure Accounts"
+        assert cards[0]["value"] == "Checking"
+        assert cards[0]["ok"] is True

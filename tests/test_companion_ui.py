@@ -712,3 +712,68 @@ def test_smart_dense_widget_grid_and_skills(tmp_path: Path, monkeypatch) -> None
         / "SKILL.md"
     )
     assert skill_path.is_file() and skill_path.stat().st_size > 200
+
+
+def test_ui_models_filters_by_host_hardware_not_low_live_ram(tmp_path: Path, monkeypatch) -> None:
+    from nadia_profiler import (
+        AcceleratorInfo,
+        AcceleratorKind,
+        RamTier,
+        StorageClass,
+        probe_hardware,
+    )
+
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+
+    base = probe_hardware()
+    qnn_16gb = base.model_copy(
+        update={
+            "total_ram_gb": 15.6,
+            "available_ram_gb": 2.5,  # temporarily low while a model + browser are open
+            "ram_tier": RamTier.TIER_12_16GB,
+            "free_disk_gb": 25.0,
+            "storage_class": StorageClass.NVME,
+            "accelerators": [
+                AcceleratorInfo(
+                    name="Qualcomm Hexagon NPU",
+                    vendor="Qualcomm",
+                    kind=AcceleratorKind.SNAPDRAGON_NPU,
+                )
+            ],
+        }
+    )
+    from fastapi import FastAPI
+
+    from nadia.server.routes_ui import register_ui_routes
+
+    app_16 = FastAPI()
+    register_ui_routes(app_16, host_profile=qnn_16gb, nadia_home=tmp_path)
+    data_16 = TestClient(app_16).get("/nadia/ui/models").json()
+    ids_16 = {m["id"] for m in data_16["models"]}
+    assert data_16["host_ram_tier"] == "16gb"
+    assert "gemma-4-e4b" in ids_16
+    assert "olmoe-1b-7b-q4" in ids_16
+    assert "qwen3-8b-q4" in ids_16
+    assert "qwen3-30b-a3b-q2" in ids_16
+    assert "qwen2.5-1.5b-qnn" in ids_16
+
+    cpu_4gb = base.model_copy(
+        update={
+            "total_ram_gb": 4.0,
+            "available_ram_gb": 2.2,
+            "ram_tier": RamTier.TIER_4GB,
+            "free_disk_gb": 25.0,
+            "storage_class": StorageClass.NVME,
+            "accelerators": [],
+        }
+    )
+    app_4 = FastAPI()
+    register_ui_routes(app_4, host_profile=cpu_4gb, nadia_home=tmp_path)
+    data_4 = TestClient(app_4).get("/nadia/ui/models").json()
+    ids_4 = {m["id"] for m in data_4["models"]}
+    assert data_4["host_ram_tier"] == "4gb"
+    assert "gemma-4-e4b" not in ids_4
+    assert "qwen3-8b-q4" not in ids_4
+    assert "qwen3-30b-a3b-q2" not in ids_4
+    assert "qwen2.5-1.5b-qnn" not in ids_4

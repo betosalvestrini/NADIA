@@ -120,12 +120,13 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Pool two or more 4-8 GB legacy nodes over LAN for larger models; verify zero collapse on custom QAT-distilled checkpoints.
 
-## Phase 7: "Integrate Your Service" — Open Self-Hosted Connector Platform (`IMPLEMENTED & VERIFIED`)
+## Phase 7: "Integrate Your Service" — Open Self-Hosted Connector Platform (`PASSED — Released v0.6.0`)
 
 - [x] **Declarative Service Connector Manifest & SDK:** allow users who already run self-hosted apps (e.g., **sure.am**, Firefly III, Mealie, n8n, or any REST/OpenAPI/MCP service) to register and integrate them into N.A.D.I.A. without modifying core code (`src/nadia/connectors/`).
 - [x] **Safe Interaction Guardrails:** scoped credentials/tokens via env vars or restricted `0600` local `~/.nadia/connector_secrets.json` vault, explicit endpoint/action allowlists, read-only default with `[CONFIRMATION REQUIRED]` gates on destructive writes/deletes, pinned-origin SSRF rules allowing explicitly trusted LAN hosts (while permanently blocking `169.254.0.0/16`, `fe80::/10`, `0.0.0.0`), `256 KB` cap, `follow_redirects=False`, secret scrubbing, and full audit logging in `tool_audit.jsonl`.
-- [x] **Connector Setup Assistant:** guided UI onboarding (`Settings → Integrations → Connected Services`) & CLI (`nadia connectors`) that validates connectivity, imports tool definitions as COLD lazy-loaded skills (`0` idle prompt tokens), and exposes live Enable/Disable & Read/Write pill toggles.
+- [x] **Connector Setup Assistant & Optional Widget Cards:** guided UI onboarding (`Settings → Integrations → Connected Services`) & CLI (`nadia connectors`) that validates connectivity, imports tool definitions as COLD lazy-loaded skills (`0` idle prompt tokens), exposes live Enable/Disable & Read/Write pill toggles, and renders optional read-only connector metric widget cards inside `GET /nadia/ui/widgets`.
 - [x] **AI-Assisted Connector Creation & Endpoint Discovery Skill:** built-in COLD skill (`discover_and_draft_connector`) and `.agents/skills/nadia-integrate-your-service/SKILL.md` performing 3-layer endpoint discovery (live OpenAPI probe → upstream/GitHub OpenAPI spec → safe read-only `GET` verification) and drafting a validated, least-privilege connector manifest for user review before enabling.
+- [x] **Hardware-Aware UI Model List (`v0.6.0`):** `GET /nadia/ui/models` now filters strictly by host hardware capability (RAM tier, physical RAM headroom, MoE floor, NPU presence, disk for undownloaded models) rather than temporarily low instantaneous free RAM while another model is running.
 
 **Validation Gate**: Connect at least one external self-hosted service (e.g., `sure.am` or OpenAPI/MCP endpoint) purely via manifest/UI, perform a guarded read + confirmed write end-to-end, and confirm zero idle prompt/RAM bloat *(**VERIFIED**: live 3-layer discovery against `sure.am` at `http://192.168.1.48:3002`, mock Sure v1 E2E read/write/delete confirmation + secret scrubbing + Hot/Cold lifecycle tests passing in `tests/test_connectors.py`).*
 
