@@ -207,6 +207,38 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
         )
         assert ok_res.ok is True
         assert secret not in json.dumps(ok_res.data)
+
+        # Natural-language control via connector draft/enabled/allow_writes flags
+        from nadia.connectors.schema import ConnectorAuth, ServiceConnectorManifest
+        from nadia.connectors.store import save_connector, set_connector_secret
+        from nadia.tools.homeassistant_tools import ha_control_by_name
+
+        monkeypatch.delenv("HA_URL", raising=False)
+        monkeypatch.delenv("HA_TOKEN", raising=False)
+        ha_conn = ServiceConnectorManifest(
+            id="homeassistant",
+            name="Home Assistant",
+            base_url=f"http://127.0.0.1:{port}",
+            allow_lan=True,
+            allow_writes=True,
+            enabled=False,
+            auth=ConnectorAuth(
+                kind="bearer_env", secret_env="HA_TOKEN", secret_key="homeassistant"
+            ),
+        )
+        save_connector(ha_conn, state_dir=tmp_path)
+        set_connector_secret("homeassistant", secret, state_dir=tmp_path)
+        draft_res = ha_control_by_name("turn_on", "my desk", state_dir=tmp_path)
+        assert draft_res.ok is False and "Draft" in draft_res.summary
+
+        save_connector(ha_conn.model_copy(update={"enabled": True}), state_dir=tmp_path)
+        live_res = ha_control_by_name(
+            "turn_on",
+            "my desk",
+            policy=ToolPolicy(allow_side_effects=False),
+            state_dir=tmp_path,
+        )
+        assert live_res.ok is True and "Turned on" in live_res.summary
     finally:
         httpd.shutdown()
         httpd.server_close()

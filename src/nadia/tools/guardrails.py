@@ -225,7 +225,10 @@ def execute_guarded_tool(
             tool=clean_name, ok=False, summary=f"[DISABLED] {reason}", data={"disabled": True}
         )
 
-    is_connector = lazy_spec.module_path == "nadia.connectors.runtime"
+    is_connector = lazy_spec.module_path in {
+        "nadia.connectors.runtime",
+        "nadia.tools.homeassistant_tools",
+    }
     if (
         lazy_spec.risk_tier == ToolRiskTier.SIDE_EFFECT
         and not pol.allow_side_effects

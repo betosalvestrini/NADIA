@@ -471,7 +471,10 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             attr_name="ha_list_entities",
             signature="ha_list_entities(domain: str = '')",
             description="List Home Assistant smart home entities (optional domain filter).",
-            keywords=["home assistant", "smart home", "lights", "sensors", "entities"],
+            keywords=[
+                "home assistant", "homeassistant", "smart home", "lights", "light",
+                "lamp", "sensors", "entities",
+            ],
             idle_ttl_s=90.0,
         ),
         LazyToolSpec(
@@ -495,7 +498,10 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
                 "ha_call_service(domain: str, service: str, entity_id: str, data_json: str = '')"
             ),
             description="Control a Home Assistant entity (requires opt-in & lock/alarm confirm).",
-            keywords=["turn on", "turn off", "lights", "home assistant", "scene", "climate"],
+            keywords=[
+                "turn on", "turn off", "lights", "light", "lamp", "bulb",
+                "switch", "plug", "home assistant", "homeassistant", "scene", "climate",
+            ],
             idle_ttl_s=90.0,
         ),
         LazyToolSpec(

@@ -141,6 +141,60 @@ def route_assistant_tool(
             policy=policy,
         )
 
+    # 0a2. Smart Home / Home Assistant deterministic control (only when configured)
+    _ha_url_env = ""
+    try:
+        import os
+
+        _ha_url_env = os.environ.get("HA_URL", "").strip()
+    except Exception:
+        _ha_url_env = ""
+    _has_ha_conn = bool(_ha_url_env)
+    if not _has_ha_conn:
+        try:
+            from nadia.connectors.store import get_connector
+
+            _has_ha_conn = get_connector("homeassistant") is not None
+        except Exception:
+            _has_ha_conn = False
+    if _has_ha_conn:
+        from nadia.tools.homeassistant_tools import ha_control_by_name, ha_list_entities
+
+        _ha_target_text = raw
+        if "homeassistant" in low or "home assistant" in low:
+            if re.search(
+                r"\b(list|show|what|which)\b.*\b(lights?|devices?|entities|lamps?)\b", low
+            ):
+                return ha_list_entities()
+            if messages:
+                prev_users = [
+                    str(m.get("content") or "")
+                    for m in messages[:-1]
+                    if m.get("role") == "user"
+                ]
+                if prev_users:
+                    _ha_target_text = prev_users[-1]
+        m_ha_act = re.search(
+            r"\b(turn\s+on|turn\s+off|switch\s+on|switch\s+off|toggle)\s+(.+?)[?.!]*$",
+            _ha_target_text,
+            flags=re.I,
+        )
+        if m_ha_act:
+            verb_low = m_ha_act.group(1).lower()
+            act = (
+                "turn_on"
+                if "on" in verb_low
+                else ("turn_off" if "off" in verb_low else "toggle")
+            )
+            return ha_control_by_name(act, m_ha_act.group(2).strip(), policy=policy)
+        m_ha_status = re.search(
+            r"\bis\s+(?:my|the)\s+(.+?)\s+(?:on|off)\b",
+            _ha_target_text,
+            flags=re.I,
+        )
+        if m_ha_status:
+            return ha_control_by_name("status", m_ha_status.group(1).strip(), policy=policy)
+
     # 0a2. Integration / connector setup guidance (MUST run before m_cal_add!)
     if _CONNECT_INTENT_RE.search(low) or _HAS_CONNECTOR_RE.search(low):
         from nadia.tools.daily_skills import integration_setup_guide

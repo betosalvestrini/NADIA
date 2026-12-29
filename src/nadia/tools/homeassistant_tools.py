@@ -16,6 +16,29 @@ from nadia.tools.personal_tools import ToolExecutionResult
 from nadia.tools.sandbox_tools import ToolPolicy, validate_connector_url
 
 _SENSITIVE_DOMAINS = {"lock", "alarm_control_panel", "cover"}
+_CONTROLLABLE_DOMAINS = {
+    "light",
+    "switch",
+    "fan",
+    "media_player",
+    "climate",
+    "scene",
+    "script",
+    "cover",
+    "lock",
+    "input_boolean",
+}
+_FILLER_WORDS = {"my", "the", "a", "an", "please", "in", "on", "at", "home", "assistant"}
+
+
+def _ha_connector_state(state_dir: Path | None = None) -> tuple[bool, bool, str]:
+    """Return (configured_as_connector, enabled, allow_writes, url)."""
+    from nadia.connectors.store import get_connector
+
+    conn = get_connector("homeassistant", state_dir=state_dir)
+    if conn is None:
+        return False, False, ""
+    return bool(conn.enabled), bool(conn.allow_writes), conn.base_url.rstrip("/")
 
 
 def _ha_config(state_dir: Path | None = None) -> tuple[str, str]:
@@ -142,9 +165,12 @@ def ha_call_service(
             ok=False,
             summary="Provide domain, service, and entity_id (e.g., light, turn_on, light.desk).",
         )
-    if not pol.allow_side_effects:
+    conn_enabled, conn_allow_writes, _conn_url = _ha_connector_state(state_dir)
+    writes_allowed = pol.allow_side_effects or (conn_enabled and conn_allow_writes)
+    if not writes_allowed:
         raise PermissionError(
-            "Home Assistant service call blocked: enable --allow-side-effects first."
+            "Home Assistant service call blocked: enable 'Writes On' and 'Enable' on the "
+            "Home Assistant card in Settings -> Integrations (or pass --allow-side-effects)."
         )
     if dom in _SENSITIVE_DOMAINS and not confirmed:
         return ToolExecutionResult(
@@ -182,4 +208,118 @@ def ha_call_service(
         ok=True,
         summary=f"Executed {dom}.{svc} on {eid}.",
         data={"status_code": code, "result": data},
+    )
+
+
+def ha_control_by_name(
+    action: str,
+    target_name: str,
+    *,
+    confirmed: bool = False,
+    policy: ToolPolicy | None = None,
+    state_dir: Path | None = None,
+) -> ToolExecutionResult:
+    """Fuzzy-match a Home Assistant device by friendly name and control or query it."""
+    import re
+
+    env_url = os.environ.get("HA_URL", "").strip().rstrip("/")
+    conn_enabled, conn_allow_writes, conn_url = _ha_connector_state(state_dir)
+    if not env_url and not conn_url:
+        return ToolExecutionResult(
+            tool="ha_control_by_name",
+            ok=False,
+            summary=(
+                "Home Assistant is not configured yet. Connect it under "
+                "Settings -> Integrations -> Connected Services."
+            ),
+        )
+    if not env_url and not conn_enabled:
+        return ToolExecutionResult(
+            tool="ha_control_by_name",
+            ok=False,
+            summary=(
+                f"Home Assistant is saved at {conn_url} but still in Draft mode (disabled). "
+                "Click 'Enable' on the Home Assistant card in "
+                "Settings -> Integrations -> Connected Services."
+            ),
+        )
+
+    listed = ha_list_entities(state_dir=state_dir)
+    if not listed.ok:
+        return listed
+    entities: list[dict[str, Any]] = list(listed.data.get("entities") or [])
+    raw_target = re.sub(r"[^a-z0-9\s]+", " ", target_name.lower()).strip()
+    tokens = [t for t in raw_target.split() if t and t not in _FILLER_WORDS]
+    query_str = " ".join(tokens)
+
+    scored: list[tuple[int, dict[str, Any]]] = []
+    for ent in entities:
+        eid = str(ent.get("entity_id") or "")
+        dom = eid.split(".", 1)[0] if "." in eid else ""
+        fname = str(ent.get("name") or "").lower()
+        hay = f"{fname} {eid.replace('_', ' ').replace('.', ' ')}".lower()
+        score = 0
+        if dom in _CONTROLLABLE_DOMAINS:
+            score += 2
+        if query_str and query_str in hay:
+            score += 10
+        score += sum(3 for tok in tokens if tok in hay)
+        if score >= 3:
+            scored.append((score, ent))
+
+    scored.sort(key=lambda item: (-item[0], str(item[1].get("name") or "")))
+    if not scored:
+        avail = [
+            f"{e.get('name')} ({e.get('entity_id')})"
+            for e in entities
+            if str(e.get("entity_id", "")).split(".", 1)[0] in _CONTROLLABLE_DOMAINS
+        ][:8]
+        hint = ", ".join(avail) if avail else "no controllable entities found"
+        return ToolExecutionResult(
+            tool="ha_control_by_name",
+            ok=False,
+            summary=(
+                f"Could not find a Home Assistant device matching '{target_name}'. "
+                f"Available: {hint}."
+            ),
+            data={"available": avail},
+        )
+
+    best = scored[0][1]
+    eid = str(best["entity_id"])
+    fname = str(best.get("name") or eid)
+    dom = eid.split(".", 1)[0]
+    if action == "status":
+        return ToolExecutionResult(
+            tool="ha_control_by_name",
+            ok=True,
+            summary=f"'{fname}' ({eid}) is currently '{best.get('state')}' in Home Assistant.",
+            data={"entity": best},
+        )
+
+    if action not in {"turn_on", "turn_off", "toggle"}:
+        action = "toggle"
+    try:
+        res = ha_call_service(
+            dom,
+            action,
+            eid,
+            confirmed=confirmed,
+            policy=policy,
+            state_dir=state_dir,
+        )
+    except PermissionError as exc:
+        return ToolExecutionResult(
+            tool="ha_control_by_name",
+            ok=False,
+            summary=str(exc),
+        )
+    if not res.ok:
+        return res
+    verb = {"turn_on": "Turned on", "turn_off": "Turned off", "toggle": "Toggled"}[action]
+    return ToolExecutionResult(
+        tool="ha_control_by_name",
+        ok=True,
+        summary=f"{verb} '{fname}' ({eid}) via Home Assistant.",
+        data={"entity": best, "service": f"{dom}.{action}"},
     )
