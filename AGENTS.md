@@ -89,6 +89,7 @@ nadia bench-ctx gemma-4-e2b
 ## Repository Docs & Skills
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Reproducible real-world benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
+- [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md) — Deep dive into where all N.A.D.I.A. speed and memory gains come from (and honest trade-offs)
 - [docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md) — 20-case Golden Assistant Dataset & Hot/Cold tool calling (`81.5%` smaller prompt, `7` models `20/20`!)
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Five-phase roadmap including the **Animated Customizable Mascot** (default: pixel-art Shiba Inu)
 - [docs/reviews/README.md](docs/reviews/README.md) — External architecture & code review tracker

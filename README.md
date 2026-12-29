@@ -219,7 +219,7 @@ nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 
 ## Measured Benchmarks (`v0.7.1-opt` — 14 Models vs. Ollama `0.40.26` & Raw `llama.cpp`, Snapdragon X Plus)
 
-Measured with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 131K`)** comparing **Raw `llama.cpp` (default)** vs. **Ollama `0.40.26` (`4K` default)** vs. **N.A.D.I.A. Headless** vs. **Lite UI + Tools** vs. **Full UI + Tools**. See [docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md) for the full report and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_full_comparison.json).
+Measured with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 131K`)** comparing **Raw `llama.cpp` (default)** vs. **Ollama `0.40.26` (`4K` default)** vs. **N.A.D.I.A. Headless** vs. **Lite UI + Tools** vs. **Full UI + Tools**. See [docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md) for the full report, [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md) for **where all the performance gains come from**, and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_full_comparison.json).
 
 | Model | Auto Ctx / KV | Raw `llama.cpp` | Ollama `0.40.26` | Headless | Lite UI | Full UI | vs. Ollama | vs. Raw | Live QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
