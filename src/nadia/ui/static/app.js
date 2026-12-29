@@ -12,6 +12,10 @@
   if ($("heroMascotCanvas")) mascot.addMirror($("heroMascotCanvas"));
   if ($("miniMascotCanvas")) mascot.addMirror($("miniMascotCanvas"));
   if ($("floatMascotCanvas")) mascot.addMirror($("floatMascotCanvas"));
+  if ($("customizeMascotCanvas")) {
+    mascot.addMirror($("customizeMascotCanvas"));
+    $("customizeMascotCanvas").addEventListener("click", () => petMascot());
+  }
   mascot.start();
 
   const WIDGET_GROUPS = ["System & Performance", "Weather & Time", "Productivity & Schedule"];
@@ -2321,7 +2325,9 @@
     if (qp.get("view")) switchView(qp.get("view"));
     if (qp.get("quickchat") === "1" && state.activeView !== "chat") toggleFloatingChat();
     if (qp.get("settings")) openSettings(qp.get("settings"));
+    if (qp.get("customize") === "1") openCustomize();
     if (qp.get("ask")) sendMessage(qp.get("ask"));
+    renderCustomizePickers();
   };
 
   // --- Floating Quick-Chat Window (Non-Chat Tabs) ---
@@ -2875,7 +2881,100 @@
   if ($("heroMascotCanvas")) $("heroMascotCanvas").addEventListener("click", petMascot);
 
   // Drawers
-  const openCustomize = () => { closeAllDrawers(); $("drawer").classList.remove("hidden"); $("drawerBackdrop").classList.remove("hidden"); };
+  const syncCustomizeHeader = () => {
+    const pName = ($("inpPersonaName") && $("inpPersonaName").value.trim()) || "Mochi";
+    const tObj = state.themes.find((t) => t.id === $("selTheme").value);
+    const mObj = state.mascots.find((m) => m.id === $("selMascot").value);
+    if ($("customizePreviewName")) $("customizePreviewName").textContent = pName;
+    if ($("customizePreviewSub")) {
+      const parts = [];
+      if (mObj) parts.push(mObj.name);
+      if (tObj) parts.push(tObj.name);
+      $("customizePreviewSub").textContent = parts.join(" · ") || "Companion";
+    }
+  };
+
+  const renderCustomizePickers = () => {
+    const mGrid = $("mascotPickerGrid");
+    if (mGrid) {
+      mGrid.innerHTML = "";
+      const curM = $("selMascot").value;
+      state.mascots.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "picker-tile";
+        btn.dataset.mascotId = m.id;
+        btn.setAttribute("aria-pressed", String(m.id === curM));
+        const lbl = document.createElement("span");
+        lbl.className = "picker-tile-label";
+        lbl.textContent = m.builtin ? m.name : `${m.name} (custom)`;
+        btn.appendChild(lbl);
+        btn.addEventListener("click", () => {
+          $("selMascot").value = m.id;
+          $("selMascot").dispatchEvent(new Event("change"));
+        });
+        mGrid.appendChild(btn);
+      });
+    }
+
+    const tGrid = $("themePickerGrid");
+    if (tGrid) {
+      tGrid.innerHTML = "";
+      const curT = $("selTheme").value;
+      state.themes.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "picker-tile";
+        btn.dataset.themeId = t.id;
+        btn.setAttribute("aria-pressed", String(t.id === curT));
+        const sw = document.createElement("span");
+        sw.className = "theme-swatches";
+        [t.bg, t.panel, t.accent].forEach((c) => {
+          const dot = document.createElement("span");
+          dot.className = "theme-dot";
+          dot.style.background = c || "transparent";
+          sw.appendChild(dot);
+        });
+        const lbl = document.createElement("span");
+        lbl.className = "picker-tile-label";
+        lbl.textContent = t.name;
+        btn.appendChild(sw);
+        btn.appendChild(lbl);
+        btn.addEventListener("click", () => {
+          $("selTheme").value = t.id;
+          $("selTheme").dispatchEvent(new Event("change"));
+        });
+        tGrid.appendChild(btn);
+      });
+    }
+
+    const aGrid = $("accessoryPickerGrid");
+    if (aGrid) {
+      aGrid.innerHTML = "";
+      const curA = $("selAccessory").value;
+      state.accessories.forEach((a) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mini-btn";
+        btn.dataset.accId = a.id;
+        btn.setAttribute("aria-pressed", String(a.id === curA));
+        btn.textContent = a.name;
+        btn.addEventListener("click", () => {
+          $("selAccessory").value = a.id;
+          $("selAccessory").dispatchEvent(new Event("change"));
+        });
+        aGrid.appendChild(btn);
+      });
+    }
+    syncCustomizeHeader();
+  };
+
+  const openCustomize = () => {
+    closeAllDrawers();
+    renderCustomizePickers();
+    $("drawer").classList.remove("hidden");
+    $("drawerBackdrop").classList.remove("hidden");
+  };
   $("btnCustomize").addEventListener("click", openCustomize);
   $("btnCustomizeDock").addEventListener("click", openCustomize);
   $("btnCloseDrawer").addEventListener("click", closeAllDrawers);
@@ -2942,9 +3041,11 @@
       if (meta.default_theme) { $("selTheme").value = meta.default_theme; applyTheme(meta.default_theme); }
       if (meta.persona_name) { $("inpPersonaName").value = meta.persona_name; setPersonaName(meta.persona_name); }
     }
+    renderCustomizePickers();
   });
-  $("selTheme").addEventListener("change", () => applyTheme($("selTheme").value));
-  $("selAccessory").addEventListener("change", () => mascot.setAccessory($("selAccessory").value));
+  $("selTheme").addEventListener("change", () => { applyTheme($("selTheme").value); renderCustomizePickers(); });
+  $("selAccessory").addEventListener("change", () => { mascot.setAccessory($("selAccessory").value); renderCustomizePickers(); });
+  $("inpPersonaName").addEventListener("input", syncCustomizeHeader);
   $("btnSavePrefs").addEventListener("click", savePrefs);
 
   $("btnAddCal").addEventListener("click", async () => {
@@ -3143,7 +3244,11 @@
     } catch (_) { box.innerHTML = "<p class='hint'>Could not load cloud providers.</p>"; }
   };
 
-  $("statePreviewRow").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.previewing = true; setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`); }));
+  $("statePreviewRow").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    state.previewing = true;
+    $("statePreviewRow").querySelectorAll("button").forEach((x) => setPressed(x, x === b));
+    setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`);
+  }));
 
   if ($("householdSubTabs")) {
     $("householdSubTabs").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {

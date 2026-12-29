@@ -903,66 +903,96 @@
     </div>
   </aside>
 
-  <!-- Customize Mascot, Theme & Persona Drawer -->
-  <aside class="drawer hidden" id="drawer" aria-label="Customize companion">
-    <div class="drawer-head">
-      <h2>Customize Companion</h2>
-      <button type="button" id="btnCloseDrawer" class="icon-btn">✕</button>
+  <!-- Customize Mascot, Theme & Persona Modal -->
+  <aside class="drawer settings-modal customize-modal hidden" id="drawer" aria-label="Customize companion">
+    <div class="drawer-head settings-modal-head">
+      <div class="settings-title-wrap">
+        <h2>Customize Companion</h2>
+        <p class="settings-subtitle">Mascot pack, live animation preview, color theme &amp; persona</p>
+      </div>
+      <button type="button" id="btnCloseDrawer" class="icon-btn" aria-label="Close customize">✕</button>
     </div>
 
-    <div class="drawer-body">
-      <div class="section-label">Mascot &amp; Style</div>
-      <label class="field">
-        <span>Mascot Pack</span>
-        <select id="selMascot"></select>
-      </label>
+    <div class="customize-shell">
+      <div class="customize-stage">
+        <div class="customize-canvas-box">
+          <canvas id="customizeMascotCanvas" width="160" height="160" title="Click to pet"></canvas>
+          <div class="customize-preview-name" id="customizePreviewName">Mochi</div>
+          <div class="customize-preview-sub" id="customizePreviewSub">Pumpkin Spice Mochi</div>
+        </div>
 
-      <label class="field">
-        <span>Theme Palette</span>
-        <select id="selTheme"></select>
-      </label>
+        <div class="customize-stage-section">
+          <div class="settings-card-head">
+            <span>Preview Animation</span>
+          </div>
+          <div class="picker-pills" id="statePreviewRow">
+            <button type="button" class="mini-btn" data-state="idle" aria-pressed="true">idle</button>
+            <button type="button" class="mini-btn" data-state="listening" aria-pressed="false">listening</button>
+            <button type="button" class="mini-btn" data-state="thinking" aria-pressed="false">thinking</button>
+            <button type="button" class="mini-btn" data-state="searching" aria-pressed="false">searching</button>
+            <button type="button" class="mini-btn" data-state="speaking" aria-pressed="false">speaking</button>
+            <button type="button" class="mini-btn" data-state="sleep" aria-pressed="false">sleep</button>
+          </div>
+        </div>
 
-      <label class="field">
-        <span>Accessory Overlay</span>
-        <select id="selAccessory"></select>
-      </label>
-
-      <label class="field">
-        <span>Persona Name</span>
-        <input type="text" id="inpPersonaName" maxlength="32" />
-      </label>
-
-      <label class="field">
-        <span>Persona Flavor (optional prompt add-on)</span>
-        <textarea id="inpPersonaAddon" rows="2" placeholder="e.g., Be warm, concise, and cheerful."></textarea>
-      </label>
-
-      <label class="field">
-        <span>Sleep After Idle (seconds)</span>
-        <input type="number" id="inpSleep" min="15" max="3600" step="15" />
-      </label>
-
-      <div class="field">
-        <span>Preview Animation State</span>
-        <div class="state-preview-row" id="statePreviewRow">
-          <button type="button" class="mini-btn" data-state="idle">idle</button>
-          <button type="button" class="mini-btn" data-state="listening">listening</button>
-          <button type="button" class="mini-btn" data-state="thinking">thinking</button>
-          <button type="button" class="mini-btn" data-state="searching">searching</button>
-          <button type="button" class="mini-btn" data-state="speaking">speaking</button>
-          <button type="button" class="mini-btn" data-state="sleep">sleep</button>
+        <div class="customize-stage-actions">
+          <button type="button" id="btnAlwaysMascot" class="pill-toggle full" aria-pressed="true">Always Show Mascot</button>
+          <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>
         </div>
       </div>
 
-      <div class="cal-btn-row">
-        <button type="button" id="btnAlwaysMascot" class="pill-toggle" aria-pressed="true">Always Show Mascot</button>
-      </div>
+      <div class="settings-content customize-controls">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Mascot Pack</span>
+          </div>
+          <select id="selMascot" class="sr-select" aria-label="Mascot Pack"></select>
+          <div class="picker-grid" id="mascotPickerGrid"></div>
+        </div>
 
-      <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>
-      <p class="hint">
-        Custom packs live in <code>~/.nadia/mascots/&lt;id&gt;/mascot.json</code> or run
-        <code>nadia ui mascot init my-pet</code>.
-      </p>
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Theme Palette</span>
+          </div>
+          <select id="selTheme" class="sr-select" aria-label="Theme Palette"></select>
+          <div class="picker-grid" id="themePickerGrid"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Accessory Overlay</span>
+          </div>
+          <select id="selAccessory" class="sr-select" aria-label="Accessory Overlay"></select>
+          <div class="picker-pills" id="accessoryPickerGrid"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Persona &amp; Behavior</span>
+          </div>
+          <div class="cal-connect-form">
+            <div class="two-col">
+              <label class="field">
+                <span>Persona Name</span>
+                <input type="text" id="inpPersonaName" maxlength="32" />
+              </label>
+              <label class="field">
+                <span>Sleep After Idle (seconds)</span>
+                <input type="number" id="inpSleep" min="15" max="3600" step="15" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Persona Flavor (optional prompt add-on)</span>
+              <textarea id="inpPersonaAddon" rows="2" placeholder="e.g., Be warm, concise, and cheerful."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <p class="hint">
+          Custom packs live in <code>~/.nadia/mascots/&lt;id&gt;/mascot.json</code> or run
+          <code>nadia ui mascot init my-pet</code>.
+        </p>
+      </div>
     </div>
   </aside>
 
