@@ -1032,6 +1032,15 @@
         main.appendChild(title); main.appendChild(desc);
         const actions = document.createElement("div"); actions.className = "tool-row-actions";
         if (m.active) { const b = document.createElement("span"); b.className = "pill"; b.textContent = "In use"; actions.appendChild(b); }
+        else if (m.cloud) {
+          const sw = document.createElement("button"); sw.type = "button"; sw.className = "pill-btn primary-soft"; sw.textContent = "Use Cloud";
+          sw.addEventListener("click", () => {
+            state.activeModel = m.id;
+            if ($("quickModelLabel")) $("quickModelLabel").textContent = m.id;
+            noteEl.textContent = `Switched chat target to ${m.id} (per-request cloud API).`;
+          });
+          actions.appendChild(sw);
+        }
         else if (m.downloaded) {
           const sw = document.createElement("button"); sw.type = "button"; sw.className = "pill-btn primary-soft"; sw.textContent = "Switch";
           sw.addEventListener("click", async () => {
@@ -1067,6 +1076,11 @@
         b.addEventListener("click", async () => {
           menu.classList.add("hidden");
           if (m.active) return;
+          if (m.cloud) {
+            state.activeModel = m.id;
+            $("quickModelLabel").textContent = m.id;
+            return;
+          }
           $("quickModelLabel").textContent = "switching…";
           const r = await fetch("/nadia/ui/models/select", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_id: m.id }) });
           if (r.ok) pollWidgets();
@@ -1605,6 +1619,29 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ allow_writes: !c.allow_writes }),
+          });
+          await loadConnectors();
+          pollWidgets();
+        }));
+        const wEnabled = Boolean(c.widget && c.widget.enabled);
+        acts.appendChild(mkBtn(wEnabled ? "Widget On" : "Widget Off", wEnabled ? "primary-soft" : "", async () => {
+          const readAct = (c.actions || []).find((a) => a.method === "GET");
+          const action_name = (c.widget && c.widget.action_name) || (readAct ? readAct.name : "");
+          if (!wEnabled && !action_name) {
+            if ($("connStatus")) $("connStatus").textContent = `No read-only GET action available for '${c.id}' widget.`;
+            return;
+          }
+          await fetch(`/nadia/ui/connectors/${encodeURIComponent(c.id)}/widget`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              enabled: !wEnabled,
+              action_name,
+              title: (c.widget && c.widget.title) || c.name,
+              value_path: (c.widget && c.widget.value_path) || "",
+              sub_path: (c.widget && c.widget.sub_path) || "",
+              refresh_s: (c.widget && c.widget.refresh_s) || 60,
+            }),
           });
           await loadConnectors();
           pollWidgets();
@@ -2992,6 +3029,30 @@
         }),
       });
       $("inpExpAmount").value = ""; $("inpExpDesc").value = ""; loadBudget();
+    });
+  }
+  if ($("btnImportReceipt") && $("inpReceiptFile")) {
+    $("btnImportReceipt").addEventListener("click", () => $("inpReceiptFile").click());
+    $("inpReceiptFile").addEventListener("change", async () => {
+      const f = $("inpReceiptFile").files && $("inpReceiptFile").files[0];
+      if (!f) return;
+      $("tasksViewStatus").textContent = "Scanning receipt with OCR…";
+      try {
+        const r = await fetch("/nadia/ui/budget/receipt", {
+          method: "POST",
+          headers: { "Content-Type": f.type || "image/png" },
+          body: await f.arrayBuffer(),
+        });
+        const d = await r.json();
+        $("tasksViewStatus").textContent = d.status === "saved"
+          ? `Imported ${d.expense.amount} ${d.expense.currency} from receipt.`
+          : (d.detail || "No total amount detected in receipt.");
+        if (d.status === "saved") loadBudget();
+      } catch (err) {
+        $("tasksViewStatus").textContent = `Receipt OCR failed: ${err.message}`;
+      } finally {
+        $("inpReceiptFile").value = "";
+      }
     });
   }
   if ($("btnScanLan")) {

@@ -954,6 +954,27 @@ def register_ui_routes(
                 }
             )
         items.sort(key=lambda x: (not x["active"], not x["downloaded"], x["active_ram_gb"]))
+        from nadia.server.cloud_providers import list_cloud_providers
+
+        for cp in list_cloud_providers():
+            if cp.get("has_key") and cp.get("default_model"):
+                cid = f"cloud:{cp['id']}/{cp['default_model']}"
+                items.append(
+                    {
+                        "id": cid,
+                        "name": f"{cp['id'].title()} · {cp['default_model']} (Cloud)",
+                        "backend": "cloud",
+                        "disk_gb": 0.0,
+                        "active_ram_gb": 0.0,
+                        "min_tier": "cloud",
+                        "status": "optimal",
+                        "downloaded": True,
+                        "cloud": True,
+                        "active": cid == active_id,
+                        "can_switch": True,
+                        "notes": "Opt-in cloud frontier API model (routed per-request).",
+                    }
+                )
         return {
             "host_ram_gb": host_profile.total_ram_gb,
             "host_ram_tier": host_profile.ram_tier.value,

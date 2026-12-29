@@ -103,7 +103,7 @@ nadia bench-ctx gemma-4-e2b
   - `nadia-integrate-your-service` — 3-layer endpoint discovery & least-privilege self-hosted connector creation (`sure.am`, Firefly III, Mealie, n8n, OpenAPI)
   - `nadia-smart-home-and-household` — Home Assistant guardrails, LAN discovery, Recipes Hub, Budgeting, opt-in Cloud APIs & `nadia bench-ctx`
 
-## Household Workspace UI Endpoints (`v0.7.0`)
+## Household Workspace UI Endpoints (`v0.7.1`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
 - `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + optional read-only `connector_widgets`

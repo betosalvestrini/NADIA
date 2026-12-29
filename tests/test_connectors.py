@@ -446,3 +446,22 @@ async def test_connector_widget_card_in_ui_widgets(tmp_path, monkeypatch) -> Non
         assert cards[0]["title"] == "Sure Accounts"
         assert cards[0]["value"] == "Checking"
         assert cards[0]["ok"] is True
+
+        # Widget config endpoint
+        w_res = await routes[("POST", "/nadia/ui/connectors/{connector_id}/widget")](
+            "sure",
+            _mock_request(
+                "POST",
+                "/nadia/ui/connectors/sure/widget",
+                {
+                    "enabled": False,
+                    "action_name": "list_accounts",
+                    "title": "Sure Cash",
+                    "value_path": "accounts.0.name",
+                    "refresh_s": 120,
+                },
+            ),
+        )
+        assert w_res["status"] == "ok"
+        assert w_res["connector"]["widget"]["enabled"] is False
+        assert w_res["connector"]["widget"]["title"] == "Sure Cash"

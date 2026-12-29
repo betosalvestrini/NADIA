@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import datetime as dt
-import json
-import os
 import re
 import uuid
 from pathlib import Path
 from typing import Any
 
+from nadia.state_io import atomic_write_json, read_json_file, resolve_state_dir
 from nadia.tools.daily_skills import manage_checklist
 from nadia.tools.personal_tools import ToolExecutionResult
 
@@ -17,27 +16,16 @@ _NUM_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*(.*)$")
 
 
 def _state_dir(override: Path | None = None) -> Path:
-    if override is not None:
-        return override
-    env = os.environ.get("NADIA_STATE_DIR", "").strip()
-    return Path(env) if env else (Path.home() / ".nadia")
+    return resolve_state_dir(override)
 
 
 def _load_json_list(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
-        return []
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        return raw if isinstance(raw, list) else []
-    except (OSError, ValueError):
-        return []
+    raw = read_json_file(path, [])
+    return raw if isinstance(raw, list) else []
 
 
 def _save_json_list(path: Path, items: list[dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    atomic_write_json(path, items)
 
 
 def _scale_ingredient(line: str, factor: float) -> str:

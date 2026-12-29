@@ -165,6 +165,9 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
                 self._send(200, {"entity_id": "light.desk", "state": "off"})
 
         def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            if length > 0:
+                self.rfile.read(length)
             if self.headers.get("Authorization") != f"Bearer {secret}":
                 self._send(401, {"error": "unauth"})
                 return
@@ -264,3 +267,67 @@ def test_cloud_providers_vault_and_adapter(tmp_path, monkeypatch) -> None:
         assert out["choices"][0]["message"]["content"] == "hi"
 
     assert delete_cloud_provider("openai", state_dir=tmp_path) is True
+
+
+@pytest.mark.anyio
+async def test_phase5_polish_state_io_stream_models_and_receipt(tmp_path, monkeypatch) -> None:
+    from fastapi import FastAPI
+    from starlette.requests import Request
+
+    from nadia.server.cloud_providers import stream_cloud_chat
+    from nadia.server.routes_household import register_household_routes
+    from nadia.state_io import atomic_write_json, read_json_file, scrub_secret
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    # Shared state_io helpers
+    fp = tmp_path / "sample.json"
+    atomic_write_json(fp, {"ok": True}, chmod_0600=True)
+    assert read_json_file(fp, {}) == {"ok": True}
+    assert scrub_secret("tok=abc123", "abc123") == "tok=***REDACTED***"
+
+    # Cloud SSE streaming
+    save_cloud_provider(
+        "openai", default_model="gpt-4o-mini", api_key="sk-stream-key", state_dir=tmp_path
+    )
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status = MagicMock()
+    mock_resp.json.return_value = {
+        "id": "chatcmpl-s1",
+        "choices": [{"message": {"role": "assistant", "content": "hello stream"}}],
+    }
+    with patch("nadia.server.cloud_providers.httpx.Client.post", return_value=mock_resp):
+        chunks = list(
+            stream_cloud_chat(
+                "cloud:openai/gpt-4o-mini",
+                [{"role": "user", "content": "hi"}],
+                state_dir=tmp_path,
+            )
+        )
+    joined = b"".join(chunks).decode("utf-8")
+    assert "hello stream" in joined and "[DONE]" in joined
+
+    # Budget receipt text endpoint
+    app = FastAPI()
+    register_household_routes(app)
+    routes = {(next(iter(r.methods)), r.path): r.endpoint for r in app.routes if hasattr(r, "path")}
+    raw = json.dumps({"text": "Cafe\nTOTAL: 14.50 EUR", "category": "dining"}).encode("utf-8")
+
+    async def recv() -> dict[str, Any]:
+        return {"type": "http.request", "body": raw, "more_body": False}
+
+    req = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/nadia/ui/budget/receipt",
+            "headers": [(b"content-type", b"application/json")],
+            "query_string": b"",
+        },
+        recv,
+    )
+    res = await routes[("POST", "/nadia/ui/budget/receipt")](req)
+    assert res["status"] == "saved"
+    assert res["expense"]["amount"] == 14.5
+    assert res["expense"]["category"] == "dining"

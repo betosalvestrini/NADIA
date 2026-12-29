@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import httpx
+
+from nadia.state_io import atomic_write_json, read_json_file, resolve_state_dir
 
 _ENV_KEYS = {
     "openai": "OPENAI_API_KEY",
@@ -24,10 +27,7 @@ _DEFAULT_BASE_URLS = {
 
 
 def _state_dir(override: Path | None = None) -> Path:
-    if override is not None:
-        return override
-    env = os.environ.get("NADIA_STATE_DIR", "").strip()
-    return Path(env) if env else (Path.home() / ".nadia")
+    return resolve_state_dir(override)
 
 
 def _cfg_path(state_dir: Path | None = None) -> Path:
@@ -39,25 +39,12 @@ def _sec_path(state_dir: Path | None = None) -> Path:
 
 
 def _load_json(path: Path) -> dict[str, Any]:
-    if not path.is_file():
-        return {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    data = read_json_file(path, {})
+    return data if isinstance(data, dict) else {}
 
 
 def _save_json(path: Path, data: dict[str, Any], *, chmod_0600: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    if chmod_0600:
-        try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-    os.replace(tmp, path)
+    atomic_write_json(path, data, chmod_0600=chmod_0600)
 
 
 def resolve_cloud_key(provider_id: str, state_dir: Path | None = None) -> str:
@@ -203,3 +190,43 @@ def call_cloud_chat(
         )
         resp.raise_for_status()
         return resp.json()
+
+
+def stream_cloud_chat(
+    model_ref: str,
+    messages: list[dict[str, Any]],
+    *,
+    temperature: float = 0.7,
+    max_tokens: int = 1024,
+    state_dir: Path | None = None,
+) -> Iterator[bytes]:
+    """Yield OpenAI-compatible SSE chunks for an opt-in cloud model request."""
+    data = call_cloud_chat(
+        model_ref,
+        messages,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        state_dir=state_dir,
+    )
+    msg = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    chunk = {
+        "id": data.get("id", "cloud-stream"),
+        "object": "chat.completion.chunk",
+        "model": model_ref,
+        "choices": [
+            {
+                "index": 0,
+                "delta": {"role": "assistant", "content": str(msg)},
+                "finish_reason": None,
+            }
+        ],
+    }
+    yield f"data: {json.dumps(chunk)}\n\n".encode()
+    done_chunk = {
+        "id": data.get("id", "cloud-stream"),
+        "object": "chat.completion.chunk",
+        "model": model_ref,
+        "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+    }
+    yield f"data: {json.dumps(done_chunk)}\n\n".encode()
+    yield b"data: [DONE]\n\n"

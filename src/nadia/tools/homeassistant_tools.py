@@ -11,6 +11,7 @@ import httpx
 
 from nadia.connectors.schema import ConnectorAuth
 from nadia.connectors.store import resolve_connector_secret
+from nadia.state_io import scrub_secret
 from nadia.tools.personal_tools import ToolExecutionResult
 from nadia.tools.sandbox_tools import ToolPolicy, validate_connector_url
 
@@ -31,7 +32,7 @@ def _ha_config(state_dir: Path | None = None) -> tuple[str, str]:
 
 
 def _scrub(text: str, token: str) -> str:
-    return text.replace(token, "***REDACTED***") if (token and text) else text
+    return scrub_secret(text, token)
 
 
 def _ha_request(

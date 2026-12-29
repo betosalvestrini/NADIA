@@ -417,6 +417,25 @@ def run_interactive_setup(
     model_path = ensure_model_downloaded(chosen_spec, dry_run=dry_run)
     actions.append(f"Model: {chosen_spec.id} -> {model_path}")
 
+    chosen_ctx = int(chosen_row["optimal_ctx"])
+    if (
+        not yes
+        and not dry_run
+        and chosen_spec.preferred_backend != "qnn"
+        and typer.confirm(
+            "Run context-window scaling benchmark to tune max lossless ctx?",
+            default=False,
+        )
+    ):
+        from nadia.bench.context_bench import save_ctx_bench_result, sweep_context_window
+
+        report = sweep_context_window(chosen_spec, profile)
+        save_ctx_bench_result(chosen_spec.id, report)
+        chosen_ctx = int(report["recommended_ctx"])
+        actions.append(
+            f"Benchmarked optimal context: {chosen_ctx:,} tokens ({report['stop_reason']})."
+        )
+
     if install_voice and not dry_run:
         from nadia_voice import VoiceSidecarManager
 
@@ -435,7 +454,7 @@ def run_interactive_setup(
 
     saved = apply_setup_choices(
         selected_model=chosen_spec.id,
-        optimal_ctx=int(chosen_row["optimal_ctx"]),
+        optimal_ctx=chosen_ctx,
         optimal_kv=str(chosen_row["optimal_kv"]),
         enabled_skill_packs=enabled_packs,
         ui_tier=ui_tier,

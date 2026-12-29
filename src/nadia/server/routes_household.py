@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
 from typing import Any
 
+import anyio
 from fastapi import FastAPI, HTTPException, Request
 
 from nadia.server.cloud_providers import (
@@ -17,6 +20,7 @@ from nadia.tools.household_tools import (
     budget_summary,
     delete_expense,
     delete_recipe,
+    import_receipt_text,
     load_expenses,
     load_recipes,
     save_structured_recipe,
@@ -102,6 +106,38 @@ def register_household_routes(app: FastAPI) -> None:
         if not delete_expense(expense_id):
             raise HTTPException(status_code=404, detail="Expense not found.")
         return {"status": "deleted", "id": expense_id}
+
+    @app.post("/nadia/ui/budget/receipt")
+    async def budget_receipt_import(request: Request) -> dict[str, Any]:
+        ct = (request.headers.get("content-type") or "").lower()
+        category = "groceries"
+        if "application/json" in ct:
+            body: dict[str, Any] = await request.json()
+            ocr_text = str(body.get("text") or "").strip()
+            category = str(body.get("category") or "groceries").strip() or "groceries"
+        else:
+            raw = await request.body()
+            if not raw:
+                raise HTTPException(status_code=400, detail="Provide receipt JSON text or image.")
+            suffix = ".png" if "png" in ct else (".webp" if "webp" in ct else ".jpg")
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tf:
+                tf.write(raw)
+                tmp_path = Path(tf.name)
+            try:
+                from nadia_vision import SubprocessOcrWorker
+
+                ocr_res = await anyio.to_thread.run_sync(
+                    lambda: SubprocessOcrWorker().extract_text(tmp_path)
+                )
+                ocr_text = str(getattr(ocr_res, "text", ocr_res) or "").strip()
+            except Exception as exc:
+                raise HTTPException(status_code=500, detail=f"Receipt OCR failed: {exc}") from exc
+            finally:
+                tmp_path.unlink(missing_ok=True)
+        entry = import_receipt_text(ocr_text, category=category)
+        if entry is None:
+            return {"status": "no_amount_found", "expense": None, "ocr_text": ocr_text[:400]}
+        return {"status": "saved", "expense": entry, "ocr_text": ocr_text[:400]}
 
     # --- Opt-In Cloud Frontier LLM Providers ---
     @app.get("/nadia/ui/cloud-providers")

@@ -13,6 +13,7 @@ import httpx
 
 from nadia.connectors.schema import ConnectorAction, ServiceConnectorManifest
 from nadia.connectors.store import resolve_connector_secret
+from nadia.state_io import scrub_secret
 from nadia.tools.personal_tools import ToolExecutionResult
 from nadia.tools.sandbox_tools import ToolPolicy, validate_connector_url
 
@@ -20,9 +21,7 @@ _MAX_RESPONSE_BYTES = 262_144
 
 
 def _scrub(text: str, secret: str) -> str:
-    if not secret or not text:
-        return text
-    return text.replace(secret, "***REDACTED***")
+    return scrub_secret(text, secret)
 
 
 def _extract_dotted(data: Any, dotted_path: str) -> Any:

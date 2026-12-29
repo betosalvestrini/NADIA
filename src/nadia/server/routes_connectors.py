@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from nadia.connectors.discovery import discover_service_endpoints, import_openapi_spec
 from nadia.connectors.registry import sync_connectors_to_tool_manager
 from nadia.connectors.runtime import test_connector
-from nadia.connectors.schema import ServiceConnectorManifest
+from nadia.connectors.schema import ConnectorWidgetSpec, ServiceConnectorManifest
 from nadia.connectors.store import (
     BUILTIN_BLUEPRINTS,
     delete_connector,
@@ -129,6 +129,20 @@ def register_connector_routes(app: FastAPI) -> None:
         body: dict[str, Any] = await request.json()
         set_connector_secret(connector_id, str(body.get("secret_value") or ""))
         return {"status": "ok"}
+
+    @app.post("/nadia/ui/connectors/{connector_id}/widget")
+    async def connectors_widget(connector_id: str, request: Request) -> dict[str, Any]:
+        m = get_connector(connector_id)
+        if m is None:
+            raise HTTPException(status_code=404, detail="Connector not found.")
+        body: dict[str, Any] = await request.json()
+        try:
+            spec = ConnectorWidgetSpec.model_validate(body)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        updated = m.model_copy(update={"widget": spec})
+        save_connector(updated)
+        return {"status": "ok", "connector": _summary(updated)}
 
     @app.delete("/nadia/ui/connectors/{connector_id}")
     async def connectors_delete(connector_id: str) -> dict[str, Any]:

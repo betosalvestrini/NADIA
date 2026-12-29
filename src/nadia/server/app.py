@@ -11,7 +11,7 @@ from typing import Any
 import anyio
 import psutil
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from nadia_memory import ClassLruTracker, KvSessionStore
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
 from nadia_vision import OpticalMemoryIndex, SubprocessOcrWorker
@@ -217,15 +217,23 @@ def create_app(
         payload: dict[str, Any] = await request.json()
         req_model = str(payload.get("model") or "")
         if req_model.startswith("cloud:"):
-            from nadia.server.cloud_providers import call_cloud_chat
+            from nadia.server.cloud_providers import call_cloud_chat, stream_cloud_chat
 
+            temp = float(payload.get("temperature") or 0.7)
+            max_tok = int(payload.get("max_tokens") or 1024)
+            msgs = list(payload.get("messages") or [])
             try:
+                if bool(payload.get("stream")):
+                    return StreamingResponse(
+                        stream_cloud_chat(req_model, msgs, temperature=temp, max_tokens=max_tok),
+                        media_type="text/event-stream",
+                    )
                 cloud_resp = await anyio.to_thread.run_sync(
                     lambda: call_cloud_chat(
                         req_model,
-                        list(payload.get("messages") or []),
-                        temperature=float(payload.get("temperature") or 0.7),
-                        max_tokens=int(payload.get("max_tokens") or 1024),
+                        msgs,
+                        temperature=temp,
+                        max_tokens=max_tok,
                     )
                 )
             except (PermissionError, ValueError) as exc:
