@@ -339,6 +339,25 @@ def should_auto_web_search(
     )
     if low.startswith(verify_prefixes):
         return True
+    # Skip auto web search for timeless conceptual/creative prompts unless recency-sensitive.
+    _conceptual_prefixes = (
+        "explain ",
+        "summarize ",
+        "describe how ",
+        "compare ",
+        "write ",
+        "refactor ",
+        "translate ",
+        "draft ",
+        "brainstorm ",
+        "define ",
+    )
+    _recency_markers = (
+        "2025", "2026", "2027", "latest", "current", "today", "news",
+        "weather", "price", "mcu", "released",
+    )
+    if low.startswith(_conceptual_prefixes) and not any(m in low for m in _recency_markers):
+        return False
     # External / factual / entertainment / current-events queries benefit strongly from search.
     if "?" in raw:
         return True

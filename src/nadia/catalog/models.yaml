@@ -630,3 +630,378 @@ models:
     hf_filename: Qwen3-235B-A22B-Q2_K.gguf
     tasks: [reasoning, coding, agent, rag, chat]
     notes: "Frontier-class sparse MoE (22B active) for 64-128 GB+ NVMe workstations."
+
+  # --- Expanded Open-Weight Catalog: DeepSeek-R1, Kimi, Qwen2.5-1M, Mistral, Gemma 3, Phi-4, GLM-4, Llama 4 ---
+  - id: deepseek-r1-1.5b-q4
+    name: DeepSeek-R1 Distill Qwen 1.5B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 1.12
+    active_ram_gb: 1.45
+    total_params_b: 1.5
+    active_params_b: 1.5
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF
+    hf_filename: DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat]
+    notes: "Compact DeepSeek-R1 distilled reasoning model fitting 4 GB+ devices."
+
+  - id: deepseek-r1-14b-q4
+    name: DeepSeek-R1 Distill Qwen 14B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb+
+    disk_gb: 8.99
+    active_ram_gb: 10.60
+    total_params_b: 14.8
+    active_params_b: 14.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF
+    hf_filename: DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat]
+    notes: "Strong 14B DeepSeek-R1 distilled reasoning model for 24 GB+ RAM."
+
+  - id: deepseek-r1-32b-q4
+    name: DeepSeek-R1 Distill Qwen 32B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 32gb
+    disk_gb: 19.85
+    active_ram_gb: 22.00
+    total_params_b: 32.8
+    active_params_b: 32.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/DeepSeek-R1-Distill-Qwen-32B-GGUF
+    hf_filename: DeepSeek-R1-Distill-Qwen-32B-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat]
+    notes: "High-accuracy 32B DeepSeek-R1 distilled model for 32 GB+ workstations."
+
+  - id: deepseek-r1-70b-q4
+    name: DeepSeek-R1 Distill Llama 70B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 64gb+
+    disk_gb: 42.52
+    active_ram_gb: 45.00
+    total_params_b: 70.6
+    active_params_b: 70.6
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/DeepSeek-R1-Distill-Llama-70B-GGUF
+    hf_filename: DeepSeek-R1-Distill-Llama-70B-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat]
+    notes: "Flagship 70B DeepSeek-R1 distilled model for 64 GB+ RAM workstations."
+
+  - id: kimi-vl-a3b-q4
+    name: Kimi-VL A3B Instruct Q4_K_M (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 9.80
+    active_ram_gb: 6.20
+    total_params_b: 16.0
+    active_params_b: 2.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/moonshotai_Kimi-VL-A3B-Instruct-GGUF
+    hf_filename: moonshotai_Kimi-VL-A3B-Instruct-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat, rag]
+    notes: "Moonshot AI Kimi sparse MoE (16B total / 2.8B active) with 128K context."
+
+  - id: kimi-k2-instruct-q2
+    name: Kimi K2 Instruct Q2_K (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q2_K
+    min_tier: 64gb+
+    disk_gb: 245.00
+    active_ram_gb: 48.00
+    total_params_b: 1000.0
+    active_params_b: 32.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: unsloth/Kimi-K2-Instruct-GGUF
+    hf_filename: Kimi-K2-Instruct-Q2_K.gguf
+    tasks: [reasoning, coding, agent, rag, chat]
+    notes: "Moonshot AI frontier Kimi K2 sparse MoE (1T total / 32B active) for high-RAM NVMe rigs."
+
+  - id: qwen3-4b-q4
+    name: Qwen3 4B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 2.50
+    active_ram_gb: 3.10
+    total_params_b: 4.0
+    active_params_b: 4.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    max_context: 40960
+    hf_repo: Qwen/Qwen3-4B-GGUF
+    hf_filename: Qwen3-4B-Q4_K_M.gguf
+    tasks: [chat, coding, reasoning, agent]
+    notes: "Balanced 4B Qwen3 dense model with thinking toggle for 8 GB+ machines."
+
+  - id: qwen2.5-7b-1m-q4
+    name: Qwen2.5 7B Instruct 1M Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 4.68
+    active_ram_gb: 5.50
+    total_params_b: 7.6
+    active_params_b: 7.6
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q4_0
+    max_context: 1048576
+    hf_repo: bartowski/Qwen2.5-7B-Instruct-1M-GGUF
+    hf_filename: Qwen2.5-7B-Instruct-1M-Q4_K_M.gguf
+    tasks: [rag, summarization, coding, chat]
+    notes: "Native 1M-token context model scaling smoothly on 16-64 GB+ systems."
+
+  - id: qwen2.5-14b-1m-q4
+    name: Qwen2.5 14B Instruct 1M Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb+
+    disk_gb: 8.99
+    active_ram_gb: 10.60
+    total_params_b: 14.8
+    active_params_b: 14.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q4_0
+    max_context: 1048576
+    hf_repo: bartowski/Qwen2.5-14B-Instruct-1M-GGUF
+    hf_filename: Qwen2.5-14B-Instruct-1M-Q4_K_M.gguf
+    tasks: [rag, summarization, coding, reasoning, chat]
+    notes: "Native 1M-token 14B model for long-document workstation analysis."
+
+  - id: ministral-8b-q4
+    name: Ministral 8B Instruct Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 4.92
+    active_ram_gb: 5.80
+    total_params_b: 8.0
+    active_params_b: 8.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/Ministral-8B-Instruct-2410-GGUF
+    hf_filename: Ministral-8B-Instruct-2410-Q4_K_M.gguf
+    tasks: [chat, coding, summarization, rag]
+    notes: "Mistral AI compact edge 8B model with 128K context."
+
+  - id: mistral-small-24b-q4
+    name: Mistral Small 3.1 24B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 32gb
+    disk_gb: 14.33
+    active_ram_gb: 16.50
+    total_params_b: 24.0
+    active_params_b: 24.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/mistralai_Mistral-Small-3.1-24B-Instruct-2503-GGUF
+    hf_filename: mistralai_Mistral-Small-3.1-24B-Instruct-2503-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat, summarization, rag]
+    notes: "Mistral 24B dense powerhouse for 32 GB+ RAM or 24 GB VRAM."
+
+  - id: devstral-small-24b-q4
+    name: Devstral Small 24B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 32gb
+    disk_gb: 14.33
+    active_ram_gb: 16.50
+    total_params_b: 24.0
+    active_params_b: 24.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/mistralai_Devstral-Small-2505-GGUF
+    hf_filename: mistralai_Devstral-Small-2505-Q4_K_M.gguf
+    tasks: [coding, agent, reasoning]
+    notes: "Agentic software-engineering 24B model from Mistral AI."
+
+  - id: gemma-3-4b-q4
+    name: Gemma 3 4B IT Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 2.49
+    active_ram_gb: 3.10
+    total_params_b: 4.0
+    active_params_b: 4.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/google_gemma-3-4b-it-GGUF
+    hf_filename: google_gemma-3-4b-it-Q4_K_M.gguf
+    tasks: [chat, summarization, coding, rag]
+    notes: "Google Gemma 3 4B with 128K context for 8 GB+ machines."
+
+  - id: gemma-3-12b-q4
+    name: Gemma 3 12B IT Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb+
+    disk_gb: 7.30
+    active_ram_gb: 8.80
+    total_params_b: 12.0
+    active_params_b: 12.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/google_gemma-3-12b-it-GGUF
+    hf_filename: google_gemma-3-12b-it-Q4_K_M.gguf
+    tasks: [chat, summarization, reasoning, coding]
+    notes: "Strong 12B Gemma 3 dense model for 24 GB+ RAM systems."
+
+  - id: phi-4-14b-q4
+    name: Phi-4 14B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb+
+    disk_gb: 9.05
+    active_ram_gb: 10.60
+    total_params_b: 14.7
+    active_params_b: 14.7
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 16384
+    hf_repo: bartowski/phi-4-GGUF
+    hf_filename: phi-4-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat]
+    notes: "Microsoft Phi-4 14B STEM/reasoning powerhouse for 24 GB+ RAM."
+
+  - id: glm-4-9b-q4
+    name: GLM-4 9B Chat Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 5.76
+    active_ram_gb: 6.40
+    total_params_b: 9.4
+    active_params_b: 9.4
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: bartowski/glm-4-9b-chat-GGUF
+    hf_filename: glm-4-9b-chat-Q4_K_M.gguf
+    tasks: [chat, coding, rag, summarization]
+    notes: "Zhipu AI GLM-4 9B bilingual model with 128K context."
+
+  - id: llama-4-scout-17b-16e-q2
+    name: Llama 4 Scout 17B-16E Q2_K (MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q2_K
+    min_tier: 64gb+
+    disk_gb: 42.00
+    active_ram_gb: 38.00
+    total_params_b: 109.0
+    active_params_b: 17.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: false
+    kv_quant_default: q4_0
+    max_context: 1048576
+    hf_repo: unsloth/Llama-4-Scout-17B-16E-Instruct-GGUF
+    hf_filename: Llama-4-Scout-17B-16E-Instruct-Q2_K.gguf
+    tasks: [reasoning, coding, rag, summarization, chat]
+    notes: "Meta Llama 4 Scout sparse MoE (109B total / 17B active) with native 1M+ context."

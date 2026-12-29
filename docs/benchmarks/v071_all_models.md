@@ -29,3 +29,19 @@ Raw JSON: [snapdragon_x_plus_v071_all_models.json](results/snapdragon_x_plus_v07
 - **`gemma-4-e2b`** held **`40.11 tok/s`** Full UI (`-5.9%` vs. headless!) and **`5/5` QA** at `64K` context.
 - **Zero leaked COLD tools (`cold_loaded_after_unload == 0`)** across all 10 GGUF models despite 9 new Phase 5 COLD tools.
 - **Standing rule:** re-run `benchmarks/run_v05_tiered_ui_context.py --release <ver> --out docs/benchmarks/results/snapdragon_x_plus_<ver>_all_models.json` on every new release.
+
+## Post-Sweep Optimization Check (`v0.7.1-opt`)
+
+Root causes found and fixed:
+1. `should_auto_web_search()` fired DuckDuckGo searches on timeless conceptual prompts (`"Explain ..."`), adding `3–10 s` TTFT & wasted context.
+2. `search_web_live()` blocked the FastAPI async event loop (now runs in `anyio.to_thread.run_sync`).
+3. `calendar_next` re-parsed calendar state on every 4s UI poll (now 15s TTL cached).
+4. Benchmark script lacked `"timings_per_token": True` and multi-warmup for large MoEs.
+
+Measured 3-model verification ([snapdragon_x_plus_v071_opt_check.json](results/snapdragon_x_plus_v071_opt_check.json)):
+
+| Model | Lite `tok/s` (Before → After) | Full `tok/s` (Before → After) | Full TTFT (Before → After) | Live QA |
+| :--- | :---: | :---: | :---: | :---: |
+| **`gemma-4-e2b`** (`64K`) | `39.93 →` **`41.28`** (`+5.0%` vs head) | `40.11 →` **`41.20`** (`+4.8%` vs head) | `3,023 →` **`1,670 ms`** (`-45%`) | **`5/5`** |
+| **`qwen3.5-2b-mtp-q4`** (`32K`) | `31.62 →` **`47.58`** (`+16.4%` vs head) | `40.31 →` **`44.91`** (`+9.9%` vs head) | `5,388 →` **`2,550 ms`** (`-53%`) | **`5/5`** |
+| **`llama-3.2-3b-q4`** (`131K`) | `16.12 →` **`27.77`** (`+72%`!) | `23.20 →` **`24.79`** | `7,196 →` **`5,199 ms`** (`-28%`) | **`5/5`** |

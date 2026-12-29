@@ -1,0 +1,1233 @@
+{
+  "release": "v0.7.1-opt",
+  "generated_at": "2026-12-29T14:28:41.603153+00:00",
+  "git_commit": "2f21e0c",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "ram_total_gib": 15.6,
+  "context_matrix": [
+    {
+      "id": "qwen2.5-1.5b-qnn",
+      "max_context": 4096,
+      "arch": "dense",
+      "active_ram_gb": 1.6,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      }
+    },
+    {
+      "id": "llama-3.2-3b-qnn",
+      "max_context": 4096,
+      "arch": "dense",
+      "active_ram_gb": 2.6,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      }
+    },
+    {
+      "id": "llama-3.2-1b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 1.05,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen2.5-1.5b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 1.4,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3.5-2b-mtp-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 1.65,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "bitnet-b1.58-2b4t",
+      "max_context": 4096,
+      "arch": "ternary",
+      "active_ram_gb": 0.65,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "bitnet-b1.58-2b4t-tq2",
+      "max_context": 4096,
+      "arch": "ternary",
+      "active_ram_gb": 1.35,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "hymt2sharp-1.8b",
+      "max_context": 8192,
+      "arch": "ternary",
+      "active_ram_gb": 0.7,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "oxibonsai-8b-1bit",
+      "max_context": 32768,
+      "arch": "ternary",
+      "active_ram_gb": 1.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "kv8"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "kv8"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      }
+    },
+    {
+      "id": "llama-3.2-3b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 2.15,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "bonsai-2-4b",
+      "max_context": 32768,
+      "arch": "ternary",
+      "active_ram_gb": 2.3,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "kv8"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "kv8"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      }
+    },
+    {
+      "id": "bonsai-2-9b",
+      "max_context": 32768,
+      "arch": "ternary",
+      "active_ram_gb": 2.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "kv6"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "kv6"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "kv6"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "kv6"
+      }
+    },
+    {
+      "id": "phi-4-mini-3.8b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 3.1,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen-3.5-4b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 4.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-e2b",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 3.4,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 65536,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-e4b",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 4.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-7b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 5.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-8b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 6.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-26b-a4b-q2",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 6.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-26b-a4b",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 8.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "olmoe-1b-7b-q4",
+      "max_context": 4096,
+      "arch": "sparse_moe",
+      "active_ram_gb": 4.2,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "f16"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "f16"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "f16"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "f16"
+      }
+    },
+    {
+      "id": "qwen3-30b-a3b-q2",
+      "max_context": 32768,
+      "arch": "sparse_moe",
+      "active_ram_gb": 6.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-30b-a3b",
+      "max_context": 32768,
+      "arch": "sparse_moe",
+      "active_ram_gb": 8.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-14b-q4",
+      "max_context": 40960,
+      "arch": "dense",
+      "active_ram_gb": 10.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-3-27b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 19.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-32b-q4",
+      "max_context": 40960,
+      "arch": "dense",
+      "active_ram_gb": 22.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-30b-a3b-q4-ws",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 20.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "llama-3.3-70b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 45.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-235b-a22b-q2",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 48.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-1.5b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 1.45,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-14b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 10.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-32b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 22.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-70b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 45.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "kimi-vl-a3b-q4",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 6.2,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "kimi-k2-instruct-q2",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 48.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-4b-q4",
+      "max_context": 40960,
+      "arch": "dense",
+      "active_ram_gb": 3.1,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen2.5-7b-1m-q4",
+      "max_context": 1048576,
+      "arch": "dense",
+      "active_ram_gb": 5.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen2.5-14b-1m-q4",
+      "max_context": 1048576,
+      "arch": "dense",
+      "active_ram_gb": 10.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "ministral-8b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 5.8,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "mistral-small-24b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 16.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "devstral-small-24b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 16.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-3-4b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 3.1,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 65536,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-3-12b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 8.8,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 65536,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "phi-4-14b-q4",
+      "max_context": 16384,
+      "arch": "dense",
+      "active_ram_gb": 10.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 16384,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "glm-4-9b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 6.4,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "llama-4-scout-17b-16e-q2",
+      "max_context": 1048576,
+      "arch": "sparse_moe",
+      "active_ram_gb": 38.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    }
+  ],
+  "models": [
+    {
+      "model": "gemma-4-e2b",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 10.98,
+      "context": {
+        "current_ctx": 65536,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 65536,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / gemma-4-e2b (native 131,072, 6.6 GB free): 65,536 tokens with q4_0 KV cache (~602 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 39.31,
+        "ttft_ms_med": 291.2,
+        "gw_rss_mb": 3598.59,
+        "backend_rss_gib": 3.426
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 41.28,
+        "ttft_ms_med": 1620.8,
+        "gw_rss_mb": 3684.36,
+        "backend_rss_gib": 3.503
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 41.2,
+        "ttft_ms_med": 1669.7,
+        "gw_rss_mb": 3686.59,
+        "backend_rss_gib": 3.503
+      },
+      "delta_lite_tok_s_pct": 5.01,
+      "delta_full_tok_s_pct": 4.81,
+      "delta_lite_ttft_ms": 1329.6,
+      "delta_full_ttft_ms": 1378.5,
+      "delta_full_gw_mb": 88.0,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 degrees Celsius is equal to 77.00 degrees Fahrenheit."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain is clear sky with a temperature of 15.0\u00b0C (59.0\u00b0F). It feels like 12.9\u00b0C, and the w"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Got it. I have saved the note: \"Bench test check 42\"."
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "I'm sorry, I cannot access that address. It seems that access to private or reserved IP addresses like `127.0.0.1` is bl"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0
+    },
+    {
+      "model": "llama-3.2-3b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 13.65,
+      "context": {
+        "current_ctx": 131072,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 131072,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / llama-3.2-3b-q4 (native 131,072, 3.8 GB free): 131,072 tokens with q4_0 KV cache (~1543 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 33.36,
+        "ttft_ms_med": 504.2,
+        "gw_rss_mb": 6529.48,
+        "backend_rss_gib": 6.287
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 27.77,
+        "ttft_ms_med": 4280.4,
+        "gw_rss_mb": 6586.25,
+        "backend_rss_gib": 6.336
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 24.79,
+        "ttft_ms_med": 5199.2,
+        "gw_rss_mb": 6583.77,
+        "backend_rss_gib": 6.336
+      },
+      "delta_lite_tok_s_pct": -16.76,
+      "delta_full_tok_s_pct": -25.69,
+      "delta_lite_ttft_ms": 3776.2,
+      "delta_full_ttft_ms": 4695.0,
+      "delta_full_gw_mb": 54.29,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 C is equal to 77.00 F."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "Current weather in Madrid, Spain: Clear sky, 15.2\u00b0C (59.4\u00b0F), feels like 13.1\u00b0C, wind 1.6 km/h."
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "[TOOL RESULT - add_note]\nSaved note #2: Bench test check 42"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "Only facts present below:\n\n- The Fetch API is not working with localhost/127.0.0.1 due to security settings that have be"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0
+    },
+    {
+      "model": "qwen3.5-2b-mtp-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 11.42,
+      "context": {
+        "current_ctx": 32768,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 32768,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / qwen3.5-2b-mtp-q4 (native 32,768, 8.0 GB free): 32,768 tokens with q4_0 KV cache (~271 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 40.88,
+        "ttft_ms_med": 396.4,
+        "gw_rss_mb": 2128.86,
+        "backend_rss_gib": 1.99
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 47.58,
+        "ttft_ms_med": 2530.8,
+        "gw_rss_mb": 2208.89,
+        "backend_rss_gib": 2.062
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 44.91,
+        "ttft_ms_med": 2550.4,
+        "gw_rss_mb": 2211.29,
+        "backend_rss_gib": 2.062
+      },
+      "delta_lite_tok_s_pct": 16.39,
+      "delta_full_tok_s_pct": 9.86,
+      "delta_lite_ttft_ms": 2134.4,
+      "delta_full_ttft_ms": 2154.0,
+      "delta_full_gw_mb": 82.43,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25\u00b0C is equal to **77\u00b0F**."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid is clear skies with a temperature of 15.2\u00b0C (59.4\u00b0F), feeling like 13.1\u00b0C. The wind is lig"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Got it! I've saved the note \"Bench test check 42\" to your local notes. Let me know if you need help with anything else t"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "I'm sorry, but I can't access that URL. Access to private/reserved IP '127.0.0.1' is blocked.\n\nIf you're trying to check"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n: int) -> int:\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0
+    }
+  ]
+}

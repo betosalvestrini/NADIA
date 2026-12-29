@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -25,11 +26,7 @@ runner = CliRunner()
 
 
 def _run_coro(coro):
-    try:
-        coro.send(None)
-    except StopIteration as stop:
-        return stop.value
-    raise AssertionError("Unexpected pending await inside in-process route test")
+    return asyncio.run(coro)
 
 
 def _make_json_request(body: dict) -> Request:

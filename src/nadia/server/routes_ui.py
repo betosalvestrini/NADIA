@@ -197,6 +197,7 @@ def register_ui_routes(
     cached_stt: dict[str, Any] = {"dir": None, "worker": None}
     cached_tts: dict[str, Any] = {"dir": None, "engine": None}
     weather_cache: dict[str, Any] = {"loc": "", "ts": 0.0, "data": None}
+    calendar_cache: dict[str, Any] = {"ts": 0.0, "data": None}
     connector_widget_cache: dict[str, dict[str, Any]] = {}
     # Load persisted disabled_tools & custom tools into DEFAULT_TOOL_MANAGER once at boot.
     init_prefs = load_ui_prefs(nadia_home=nadia_home)
@@ -436,20 +437,29 @@ def register_ui_routes(
                 out["weather"] = weather_cache["data"] or {"configured": False}
 
         if "calendar_next" in enabled:
-            cal_sources = load_calendar_sources()
-            cal_res = await anyio.to_thread.run_sync(lambda: list_calendar_events("upcoming"))
-            evs = (cal_res.data.get("events") or [])[:6]
-            out["calendar_next"] = {
-                "sources_count": sum(1 for s in cal_sources if s.enabled),
-                "events": [
-                    {
-                        "title": e.get("title", ""),
-                        "start_iso": e.get("start_iso", ""),
-                        "calendar": e.get("calendar", "local"),
-                    }
-                    for e in evs
-                ],
-            }
+            now_cal = time.monotonic()
+            if (
+                calendar_cache["data"] is not None
+                and (now_cal - float(calendar_cache["ts"])) < 15.0
+            ):
+                out["calendar_next"] = calendar_cache["data"]
+            else:
+                cal_sources = load_calendar_sources()
+                cal_res = await anyio.to_thread.run_sync(lambda: list_calendar_events("upcoming"))
+                evs = (cal_res.data.get("events") or [])[:6]
+                cal_data = {
+                    "sources_count": sum(1 for s in cal_sources if s.enabled),
+                    "events": [
+                        {
+                            "title": e.get("title", ""),
+                            "start_iso": e.get("start_iso", ""),
+                            "calendar": e.get("calendar", "local"),
+                        }
+                        for e in evs
+                    ],
+                }
+                calendar_cache.update({"ts": now_cal, "data": cal_data})
+                out["calendar_next"] = cal_data
 
         if "tasks" in enabled:
             rems = [r for r in (p_state.get("reminders") or []) if not r.get("done")]

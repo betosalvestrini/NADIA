@@ -367,7 +367,9 @@ def create_app(
 
         if do_search and user_query:
             search_query = resolve_followup_search_query(messages, user_query)
-            search_hits = search_web_live(search_query, max_results=4)
+            search_hits = await anyio.to_thread.run_sync(
+                lambda: search_web_live(search_query, max_results=4)
+            )
             if search_hits:
                 context_blocks.append(
                     format_search_context(search_query, search_hits, voice_mode=voice_mode)

@@ -181,6 +181,7 @@ def _stream_once(
         "temperature": 0.0,
         "max_tokens": max_tokens,
         "cache_prompt": False,
+        "timings_per_token": True,
         "web_search": web_search,
         "assistant_tools": tools,
         "use_default_prompt": default_prompt,
@@ -273,17 +274,19 @@ def _run_condition(
         poller.start()
         time.sleep(0.4)
     try:
-        # 1 warmup discarded
-        _stream_once(
-            client,
-            model_id,
-            "Say ready.",
-            tools=tools,
-            web_search="off",
-            default_prompt=default_prompt,
-            ui_events=ui_events,
-            max_tokens=12,
-        )
+        # 1 warmup discarded (2 warmups for large MoE models to settle SSD mmap page cache)
+        is_large_moe = "26b" in model_id or "30b" in model_id
+        for _ in range(2 if is_large_moe else 1):
+            _stream_once(
+                client,
+                model_id,
+                "Say ready.",
+                tools=tools,
+                web_search="off",
+                default_prompt=default_prompt,
+                ui_events=ui_events,
+                max_tokens=12,
+            )
         runs = [
             _stream_once(
                 client,
@@ -321,8 +324,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Run full 11-model release benchmark.")
     ap.add_argument("--out", default=str(OUT_JSON), help="Output JSON path.")
     ap.add_argument("--release", default=f"v{__version__}", help="Release label.")
+    ap.add_argument("--models", default="", help="Optional comma-separated model ID subset.")
     args = ap.parse_args()
     out_json = Path(args.out)
+    selected_models = (
+        [m.strip() for m in args.models.split(",") if m.strip()] if args.models.strip() else MODELS
+    )
 
     nadia_home = Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia"))
     prefs_file = nadia_home / "ui_prefs.json"
@@ -343,7 +350,7 @@ def main() -> None:
         env = dict(os.environ)
         env["NADIA_STATE_DIR"] = tmp_state
         try:
-            for model_id in MODELS:
+            for model_id in selected_models:
                 print(f"\n=== Benchmarking {model_id} ===", flush=True)
                 proc = subprocess.Popen(
                     [

@@ -235,7 +235,8 @@ Measured with N.A.D.I.A.'s **expanded auto-selected optimal context windows (`4K
 | `qwen2.5-1.5b-q4` | `32768 / q4_0` | `64.69` | `55.62` | `-2.87 MB` | `0/5`* |
 | `qwen2.5-1.5b-qnn` *(NPU)* | `4096 / q8_0` | *chunked read err* | — | — | — |
 
-*\*`qwen2.5-1.5b-q4` looped on garbled tokens under `16K / q4_0` KV — use `qwen3.5-2b-mtp-q4` or pass `--kv-quant q8_0`. On Windows Adreno X1-45 drivers, use `--gpu-backend opencl-adreno` (Vulkan hangs during shader init).*
+- **Expanded Open-Weight Catalog (`46` models across `4 GB → 64 GB+`):** includes **DeepSeek-R1 Distill** (`1.5B`, `7B`, `14B`, `32B`, `70B`), **Moonshot Kimi** (`Kimi-VL A3B`, `Kimi K2`), **Qwen2.5-1M** (`7B`/`14B` native `1M` context), **Qwen3** (`4B`, `8B`, `14B`, `30B-A3B`, `32B`, `235B`), **Gemma 3/4**, **Mistral / Devstral 24B**, **Llama 3.2/3.3/4 Scout (`1M`)**, **Phi-4**, **GLM-4 9B**, **OLMoE**, and **BitNet/Bonsai**. `GET /nadia/ui/models` strictly filters to host-compatible models.
+- **Lite/Full UI Latency Optimization (`v0.7.1-opt`):** skipped unnecessary auto web searches on timeless conceptual prompts (`"Explain ..."`), offloaded `search_web_live()` to a worker thread, and added a 15s TTL cache on `calendar_next` polling — cutting Full UI TTFT by **`45–53%`** and boosting `llama-3.2-3b-q4` Lite UI from `16.12 → 27.77 tok/s` (`+72%`, **`5/5` QA**) and `qwen3.5-2b-mtp-q4` Lite UI from `31.62 → 47.58 tok/s` (`+50%`). See [v071_all_models.md](docs/benchmarks/v071_all_models.md).
 
 ## Implementation Roadmap
 
