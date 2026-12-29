@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
+import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 from typing import Any
 
 from nadia.tools.personal_tools import ToolExecutionResult
@@ -23,6 +26,8 @@ KNOWN_LAN_SERVICES: list[tuple[int, str, str, str]] = [
     (80, "pihole_or_web", "Web / Pi-hole / Nextcloud", "/admin/api.php"),
 ]
 
+_IPV4_RE = re.compile(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b")
+
 
 def _local_subnet_prefix() -> str | None:
     try:
@@ -33,6 +38,36 @@ def _local_subnet_prefix() -> str | None:
         return str(net.network_address).rsplit(".", 1)[0]
     except OSError:
         return None
+
+
+def _arp_subnet_hosts(prefix: str) -> list[str]:
+    """Read active LAN neighbor IPs inside `{prefix}.1..254` from OS ARP cache."""
+    raw = ""
+    linux_arp = Path("/proc/net/arp")
+    if linux_arp.is_file():
+        try:
+            raw = linux_arp.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            raw = ""
+    else:
+        try:
+            res = subprocess.run(
+                ["arp", "-a"],
+                capture_output=True,
+                text=True,
+                timeout=2.0,
+            )
+            raw = res.stdout or ""
+        except (OSError, subprocess.SubprocessError):
+            raw = ""
+
+    seen: set[str] = set()
+    for match in _IPV4_RE.findall(raw):
+        if match.startswith(f"{prefix}."):
+            last_octet = int(match.rsplit(".", 1)[1])
+            if 1 <= last_octet <= 254:
+                seen.add(match)
+    return sorted(seen, key=lambda ip: int(ip.rsplit(".", 1)[1]))
 
 
 def _probe_port(host: str, port: int, timeout_s: float) -> bool:
@@ -47,16 +82,20 @@ def discover_lan_services(
     *,
     hosts: list[str] | None = None,
     services: list[tuple[int, str, str, str]] | None = None,
-    timeout_s: float = 0.25,
-    max_hosts: int = 32,
-    max_workers: int = 32,
+    timeout_s: float = 0.2,
+    max_hosts: int = 254,
+    max_workers: int = 128,
 ) -> list[dict[str, Any]]:
-    """Scan bounded LAN host list for common self-hosted service ports."""
+    """Scan active ARP neighbors (or full /24 fallback) for common self-hosted services."""
     targets = list(hosts) if hosts is not None else []
     if not targets:
         prefix = _local_subnet_prefix()
         if prefix:
-            targets = [f"{prefix}.{i}" for i in range(1, min(max_hosts + 1, 255))]
+            arp_hosts = _arp_subnet_hosts(prefix)
+            if arp_hosts:
+                targets = sorted(set(arp_hosts) | {"127.0.0.1"})
+            else:
+                targets = [f"{prefix}.{i}" for i in range(1, min(max_hosts + 1, 255))]
         else:
             targets = ["127.0.0.1"]
 
