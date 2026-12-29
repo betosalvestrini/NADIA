@@ -1,6 +1,6 @@
 # N.A.D.I.A. Roadmap
 
-This document tracks the **five phased implementation milestones** from the updated [N.A.D.I.A. Hypothesis](NADIA_HYPOTHESIS.md) (including **Dynamic Optical Context Recall** and **On-Demand Voice I/O**) plus the follow-up macOS platform milestone.
+This document tracks the **phased implementation milestones** from the updated [N.A.D.I.A. Hypothesis](NADIA_HYPOTHESIS.md) (including **Dynamic Optical Context Recall** and **On-Demand Voice I/O**) plus the follow-up macOS platform milestone. For the detailed engineering blueprint for upcoming work, see **[NEXT_PHASES_PLAN.md](NEXT_PHASES_PLAN.md)**.
 
 ## Status Ladder (Implementation vs. Acceptance)
 

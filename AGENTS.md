@@ -91,7 +91,8 @@ nadia bench-ctx gemma-4-e2b
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Reproducible real-world benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
 - [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md) — Deep dive into where all N.A.D.I.A. speed and memory gains come from (and honest trade-offs)
 - [docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md) — 20-case Golden Assistant Dataset & Hot/Cold tool calling (`81.5%` smaller prompt, `7` models `20/20`!)
-- [docs/ROADMAP.md](docs/ROADMAP.md) — Five-phase roadmap including the **Animated Customizable Mascot** (default: pixel-art Shiba Inu)
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Phased roadmap including the **Animated Customizable Mascot** and **Multi-Model Deployment**
+- [docs/NEXT_PHASES_PLAN.md](docs/NEXT_PHASES_PLAN.md) — Detailed implementation blueprint for Phase 6A (Multi-Model Pool), 6B (LAN Peer-Pooling), 6C (Model Forge), open gates & macOS
 - [docs/reviews/README.md](docs/reviews/README.md) — External architecture & code review tracker
 - Workspace skills under `.agents/skills/`:
   - `nadia-deploy-and-run` — Probe, select model/backend, install, run/serve with optional web search

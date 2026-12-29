@@ -1,6 +1,6 @@
 # N.A.D.I.A. Setup Guide
 
-Complete setup guide for running **N.A.D.I.A.** (or any of its six standalone layers) on **4 GB to 16 GB RAM** systems.
+Complete setup guide for running **N.A.D.I.A.** (or any of its six standalone layers) on **4 GB to 64 GB+ RAM** systems (workstation tiers `16gb+`, `32gb`, and `64gb+` unlock `14B–235B` models and context windows up to `1M` tokens).
 
 ## 1. Supported Platforms
 
@@ -35,11 +35,13 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-Verify the install:
+Verify the install or launch the guided setup wizard:
 ```bash
+nadia setup --interactive   # pick model, run bench-ctx, select tools/skills, voice, OCR, UI tier, mascot & theme
 nadia probe
 nadia models list
 nadia sidecars stack
+nadia bench-ctx gemma-4-e2b # live context-window scaling sweep (4K -> 128K)
 ```
 
 ---
@@ -131,7 +133,10 @@ nadia backend install bitnet --dry-run
 
 | Environment Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `NADIA_HOME` | `~/.nadia` | Base directory for `models/`, `bin/`, `backends/`, `backends.json`, and `optical_archive/` |
+| `NADIA_HOME` | `~/.nadia` | Base directory for `models/`, `bin/`, `backends/`, `backends.json`, `connectors/`, and `optical_archive/` |
+| `NADIA_STATE_DIR` | `~/.nadia` | Override directory for local assistant state (notes, tasks, recipes, budget, connectors, secrets vault) |
+| `HA_URL` | unset | Optional Home Assistant base URL (e.g., `http://192.168.1.48:8123`); can also be configured in **Settings → Integrations** |
+| `HA_TOKEN` | unset | Optional Home Assistant Long-Lived Access Token (or save in local `0600` vault via **Connected Services**) |
 | `HF_TOKEN` | unset | Optional Hugging Face token for higher rate limits / gated models |
 
 Download & run examples:
@@ -186,10 +191,16 @@ nadia run qwen2.5-1.5b-qnn --web-search --prompt "What is the Snapdragon X Plus 
 nadia serve qwen2.5-1.5b-qnn --web-search --host 127.0.0.1 --port 8080
 ```
 
-Gateway endpoints:
-- `GET /ui` — Offline Household Workspace Companion UI (`Auto | Lite | Full` RAM-tiered deployment)
+Gateway endpoints (`v0.7.2`):
+- `GET /ui` — Offline Household Workspace Companion UI (`Auto | Lite | Full` RAM-tiered deployment; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal)
 - `GET / POST /nadia/ui/prefs` — UI preferences (mascot, theme, smart dense widget grid `auto_sort_widgets`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`)
-- `GET /nadia/ui/widgets` — Live widget metrics (5-day pixel-art weather, calendar, tasks, RAM/CPU/Model, context meter)
+- `GET /nadia/ui/widgets` — Live widget metrics (5-day pixel-art weather, calendar, tasks, RAM/CPU/Model, context meter, categorized Home Assistant summary & optional `connector_widgets`)
+- `GET /nadia/ui/models` — Hardware-aware model list with `total_params_b`, `active_params_b`, `max_context`, `tasks`, and `best_for` tooltip metadata (search, sort & task filter)
+- `POST /nadia/ui/ha/action` — Direct Home Assistant widget/modal control (`turn_on`/`turn_off`/`toggle`) respecting connector `Enable` + `Writes On` flags
+- `GET / POST / DELETE /nadia/ui/connectors` — Self-hosted service connector platform (`/discover`, `/import-openapi`, `/{id}/test`, `/{id}/toggle`, `/{id}/secret`, `/{id}/widget`)
+- `GET /nadia/ui/discover-lan` — ARP-aware full `/24` LAN scanner for self-hosted services
+- `GET / POST / DELETE /nadia/ui/recipes` & `/nadia/ui/budget` (+ `/nadia/ui/budget/receipt` OCR import) — Recipes Hub & Household Budgeting APIs
+- `GET / POST / DELETE /nadia/ui/cloud-providers` — Opt-in Cloud Frontier LLM API provider vault (`openai`, `gemini`, `anthropic`, `custom`)
 - `POST /nadia/ui/calendars/permission` — Live toggle for writable connected Google OAuth & CalDAV calendars
 - `POST /nadia/ui/context/optimize` — Context window optimizer (pairs with `nadia-vision` auto-compaction)
 - `GET /nadia/telemetry` — Live gateway RSS, backend RSS, system RAM headroom, and `moe_telemetry`
