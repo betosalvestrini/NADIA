@@ -244,10 +244,26 @@ def ha_control_by_name(
             ),
         )
 
-    listed = ha_list_entities(state_dir=state_dir)
-    if not listed.ok:
-        return listed
-    entities: list[dict[str, Any]] = list(listed.data.get("entities") or [])
+    ok_raw, code_raw, data_raw, raw_txt = _ha_request("GET", "/api/states", state_dir=state_dir)
+    if not ok_raw or not isinstance(data_raw, list):
+        return ToolExecutionResult(
+            tool="ha_control_by_name",
+            ok=False,
+            summary=f"Home Assistant error ({code_raw}): {raw_txt[:200]}",
+        )
+    entities: list[dict[str, Any]] = []
+    for st in data_raw:
+        if not isinstance(st, dict):
+            continue
+        eid_s = str(st.get("entity_id") or "")
+        attrs = st.get("attributes") or {}
+        entities.append(
+            {
+                "entity_id": eid_s,
+                "state": st.get("state"),
+                "name": attrs.get("friendly_name", eid_s),
+            }
+        )
     raw_target = re.sub(r"[^a-z0-9\s]+", " ", target_name.lower()).strip()
     tokens = [t for t in raw_target.split() if t and t not in _FILLER_WORDS]
     query_str = " ".join(tokens)
@@ -256,11 +272,16 @@ def ha_control_by_name(
     for ent in entities:
         eid = str(ent.get("entity_id") or "")
         dom = eid.split(".", 1)[0] if "." in eid else ""
+        slug = eid.split(".", 1)[1].replace("_", " ").lower() if "." in eid else ""
         fname = str(ent.get("name") or "").lower()
-        hay = f"{fname} {eid.replace('_', ' ').replace('.', ' ')}".lower()
+        hay = f"{fname} {slug}".strip()
         score = 0
         if dom in _CONTROLLABLE_DOMAINS:
             score += 2
+        if fname and fname in tokens:
+            score += 12
+        if slug and slug in tokens:
+            score += 12
         if query_str and query_str in hay:
             score += 10
         score += sum(3 for tok in tokens if tok in hay)

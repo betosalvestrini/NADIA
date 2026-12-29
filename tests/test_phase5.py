@@ -155,10 +155,20 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
                     200,
                     [
                         {
+                            "entity_id": "light.living_room_light",
+                            "state": "off",
+                            "attributes": {"friendly_name": "Living Room light"},
+                        },
+                        {
+                            "entity_id": "light.lamp",
+                            "state": "off",
+                            "attributes": {"friendly_name": "Lamp"},
+                        },
+                        {
                             "entity_id": "light.desk",
                             "state": "off",
                             "attributes": {"friendly_name": "Desk"},
-                        }
+                        },
                     ],
                 )
             elif self.path == "/api/states/light.desk":
@@ -183,7 +193,7 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
 
         listed = ha_list_entities("light", state_dir=tmp_path)
         assert listed.ok is True
-        assert listed.data["entities"][0]["entity_id"] == "light.desk"
+        assert any(e["entity_id"] == "light.desk" for e in listed.data["entities"])
 
         st = ha_get_state("light.desk", state_dir=tmp_path)
         assert st.ok is True and "off" in st.summary
@@ -239,6 +249,15 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
             state_dir=tmp_path,
         )
         assert live_res.ok is True and "Turned on" in live_res.summary
+
+        # Exact friendly-name token match picks light.lamp over light.living_room_light
+        lamp_res = ha_control_by_name(
+            "turn_on",
+            "the lamp on my living room",
+            policy=ToolPolicy(allow_side_effects=False),
+            state_dir=tmp_path,
+        )
+        assert lamp_res.ok is True and "light.lamp" in lamp_res.summary
     finally:
         httpd.shutdown()
         httpd.server_close()

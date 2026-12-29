@@ -413,6 +413,49 @@ def create_app(
                     }
                 )
 
+        # Never let small local models contradict a deterministic Home Assistant action/notice.
+        if tool_result is not None and getattr(tool_result, "tool", "") == "ha_control_by_name":
+            direct_text = str(tool_result.summary)
+            model_name = cur_plan.model.id if cur_plan else "local"
+            if payload.get("stream") is True:
+                import json as _json
+
+                async def _ha_direct_stream():
+                    if ui_events:
+                        for ev in ui_prelude:
+                            yield f"data: {_json.dumps(ev)}\n\n".encode()
+                        yield b'data: {"nadia_state": "speaking"}\n\n'
+                    chunk = {
+                        "id": "chatcmpl-ha-direct",
+                        "object": "chat.completion.chunk",
+                        "model": model_name,
+                        "choices": [
+                            {
+                                "index": 0,
+                                "delta": {"role": "assistant", "content": direct_text},
+                                "finish_reason": "stop",
+                            }
+                        ],
+                    }
+                    yield f"data: {_json.dumps(chunk)}\n\n".encode()
+                    yield b"data: [DONE]\n\n"
+
+                return StreamingResponse(_ha_direct_stream(), media_type="text/event-stream")
+            return JSONResponse(
+                {
+                    "id": "chatcmpl-ha-direct",
+                    "object": "chat.completion",
+                    "model": model_name,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": direct_text},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                }
+            )
+
         if cur_qnn and cur_plan is not None:
             return await handle_qnn_chat(
                 plan=cur_plan,
