@@ -666,6 +666,29 @@
           </div>
           <div class="hint" id="gcalAuthStatus"></div>
         </div>
+
+        <div class="section-label">Connected Services (Integrate Your Service)</div>
+        <div id="connectorsList" class="tools-list"></div>
+        <div class="cal-connect-form">
+          <div class="two-col">
+            <input type="text" id="inpConnService" placeholder="Service name or blueprint (e.g., sure, mealie, n8n)" />
+            <input type="text" id="inpConnUrl" placeholder="Base URL (e.g., http://192.168.1.48:3002)" />
+          </div>
+          <input type="password" id="inpConnSecret" placeholder="API Key / Token (optional, stored locally 0600)" />
+          <div class="cal-btn-row">
+            <button type="button" id="btnConnAllowLan" class="pill-toggle" aria-pressed="false">Allow LAN</button>
+            <button type="button" id="btnConnDiscover" class="pill-btn primary-soft">Discover Endpoints</button>
+            <button type="button" id="btnConnSave" class="pill-btn">Save Draft</button>
+            <button type="button" id="btnConnOpenApiToggle" class="pill-btn subtle">Import OpenAPI</button>
+          </div>
+          <div id="connOpenApiBox" class="hidden">
+            <textarea id="inpConnOpenApi" rows="5" placeholder="Paste OpenAPI 3.x / Swagger 2.0 YAML or JSON spec…"></textarea>
+            <div class="cal-btn-row">
+              <button type="button" id="btnConnImportOpenApi" class="pill-btn primary-soft">Parse &amp; Save OpenAPI Draft</button>
+            </div>
+          </div>
+          <p class="hint" id="connStatus"></p>
+        </div>
       </div>
     </div>
   </aside>

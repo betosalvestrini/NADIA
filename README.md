@@ -192,8 +192,11 @@ nadia ui open --url http://127.0.0.1:8080
 nadia voice setup
 nadia voice chat --url http://127.0.0.1:8080 --model gemma-4-e2b
 
-# Multi-provider calendars & Hot/Cold tool lifecycle
+# Multi-provider calendars, self-hosted connectors & Hot/Cold tool lifecycle
 nadia calendar sources
+nadia connectors templates
+nadia connectors discover sure --base-url http://192.168.1.48:3002 --allow-lan --save-draft
+nadia connectors list
 nadia tools lifecycle
 nadia tools unload
 ```
@@ -246,7 +249,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and 
 - **Phase 4.7 (`PASSED — v0.5.0`)**: **Self-Hosted Household Workspace, Tiered UI & Writable Calendars** — Offline multi-view UI (`Auto | Lite | Full` hardware tiering), Google Calendar `Month`/`Week`/`Day`/`Schedule` UI, in-browser Google OAuth wizard + live `Allow Connected Calendar Writes` toggle, smart dense **Auto-Sorting Widget Grid** with drag-and-drop reordering and selective vertical resizing, resizable/draggable floating Notes & Tasks editor, `save_recipe` structured recipes, smart fuzzy edit/merge with delete-only verification, Context Window Meter/Optimizer + `nadia-vision` auto-compact, and mic silence auto-send.
 - **Phase 5 (Planned)**: Home Assistant smart home connector, LAN/mDNS self-hosted service discovery, **self-hosted service skills** (Nextcloud, Jellyfin, Pi-hole, Paperless-ngx, Mealie), dedicated Recipes Hub, Household Budgeting tracker, **high-end hardware discovery (`> 16 GB` RAM + discrete GPU/VRAM scaling for larger models & `32K–128K+` contexts)**, and **opt-in Cloud Frontier LLM API providers** (OpenAI, Google Gemini, Anthropic Claude, & custom OpenAI-compatible endpoints — local-first by default).
 - **Phase 6 (Planned)**: `Cascadia` LAN peer-pooling across multiple 4-8 GB nodes and optional `Model Forge` (`--estimate-imatrix`, `BitDistiller`, `EfficientQAT`).
-- **Phase 7 (Planned — "Integrate Your Service")**: Open declarative connector platform & SDK — plus an **AI-assisted connector creation skill** — so N.A.D.I.A. or the user can safely plug in existing self-hosted services (e.g., `sure.am`, Firefly III, Mealie, n8n, REST/OpenAPI/MCP) with scoped credentials, allowlists, write confirmation, and audit logging.
+- **Phase 7 (`IMPLEMENTED & VERIFIED` — "Integrate Your Service")**: Open declarative connector platform (`src/nadia/connectors/`), 3-layer endpoint discovery & draft skill (`discover_and_draft_connector`, `nadia-integrate-your-service`), pinned-origin SSRF + LAN opt-in, `0600` local secret vault, read-only defaults with `[CONFIRMATION REQUIRED]` destructive gates, COLD lazy-loaded service tools (`0` idle prompt bloat), CLI (`nadia connectors`), and **Settings → Integrations → Connected Services** UI. Verified live against **Sure (`sure.am`)** at `http://192.168.1.48:3002`.
 - **macOS Milestone (Planned)**: Apple Silicon / Metal / Accelerate probing and native backend builds.
 
 ## Reference Specifications & Upstream Ecosystem

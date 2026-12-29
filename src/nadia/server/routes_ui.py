@@ -204,6 +204,9 @@ def register_ui_routes(
         tool_policy.allow_side_effects = True
     for ct in load_custom_tools():
         _register_custom_in_manager(ct)
+    from nadia.server.routes_connectors import register_connector_routes
+
+    register_connector_routes(app)
     # Prime non-blocking CPU percent counter.
     psutil.cpu_percent(interval=None)
 

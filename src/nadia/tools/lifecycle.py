@@ -445,6 +445,24 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             idle_ttl_s=90.0,
         ),
         LazyToolSpec(
+            name="discover_and_draft_connector",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.connectors.discovery",
+            attr_name="discover_and_draft_connector_tool",
+            signature="discover_and_draft_connector(service: str, base_url: str = '')",
+            description=(
+                "Search all API endpoints of a self-hosted service (sure.am, Firefly III, "
+                "Mealie, n8n...), probe live routes & save a disabled read-only draft."
+            ),
+            keywords=[
+                "integrate my service", "integrate service", "create a connector",
+                "add service", "self-hosted", "sure.am", "firefly", "mealie", "n8n",
+                "openapi", "swagger", "discover endpoints",
+            ],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
             name="connect_calendar_from_chat",
             risk_tier=ToolRiskTier.LOCAL_STATE,
             temperature=ToolTemperature.COLD,
@@ -605,6 +623,7 @@ class ToolLifecycleManager:
         self._disabled: set[str] = set()
         self._custom_names: set[str] = set()
         self._custom_fns: dict[str, Callable[..., ToolExecutionResult]] = {}
+        self._custom_categories: dict[str, str] = {}
         # Pre-compile keyword matchers once so prompt selection avoids per-turn re.compile.
         self._compiled_kw: dict[str, list[tuple[str, re.Pattern[str] | None]]] = {}
         for s in items:
@@ -630,12 +649,16 @@ class ToolLifecycleManager:
         self,
         spec: LazyToolSpec,
         fn: Callable[..., ToolExecutionResult],
+        *,
+        category: str | None = None,
     ) -> None:
-        """Register or replace a user-defined COLD custom tool at runtime."""
+        """Register or replace a user-defined COLD custom tool or connector action."""
         self._specs[spec.name] = spec
         self._custom_names.add(spec.name)
         self._custom_fns[spec.name] = fn
-        self._loaded[spec.name] = fn
+        if category:
+            self._custom_categories[spec.name] = category
+        self._loaded.pop(spec.name, None)
         self._invocations.setdefault(spec.name, 0)
         self._compile_spec_keywords(spec)
 
@@ -645,6 +668,7 @@ class ToolLifecycleManager:
         self._specs.pop(name, None)
         self._custom_names.discard(name)
         self._custom_fns.pop(name, None)
+        self._custom_categories.pop(name, None)
         self._loaded.pop(name, None)
         self._compiled_kw.pop(name, None)
         self._last_used.pop(name, None)
@@ -687,7 +711,11 @@ class ToolLifecycleManager:
         for spec in self._specs.values():
             if not self.is_enabled(spec.name):
                 continue
-            if spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
+            if (
+                spec.risk_tier == ToolRiskTier.SIDE_EFFECT
+                and not pol.allow_side_effects
+                and spec.module_path != "nadia.connectors.runtime"
+            ):
                 continue
             if spec.temperature == ToolTemperature.HOT:
                 selected.append(spec)
@@ -756,7 +784,11 @@ class ToolLifecycleManager:
         for spec in self._specs.values():
             if not include_disabled and not self.is_enabled(spec.name):
                 continue
-            if spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
+            if (
+                spec.risk_tier == ToolRiskTier.SIDE_EFFECT
+                and not pol.allow_side_effects
+                and spec.module_path != "nadia.connectors.runtime"
+            ):
                 continue
             loaded = spec.name in self._loaded
             last = self._last_used.get(spec.name)
@@ -771,7 +803,9 @@ class ToolLifecycleManager:
                     "loaded": loaded,
                     "enabled": self.is_enabled(spec.name),
                     "custom": spec.name in self._custom_names,
-                    "category": tool_category(spec.name, spec.name in self._custom_names),
+                    "category": self._custom_categories.get(
+                        spec.name, tool_category(spec.name, spec.name in self._custom_names)
+                    ),
                     "invocations": self._invocations.get(spec.name, 0),
                     "idle_s": round(max(now - last, 0.0), 1) if last is not None else None,
                     "idle_ttl_s": spec.idle_ttl_s,

@@ -161,6 +161,85 @@ def validate_public_url(url: str) -> str:
     return raw
 
 
+def _effective_port(parsed) -> int:
+    if parsed.port is not None:
+        return parsed.port
+    return 443 if parsed.scheme.lower() == "https" else 80
+
+
+def validate_connector_url(
+    url: str,
+    base_url: str,
+    *,
+    allow_lan: bool = False,
+) -> str:
+    """Validate a connector request URL with exact origin pinning and metadata-IP blocks.
+
+    - Global `validate_public_url()` remains strict for general web tools.
+    - When `allow_lan=True`, RFC 1918 private LAN IPs, `.local` hosts, and explicitly
+      pinned loopback origins are allowed ONLY on the connector's exact (scheme, host, port).
+    - Link-local / cloud metadata ranges (169.254.0.0/16, fe80::/10, 0.0.0.0) are ALWAYS blocked.
+    """
+    raw = url.strip()
+    base = base_url.strip().rstrip("/")
+    parsed = urlparse(raw)
+    pbase = urlparse(base)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+        raise PermissionError(f"Unsupported or unsafe URL scheme in '{raw}'.")
+    if pbase.scheme.lower() not in {"http", "https"} or not pbase.hostname:
+        raise PermissionError(f"Invalid connector base_url '{base}'.")
+    if ".." in parsed.path.split("/") or "\\" in parsed.path:
+        raise PermissionError(f"Path traversal blocked in connector URL '{raw}'.")
+
+    if (
+        parsed.scheme.lower() != pbase.scheme.lower()
+        or parsed.hostname.lower() != pbase.hostname.lower()
+        or _effective_port(parsed) != _effective_port(pbase)
+    ):
+        raise PermissionError(
+            f"Connector request origin mismatch: '{raw}' does not match pinned base '{base}'."
+        )
+
+    if not allow_lan:
+        return validate_public_url(raw)
+
+    host = parsed.hostname.lower()
+    try:
+        ip_literal = ipaddress.ip_address(host)
+    except ValueError:
+        ip_literal = None
+
+    if ip_literal is not None:
+        if (
+            ip_literal.is_link_local
+            or ip_literal.is_multicast
+            or ip_literal.is_unspecified
+            or ip_literal.is_reserved
+        ):
+            raise PermissionError(f"Blocked metadata/reserved IP '{host}' on connector URL.")
+        return raw
+
+    if host == "localhost" or host.endswith(".local"):
+        return raw
+
+    try:
+        infos = socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)
+    except socket.gaierror as exc:
+        raise PermissionError(f"Could not resolve connector host '{host}': {exc}") from exc
+
+    for info in infos:
+        addr = info[4][0]
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            continue
+        if ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
+            raise PermissionError(
+                f"Connector host '{host}' resolves to blocked metadata/reserved IP '{addr}'."
+            )
+    return raw
+
+
 def _format_size(num_bytes: int) -> str:
     if num_bytes >= 1024 * 1024:
         return f"{num_bytes / (1024 * 1024):.1f} MB"

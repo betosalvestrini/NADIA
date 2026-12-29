@@ -225,7 +225,12 @@ def execute_guarded_tool(
             tool=clean_name, ok=False, summary=f"[DISABLED] {reason}", data={"disabled": True}
         )
 
-    if lazy_spec.risk_tier == ToolRiskTier.SIDE_EFFECT and not pol.allow_side_effects:
+    is_connector = lazy_spec.module_path == "nadia.connectors.runtime"
+    if (
+        lazy_spec.risk_tier == ToolRiskTier.SIDE_EFFECT
+        and not pol.allow_side_effects
+        and not is_connector
+    ):
         elapsed = (time.perf_counter() - t0) * 1000
         reason = f"Side-effect tool '{clean_name}' blocked (allow_side_effects=False)."
         _write_audit_entry(
@@ -240,7 +245,7 @@ def execute_guarded_tool(
         )
         return ToolExecutionResult(tool=clean_name, ok=False, summary=f"[BLOCKED] {reason}")
 
-    if clean_name in {
+    if is_connector or clean_name in {
         "list_files",
         "read_text_file",
         "fetch_webpage",

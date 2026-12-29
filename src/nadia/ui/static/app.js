@@ -1529,6 +1529,98 @@
     } catch (_) { box.innerHTML = "<p class='hint'>Could not load calendars.</p>"; }
   };
 
+  const loadConnectors = async () => {
+    const box = $("connectorsList");
+    if (!box) return;
+    try {
+      const data = await (await fetch("/nadia/ui/connectors")).json();
+      box.innerHTML = "";
+      const items = data.connectors || [];
+      if (!items.length) {
+        box.innerHTML = "<p class='hint'>No connected services yet. Discover a self-hosted service below (e.g., <code>sure</code>, <code>mealie</code>, <code>n8n</code>).</p>";
+        return;
+      }
+      items.forEach((c) => {
+        const card = document.createElement("div");
+        card.className = "tool-row";
+        const top = document.createElement("div");
+        top.className = "tool-row-top";
+        const title = document.createElement("div");
+        title.className = "tool-name";
+        title.textContent = `${c.name} (${c.id})`;
+        top.appendChild(title);
+        const badges = document.createElement("div");
+        badges.className = "head-actions";
+        const mkBadge = (txt, cls) => {
+          const s = document.createElement("span");
+          s.className = `mini-badge ${cls}`;
+          s.textContent = txt;
+          return s;
+        };
+        badges.appendChild(mkBadge(c.enabled ? "Active" : "Draft", c.enabled ? "hot" : "cold"));
+        badges.appendChild(mkBadge(c.allow_writes ? "Read+Write" : "Read-Only", c.allow_writes ? "hot" : "cold"));
+        const hasKey = Boolean(c.auth && c.auth.has_secret);
+        badges.appendChild(mkBadge(hasKey ? "Key Set" : "No Key", hasKey ? "hot" : "cold"));
+        badges.appendChild(mkBadge(`${c.action_count || 0} actions`, "cold"));
+        top.appendChild(badges);
+        card.appendChild(top);
+
+        const desc = document.createElement("div");
+        desc.className = "tool-desc";
+        desc.textContent = `${c.base_url || ""}${c.description ? " — " + c.description : ""}`;
+        card.appendChild(desc);
+
+        const acts = document.createElement("div");
+        acts.className = "cal-btn-row";
+        const mkBtn = (txt, cls, fn) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `pill-btn ${cls}`;
+          b.textContent = txt;
+          b.addEventListener("click", fn);
+          return b;
+        };
+        acts.appendChild(mkBtn("Test", "", async () => {
+          if ($("connStatus")) $("connStatus").textContent = `Testing ${c.id}…`;
+          const r = await fetch(`/nadia/ui/connectors/${encodeURIComponent(c.id)}/test`, { method: "POST" });
+          const d = await r.json();
+          if ($("connStatus")) {
+            $("connStatus").textContent = r.ok
+              ? `Test ${c.id}: HTTP ${d.status_code || "OK"} (${d.ok ? "reachable" : d.error || "check auth"})`
+              : `Test failed: ${d.detail || r.status}`;
+          }
+        }));
+        acts.appendChild(mkBtn(c.enabled ? "Disable" : "Enable", c.enabled ? "" : "primary-soft", async () => {
+          await fetch(`/nadia/ui/connectors/${encodeURIComponent(c.id)}/toggle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: !c.enabled }),
+          });
+          await loadConnectors();
+          pollWidgets();
+        }));
+        acts.appendChild(mkBtn(c.allow_writes ? "Writes On" : "Writes Off", c.allow_writes ? "primary-soft" : "", async () => {
+          await fetch(`/nadia/ui/connectors/${encodeURIComponent(c.id)}/toggle`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ allow_writes: !c.allow_writes }),
+          });
+          await loadConnectors();
+          pollWidgets();
+        }));
+        acts.appendChild(mkBtn("Remove", "danger-outline", async () => {
+          await fetch(`/nadia/ui/connectors/${encodeURIComponent(c.id)}`, { method: "DELETE" });
+          await loadConnectors();
+          pollWidgets();
+        }));
+        card.appendChild(acts);
+        box.appendChild(card);
+      });
+    } catch (_) {
+      box.innerHTML = "<p class='hint'>Could not load connected services.</p>";
+    }
+  };
+
   const switchSettingsTab = (tab) => {
     $("settingsTabs").querySelectorAll(".seg-btn").forEach((b) => setPressed(b, b.dataset.tab === tab));
     $("tabModels").classList.toggle("hidden", tab !== "models");
@@ -1540,7 +1632,7 @@
     if (tab === "tools") renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), true);
     if (tab === "widgets") renderSettingsWidgetsTab();
     if (tab === "audit") loadAuditTab();
-    if (tab === "integrations") loadCalendarSources();
+    if (tab === "integrations") { loadCalendarSources(); loadConnectors(); }
   };
 
   const openSettings = (tab = "models") => {
@@ -2656,6 +2748,105 @@
     if (r.ok) { $("inpCalName").value = ""; $("inpCalUrl").value = ""; loadCalendarSources(); pollWidgets(); addMessage("system-note", `Connected calendar '${name}' (${provider}).`); }
   });
   $("btnCalGuide").addEventListener("click", () => { closeAllDrawers(); sendMessage("Can you help me connect to my Google Calendar?"); });
+
+  // Connected Services ("Integrate Your Service" — Phase 7)
+  state.connAllowLan = false;
+  if ($("btnConnAllowLan")) {
+    $("btnConnAllowLan").addEventListener("click", () => {
+      state.connAllowLan = !state.connAllowLan;
+      setPressed($("btnConnAllowLan"), state.connAllowLan);
+    });
+  }
+  if ($("btnConnOpenApiToggle")) {
+    $("btnConnOpenApiToggle").addEventListener("click", () => {
+      $("connOpenApiBox").classList.toggle("hidden");
+    });
+  }
+  if ($("btnConnDiscover")) {
+    $("btnConnDiscover").addEventListener("click", async () => {
+      const service = ($("inpConnService").value || "").trim();
+      const base_url = ($("inpConnUrl").value || "").trim();
+      const secret = ($("inpConnSecret").value || "").trim();
+      if (!service) { $("connStatus").textContent = "Enter a service name or blueprint (e.g., sure)."; return; }
+      $("connStatus").textContent = `Discovering endpoints for '${service}'…`;
+      try {
+        const r = await fetch("/nadia/ui/connectors/discover", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ service, base_url, allow_lan: state.connAllowLan, probe_live: true, save_draft: true }),
+        });
+        const d = await r.json();
+        if (!r.ok) { $("connStatus").textContent = `Discovery failed: ${d.detail || r.status}`; return; }
+        const cid = d.service_id || service.toLowerCase();
+        if (secret) {
+          await fetch(`/nadia/ui/connectors/${encodeURIComponent(cid)}/secret`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ secret_value: secret }),
+          });
+          $("inpConnSecret").value = "";
+        }
+        const authTxt = (d.auth_hint && d.auth_hint.header) ? ` · auth: ${d.auth_hint.header}` : "";
+        const liveTxt = Array.isArray(d.live_probes) ? ` · ${d.live_probes.length} live probes` : "";
+        $("connStatus").textContent = `Discovered ${d.endpoint_count || (d.endpoints || []).length} endpoints for '${cid}'${authTxt}${liveTxt}. Draft saved (disabled, read-only).`;
+        await loadConnectors();
+      } catch (err) {
+        $("connStatus").textContent = `Error: ${err.message}`;
+      }
+    });
+  }
+  if ($("btnConnSave")) {
+    $("btnConnSave").addEventListener("click", async () => {
+      const service = ($("inpConnService").value || "").trim();
+      const base_url = ($("inpConnUrl").value || "").trim();
+      const secret_value = ($("inpConnSecret").value || "").trim();
+      if (!service) { $("connStatus").textContent = "Enter a service name or blueprint."; return; }
+      try {
+        let r = await fetch("/nadia/ui/connectors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ blueprint: service.toLowerCase(), base_url, allow_lan: state.connAllowLan, secret_value }),
+        });
+        if (!r.ok) {
+          r = await fetch("/nadia/ui/connectors/discover", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ service, base_url, allow_lan: state.connAllowLan, probe_live: true, save_draft: true }),
+          });
+        }
+        const d = await r.json();
+        if (!r.ok) { $("connStatus").textContent = `Save failed: ${d.detail || r.status}`; return; }
+        $("inpConnSecret").value = "";
+        $("connStatus").textContent = `Saved '${service}' draft. Test connectivity and click Enable when ready.`;
+        await loadConnectors();
+      } catch (err) {
+        $("connStatus").textContent = `Error: ${err.message}`;
+      }
+    });
+  }
+  if ($("btnConnImportOpenApi")) {
+    $("btnConnImportOpenApi").addEventListener("click", async () => {
+      const spec = ($("inpConnOpenApi").value || "").trim();
+      const id = ($("inpConnService").value || "").trim();
+      const base_url = ($("inpConnUrl").value || "").trim();
+      if (!spec) { $("connStatus").textContent = "Paste an OpenAPI YAML or JSON spec first."; return; }
+      try {
+        const r = await fetch("/nadia/ui/connectors/import-openapi", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ spec, id, base_url, allow_lan: state.connAllowLan }),
+        });
+        const d = await r.json();
+        if (!r.ok) { $("connStatus").textContent = `Import failed: ${d.detail || r.status}`; return; }
+        $("connStatus").textContent = `Imported ${d.endpoints} endpoints into draft '${d.connector.id}'.`;
+        $("connOpenApiBox").classList.add("hidden");
+        await loadConnectors();
+      } catch (err) {
+        $("connStatus").textContent = `Error: ${err.message}`;
+      }
+    });
+  }
+
   $("statePreviewRow").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.previewing = true; setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`); }));
 
   init();

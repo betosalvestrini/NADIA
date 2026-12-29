@@ -55,6 +55,12 @@ nadia ui open --url http://127.0.0.1:8080
 nadia ui mascot list
 nadia ui mascot init my-fox --mode pixel_grid
 nadia ui mascot validate ~/.nadia/mascots/my-fox/mascot.json
+nadia connectors templates
+nadia connectors discover sure --base-url http://192.168.1.48:3002 --allow-lan --save-draft
+nadia connectors list
+nadia connectors validate sure
+nadia connectors test sure
+nadia connectors enable sure
 ```
 
 ## Critical Engineering Invariants & Pitfalls
@@ -92,6 +98,7 @@ nadia ui mascot validate ~/.nadia/mascots/my-fox/mascot.json
   - `nadia-calendar-connector` — Manage `local`/`ics`/`google`/`caldav` calendars with writable OAuth/CalDAV & duplicate merge
   - `nadia-integrations-setup` — Honest step-by-step setup for Google OAuth, CalDAV, `.ics`, voice, OCR & tools
   - `nadia-custom-tools-and-widgets` — Create safe custom tools (`formula`/`http_get`/`text_template`) & smart dense grid widgets
+  - `nadia-integrate-your-service` — 3-layer endpoint discovery & least-privilege self-hosted connector creation (`sure.am`, Firefly III, Mealie, n8n, OpenAPI)
 
 ## Household Workspace UI Endpoints (`v0.5.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI)
@@ -103,3 +110,4 @@ nadia ui mascot validate ~/.nadia/mascots/my-fox/mascot.json
 - `POST /nadia/ui/calendars/google/oauth-url` & `/exchange` — In-browser Google OAuth read+write wizard
 - `POST /nadia/ui/context/optimize` — Optimal KV/context sizing advisor (auto-compacts via `nadia-vision` at `82%`)
 - `POST /nadia/ui/tools/custom` & `/generate` — Safe custom tool creation & local-AI draft generation
+- `GET / POST / DELETE /nadia/ui/connectors` — Phase 7 self-hosted service connector CRUD (`/discover`, `/import-openapi`, `/{id}/test`, `/{id}/toggle`, `/{id}/secret`)

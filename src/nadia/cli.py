@@ -25,6 +25,7 @@ from rich.table import Table
 from nadia import __version__
 from nadia.catalog.recommender import find_model, load_catalog
 from nadia.cli_calendar import calendar_app
+from nadia.cli_connectors import connectors_app
 from nadia.cli_models import (
     models_app,
     sidecars_app,
@@ -56,6 +57,7 @@ app.add_typer(vision_app, name="vision")
 app.add_typer(voice_app, name="voice")
 app.add_typer(tools_app, name="tools")
 app.add_typer(calendar_app, name="calendar")
+app.add_typer(connectors_app, name="connectors")
 app.add_typer(ui_app, name="ui")
 register_ops_commands(app)
 
