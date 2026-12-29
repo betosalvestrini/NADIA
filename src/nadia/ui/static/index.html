@@ -285,13 +285,20 @@
         <div class="view-inner">
           <div class="view-header">
             <div>
-              <h2>Tasks &amp; Notes</h2>
-              <p class="hint">Lightweight local checklists, reminders, and quick notes.</p>
+              <h2>Tasks, Recipes &amp; Budget</h2>
+              <p class="hint">Lightweight local checklists, structured recipes, and monthly spending.</p>
             </div>
-            <span class="hint" id="tasksViewStatus"></span>
+            <div class="head-actions">
+              <div class="segmented" id="householdSubTabs">
+                <button type="button" class="seg-btn" data-htab="tasks" aria-pressed="true">Tasks &amp; Notes</button>
+                <button type="button" class="seg-btn" data-htab="recipes" aria-pressed="false">Recipes</button>
+                <button type="button" class="seg-btn" data-htab="budget" aria-pressed="false">Budget</button>
+              </div>
+              <span class="hint" id="tasksViewStatus"></span>
+            </div>
           </div>
 
-          <div class="view-two-col">
+          <div class="view-two-col" id="paneHouseholdTasks">
             <div class="view-card">
               <div class="section-label">Tasks, Shopping &amp; Reminders</div>
               <form class="inline-form compact" id="formAddTask">
@@ -313,6 +320,49 @@
                 <button type="submit" id="btnAddNote" class="pill-btn primary-soft">Save</button>
               </form>
               <div id="notesViewList" class="view-list"></div>
+            </div>
+          </div>
+
+          <div class="view-two-col hidden" id="paneHouseholdRecipes">
+            <div class="view-card">
+              <div class="section-label">Add Recipe</div>
+              <form class="cal-connect-form" id="formAddRecipe">
+                <input type="text" id="inpRecTitle" placeholder="Recipe title (e.g., Garlic Pasta)" required />
+                <div class="two-col">
+                  <input type="number" id="inpRecServings" min="1" value="2" placeholder="Servings" />
+                  <input type="text" id="inpRecPrep" placeholder="Prep time (e.g., 20m)" />
+                </div>
+                <textarea id="inpRecIng" rows="4" placeholder="Ingredients (one per line, e.g., 200 g pasta)" required></textarea>
+                <textarea id="inpRecInst" rows="4" placeholder="Instructions (one step per line)" required></textarea>
+                <button type="submit" class="pill-btn primary-soft">Save Recipe</button>
+              </form>
+            </div>
+            <div class="view-card">
+              <div class="section-label">Saved Recipes</div>
+              <div id="recipesViewList" class="view-list"></div>
+            </div>
+          </div>
+
+          <div class="view-two-col hidden" id="paneHouseholdBudget">
+            <div class="view-card">
+              <div class="section-label">Log Expense</div>
+              <form class="cal-connect-form" id="formAddExpense">
+                <div class="two-col">
+                  <input type="number" id="inpExpAmount" step="0.01" min="0" placeholder="Amount (e.g., 42.50)" required />
+                  <input type="text" id="inpExpCategory" placeholder="Category (groceries, rent…)" value="groceries" />
+                </div>
+                <input type="text" id="inpExpDesc" placeholder="Description (optional)" />
+                <div class="cal-btn-row">
+                  <button type="button" id="btnExpRecurring" class="pill-toggle" aria-pressed="false">Recurring Bill</button>
+                  <button type="submit" class="pill-btn primary-soft">Add Expense</button>
+                </div>
+              </form>
+              <div class="section-label">Monthly Breakdown</div>
+              <div id="budgetSummaryBox" class="view-list"></div>
+            </div>
+            <div class="view-card">
+              <div class="section-label">Recent Expenses</div>
+              <div id="budgetViewList" class="view-list"></div>
             </div>
           </div>
         </div>
@@ -688,6 +738,30 @@
             </div>
           </div>
           <p class="hint" id="connStatus"></p>
+          <div class="cal-btn-row">
+            <button type="button" id="btnScanLan" class="pill-btn">Scan LAN Services</button>
+          </div>
+          <div id="lanServicesList" class="tools-list"></div>
+        </div>
+
+        <div class="section-label">Cloud Frontier LLM Providers (Opt-In)</div>
+        <div id="cloudProvidersList" class="tools-list"></div>
+        <div class="cal-connect-form">
+          <div class="two-col">
+            <select id="selCloudProvider">
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="anthropic">Anthropic Claude</option>
+              <option value="custom">Custom OpenAI-Compatible</option>
+            </select>
+            <input type="text" id="inpCloudModel" placeholder="Default model (e.g., gpt-4o-mini)" />
+          </div>
+          <input type="text" id="inpCloudBaseUrl" placeholder="Base URL (blank for official default)" />
+          <input type="password" id="inpCloudKey" placeholder="API Key (stored locally 0600, never shown)" />
+          <div class="cal-btn-row">
+            <button type="button" id="btnSaveCloudProvider" class="pill-btn primary-soft">Save Cloud Provider</button>
+          </div>
+          <p class="hint" id="cloudProviderStatus"></p>
         </div>
       </div>
     </div>

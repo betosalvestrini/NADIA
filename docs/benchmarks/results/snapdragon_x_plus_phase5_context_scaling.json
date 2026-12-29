@@ -1,0 +1,104 @@
+{
+  "host": {
+    "cpu": "Snapdragon(R) X Plus - X1P42100 - Qualcomm(R) Oryon(TM) CPU",
+    "total_ram_gb": 15.6,
+    "available_ram_gb": 6.88,
+    "ram_tier": "16gb"
+  },
+  "models": {
+    "gemma-4-e2b": {
+      "model_id": "gemma-4-e2b",
+      "kv_quant": "q4_0",
+      "baseline_tok_s": 38.13,
+      "max_drop_pct": 15.0,
+      "rss_ceiling_gb": 12.48,
+      "recommended_ctx": 32768,
+      "stop_reason": "completed",
+      "results": [
+        {
+          "ctx": 4096,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 38.13,
+          "ttft_ms": 464.6,
+          "rss_gb": 3.113,
+          "drop_pct": 0.0
+        },
+        {
+          "ctx": 8192,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 42.11,
+          "ttft_ms": 401.1,
+          "rss_gb": 3.12,
+          "drop_pct": 0.0
+        },
+        {
+          "ctx": 16384,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 42.37,
+          "ttft_ms": 400.0,
+          "rss_gb": 3.134,
+          "drop_pct": 0.0
+        },
+        {
+          "ctx": 32768,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 43.09,
+          "ttft_ms": 384.1,
+          "rss_gb": 3.161,
+          "drop_pct": 0.0
+        }
+      ]
+    },
+    "qwen3.5-2b-mtp-q4": {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "kv_quant": "q4_0",
+      "baseline_tok_s": 50.18,
+      "max_drop_pct": 15.0,
+      "rss_ceiling_gb": 12.48,
+      "recommended_ctx": 32768,
+      "stop_reason": "completed",
+      "results": [
+        {
+          "ctx": 4096,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 50.18,
+          "ttft_ms": 445.5,
+          "rss_gb": 1.822,
+          "drop_pct": 0.0
+        },
+        {
+          "ctx": 8192,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 55.7,
+          "ttft_ms": 382.5,
+          "rss_gb": 1.835,
+          "drop_pct": 0.0
+        },
+        {
+          "ctx": 16384,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 54.25,
+          "ttft_ms": 339.4,
+          "rss_gb": 1.862,
+          "drop_pct": 0.0
+        },
+        {
+          "ctx": 32768,
+          "kv_quant": "q4_0",
+          "ok": true,
+          "tok_s": 51.87,
+          "ttft_ms": 331.2,
+          "rss_gb": 1.916,
+          "drop_pct": 0.0
+        }
+      ]
+    }
+  }
+}

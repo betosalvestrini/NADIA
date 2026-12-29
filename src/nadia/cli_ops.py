@@ -450,3 +450,27 @@ def register_ops_commands(app: typer.Typer) -> None:
             console.print(f"[dim]Saved JSON report to {out_path}[/dim]")
         if not result.passed:
             raise typer.Exit(code=1)
+
+    @app.command("bench-ctx")
+    def bench_ctx(
+        model_id: str = typer.Argument(..., help="Catalog model ID to sweep context window."),
+        max_drop_pct: float = typer.Option(15.0, help="Stop when tok/s drops above this %."),
+        kv_quant: str = typer.Option("auto", help="KV quant (auto|q4_0|q8_0|f16)."),
+        save: bool = typer.Option(True, help="Save result into ~/.nadia/setup_ctx_bench.json."),
+    ) -> None:
+        """Sweep context window sizes upward until tok/s drops or RAM ceiling is reached."""
+        import json as _json
+
+        from nadia.bench.context_bench import save_ctx_bench_result, sweep_context_window
+
+        spec = find_model(model_id)
+        if spec is None:
+            console.print(f"[red]Model '{model_id}' not found.[/red]")
+            raise typer.Exit(code=1)
+        profile = probe_hardware()
+        report = sweep_context_window(
+            spec, profile, max_drop_pct=max_drop_pct, kv_quant=kv_quant
+        )
+        if save:
+            save_ctx_bench_result(spec.id, report)
+        console.print_json(_json.dumps(report, indent=2))

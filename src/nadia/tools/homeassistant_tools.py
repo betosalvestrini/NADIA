@@ -1,0 +1,184 @@
+"""Guardrailed Home Assistant local REST connector tools (Phase 5)."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from nadia.connectors.schema import ConnectorAuth
+from nadia.connectors.store import resolve_connector_secret
+from nadia.tools.personal_tools import ToolExecutionResult
+from nadia.tools.sandbox_tools import ToolPolicy, validate_connector_url
+
+_SENSITIVE_DOMAINS = {"lock", "alarm_control_panel", "cover"}
+
+
+def _ha_config(state_dir: Path | None = None) -> tuple[str, str]:
+    url = os.environ.get("HA_URL", "").strip().rstrip("/")
+    auth = ConnectorAuth(kind="bearer_env", secret_env="HA_TOKEN", secret_key="homeassistant")
+    token = resolve_connector_secret(auth, connector_id="homeassistant", state_dir=state_dir)
+    if not url:
+        from nadia.connectors.store import get_connector
+
+        conn = get_connector("homeassistant", state_dir=state_dir)
+        if conn is not None:
+            url = conn.base_url.rstrip("/")
+    return url, token
+
+
+def _scrub(text: str, token: str) -> str:
+    return text.replace(token, "***REDACTED***") if (token and text) else text
+
+
+def _ha_request(
+    method: str,
+    path: str,
+    *,
+    body: dict[str, Any] | None = None,
+    state_dir: Path | None = None,
+) -> tuple[bool, int, Any, str]:
+    base_url, token = _ha_config(state_dir)
+    if not base_url or not token:
+        msg = "Home Assistant not configured (set HA_URL & HA_TOKEN or connect it)."
+        return False, 0, None, msg
+    safe_url = validate_connector_url(f"{base_url}{path}", base_url, allow_lan=True)
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    try:
+        with httpx.Client(timeout=8.0, follow_redirects=False) as client:
+            resp = client.request(method, safe_url, headers=headers, json=body)
+            raw = _scrub(resp.text[:262_144], token)
+            try:
+                parsed = json.loads(raw) if raw else None
+            except ValueError:
+                parsed = raw
+            return (200 <= resp.status_code < 300), resp.status_code, parsed, raw
+    except Exception as exc:
+        return False, 0, None, _scrub(str(exc), token)
+
+
+def ha_list_entities(domain: str = "", *, state_dir: Path | None = None) -> ToolExecutionResult:
+    """List Home Assistant entities (optionally filtered by domain like 'light')."""
+    ok, code, data, raw = _ha_request("GET", "/api/states", state_dir=state_dir)
+    if not ok or not isinstance(data, list):
+        return ToolExecutionResult(
+            tool="ha_list_entities",
+            ok=False,
+            summary=f"Home Assistant error ({code}): {raw[:200]}",
+        )
+    dom = domain.strip().lower().rstrip(".")
+    items = []
+    for st in data:
+        if not isinstance(st, dict):
+            continue
+        eid = str(st.get("entity_id") or "")
+        if dom and not eid.startswith(f"{dom}."):
+            continue
+        attrs = st.get("attributes") or {}
+        items.append(
+            {
+                "entity_id": eid,
+                "state": st.get("state"),
+                "name": attrs.get("friendly_name", eid),
+            }
+        )
+    return ToolExecutionResult(
+        tool="ha_list_entities",
+        ok=True,
+        summary=f"Found {len(items)} Home Assistant entity(s).",
+        data={"entities": items[:80]},
+    )
+
+
+def ha_get_state(entity_id: str, *, state_dir: Path | None = None) -> ToolExecutionResult:
+    """Read state of a single Home Assistant entity."""
+    eid = entity_id.strip().lower()
+    if "." not in eid:
+        return ToolExecutionResult(
+            tool="ha_get_state",
+            ok=False,
+            summary="Provide a valid entity_id like 'light.living_room'.",
+        )
+    ok, code, data, raw = _ha_request("GET", f"/api/states/{eid}", state_dir=state_dir)
+    if not ok or not isinstance(data, dict):
+        return ToolExecutionResult(
+            tool="ha_get_state",
+            ok=False,
+            summary=f"Home Assistant error ({code}) for '{eid}': {raw[:200]}",
+        )
+    return ToolExecutionResult(
+        tool="ha_get_state",
+        ok=True,
+        summary=f"{eid} is currently '{data.get('state')}'.",
+        data={"entity": data},
+    )
+
+
+def ha_call_service(
+    domain: str,
+    service: str,
+    entity_id: str,
+    data_json: str = "",
+    *,
+    confirmed: bool = False,
+    policy: ToolPolicy | None = None,
+    state_dir: Path | None = None,
+) -> ToolExecutionResult:
+    """Call a Home Assistant service under strict opt-in write + confirmation guardrails."""
+    pol = policy if policy is not None else ToolPolicy()
+    dom = domain.strip().lower()
+    svc = service.strip().lower()
+    eid = entity_id.strip().lower()
+    if not dom or not svc or "." not in eid:
+        return ToolExecutionResult(
+            tool="ha_call_service",
+            ok=False,
+            summary="Provide domain, service, and entity_id (e.g., light, turn_on, light.desk).",
+        )
+    if not pol.allow_side_effects:
+        raise PermissionError(
+            "Home Assistant service call blocked: enable --allow-side-effects first."
+        )
+    if dom in _SENSITIVE_DOMAINS and not confirmed:
+        return ToolExecutionResult(
+            tool="ha_call_service",
+            ok=False,
+            summary=(
+                f"[CONFIRMATION REQUIRED] About to call {dom}.{svc} on {eid}. "
+                "Ask the user to confirm before controlling locks, alarms, or covers."
+            ),
+            data={"confirmation_required": True, "domain": dom, "service": svc, "entity_id": eid},
+        )
+    payload: dict[str, Any] = {"entity_id": eid}
+    if data_json.strip():
+        try:
+            extra = json.loads(data_json)
+            if isinstance(extra, dict):
+                payload.update(extra)
+        except ValueError:
+            return ToolExecutionResult(
+                tool="ha_call_service",
+                ok=False,
+                summary="Invalid JSON in data_json.",
+            )
+    ok, code, data, raw = _ha_request(
+        "POST", f"/api/services/{dom}/{svc}", body=payload, state_dir=state_dir
+    )
+    if not ok:
+        return ToolExecutionResult(
+            tool="ha_call_service",
+            ok=False,
+            summary=f"Home Assistant {dom}.{svc} failed ({code}): {raw[:200]}",
+        )
+    return ToolExecutionResult(
+        tool="ha_call_service",
+        ok=True,
+        summary=f"Executed {dom}.{svc} on {eid}.",
+        data={"status_code": code, "result": data},
+    )

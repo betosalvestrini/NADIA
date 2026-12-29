@@ -35,7 +35,9 @@ def test_classify_ram_tier() -> None:
     assert classify_ram_tier(8.0) == RamTier.TIER_8GB
     assert classify_ram_tier(12.0) == RamTier.TIER_12_16GB
     assert classify_ram_tier(16.0) == RamTier.TIER_12_16GB
-    assert classify_ram_tier(32.0) == RamTier.TIER_16GB_PLUS
+    assert classify_ram_tier(24.0) == RamTier.TIER_16GB_PLUS
+    assert classify_ram_tier(32.0) == RamTier.TIER_32GB
+    assert classify_ram_tier(64.0) == RamTier.TIER_64GB_PLUS
 
 
 def test_bandwidth_single_vs_dual_channel() -> None:

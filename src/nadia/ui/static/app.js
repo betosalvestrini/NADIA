@@ -1633,7 +1633,7 @@
     if (tab === "tools") renderToolsInto($("settingsToolsList"), state.settingsToolsFilter, state.settingsToolsQuery, $("settingsToolsCount"), true);
     if (tab === "widgets") renderSettingsWidgetsTab();
     if (tab === "audit") loadAuditTab();
-    if (tab === "integrations") { loadCalendarSources(); loadConnectors(); }
+    if (tab === "integrations") { loadCalendarSources(); loadConnectors(); loadCloudProviders(); }
   };
 
   const openSettings = (tab = "models") => {
@@ -2862,7 +2862,174 @@
     });
   }
 
+  // --- Phase 5: Recipes Hub, Household Budget, LAN Scan & Cloud Providers ---
+  const loadRecipes = async () => {
+    const box = $("recipesViewList");
+    if (!box) return;
+    try {
+      const data = await (await fetch("/nadia/ui/recipes")).json();
+      box.innerHTML = "";
+      const items = data.recipes || [];
+      if (!items.length) { box.innerHTML = "<p class='hint'>No saved recipes yet.</p>"; return; }
+      items.forEach((r) => {
+        const card = document.createElement("div"); card.className = "tool-row";
+        const top = document.createElement("div"); top.className = "tool-row-top";
+        const t = document.createElement("div"); t.className = "tool-name";
+        t.textContent = `${r.title} (${r.servings} serv${r.prep_time ? " · " + r.prep_time : ""})`;
+        top.appendChild(t); card.appendChild(top);
+        const desc = document.createElement("div"); desc.className = "tool-desc";
+        desc.textContent = (r.ingredients || []).slice(0, 6).join(", ");
+        card.appendChild(desc);
+        const acts = document.createElement("div"); acts.className = "cal-btn-row";
+        const mkB = (txt, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = `pill-btn ${cls}`; b.textContent = txt; b.addEventListener("click", fn); return b; };
+        acts.appendChild(mkB("2× Scale", "", async () => {
+          const s = await (await fetch(`/nadia/ui/recipes/${encodeURIComponent(r.id)}/scale`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ servings: Number(r.servings || 1) * 2 }) })).json();
+          if (s.recipe) desc.textContent = `Scaled (${s.recipe.servings} serv): ${(s.recipe.ingredients || []).join(", ")}`;
+        }));
+        acts.appendChild(mkB("+ Shopping List", "primary-soft", async () => {
+          await fetch(`/nadia/ui/recipes/${encodeURIComponent(r.id)}/to-shopping`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          $("tasksViewStatus").textContent = `Added '${r.title}' ingredients to shopping list.`;
+        }));
+        acts.appendChild(mkB("Delete", "danger-outline", async () => {
+          await fetch(`/nadia/ui/recipes/${encodeURIComponent(r.id)}`, { method: "DELETE" });
+          loadRecipes();
+        }));
+        card.appendChild(acts); box.appendChild(card);
+      });
+    } catch (_) { box.innerHTML = "<p class='hint'>Could not load recipes.</p>"; }
+  };
+
+  const loadBudget = async () => {
+    const box = $("budgetViewList"); const sumBox = $("budgetSummaryBox");
+    if (!box || !sumBox) return;
+    try {
+      const data = await (await fetch("/nadia/ui/budget")).json();
+      const s = data.summary || { total: 0, recurring_total: 0, currency: "EUR", by_category: {} };
+      sumBox.innerHTML = `<div class='tool-row'><div class='tool-name'>${s.month || "Month"}: ${Number(s.total).toFixed(2)} ${s.currency}</div><div class='tool-desc'>Recurring: ${Number(s.recurring_total).toFixed(2)} ${s.currency} · ${s.count || 0} entries</div></div>`;
+      Object.entries(s.by_category || {}).forEach(([k, v]) => {
+        const row = document.createElement("div"); row.className = "tool-row";
+        row.innerHTML = `<div class='tool-row-top'><span class='tool-name'></span><span class='mini-badge cold'></span></div>`;
+        row.querySelector(".tool-name").textContent = k;
+        row.querySelector(".mini-badge").textContent = `${Number(v).toFixed(2)} ${s.currency}`;
+        sumBox.appendChild(row);
+      });
+      box.innerHTML = "";
+      (data.expenses || []).slice().reverse().slice(0, 30).forEach((e) => {
+        const row = document.createElement("div"); row.className = "tool-row";
+        const top = document.createElement("div"); top.className = "tool-row-top";
+        const nm = document.createElement("div"); nm.className = "tool-name";
+        nm.textContent = `${Number(e.amount).toFixed(2)} ${e.currency} · ${e.category}`;
+        top.appendChild(nm);
+        const del = document.createElement("button"); del.type = "button"; del.className = "pill-btn danger-outline"; del.textContent = "Delete";
+        del.addEventListener("click", async () => { await fetch(`/nadia/ui/budget/${encodeURIComponent(e.id)}`, { method: "DELETE" }); loadBudget(); });
+        top.appendChild(del); row.appendChild(top);
+        const d = document.createElement("div"); d.className = "tool-desc";
+        d.textContent = `${e.date}${e.recurring ? " · recurring" : ""}${e.description ? " — " + e.description : ""}`;
+        row.appendChild(d); box.appendChild(row);
+      });
+    } catch (_) { box.innerHTML = "<p class='hint'>Could not load budget.</p>"; }
+  };
+
+  const loadCloudProviders = async () => {
+    const box = $("cloudProvidersList");
+    if (!box) return;
+    try {
+      const data = await (await fetch("/nadia/ui/cloud-providers")).json();
+      box.innerHTML = "";
+      const items = data.providers || [];
+      if (!items.length) { box.innerHTML = "<p class='hint'>Local-first only (no cloud API keys configured).</p>"; return; }
+      items.forEach((p) => {
+        const row = document.createElement("div"); row.className = "tool-row";
+        const top = document.createElement("div"); top.className = "tool-row-top";
+        const nm = document.createElement("div"); nm.className = "tool-name"; nm.textContent = `${p.id}${p.default_model ? " · " + p.default_model : ""}`;
+        top.appendChild(nm);
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "pill-btn danger-outline"; rm.textContent = "Remove";
+        rm.addEventListener("click", async () => { await fetch(`/nadia/ui/cloud-providers/${encodeURIComponent(p.id)}`, { method: "DELETE" }); loadCloudProviders(); });
+        top.appendChild(rm); row.appendChild(top);
+        const desc = document.createElement("div"); desc.className = "tool-desc"; desc.textContent = `${p.base_url} · ${p.has_key ? "Key set" : "No key"}`;
+        row.appendChild(desc); box.appendChild(row);
+      });
+    } catch (_) { box.innerHTML = "<p class='hint'>Could not load cloud providers.</p>"; }
+  };
+
   $("statePreviewRow").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.previewing = true; setMascotState(b.dataset.state, `Preview: ${b.dataset.state}`); }));
+
+  if ($("householdSubTabs")) {
+    $("householdSubTabs").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
+      const t = b.dataset.htab;
+      $("householdSubTabs").querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x.dataset.htab === t));
+      $("paneHouseholdTasks").classList.toggle("hidden", t !== "tasks");
+      $("paneHouseholdRecipes").classList.toggle("hidden", t !== "recipes");
+      $("paneHouseholdBudget").classList.toggle("hidden", t !== "budget");
+      if (t === "recipes") loadRecipes();
+      if (t === "budget") loadBudget();
+    }));
+  }
+  if ($("formAddRecipe")) {
+    $("formAddRecipe").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await fetch("/nadia/ui/recipes", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: $("inpRecTitle").value.trim(), servings: Number($("inpRecServings").value) || 2,
+          prep_time: $("inpRecPrep").value.trim(), ingredients: $("inpRecIng").value, instructions: $("inpRecInst").value,
+        }),
+      });
+      $("inpRecTitle").value = ""; $("inpRecPrep").value = ""; $("inpRecIng").value = ""; $("inpRecInst").value = "";
+      loadRecipes();
+    });
+  }
+  state.expRecurring = false;
+  if ($("btnExpRecurring")) $("btnExpRecurring").addEventListener("click", () => { state.expRecurring = !state.expRecurring; setPressed($("btnExpRecurring"), state.expRecurring); });
+  if ($("formAddExpense")) {
+    $("formAddExpense").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await fetch("/nadia/ui/budget", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: Number($("inpExpAmount").value) || 0, category: $("inpExpCategory").value.trim() || "groceries",
+          description: $("inpExpDesc").value.trim(), recurring: state.expRecurring,
+        }),
+      });
+      $("inpExpAmount").value = ""; $("inpExpDesc").value = ""; loadBudget();
+    });
+  }
+  if ($("btnScanLan")) {
+    $("btnScanLan").addEventListener("click", async () => {
+      $("lanServicesList").innerHTML = "<p class='hint'>Scanning local subnet…</p>";
+      try {
+        const d = await (await fetch("/nadia/ui/discover-lan")).json();
+        const box = $("lanServicesList"); box.innerHTML = "";
+        if (!(d.services || []).length) { box.innerHTML = "<p class='hint'>No self-hosted services found in default range.</p>"; return; }
+        d.services.forEach((s) => {
+          const row = document.createElement("div"); row.className = "tool-row";
+          const top = document.createElement("div"); top.className = "tool-row-top";
+          const nm = document.createElement("div"); nm.className = "tool-name"; nm.textContent = `${s.label} (${s.base_url})`;
+          const useBtn = document.createElement("button"); useBtn.type = "button"; useBtn.className = "pill-btn primary-soft"; useBtn.textContent = "Use";
+          useBtn.addEventListener("click", () => {
+            $("inpConnService").value = s.service_id; $("inpConnUrl").value = s.base_url;
+            state.connAllowLan = true; setPressed($("btnConnAllowLan"), true);
+          });
+          top.appendChild(nm); top.appendChild(useBtn); row.appendChild(top); box.appendChild(row);
+        });
+      } catch (err) { $("lanServicesList").innerHTML = `<p class='hint'>Scan failed: ${err.message}</p>`; }
+    });
+  }
+  if ($("btnSaveCloudProvider")) {
+    $("btnSaveCloudProvider").addEventListener("click", async () => {
+      const r = await fetch("/nadia/ui/cloud-providers", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: $("selCloudProvider").value, default_model: $("inpCloudModel").value.trim(),
+          base_url: $("inpCloudBaseUrl").value.trim(), api_key: $("inpCloudKey").value.trim(),
+        }),
+      });
+      const d = await r.json();
+      $("inpCloudKey").value = "";
+      $("cloudProviderStatus").textContent = r.ok ? `Saved ${d.provider.id} (${d.provider.has_key ? "key stored 0600" : "no key"}).` : `Error: ${d.detail}`;
+      loadCloudProviders();
+    });
+  }
 
   init();
 })();

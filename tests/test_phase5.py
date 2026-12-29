@@ -1,0 +1,266 @@
+"""Tests for Phase 5: High-end tiers, ctx sweep, Home Assistant, LAN, recipes, budget & cloud."""
+
+from __future__ import annotations
+
+import json
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+import pytest
+from nadia_profiler import (
+    AcceleratorInfo,
+    AcceleratorKind,
+    RamTier,
+    classify_ram_tier,
+    compute_memory_budget,
+    simulate_profile,
+)
+
+from nadia.bench.context_bench import sweep_context_window
+from nadia.catalog.recommender import compute_optimal_context, find_model, recommend_models
+from nadia.connectors.store import BUILTIN_BLUEPRINTS
+from nadia.server.cloud_providers import (
+    call_cloud_chat,
+    delete_cloud_provider,
+    list_cloud_providers,
+    save_cloud_provider,
+)
+from nadia.tools.homeassistant_tools import ha_call_service, ha_get_state, ha_list_entities
+from nadia.tools.household_tools import (
+    add_expense,
+    add_recipe_to_shopping_list,
+    budget_summary,
+    delete_expense,
+    delete_recipe,
+    import_receipt_text,
+    load_expenses,
+    load_recipes,
+    save_structured_recipe,
+    scale_recipe,
+)
+from nadia.tools.lan_discovery import discover_lan_services
+from nadia.tools.sandbox_tools import ToolPolicy
+
+
+def test_profiler_high_end_tiers_and_catalog_scaling() -> None:
+    assert classify_ram_tier(15.6) == RamTier.TIER_12_16GB
+    assert classify_ram_tier(24.0) == RamTier.TIER_16GB_PLUS
+    assert classify_ram_tier(32.0) == RamTier.TIER_32GB
+    assert classify_ram_tier(64.0) == RamTier.TIER_64GB_PLUS
+
+    p32 = simulate_profile(
+        ram_gb=32.0,
+        accelerators=[
+            AcceleratorInfo(
+                kind=AcceleratorKind.DISCRETE_GPU,
+                name="RTX 4090",
+                vendor="nvidia",
+                vram_gb=24.0,
+                compute_api="cuda",
+            )
+        ],
+    )
+    b32 = compute_memory_budget(p32)
+    assert p32.ram_tier == RamTier.TIER_32GB
+    assert b32.default_ctx_tokens >= 16384
+    assert b32.kv_budget_gb if hasattr(b32, "kv_budget_gb") else b32.kv_cache_gb >= 2.5
+
+    p64 = simulate_profile(ram_gb=64.0)
+    recs64 = {r.model.id for r in recommend_models(p64)}
+    assert "qwen3-14b-q4" in recs64
+    assert "qwen3-32b-q4" in recs64
+    assert "llama-3.3-70b-q4" in recs64
+
+    m = find_model("qwen3-30b-a3b-q4-ws")
+    assert m is not None
+    ctx64, _kv, _reason = compute_optimal_context(m, p64)
+    assert ctx64 >= 32768
+
+
+def test_context_window_sweep_stops_on_perf_drop() -> None:
+    p = simulate_profile(ram_gb=16.0)
+    m = find_model("gemma-4-e2b")
+    assert m is not None
+
+    def fake_probe(ctx: int, kv: str) -> dict[str, Any]:
+        table = {
+            4096: (45.0, 2.8),
+            8192: (43.5, 3.0),
+            16384: (41.0, 3.3),
+            32768: (25.0, 4.1),  # > 15% drop -> must stop and recommend 16384
+        }
+        tok_s, rss = table[ctx]
+        return {
+            "ctx": ctx,
+            "kv_quant": kv,
+            "ok": True,
+            "tok_s": tok_s,
+            "ttft_ms": 200.0,
+            "rss_gb": rss,
+        }
+
+    report = sweep_context_window(
+        m,
+        p,
+        candidate_ctxs=[4096, 8192, 16384, 32768],
+        max_drop_pct=15.0,
+        probe_fn=fake_probe,
+    )
+    assert report["recommended_ctx"] == 16384
+    assert "perf_drop" in report["stop_reason"]
+
+
+def test_homelab_blueprints_and_lan_discovery() -> None:
+    for bp in ("homeassistant", "jellyfin", "pihole", "paperless-ngx", "nextcloud"):
+        assert bp in BUILTIN_BLUEPRINTS
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        port = srv.getsockname()[1]
+        found = discover_lan_services(
+            hosts=["127.0.0.1"],
+            services=[(port, "mock_svc", "Mock Service", "/health")],
+            timeout_s=0.3,
+        )
+        assert len(found) == 1
+        assert found[0]["service_id"] == "mock_svc"
+        assert found[0]["port"] == port
+
+
+def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
+    secret = "ha-super-secret-jwt-999"
+
+    class _Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def _send(self, code: int, obj: Any) -> None:
+            raw = json.dumps(obj).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self.headers.get("Authorization") != f"Bearer {secret}":
+                self._send(401, {"error": "unauth"})
+                return
+            if self.path == "/api/states":
+                self._send(
+                    200,
+                    [
+                        {
+                            "entity_id": "light.desk",
+                            "state": "off",
+                            "attributes": {"friendly_name": "Desk"},
+                        }
+                    ],
+                )
+            elif self.path == "/api/states/light.desk":
+                self._send(200, {"entity_id": "light.desk", "state": "off"})
+
+        def do_POST(self) -> None:  # noqa: N802
+            if self.headers.get("Authorization") != f"Bearer {secret}":
+                self._send(401, {"error": "unauth"})
+                return
+            self._send(200, {"ok": True, "echo": secret})
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    t = threading.Thread(target=httpd.serve_forever, daemon=True)
+    t.start()
+    try:
+        port = httpd.server_address[1]
+        monkeypatch.setenv("HA_URL", f"http://127.0.0.1:{port}")
+        monkeypatch.setenv("HA_TOKEN", secret)
+
+        listed = ha_list_entities("light", state_dir=tmp_path)
+        assert listed.ok is True
+        assert listed.data["entities"][0]["entity_id"] == "light.desk"
+
+        st = ha_get_state("light.desk", state_dir=tmp_path)
+        assert st.ok is True and "off" in st.summary
+
+        with pytest.raises(PermissionError):
+            ha_call_service(
+                "light", "turn_on", "light.desk", policy=ToolPolicy(allow_side_effects=False)
+            )
+
+        lock_res = ha_call_service(
+            "lock", "unlock", "lock.front_door", policy=ToolPolicy(allow_side_effects=True)
+        )
+        assert lock_res.ok is False and "[CONFIRMATION REQUIRED]" in lock_res.summary
+
+        ok_res = ha_call_service(
+            "light",
+            "turn_on",
+            "light.desk",
+            policy=ToolPolicy(allow_side_effects=True),
+            state_dir=tmp_path,
+        )
+        assert ok_res.ok is True
+        assert secret not in json.dumps(ok_res.data)
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_recipes_budget_and_receipt_import(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    rec = save_structured_recipe(
+        "Pasta",
+        "200 g pasta\n2 cloves garlic",
+        "Boil pasta\nSaute garlic",
+        servings=2,
+        prep_time="15m",
+        state_dir=tmp_path,
+    )
+    assert len(load_recipes(tmp_path)) == 1
+    scaled = scale_recipe(rec["id"], 4, state_dir=tmp_path)
+    assert scaled is not None
+    assert scaled["ingredients"][0].startswith("400 ")
+    shop = add_recipe_to_shopping_list(rec["id"], servings=4, state_dir=tmp_path)
+    assert shop.ok is True and len(shop.data["added"]) == 2
+    assert delete_recipe(rec["id"], state_dir=tmp_path) is True
+
+    exp = add_expense(50.0, "groceries", "Weekly shop", state_dir=tmp_path)
+    add_expense(1000.0, "rent", "Apartment", recurring=True, state_dir=tmp_path)
+    imp = import_receipt_text("Supermarket\nMilk 2.00\nTOTAL: 23.45 EUR", state_dir=tmp_path)
+    assert imp is not None and imp["amount"] == 23.45
+    assert len(load_expenses(state_dir=tmp_path)) == 3
+    summ = budget_summary(state_dir=tmp_path)
+    assert summ["total"] == 1073.45
+    assert summ["recurring_total"] == 1000.0
+    assert delete_expense(exp["id"], state_dir=tmp_path) is True
+
+
+def test_cloud_providers_vault_and_adapter(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    saved = save_cloud_provider(
+        "openai", default_model="gpt-4o-mini", api_key="sk-test-secret", state_dir=tmp_path
+    )
+    assert saved["has_key"] is True
+    assert "sk-test-secret" not in json.dumps(list_cloud_providers(tmp_path))
+
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status = MagicMock()
+    mock_resp.json.return_value = {
+        "id": "chatcmpl-1",
+        "choices": [{"message": {"role": "assistant", "content": "hi"}}],
+    }
+    with patch("nadia.server.cloud_providers.httpx.Client.post", return_value=mock_resp):
+        out = call_cloud_chat(
+            "cloud:openai/gpt-4o-mini",
+            [{"role": "user", "content": "hello"}],
+            state_dir=tmp_path,
+        )
+        assert out["choices"][0]["message"]["content"] == "hi"
+
+    assert delete_cloud_provider("openai", state_dir=tmp_path) is True

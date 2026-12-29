@@ -145,6 +145,19 @@ def test_cmd(connector_id: str = typer.Argument(...)) -> None:
     console.print_json(json.dumps(test_connector(_need(connector_id))))
 
 
+@connectors_app.command("discover-lan")
+def discover_lan_cmd(
+    host: str = typer.Option("", "--host", help="Optional single host IP to probe."),
+    timeout_s: float = typer.Option(0.25, "--timeout", help="TCP connect timeout (s)."),
+) -> None:
+    """Scan bounded LAN addresses for common self-hosted services."""
+    from nadia.tools.lan_discovery import discover_lan_services
+
+    hosts = [host.strip()] if host.strip() else None
+    found = discover_lan_services(hosts=hosts, timeout_s=timeout_s)
+    console.print_json(json.dumps({"count": len(found), "services": found}, indent=2))
+
+
 def _toggle(connector_id: str, **changes: bool) -> None:
     m = _need(connector_id)
     save_connector(m.model_copy(update=changes))

@@ -11,6 +11,7 @@ from typing import Any
 import anyio
 import psutil
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from nadia_memory import ClassLruTracker, KvSessionStore
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
 from nadia_vision import OpticalMemoryIndex, SubprocessOcrWorker
@@ -213,6 +214,24 @@ def create_app(
 
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Any:
+        payload: dict[str, Any] = await request.json()
+        req_model = str(payload.get("model") or "")
+        if req_model.startswith("cloud:"):
+            from nadia.server.cloud_providers import call_cloud_chat
+
+            try:
+                cloud_resp = await anyio.to_thread.run_sync(
+                    lambda: call_cloud_chat(
+                        req_model,
+                        list(payload.get("messages") or []),
+                        temperature=float(payload.get("temperature") or 0.7),
+                        max_tokens=int(payload.get("max_tokens") or 1024),
+                    )
+                )
+            except (PermissionError, ValueError) as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            return JSONResponse(cloud_resp)
+
         cur_plan = ctx.get("plan")
         cur_upstream = ctx.get("upstream_url")
         cur_qnn = bool(ctx.get("in_process_qnn"))
@@ -225,7 +244,6 @@ def create_app(
                 ),
             )
 
-        payload: dict[str, Any] = await request.json()
         req_ws = payload.pop("web_search", None)
         use_tools = bool(payload.pop("assistant_tools", assistant_tools_enabled))
         use_default_prompt = bool(payload.pop("use_default_prompt", default_system_prompt))

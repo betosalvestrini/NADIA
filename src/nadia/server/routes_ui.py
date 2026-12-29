@@ -206,8 +206,10 @@ def register_ui_routes(
     for ct in load_custom_tools():
         _register_custom_in_manager(ct)
     from nadia.server.routes_connectors import register_connector_routes
+    from nadia.server.routes_household import register_household_routes
 
     register_connector_routes(app)
+    register_household_routes(app)
     # Prime non-blocking CPU percent counter.
     psutil.cpu_percent(interval=None)
 
@@ -879,7 +881,14 @@ def register_ui_routes(
 
     @app.get("/nadia/ui/models")
     async def ui_models_list() -> dict[str, Any]:
-        tier_rank = {RamTier.TIER_4GB: 0, RamTier.TIER_8GB: 1, RamTier.TIER_12_16GB: 2}
+        tier_rank = {
+            RamTier.TIER_4GB: 0,
+            RamTier.TIER_8GB: 1,
+            RamTier.TIER_12_16GB: 2,
+            RamTier.TIER_16GB_PLUS: 3,
+            RamTier.TIER_32GB: 4,
+            RamTier.TIER_64GB_PLUS: 5,
+        }
         host_rank = tier_rank.get(host_profile.ram_tier, 0)
         has_qnn_npu = any(
             acc.kind == AcceleratorKind.SNAPDRAGON_NPU

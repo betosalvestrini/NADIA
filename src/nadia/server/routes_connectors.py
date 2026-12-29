@@ -136,3 +136,10 @@ def register_connector_routes(app: FastAPI) -> None:
             raise HTTPException(status_code=404, detail="Connector not found.")
         sync_connectors_to_tool_manager()
         return {"status": "deleted", "id": connector_id}
+
+    @app.get("/nadia/ui/discover-lan")
+    async def connectors_discover_lan() -> dict[str, Any]:
+        from nadia.tools.lan_discovery import discover_lan_services
+
+        found = await anyio.to_thread.run_sync(discover_lan_services)
+        return {"count": len(found), "services": found}

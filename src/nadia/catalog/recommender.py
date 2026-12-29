@@ -207,13 +207,21 @@ def compute_optimal_context(
             tier_cap = 8192
         else:
             tier_cap = 4096
+    elif tier == RamTier.TIER_16GB_PLUS:
+        tier_cap = 32768 if (model.active_ram_gb <= 10.5 and headroom_gb >= 3.0) else 16384
+    elif tier == RamTier.TIER_32GB:
+        tier_cap = 65536 if (model.active_ram_gb <= 12.0 and headroom_gb >= 6.0) else 32768
     else:
-        tier_cap = 32768 if (model.active_ram_gb <= 6.5 and headroom_gb >= 3.0) else 16384
+        tier_cap = 131072 if headroom_gb >= 12.0 else 65536
+
+    max_vram = max((float(a.vram_gb or 0.0) for a in profile.accelerators), default=0.0)
+    if max_vram >= 16.0 and tier_cap < 131072:
+        tier_cap = max(tier_cap, 65536)
 
     max_fit_tokens = int((kv_budget_gb * 1024.0) / max(kv_mb_per_1k, 4.0)) * 1024
     ceiling = min(model.max_context, tier_cap, max(2048, max_fit_tokens))
     floor = min(2048, model.max_context)
-    candidates = [2048, 4096, 8192, 16384, 32768]
+    candidates = [2048, 4096, 8192, 16384, 32768, 65536, 131072]
     chosen = floor
     for cand in candidates:
         if cand <= ceiling:
