@@ -217,26 +217,26 @@ nadia bench gemma-4-e2b --url http://127.0.0.1:8080 --duration-min 1
 nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 ```
 
-## Measured Benchmarks (`v0.7.1-opt` — 14 Models vs. Raw `llama.cpp`, Snapdragon X Plus)
+## Measured Benchmarks (`v0.7.1-opt` — 14 Models vs. Ollama `0.40.26` & Raw `llama.cpp`, Snapdragon X Plus)
 
-Measured with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 131K`)** comparing **Raw `llama.cpp` (default)** vs. **N.A.D.I.A. Headless** vs. **Lite UI + Tools** vs. **Full UI + Tools**. See [docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md) for the full report and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_full_comparison.json).
+Measured with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 131K`)** comparing **Raw `llama.cpp` (default)** vs. **Ollama `0.40.26` (`4K` default)** vs. **N.A.D.I.A. Headless** vs. **Lite UI + Tools** vs. **Full UI + Tools**. See [docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md) for the full report and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_full_comparison.json).
 
-| Model | Auto Ctx / KV | Raw `llama.cpp` | Headless | Lite UI | Full UI | vs. Raw Speed | vs. Raw RAM | Live QA |
-| :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `24.00` | **`49.95`** | **`48.32`** | **`48.52`** | **`+108.1%`** | **`-3.48 GiB`** | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.40` | **`47.36`** | **`40.44`** | **`40.93`** | **`+144.1%`** | **`-1.13 GiB`** | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.18` | **`88.56`** | **`59.09`** | **`58.19`** | **`+151.7%`** | **`-0.20 GiB`** | **`5/5`** |
-| **`llama-3.2-3b-q4`** | `131K / q4_0` | `14.57` | **`37.18`** | **`27.49`** | **`26.57`** | **`+155.2%`** | **`-0.18 GiB`** | **`5/5`** |
-| **`qwen3-4b-q4`** *(new)* | `32K / q4_0` | `11.07` | **`29.96`** | **`22.48`** | **`21.67`** | **`+170.6%`** | **`-2.39 GiB`** | **`5/5`** |
-| **`gemma-3-4b-q4`** *(new)* | `64K / q4_0` | `8.49` | **`29.87`** | **`22.55`** | **`21.62`** | **`+251.8%`** | **`-3.07 GiB`** | **`5/5`** |
-| **`gemma-4-e4b`** | `8K / q4_0` | `8.82` | **`26.63`** | **`22.22`** | **`19.71`** | **`+201.9%`** | `+0.69 GiB` | **`5/5`** |
-| **`qwen3-8b-q4`** | `8K / q4_0` | `5.83` | **`18.41`** | **`14.54`** | **`11.13`** | **`+215.8%`** | **`-1.39 GiB`** | **`5/5`** |
-| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `6.58` | **`17.80`** | **`14.33`** | **`14.78`** | **`+170.5%`** | `+5.48 GiB`* | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.40` | **`27.54`** | **`24.16`** | **`22.52`** | **`+272.2%`** | `+4.88 GiB`* | `4/5` |
-| `llama-3.2-1b-q4` | `131K / q4_0` | `30.63` | **`86.76`** | **`68.14`** | **`65.11`** | **`+183.2%`** | **`-3.17 GiB`** | `4/5` |
-| `deepseek-r1-1.5b-q4` *(new)* | `131K / q4_0` | `26.91` | **`72.65`** | **`65.74`** | **`65.26`** | **`+170.0%`** | **`-2.81 GiB`** | `0/5`† |
-| `qwen2.5-1.5b-q4` | `32K / q4_0` | `26.41` | **`67.44`** | **`64.40`** | **`63.97`** | **`+155.4%`** | **`-0.83 GiB`** | `0/5`† |
-| `qwen2.5-1.5b-qnn` *(NPU)* | `4K / q8_0` | — | *chunked err* | — | — | — | — | — |
+| Model | Auto Ctx / KV | Raw `llama.cpp` | Ollama `0.40.26` | Headless | Lite UI | Full UI | vs. Ollama | vs. Raw | Live QA |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `24.00` | `37.10` | **`49.95`** | **`48.32`** | **`48.52`** | **`+34.6%`** | **`+108.1%`** | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.40` | `29.06` | **`47.36`** | **`40.44`** | **`40.93`** | **`+63.0%`** | **`+144.1%`** | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.18` | `59.92` | **`88.56`** | **`59.09`** | **`58.19`** | **`+47.8%`** | **`+151.7%`** | **`5/5`** |
+| **`llama-3.2-3b-q4`** | `131K / q4_0` | `14.57` | `25.26` | **`37.18`** | **`27.49`** | **`26.57`** | **`+47.2%`** | **`+155.2%`** | **`5/5`** |
+| **`qwen3-4b-q4`** *(new)* | `32K / q4_0` | `11.07` | `19.81` | **`29.96`** | **`22.48`** | **`21.67`** | **`+51.2%`** | **`+170.6%`** | **`5/5`** |
+| **`gemma-3-4b-q4`** *(new)* | `64K / q4_0` | `8.49` | `20.51` | **`29.87`** | **`22.55`** | **`21.62`** | **`+45.6%`** | **`+251.8%`** | **`5/5`** |
+| **`gemma-4-e4b`** | `8K / q4_0` | `8.82` | `15.48` | **`26.63`** | **`22.22`** | **`19.71`** | **`+72.0%`** | **`+201.9%`** | **`5/5`** |
+| **`qwen3-8b-q4`** | `8K / q4_0` | `5.83` | `11.50` | **`18.41`** | **`14.54`** | **`11.13`** | **`+60.1%`** | **`+215.8%`** | **`5/5`** |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `6.58` | *disk skip* | **`17.80`** | **`14.33`** | **`14.78`** | — | **`+170.5%`** | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.40` | *disk skip* | **`27.54`** | **`24.16`** | **`22.52`** | — | **`+272.2%`** | `4/5` |
+| `llama-3.2-1b-q4` | `131K / q4_0` | `30.63` | `61.11` | **`86.76`** | **`68.14`** | **`65.11`** | **`+42.0%`** | **`+183.2%`** | `4/5` |
+| `deepseek-r1-1.5b-q4` *(new)* | `131K / q4_0` | `26.91` | `49.54` | **`72.65`** | **`65.74`** | **`65.26`** | **`+46.6%`** | **`+170.0%`** | `0/5`† |
+| `qwen2.5-1.5b-q4` | `32K / q4_0` | `26.41` | `49.39` | **`67.44`** | **`64.40`** | **`63.97`** | **`+36.5%`** | **`+155.4%`** | `0/5`† |
+| `qwen2.5-1.5b-qnn` *(NPU)* | `4K / q8_0` | — | — | *chunked err* | — | — | — | — | — |
 
 - **Expanded Open-Weight Catalog (`46` models across `4 GB → 64 GB+`):** includes **DeepSeek-R1 Distill** (`1.5B`, `7B`, `14B`, `32B`, `70B`), **Moonshot Kimi** (`Kimi-VL A3B`, `Kimi K2`), **Qwen2.5-1M** (`7B`/`14B` native `1M` context), **Qwen3** (`4B`, `8B`, `14B`, `30B-A3B`, `32B`, `235B`), **Gemma 3/4**, **Mistral / Devstral 24B**, **Llama 3.2/3.3/4 Scout (`1M`)**, **Phi-4**, **GLM-4 9B**, **OLMoE**, and **BitNet/Bonsai**. `GET /nadia/ui/models` strictly filters to host-compatible models.
 - **Lite/Full UI Latency Optimization (`v0.7.1-opt`):** skipped unnecessary auto web searches on timeless conceptual prompts (`"Explain ..."`), offloaded `search_web_live()` to a worker thread, and added a 15s TTL cache on `calendar_next` polling — cutting Full UI TTFT by **`45–53%`** and boosting `llama-3.2-3b-q4` Lite UI from `16.12 → 27.77 tok/s` (`+72%`, **`5/5` QA**) and `qwen3.5-2b-mtp-q4` Lite UI from `31.62 → 47.58 tok/s` (`+50%`). See [v071_all_models.md](docs/benchmarks/v071_all_models.md).

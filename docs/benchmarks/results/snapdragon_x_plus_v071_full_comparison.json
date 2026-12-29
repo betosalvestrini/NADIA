@@ -1095,7 +1095,15 @@
         "rss_gib": 5.451
       },
       "delta_rss_vs_raw_gib": -3.168,
-      "delta_tok_s_vs_raw_pct": 183.25
+      "delta_tok_s_vs_raw_pct": 183.25,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 61.11,
+        "ttft_ms_med": 129.7,
+        "rss_gib": 1.038
+      },
+      "delta_tok_s_vs_ollama_pct": 41.97,
+      "delta_rss_vs_ollama_gib": 1.245
     },
     {
       "model": "qwen2.5-1.5b-q4",
@@ -1173,7 +1181,15 @@
         "rss_gib": 2.302
       },
       "delta_rss_vs_raw_gib": -0.827,
-      "delta_tok_s_vs_raw_pct": 155.36
+      "delta_tok_s_vs_raw_pct": 155.36,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 49.39,
+        "ttft_ms_med": 181.9,
+        "rss_gib": 1.273
+      },
+      "delta_tok_s_vs_ollama_pct": 36.55,
+      "delta_rss_vs_ollama_gib": 0.202
     },
     {
       "model": "deepseek-r1-1.5b-q4",
@@ -1251,13 +1267,25 @@
         "rss_gib": 5.026
       },
       "delta_rss_vs_raw_gib": -2.808,
-      "delta_tok_s_vs_raw_pct": 169.97
+      "delta_tok_s_vs_raw_pct": 169.97,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 49.54,
+        "ttft_ms_med": 149.8,
+        "rss_gib": 1.275
+      },
+      "delta_tok_s_vs_ollama_pct": 46.65,
+      "delta_rss_vs_ollama_gib": 0.943
     },
     {
       "model": "qwen2.5-1.5b-qnn",
       "status": "error",
       "error": "peer closed connection without sending complete message body (incomplete chunked read)",
       "raw_llama_cpp": {
+        "status": "skipped",
+        "reason": "not_gguf"
+      },
+      "ollama": {
         "status": "skipped",
         "reason": "not_gguf"
       }
@@ -1338,7 +1366,15 @@
         "rss_gib": 5.545
       },
       "delta_rss_vs_raw_gib": -3.483,
-      "delta_tok_s_vs_raw_pct": 108.12
+      "delta_tok_s_vs_raw_pct": 108.12,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 37.1,
+        "ttft_ms_med": 280.4,
+        "rss_gib": 1.551
+      },
+      "delta_tok_s_vs_ollama_pct": 34.64,
+      "delta_rss_vs_ollama_gib": 0.511
     },
     {
       "model": "llama-3.2-3b-q4",
@@ -1416,7 +1452,15 @@
         "rss_gib": 6.517
       },
       "delta_rss_vs_raw_gib": -0.181,
-      "delta_tok_s_vs_raw_pct": 155.18
+      "delta_tok_s_vs_raw_pct": 155.18,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 25.26,
+        "ttft_ms_med": 372.3,
+        "rss_gib": 2.464
+      },
+      "delta_tok_s_vs_ollama_pct": 47.19,
+      "delta_rss_vs_ollama_gib": 3.872
     },
     {
       "model": "gemma-3-4b-q4",
@@ -1494,7 +1538,15 @@
         "rss_gib": 6.567
       },
       "delta_rss_vs_raw_gib": -3.065,
-      "delta_tok_s_vs_raw_pct": 251.83
+      "delta_tok_s_vs_raw_pct": 251.83,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 20.51,
+        "ttft_ms_med": 561.5,
+        "rss_gib": 2.704
+      },
+      "delta_tok_s_vs_ollama_pct": 45.64,
+      "delta_rss_vs_ollama_gib": 0.798
     },
     {
       "model": "qwen3-4b-q4",
@@ -1572,7 +1624,15 @@
         "rss_gib": 6.481
       },
       "delta_rss_vs_raw_gib": -2.387,
-      "delta_tok_s_vs_raw_pct": 170.64
+      "delta_tok_s_vs_raw_pct": 170.64,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 19.81,
+        "ttft_ms_med": 493.9,
+        "rss_gib": 3.046
+      },
+      "delta_tok_s_vs_ollama_pct": 51.24,
+      "delta_rss_vs_ollama_gib": 1.048
     },
     {
       "model": "gemma-4-e2b",
@@ -1650,7 +1710,15 @@
         "rss_gib": 4.633
       },
       "delta_rss_vs_raw_gib": -1.13,
-      "delta_tok_s_vs_raw_pct": 144.12
+      "delta_tok_s_vs_raw_pct": 144.12,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 29.06,
+        "ttft_ms_med": 208.9,
+        "rss_gib": 3.107
+      },
+      "delta_tok_s_vs_ollama_pct": 62.97,
+      "delta_rss_vs_ollama_gib": 0.396
     },
     {
       "model": "olmoe-1b-7b-q4",
@@ -1728,7 +1796,15 @@
         "rss_gib": 4.773
       },
       "delta_rss_vs_raw_gib": -0.201,
-      "delta_tok_s_vs_raw_pct": 151.73
+      "delta_tok_s_vs_raw_pct": 151.73,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 59.92,
+        "ttft_ms_med": 192.5,
+        "rss_gib": 4.539
+      },
+      "delta_tok_s_vs_ollama_pct": 47.8,
+      "delta_rss_vs_ollama_gib": 0.033
     },
     {
       "model": "gemma-4-e4b",
@@ -1806,7 +1882,15 @@
         "rss_gib": 4.304
       },
       "delta_rss_vs_raw_gib": 0.694,
-      "delta_tok_s_vs_raw_pct": 201.93
+      "delta_tok_s_vs_raw_pct": 201.93,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 15.48,
+        "ttft_ms_med": 644.7,
+        "rss_gib": 4.924
+      },
+      "delta_tok_s_vs_ollama_pct": 72.03,
+      "delta_rss_vs_ollama_gib": 0.074
     },
     {
       "model": "qwen3-8b-q4",
@@ -1884,7 +1968,15 @@
         "rss_gib": 6.607
       },
       "delta_rss_vs_raw_gib": -1.387,
-      "delta_tok_s_vs_raw_pct": 215.78
+      "delta_tok_s_vs_raw_pct": 215.78,
+      "ollama": {
+        "status": "ok",
+        "tok_s_med": 11.5,
+        "ttft_ms_med": 889.2,
+        "rss_gib": 5.386
+      },
+      "delta_tok_s_vs_ollama_pct": 60.09,
+      "delta_rss_vs_ollama_gib": -0.166
     },
     {
       "model": "gemma-4-26b-a4b-q2",
@@ -1962,7 +2054,12 @@
         "rss_gib": 3.491
       },
       "delta_rss_vs_raw_gib": 5.476,
-      "delta_tok_s_vs_raw_pct": 170.52
+      "delta_tok_s_vs_raw_pct": 170.52,
+      "ollama": {
+        "status": "skipped_disk_space",
+        "needed_gb": 10.82,
+        "free_gb": 8.64
+      }
     },
     {
       "model": "qwen3-30b-a3b-q2",
@@ -2040,7 +2137,13 @@
         "rss_gib": 4.339
       },
       "delta_rss_vs_raw_gib": 4.882,
-      "delta_tok_s_vs_raw_pct": 272.16
+      "delta_tok_s_vs_raw_pct": 272.16,
+      "ollama": {
+        "status": "skipped_disk_space",
+        "needed_gb": 11.49,
+        "free_gb": 8.64
+      }
     }
-  ]
+  ],
+  "ollama_version": "ollama version is 0.40.26"
 }
