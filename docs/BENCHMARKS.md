@@ -5,7 +5,7 @@ All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`
 **Units**: `GiB` = binary gibibytes (`1024³` bytes); `GB` = decimal gigabytes (`1000³` bytes). Memory values are process-tree RSS (peak observed during the case) unless explicitly labeled system-wide RAM. Short `llama-bench` micro-benchmarks, 5-run HTTP API tests, and 4K recall tests are separate experiment classes and are not mixed in a single table.
 
 - **Raw Data Archive (Schema v1.0, per-run & per-layer JSONs)**: **[docs/benchmarks/results/README.md](benchmarks/results/README.md)**
-- **Phase 5 Context Scaling (`nadia bench-ctx`)**: **[docs/benchmarks/phase5_context_scaling.md](benchmarks/phase5_context_scaling.md)** (`4K → 32K` sweep under `q4_0` KV cache: `0.0%` drop, `+48–94 MB` RSS on `16 GB` host)
+- **Phase 5 Context Scaling (`nadia bench-ctx`)**: **[docs/benchmarks/phase5_context_scaling.md](benchmarks/phase5_context_scaling.md)** (`4K → 128K` sweep under `q4_0` KV cache: `gemma-4-e2b` **`46.30 tok/s @ 128K`**, `+211 MB` RSS; `llama-3.2-1b-q4` **`86.94 tok/s @ 128K`**; `llama-3.2-3b-q4` **`35.26 tok/s @ 128K`**, `-6.1%`)
 - **Quality & Optimization-Regression Suite (`1B` → `30.5B`)**: **[docs/benchmarks/QUALITY.md](benchmarks/QUALITY.md)** (`nadia quality <model-id>`, 12 prompts / 7 categories + loop detector)
 - **Per-Layer Benchmarks**: [Layer 1 (`profiler`)](benchmarks/layers/layer1_profiler.md) · [Layer 2 (`router`)](benchmarks/layers/layer2_router.md) · [Layer 3 (`compute`)](benchmarks/layers/layer3_compute.md) · [Layer 4 (`memory`)](benchmarks/layers/layer4_memory.md) · [Layer 5 (`vision`)](benchmarks/layers/layer5_vision.md) · [Layer 6 (`voice`)](benchmarks/layers/layer6_voice.md)
 - **Reproducible 5-Run Suite Scripts**:

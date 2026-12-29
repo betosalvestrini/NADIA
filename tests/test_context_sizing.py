@@ -40,16 +40,16 @@ def test_compute_optimal_context_scales_by_tier_and_model() -> None:
     m_30b = find_model("qwen3-30b-a3b-q2")
     assert all(x is not None for x in (m1b, m_e2b, m_olmoe, m_qnn, m_8b, m_30b))
 
-    # Small dense 1B model scales smoothly 4k -> 8k -> 16k -> 32k with q4_0 KV
+    # Small dense 1B model scales smoothly 4k -> 8k -> 64k/128k with q4_0 KV
     assert compute_optimal_context(m1b, p4)[0] == 4096
     assert compute_optimal_context(m1b, p4)[1] == "q4_0"
     assert compute_optimal_context(m1b, p8)[0] == 8192
-    assert compute_optimal_context(m1b, p16)[0] == 16384
-    assert compute_optimal_context(m1b, p32)[0] == 32768
+    assert compute_optimal_context(m1b, p16)[0] >= 65536
+    assert compute_optimal_context(m1b, p32)[0] == 131072
 
-    # Tight 4 GB host caps larger model safely at 2048
+    # Tight 4 GB host caps larger model safely at 2048; 16 GB unlocks >32K for E2B
     assert compute_optimal_context(m_e2b, p4)[0] == 2048
-    assert compute_optimal_context(m_e2b, p16)[0] == 16384
+    assert compute_optimal_context(m_e2b, p16)[0] >= 32768
 
     # OLMoE native max_context=4096 & f16 KV loop-prevention invariant preserved
     c_olmoe, kv_olmoe, _ = compute_optimal_context(m_olmoe, p32)
@@ -72,7 +72,7 @@ def test_planner_uses_optimal_context_and_respects_override() -> None:
     assert m_e2b is not None
 
     plan_auto = create_deployment_plan(model=m_e2b, profile=p16)
-    assert plan_auto.ctx_tokens == 16384
+    assert plan_auto.ctx_tokens >= 32768
     assert plan_auto.kv_quant == "q4_0"
 
     plan_ov = create_deployment_plan(model=m_e2b, profile=p16, ctx_override=4096, kv_quant="q8_0")

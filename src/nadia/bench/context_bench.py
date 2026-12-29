@@ -19,7 +19,7 @@ from nadia.catalog.schema import ModelSpec
 from nadia.deploy.downloader import resolve_model_path
 from nadia.deploy.planner import create_deployment_plan
 
-DEFAULT_CANDIDATE_CTXS = [4096, 8192, 16384, 32768, 65536]
+DEFAULT_CANDIDATE_CTXS = [4096, 8192, 16384, 32768, 65536, 131072]
 _BENCH_PROMPT = (
     "List three practical tips for organizing a small home kitchen efficiently "
     "in concise bullet points."
@@ -218,3 +218,20 @@ def save_ctx_bench_result(
     existing[model_id] = report
     target.write_text(json.dumps(existing, indent=2), encoding="utf-8")
     return target
+
+
+def load_benchmarked_context(model_id: str, out_dir: Path | None = None) -> int | None:
+    """Return empirically measured recommended_ctx if saved for model_id."""
+    base = out_dir or (Path.home() / ".nadia")
+    target = base / "setup_ctx_bench.json"
+    if not target.is_file():
+        return None
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+        entry = data.get(model_id) if isinstance(data, dict) else None
+        if isinstance(entry, dict) and isinstance(entry.get("recommended_ctx"), int):
+            val = int(entry["recommended_ctx"])
+            return val if val >= 1024 else None
+    except (OSError, ValueError):
+        return None
+    return None

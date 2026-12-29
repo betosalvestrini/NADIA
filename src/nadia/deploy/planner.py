@@ -101,7 +101,18 @@ def create_deployment_plan(
         budget=mem_budget,
         kv_quant=kv_quant,
     )
-    ctx_tokens = ctx_override if ctx_override is not None else opt_ctx
+    if ctx_override is not None:
+        ctx_tokens = ctx_override
+    elif model.preferred_backend != "qnn":
+        from nadia.bench.context_bench import load_benchmarked_context
+
+        benched_ctx = load_benchmarked_context(model.id)
+        if benched_ctx is not None and benched_ctx <= model.max_context:
+            ctx_tokens = benched_ctx
+        else:
+            ctx_tokens = opt_ctx
+    else:
+        ctx_tokens = opt_ctx
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
     # Adaptive repacking: keep fast ARM64/AVX2 repacked kernels when free RAM comfortably

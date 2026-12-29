@@ -185,9 +185,13 @@ def compute_optimal_context(
     avail = available_ram_gb if available_ram_gb is not None else profile.available_ram_gb
     effective_budget = max(mem_budget.total_model_budget_gb, avail * 0.72)
     headroom_gb = max(0.0, effective_budget - model.active_ram_gb)
-    kv_budget_gb = max(0.18, min(mem_budget.kv_cache_gb * 1.5, headroom_gb * 0.45 + 0.15))
 
     tier = profile.ram_tier
+    if tier in {RamTier.TIER_4GB, RamTier.TIER_8GB}:
+        kv_budget_gb = max(0.18, min(mem_budget.kv_cache_gb * 1.5, headroom_gb * 0.45 + 0.15))
+    else:
+        kv_budget_gb = max(0.25, min(mem_budget.kv_cache_gb * 2.5, headroom_gb * 0.50 + 0.20))
+
     if tier == RamTier.TIER_4GB:
         tier_cap = (
             2048
@@ -201,16 +205,28 @@ def compute_optimal_context(
     elif tier == RamTier.TIER_8GB:
         tier_cap = 4096 if (headroom_gb < 1.0 or model.active_ram_gb > 3.5) else 8192
     elif tier == RamTier.TIER_12_16GB:
-        if model.active_ram_gb <= 3.5 and headroom_gb >= 1.5:
-            tier_cap = 16384
+        if model.active_ram_gb <= 2.5 and headroom_gb >= 4.0:
+            tier_cap = 131072
+        elif model.active_ram_gb <= 3.5 and headroom_gb >= 2.0:
+            tier_cap = 65536
         elif model.active_ram_gb <= 6.2 and headroom_gb >= 0.8:
             tier_cap = 8192
         else:
             tier_cap = 4096
     elif tier == RamTier.TIER_16GB_PLUS:
-        tier_cap = 32768 if (model.active_ram_gb <= 10.5 and headroom_gb >= 3.0) else 16384
+        if model.active_ram_gb <= 4.0 and headroom_gb >= 6.0:
+            tier_cap = 131072
+        elif model.active_ram_gb <= 10.5 and headroom_gb >= 3.0:
+            tier_cap = 65536
+        else:
+            tier_cap = 16384
     elif tier == RamTier.TIER_32GB:
-        tier_cap = 65536 if (model.active_ram_gb <= 12.0 and headroom_gb >= 6.0) else 32768
+        if model.active_ram_gb <= 8.0 and headroom_gb >= 8.0:
+            tier_cap = 131072
+        elif model.active_ram_gb <= 16.0 and headroom_gb >= 6.0:
+            tier_cap = 65536
+        else:
+            tier_cap = 32768
     else:
         tier_cap = 131072 if headroom_gb >= 12.0 else 65536
 
