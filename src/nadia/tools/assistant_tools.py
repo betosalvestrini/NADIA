@@ -246,19 +246,29 @@ def route_assistant_tool(
         )
 
         _ha_target_text = raw
-        if "homeassistant" in low or "home assistant" in low:
-            if re.search(
-                r"\b(list|show|what|which)\b.*\b(lights?|devices?|entities|lamps?)\b", low
-            ):
-                return ha_list_entities()
-            if messages:
-                prev_users = [
-                    str(m.get("content") or "")
-                    for m in messages[:-1]
-                    if m.get("role") == "user"
-                ]
-                if prev_users:
-                    _ha_target_text = prev_users[-1]
+        m_ha_list_cat = re.search(
+            r"\b(?:list|show|what|which)\b.*\b(lights?|lamps?|tvs?|televisions?|"
+            r"speakers?|sensors?|switches?|plugs?|fans?|locks?|devices?|entities)\b",
+            low,
+        )
+        if m_ha_list_cat and (
+            "homeassistant" in low
+            or "home assistant" in low
+            or re.search(
+                r"\b(?:my|all|the)\s+(lights?|lamps?|tvs?|sensors?|switches?|devices?)\b", low
+            )
+        ):
+            cat_tok = m_ha_list_cat.group(1).lower()
+            dom_filter = "" if cat_tok in {"device", "devices", "entity", "entities"} else cat_tok
+            return ha_list_entities(domain=dom_filter)
+        if ("homeassistant" in low or "home assistant" in low) and messages:
+            prev_users = [
+                str(m.get("content") or "")
+                for m in messages[:-1]
+                if m.get("role") == "user"
+            ]
+            if prev_users:
+                _ha_target_text = prev_users[-1]
         _ha_actions = _extract_ha_actions(_ha_target_text, messages)
         if _ha_actions:
             return ha_execute_actions(_ha_actions, policy=policy, llm_resolver=llm_resolver)

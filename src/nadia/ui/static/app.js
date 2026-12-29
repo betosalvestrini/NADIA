@@ -825,6 +825,90 @@
     $("inpEditItemText").focus();
   };
 
+  const openHaModal = (cw) => {
+    closeAllDrawers();
+    const drawer = $("widgetExpandDrawer");
+    const titleEl = $("widgetExpandTitle");
+    const actionBtn = $("widgetExpandAction");
+    const body = $("widgetExpandBody");
+    titleEl.textContent = cw.title || "Home Assistant";
+    actionBtn.textContent = "Refresh";
+    actionBtn.classList.remove("hidden");
+    actionBtn.onclick = async () => {
+      await pollWidgets();
+      const fresh = ((state.lastWidgetData && state.lastWidgetData.connector_widgets) || [])
+        .find((x) => x.id === cw.id);
+      if (fresh) openHaModal(fresh);
+    };
+    body.innerHTML = "";
+    const summ = cw.details || {};
+    const hero = document.createElement("div");
+    hero.className = "tool-row";
+    hero.textContent = `${summ.headline || cw.value || "Connected"} · ${summ.sub || cw.sub || ""}`;
+    body.appendChild(hero);
+
+    const cats = summ.categories || {};
+    const sections = [
+      ["lights", "Lights"],
+      ["media", "TV / Media"],
+      ["switches", "Switches"],
+      ["climate", "Climate"],
+      ["covers_locks", "Covers & Locks"],
+      ["sensors", "Sensors"],
+    ];
+    sections.forEach(([key, label]) => {
+      const items = Array.isArray(cats[key]) ? cats[key] : [];
+      if (!items.length) return;
+      const hdr = document.createElement("div");
+      hdr.className = "widget-label";
+      hdr.style.marginTop = "10px";
+      hdr.textContent = `${label} (${items.length})`;
+      body.appendChild(hdr);
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "tool-row";
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
+        const left = document.createElement("div");
+        left.style.cssText = "flex:1;min-width:0;";
+        const nm = document.createElement("div");
+        nm.style.cssText = "font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        nm.textContent = item.name || item.entity_id;
+        const st = document.createElement("div");
+        st.className = "hint";
+        st.textContent = `${item.entity_id} · ${item.state || "unknown"}`;
+        left.appendChild(nm); left.appendChild(st);
+        row.appendChild(left);
+        if (item.controllable) {
+          const isOn = String(item.state || "").toLowerCase() === "on";
+          const btn = mkMiniBtn(isOn ? "Turn Off" : "Turn On", async () => {
+            btn.disabled = true;
+            const resp = await fetch("/nadia/ui/ha/action", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                entity_id: item.entity_id,
+                action: isOn ? "turn_off" : "turn_on",
+              }),
+            });
+            if (resp.ok) {
+              await pollWidgets();
+              const fresh = ((state.lastWidgetData && state.lastWidgetData.connector_widgets) || [])
+                .find((x) => x.id === cw.id);
+              if (fresh) openHaModal(fresh);
+            } else {
+              btn.disabled = false;
+            }
+          });
+          row.appendChild(btn);
+        }
+        body.appendChild(row);
+      });
+    });
+
+    drawer.classList.remove("hidden");
+    $("drawerBackdrop").classList.remove("hidden");
+  };
+
   // --- Expandable Floating Widget Windows (Calendar / Tasks / Weather) ---
   const openWidgetExpand = async (kind) => {
     closeAllDrawers();
@@ -1995,15 +2079,51 @@
     });
     if (Array.isArray(data.connector_widgets) && data.connector_widgets.length) {
       data.connector_widgets.forEach((cw) => {
+        const isHa = cw.kind === "homeassistant" && cw.details;
         const card = document.createElement("div");
-        card.className = "widget-card";
+        card.className = isHa ? "widget-card span-2" : "widget-card";
         card.dataset.widget = `connector_${cw.id}`;
         const lbl = document.createElement("div"); lbl.className = "widget-label";
         const lblTxt = document.createElement("span"); lblTxt.className = "widget-label-text"; lblTxt.textContent = cw.title || cw.id;
-        lbl.appendChild(lblTxt); card.appendChild(lbl);
+        lbl.appendChild(lblTxt);
+        if (isHa) {
+          lbl.appendChild(mkMiniBtn("Expand", () => openHaModal(cw)));
+        }
+        card.appendChild(lbl);
         const val = document.createElement("div"); val.className = "widget-value"; val.textContent = cw.value || "—";
         card.appendChild(val);
         if (cw.sub) { const s = document.createElement("div"); s.className = "widget-sub"; s.textContent = cw.sub; card.appendChild(s); }
+        if (isHa && cw.details.categories) {
+          const preview = [
+            ...(cw.details.categories.lights || []),
+            ...(cw.details.categories.media || []),
+          ].slice(0, 3);
+          if (preview.length) {
+            const list = document.createElement("div");
+            list.className = "widget-mini-list";
+            preview.forEach((item) => {
+              const row = document.createElement("div");
+              row.className = "widget-mini-row";
+              row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;";
+              const nameEl = document.createElement("span");
+              nameEl.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;";
+              nameEl.textContent = item.name || item.entity_id;
+              const isOn = String(item.state || "").toLowerCase() === "on";
+              const btn = mkMiniBtn(isOn ? "ON" : String(item.state || "OFF").toUpperCase(), async () => {
+                btn.disabled = true;
+                await fetch("/nadia/ui/ha/action", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ entity_id: item.entity_id, action: "toggle" }),
+                });
+                pollWidgets();
+              });
+              row.appendChild(nameEl); row.appendChild(btn);
+              list.appendChild(row);
+            });
+            card.appendChild(list);
+          }
+        }
         dock.appendChild(card);
       });
     }

@@ -513,15 +513,60 @@ def register_ui_routes(
                     lambda mm=m, aa=action: execute_connector_action(mm, aa)
                 )
                 payload = res.data.get("result") if isinstance(res.data, dict) else res.data
-                val = _extract_dotted(payload, m.widget.value_path) if m.widget.value_path else None
-                sub = _extract_dotted(payload, m.widget.sub_path) if m.widget.sub_path else None
-                card = {
-                    "id": m.id,
-                    "title": m.widget.title or m.name,
-                    "value": str(val) if val is not None else (res.summary[:60] if res.ok else "—"),
-                    "sub": str(sub) if sub is not None else (m.name if res.ok else "Unavailable"),
-                    "ok": bool(res.ok),
-                }
+                is_ha_list = (
+                    res.ok
+                    and isinstance(payload, list)
+                    and (
+                        m.id == "homeassistant"
+                        or (
+                            bool(payload)
+                            and isinstance(payload[0], dict)
+                            and "entity_id" in payload[0]
+                            and "state" in payload[0]
+                        )
+                    )
+                )
+                if is_ha_list:
+                    from nadia.tools.homeassistant_tools import summarize_ha_entities
+
+                    summ = summarize_ha_entities(payload)
+                    card = {
+                        "id": m.id,
+                        "kind": "homeassistant",
+                        "title": m.widget.title or m.name,
+                        "value": summ["headline"],
+                        "sub": summ["sub"],
+                        "details": summ,
+                        "ok": True,
+                    }
+                else:
+                    val = (
+                        _extract_dotted(payload, m.widget.value_path)
+                        if m.widget.value_path
+                        else None
+                    )
+                    sub = (
+                        _extract_dotted(payload, m.widget.sub_path)
+                        if m.widget.sub_path
+                        else None
+                    )
+                    if val is not None:
+                        val_str = str(val)
+                    elif res.ok and isinstance(payload, list):
+                        val_str = f"{len(payload)} items"
+                    elif res.ok:
+                        val_str = res.summary[:60]
+                    else:
+                        val_str = "—"
+                    card = {
+                        "id": m.id,
+                        "title": m.widget.title or m.name,
+                        "value": val_str,
+                        "sub": (
+                            str(sub) if sub is not None else (m.name if res.ok else "Unavailable")
+                        ),
+                        "ok": bool(res.ok),
+                    }
             except Exception as exc:
                 card = {
                     "id": m.id,
@@ -536,6 +581,30 @@ def register_ui_routes(
             out["connector_widgets"] = conn_cards
 
         return out
+
+    @app.post("/nadia/ui/ha/action")
+    async def ui_ha_action(request: Request) -> dict[str, Any]:
+        from nadia.tools.homeassistant_tools import ha_call_service
+
+        body: dict[str, Any] = await request.json()
+        entity_id = str(body.get("entity_id") or "").strip().lower()
+        action = str(body.get("action") or "toggle").strip().lower()
+        confirmed = bool(body.get("confirmed", False))
+        if "." not in entity_id:
+            raise HTTPException(status_code=400, detail="Provide a valid 'entity_id'.")
+        if action not in {"turn_on", "turn_off", "toggle"}:
+            raise HTTPException(
+                status_code=400, detail="action must be 'turn_on', 'turn_off', or 'toggle'."
+            )
+        domain = entity_id.split(".", 1)[0]
+        try:
+            res = await anyio.to_thread.run_sync(
+                lambda: ha_call_service(domain, action, entity_id, confirmed=confirmed)
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        connector_widget_cache.pop("homeassistant", None)
+        return {"ok": res.ok, "summary": res.summary, "data": res.data}
 
     # --- UI Calendar Connectors Management ---
     @app.get("/nadia/ui/calendars")

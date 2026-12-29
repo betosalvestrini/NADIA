@@ -179,6 +179,26 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
                             "state": "off",
                             "attributes": {"friendly_name": "Light bars Right"},
                         },
+                        {
+                            "entity_id": "media_player.living_room_tv",
+                            "state": "off",
+                            "attributes": {"friendly_name": "Living Room Tv"},
+                        },
+                        {
+                            "entity_id": "event.living_room_apollo_controller_off_button",
+                            "state": "unknown",
+                            "attributes": {"friendly_name": "Apollo Controller Off button"},
+                        },
+                        {
+                            "entity_id": "update.living_room_light_firmware",
+                            "state": "off",
+                            "attributes": {"friendly_name": "Living Room light Firmware"},
+                        },
+                        {
+                            "entity_id": "sensor.living_room_temperature",
+                            "state": "22.4",
+                            "attributes": {"friendly_name": "Living Room Temperature"},
+                        },
                     ],
                 )
             elif self.path == "/api/states/light.desk":
@@ -344,6 +364,69 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
         )
         assert llm_calls == ["my workspace bulb"]
         assert syn_res.ok is True and "light.desk" in syn_res.summary
+
+        # Category-aware bulk control ignores TV, event, update, and sensor entities
+        bulk_lr = route_assistant_tool(
+            "turn on all the lights in living room",
+            policy=ToolPolicy(allow_side_effects=False),
+        )
+        assert bulk_lr is not None and bulk_lr.ok is True
+        assert "light.living_room_light" in bulk_lr.summary
+        assert "media_player.living_room_tv" not in bulk_lr.summary
+        assert "event." not in bulk_lr.summary
+        assert "update." not in bulk_lr.summary
+
+        # TV category routes directly to media_player.living_room_tv
+        tv_res = route_assistant_tool(
+            "turn on the tv",
+            policy=ToolPolicy(allow_side_effects=False),
+        )
+        assert tv_res is not None and tv_res.ok is True
+        assert "media_player.living_room_tv" in tv_res.summary
+
+        # Bulk "all lights" turns off every light.* entity
+        all_off = route_assistant_tool(
+            "turn off all lights",
+            policy=ToolPolicy(allow_side_effects=False),
+        )
+        assert all_off is not None and all_off.ok is True
+        assert "Turned off 5 device(s)" in all_off.summary
+        assert "light.lamp" in all_off.summary
+        assert "media_player.living_room_tv" not in all_off.summary
+
+        # Dashboard widget summarization groups domains cleanly without raw JSON
+        from nadia.tools.homeassistant_tools import summarize_ha_entities
+
+        summ = summarize_ha_entities(
+            [
+                {
+                    "entity_id": "light.living_room_light",
+                    "state": "on",
+                    "attributes": {"friendly_name": "Living Room light"},
+                },
+                {
+                    "entity_id": "light.lamp",
+                    "state": "off",
+                    "attributes": {"friendly_name": "Lamp"},
+                },
+                {
+                    "entity_id": "media_player.living_room_tv",
+                    "state": "off",
+                    "attributes": {"friendly_name": "Living Room Tv"},
+                },
+                {
+                    "entity_id": "sensor.living_room_temperature",
+                    "state": "22.4",
+                    "attributes": {"friendly_name": "Living Room Temperature"},
+                },
+            ]
+        )
+        assert summ["headline"] == "1 / 2 lights on"
+        assert "TV/media" in summ["sub"] and "sensors" in summ["sub"]
+        assert "{" not in summ["headline"]
+        assert len(summ["categories"]["lights"]) == 2
+        assert len(summ["categories"]["media"]) == 1
+        assert len(summ["categories"]["sensors"]) == 1
     finally:
         httpd.shutdown()
         httpd.server_close()
