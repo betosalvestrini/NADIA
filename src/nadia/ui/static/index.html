@@ -558,212 +558,346 @@
     </div>
   </aside>
 
-  <!-- Unified Settings Drawer (Models, Tools, Widgets, Audit, Integrations) -->
-  <aside class="drawer drawer-wide hidden" id="settingsDrawer" aria-label="Settings">
-    <div class="drawer-head">
-      <h2>Settings</h2>
-      <button type="button" id="btnCloseSettings" class="icon-btn">✕</button>
+  <!-- Unified Settings Modal (Models, Tools, Widgets, Integrations, Audit) -->
+  <aside class="drawer settings-modal hidden" id="settingsDrawer" aria-label="Settings">
+    <div class="drawer-head settings-modal-head">
+      <div class="settings-title-wrap">
+        <h2>Settings</h2>
+        <p class="settings-subtitle">Local models, tools, widgets, connected services &amp; guardrails</p>
+      </div>
+      <button type="button" id="btnCloseSettings" class="icon-btn" aria-label="Close settings">✕</button>
     </div>
-    <div class="drawer-body">
-      <div class="segmented tabs-bar" id="settingsTabs">
-        <button type="button" class="seg-btn" data-tab="models" aria-pressed="true">Models</button>
-        <button type="button" class="seg-btn" data-tab="tools" aria-pressed="false">Tools</button>
-        <button type="button" class="seg-btn" data-tab="widgets" aria-pressed="false">Widgets</button>
-        <button type="button" class="seg-btn" data-tab="audit" aria-pressed="false">Audit</button>
-        <button type="button" class="seg-btn" data-tab="integrations" aria-pressed="false">Integrations</button>
-      </div>
 
-      <!-- Models Tab -->
-      <div class="tab-pane" id="tabModels">
-        <p class="hint" id="modelsStatusNote">Loading hardware-compatible local models…</p>
-        <div id="modelsList" class="tools-list"></div>
-      </div>
+    <div class="settings-shell">
+      <nav class="settings-nav" id="settingsTabs" aria-label="Settings sections">
+        <button type="button" class="seg-btn" data-tab="models" aria-pressed="true">
+          <span class="snav-icon" aria-hidden="true">🧠</span>
+          <span class="snav-text">
+            <span class="snav-title">Models</span>
+            <span class="snav-sub">Local &amp; RAM-matched</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="tools" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">🧰</span>
+          <span class="snav-text">
+            <span class="snav-title">Tools</span>
+            <span class="snav-sub">Hot, cold &amp; custom</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="widgets" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">📊</span>
+          <span class="snav-text">
+            <span class="snav-title">Widgets</span>
+            <span class="snav-sub">Dock layout &amp; tier</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="integrations" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">🔌</span>
+          <span class="snav-text">
+            <span class="snav-title">Integrations</span>
+            <span class="snav-sub">Services &amp; calendars</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="audit" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">🛡️</span>
+          <span class="snav-text">
+            <span class="snav-title">Audit</span>
+            <span class="snav-sub">Tool call history</span>
+          </span>
+        </button>
+      </nav>
 
-      <!-- Tools Tab -->
-      <div class="tab-pane hidden" id="tabTools">
-        <div class="section-label">Generate Tool with Local AI</div>
-        <div class="cal-connect-form">
-          <textarea id="inpToolIdea" rows="2" placeholder="e.g., BMI calculator from weight_kg and height_cm"></textarea>
-          <div class="cal-btn-row">
-            <button type="button" id="btnGenTool" class="pill-btn primary-soft">Generate Draft</button>
+      <div class="settings-content">
+        <!-- Models Tab -->
+        <div class="tab-pane" id="tabModels">
+          <div class="settings-pane-head">
+            <h3>Models</h3>
+            <p class="hint" id="modelsStatusNote">Loading hardware-compatible local models…</p>
           </div>
-          <p class="hint" id="genToolStatus"></p>
-        </div>
-
-        <div class="section-label">Add / Edit Custom Tool</div>
-        <div class="cal-connect-form">
-          <div class="two-col">
-            <input type="text" id="inpCtName" placeholder="name (snake_case)" />
-            <select id="selCtKind">
-              <option value="formula">formula (AST math)</option>
-              <option value="http_get">http_get (SSRF-safe)</option>
-              <option value="text_template">text_template</option>
-            </select>
-          </div>
-          <input type="text" id="inpCtDesc" placeholder="Short description" />
-          <input type="text" id="inpCtParams" placeholder="params (comma-separated, e.g., weight_kg, height_cm)" />
-          <input type="text" id="inpCtExpr" placeholder="formula or https://... URL template" />
-          <input type="text" id="inpCtTemplate" placeholder="Output template (e.g., BMI is {result})" />
-          <button type="button" id="btnSaveCt" class="pill-btn primary-soft">Save Custom Tool</button>
-        </div>
-
-        <div class="section-label">Registered Tools (Enable / Disable)</div>
-        <input
-          type="search"
-          id="inpSettingsToolsSearch"
-          class="search-input"
-          placeholder="Search tools by name, description, or tag…"
-          autocomplete="off"
-        />
-        <div class="filter-row">
-          <div class="segmented" id="settingsToolsFilterBar">
-            <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
-            <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
-            <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
-            <button type="button" class="seg-btn" data-filter="disabled" aria-pressed="false">Off</button>
-          </div>
-          <span class="hint" id="settingsToolsCount"></span>
-        </div>
-        <div id="settingsToolsList" class="tools-list"></div>
-      </div>
-
-      <!-- Widgets Tab -->
-      <div class="tab-pane hidden" id="tabWidgets">
-        <p class="hint">
-          Toggle Chat dock widgets. Auto-Sort pairs compact 1× cards cleanly with zero blank gaps, drag any card to rearrange manually, and pull the grip on rich widgets (Weather, Calendar, Tasks) taller to reveal more detail.
-        </p>
-        <div class="cal-connect-form">
-          <div class="filter-row">
-            <div class="segmented" id="segUiTier" role="group" aria-label="UI deployment tier">
-              <span class="seg-label">UI Tier</span>
-              <button type="button" class="seg-btn" data-tier="auto" aria-pressed="true">Auto</button>
-              <button type="button" class="seg-btn" data-tier="lite" aria-pressed="false">Lite</button>
-              <button type="button" class="seg-btn" data-tier="full" aria-pressed="false">Full</button>
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Compatible Local Models</span>
             </div>
-            <span class="hint" id="uiTierHint">Detecting host RAM tier…</span>
+            <div id="modelsList" class="tools-list"></div>
           </div>
-          <label class="field">
-            <span>Voice Silence Auto-Send (seconds)</span>
-            <input type="number" id="inpVoiceSilence" min="2" max="30" step="1" value="5" />
-          </label>
-          <label class="field">
-            <span>Weather &amp; Location City</span>
-            <div class="inline-row">
-              <input type="text" id="inpWidgetCity" placeholder="e.g., Madrid, New York, Tokyo" />
-              <button type="button" id="btnSaveWidgetCity" class="pill-btn primary-soft">Save City</button>
+        </div>
+
+        <!-- Tools Tab -->
+        <div class="tab-pane hidden" id="tabTools">
+          <div class="settings-pane-head">
+            <h3>Tools</h3>
+            <p class="hint">Enable, search, or create lightweight tools with hot/cold loading.</p>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Registered Tools</span>
+              <span class="hint" id="settingsToolsCount"></span>
             </div>
-          </label>
-        </div>
-        <input
-          type="search"
-          id="inpWidgetsSearch"
-          class="search-input"
-          placeholder="Search widgets…"
-          autocomplete="off"
-        />
-        <div class="cal-btn-row">
-          <button type="button" id="btnAutoSortWidgets" class="pill-toggle" aria-pressed="true">Auto-Sort Grid</button>
-          <button type="button" id="btnAlwaysMascotWidgets" class="pill-toggle" aria-pressed="true">Always Show Mascot</button>
-          <button type="button" id="btnResetWidgetSizes" class="pill-btn">Reset Sizes</button>
-        </div>
-        <div id="settingsWidgetsList" class="tools-list"></div>
-      </div>
-
-      <!-- Audit Tab -->
-      <div class="tab-pane hidden" id="tabAudit">
-        <div class="cal-btn-row">
-          <button type="button" id="btnRefreshAudit" class="pill-btn">Refresh</button>
-        </div>
-        <div id="auditBody" class="tools-list"></div>
-      </div>
-
-      <!-- Integrations Tab -->
-      <div class="tab-pane hidden" id="tabIntegrations">
-        <div class="cal-connect-form">
-          <div class="filter-row">
-            <button type="button" id="btnAllowCalWrites" class="pill-toggle" aria-pressed="false">Allow Connected Calendar Writes</button>
+            <input
+              type="search"
+              id="inpSettingsToolsSearch"
+              class="search-input"
+              placeholder="Search tools by name, description, or tag…"
+              autocomplete="off"
+            />
+            <div class="filter-row">
+              <div class="segmented" id="settingsToolsFilterBar">
+                <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
+                <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
+                <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+                <button type="button" class="seg-btn" data-filter="disabled" aria-pressed="false">Off</button>
+              </div>
+            </div>
+            <div id="settingsToolsList" class="tools-list"></div>
           </div>
-          <p class="hint">
-            When enabled, N.A.D.I.A. can edit, merge duplicates, and delete events on connected writable calendars (Google OAuth &amp; CalDAV). Read-only <code>.ics</code> links cannot be edited by protocol.
-          </p>
-        </div>
 
-        <div class="section-label">Connected Calendars</div>
-        <div id="calSourcesList" class="cal-sources"></div>
-        <div class="cal-connect-form">
-          <input type="text" id="inpCalName" placeholder="Alias (e.g., google-ics)" />
-          <select id="selCalProvider">
-            <option value="ics">ICS Feed (read-only)</option>
-            <option value="google">Google OAuth (read + write)</option>
-            <option value="caldav">CalDAV (iCloud/Nextcloud)</option>
-          </select>
-          <input type="text" id="inpCalUrl" placeholder="ICS/CalDAV URL (blank for Google)" />
-          <div class="cal-btn-row">
-            <button type="button" id="btnAddCal" class="pill-btn primary-soft">Connect</button>
-            <button type="button" id="btnCalGuide" class="pill-btn">Walkthrough in Chat</button>
-          </div>
-        </div>
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Generate Tool with Local AI</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <textarea id="inpToolIdea" rows="2" placeholder="e.g., BMI calculator from weight_kg and height_cm"></textarea>
+              <div class="cal-btn-row">
+                <button type="button" id="btnGenTool" class="pill-btn primary-soft">Generate Draft</button>
+              </div>
+              <p class="hint" id="genToolStatus"></p>
+            </div>
+          </details>
 
-        <div class="section-label">Google Calendar OAuth (Read + Write)</div>
-        <div class="cal-connect-form">
-          <input type="text" id="inpGcalClientId" placeholder="Google Desktop OAuth Client ID" />
-          <input type="password" id="inpGcalClientSecret" placeholder="Client Secret" />
-          <div class="cal-btn-row">
-            <button type="button" id="btnGcalAuthUrl" class="pill-btn">1. Generate Auth Link</button>
-          </div>
-          <input type="text" id="inpGcalCode" placeholder="2. Paste authorization code here" />
-          <div class="cal-btn-row">
-            <button type="button" id="btnGcalExchange" class="pill-btn primary-soft">3. Authorize Google Calendar</button>
-          </div>
-          <div class="hint" id="gcalAuthStatus"></div>
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Add / Edit Custom Tool</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpCtName" placeholder="name (snake_case)" />
+                <select id="selCtKind">
+                  <option value="formula">formula (AST math)</option>
+                  <option value="http_get">http_get (SSRF-safe)</option>
+                  <option value="text_template">text_template</option>
+                </select>
+              </div>
+              <input type="text" id="inpCtDesc" placeholder="Short description" />
+              <input type="text" id="inpCtParams" placeholder="params (comma-separated, e.g., weight_kg, height_cm)" />
+              <input type="text" id="inpCtExpr" placeholder="formula or https://... URL template" />
+              <input type="text" id="inpCtTemplate" placeholder="Output template (e.g., BMI is {result})" />
+              <div class="cal-btn-row">
+                <button type="button" id="btnSaveCt" class="pill-btn primary-soft">Save Custom Tool</button>
+              </div>
+            </div>
+          </details>
         </div>
 
-        <div class="section-label">Connected Services (Integrate Your Service)</div>
-        <div id="connectorsList" class="tools-list"></div>
-        <div class="cal-connect-form">
-          <div class="two-col">
-            <input type="text" id="inpConnService" placeholder="Service name or blueprint (e.g., sure, mealie, n8n)" />
-            <input type="text" id="inpConnUrl" placeholder="Base URL (e.g., http://192.168.1.48:3002)" />
+        <!-- Widgets Tab -->
+        <div class="tab-pane hidden" id="tabWidgets">
+          <div class="settings-pane-head">
+            <h3>Widgets &amp; Display</h3>
+            <p class="hint">
+              Customize Chat dock cards, deployment tier, voice auto-send timing, and location.
+            </p>
           </div>
-          <input type="password" id="inpConnSecret" placeholder="API Key / Token (optional, stored locally 0600)" />
-          <div class="cal-btn-row">
-            <button type="button" id="btnConnAllowLan" class="pill-toggle" aria-pressed="false">Allow LAN</button>
-            <button type="button" id="btnConnDiscover" class="pill-btn primary-soft">Discover Endpoints</button>
-            <button type="button" id="btnConnSave" class="pill-btn">Save Draft</button>
-            <button type="button" id="btnConnOpenApiToggle" class="pill-btn subtle">Import OpenAPI</button>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>General Preferences</span>
+            </div>
+            <div class="cal-connect-form">
+              <div class="filter-row">
+                <div class="segmented" id="segUiTier" role="group" aria-label="UI deployment tier">
+                  <span class="seg-label">UI Tier</span>
+                  <button type="button" class="seg-btn" data-tier="auto" aria-pressed="true">Auto</button>
+                  <button type="button" class="seg-btn" data-tier="lite" aria-pressed="false">Lite</button>
+                  <button type="button" class="seg-btn" data-tier="full" aria-pressed="false">Full</button>
+                </div>
+                <span class="hint" id="uiTierHint">Detecting host RAM tier…</span>
+              </div>
+              <div class="two-col">
+                <label class="field">
+                  <span>Voice Silence Auto-Send (seconds)</span>
+                  <input type="number" id="inpVoiceSilence" min="2" max="30" step="1" value="5" />
+                </label>
+                <label class="field">
+                  <span>Weather &amp; Location City</span>
+                  <div class="inline-row">
+                    <input type="text" id="inpWidgetCity" placeholder="e.g., Madrid, Tokyo" />
+                    <button type="button" id="btnSaveWidgetCity" class="pill-btn primary-soft">Save City</button>
+                  </div>
+                </label>
+              </div>
+            </div>
           </div>
-          <div id="connOpenApiBox" class="hidden">
-            <textarea id="inpConnOpenApi" rows="5" placeholder="Paste OpenAPI 3.x / Swagger 2.0 YAML or JSON spec…"></textarea>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Dock Widgets</span>
+            </div>
+            <input
+              type="search"
+              id="inpWidgetsSearch"
+              class="search-input"
+              placeholder="Search widgets…"
+              autocomplete="off"
+            />
             <div class="cal-btn-row">
-              <button type="button" id="btnConnImportOpenApi" class="pill-btn primary-soft">Parse &amp; Save OpenAPI Draft</button>
+              <button type="button" id="btnAutoSortWidgets" class="pill-toggle" aria-pressed="true">Auto-Sort Grid</button>
+              <button type="button" id="btnAlwaysMascotWidgets" class="pill-toggle" aria-pressed="true">Always Show Mascot</button>
+              <button type="button" id="btnResetWidgetSizes" class="pill-btn">Reset Sizes</button>
             </div>
+            <p class="hint">
+              Auto-Sort pairs compact 1× cards cleanly with zero blank gaps. Drag any card to rearrange manually, or pull the grip on rich widgets taller for more detail.
+            </p>
+            <div id="settingsWidgetsList" class="tools-list"></div>
           </div>
-          <p class="hint" id="connStatus"></p>
-          <div class="cal-btn-row">
-            <button type="button" id="btnScanLan" class="pill-btn">Scan LAN Services</button>
-          </div>
-          <div id="lanServicesList" class="tools-list"></div>
         </div>
 
-        <div class="section-label">Cloud Frontier LLM Providers (Opt-In)</div>
-        <div id="cloudProvidersList" class="tools-list"></div>
-        <div class="cal-connect-form">
-          <div class="two-col">
-            <select id="selCloudProvider">
-              <option value="openai">OpenAI</option>
-              <option value="gemini">Google Gemini</option>
-              <option value="anthropic">Anthropic Claude</option>
-              <option value="custom">Custom OpenAI-Compatible</option>
-            </select>
-            <input type="text" id="inpCloudModel" placeholder="Default model (e.g., gpt-4o-mini)" />
+        <!-- Audit Tab -->
+        <div class="tab-pane hidden" id="tabAudit">
+          <div class="settings-pane-head">
+            <h3>Tool Audit</h3>
+            <p class="hint">Inspect recent local, connector, and guardrail tool executions.</p>
           </div>
-          <input type="text" id="inpCloudBaseUrl" placeholder="Base URL (blank for official default)" />
-          <input type="password" id="inpCloudKey" placeholder="API Key (stored locally 0600, never shown)" />
-          <div class="cal-btn-row">
-            <button type="button" id="btnSaveCloudProvider" class="pill-btn primary-soft">Save Cloud Provider</button>
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Execution Log</span>
+              <button type="button" id="btnRefreshAudit" class="pill-btn">Refresh</button>
+            </div>
+            <div id="auditBody" class="tools-list"></div>
           </div>
-          <p class="hint" id="cloudProviderStatus"></p>
+        </div>
+
+        <!-- Integrations Tab -->
+        <div class="tab-pane hidden" id="tabIntegrations">
+          <div class="settings-pane-head">
+            <h3>Integrations</h3>
+            <p class="hint">Manage self-hosted services, calendars, LAN discovery, and optional cloud APIs.</p>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Connected Services (Integrate Your Service)</span>
+            </div>
+            <div id="connectorsList" class="tools-list"></div>
+          </div>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Add Service / Scan LAN</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpConnService" placeholder="Service name or blueprint (e.g., sure, mealie, n8n)" />
+                <input type="text" id="inpConnUrl" placeholder="Base URL (e.g., http://192.168.1.48:3002)" />
+              </div>
+              <input type="password" id="inpConnSecret" placeholder="API Key / Token (optional, stored locally 0600)" />
+              <div class="cal-btn-row">
+                <button type="button" id="btnConnAllowLan" class="pill-toggle" aria-pressed="false">Allow LAN</button>
+                <button type="button" id="btnConnDiscover" class="pill-btn primary-soft">Discover Endpoints</button>
+                <button type="button" id="btnConnSave" class="pill-btn">Save Draft</button>
+                <button type="button" id="btnConnOpenApiToggle" class="pill-btn subtle">Import OpenAPI</button>
+                <button type="button" id="btnScanLan" class="pill-btn">Scan LAN Services</button>
+              </div>
+              <div id="connOpenApiBox" class="hidden">
+                <textarea id="inpConnOpenApi" rows="5" placeholder="Paste OpenAPI 3.x / Swagger 2.0 YAML or JSON spec…"></textarea>
+                <div class="cal-btn-row">
+                  <button type="button" id="btnConnImportOpenApi" class="pill-btn primary-soft">Parse &amp; Save OpenAPI Draft</button>
+                </div>
+              </div>
+              <p class="hint" id="connStatus"></p>
+              <div id="lanServicesList" class="tools-list"></div>
+            </div>
+          </details>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Connected Calendars</span>
+              <button type="button" id="btnAllowCalWrites" class="pill-toggle" aria-pressed="false">Allow Calendar Writes</button>
+            </div>
+            <p class="hint">
+              When enabled, N.A.D.I.A. can edit, merge duplicates, and delete events on connected writable calendars (Google OAuth &amp; CalDAV). Read-only <code>.ics</code> links cannot be edited by protocol.
+            </p>
+            <div id="calSourcesList" class="cal-sources"></div>
+          </div>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Connect Another Calendar</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpCalName" placeholder="Alias (e.g., google-ics)" />
+                <select id="selCalProvider">
+                  <option value="ics">ICS Feed (read-only)</option>
+                  <option value="google">Google OAuth (read + write)</option>
+                  <option value="caldav">CalDAV (iCloud/Nextcloud)</option>
+                </select>
+              </div>
+              <input type="text" id="inpCalUrl" placeholder="ICS/CalDAV URL (blank for Google)" />
+              <div class="cal-btn-row">
+                <button type="button" id="btnAddCal" class="pill-btn primary-soft">Connect</button>
+                <button type="button" id="btnCalGuide" class="pill-btn">Walkthrough in Chat</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Google Calendar OAuth (Read + Write)</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpGcalClientId" placeholder="Google Desktop OAuth Client ID" />
+                <input type="password" id="inpGcalClientSecret" placeholder="Client Secret" />
+              </div>
+              <div class="cal-btn-row">
+                <button type="button" id="btnGcalAuthUrl" class="pill-btn">1. Generate Auth Link</button>
+              </div>
+              <div class="inline-row">
+                <input type="text" id="inpGcalCode" placeholder="2. Paste authorization code here" />
+                <button type="button" id="btnGcalExchange" class="pill-btn primary-soft">3. Authorize</button>
+              </div>
+              <div class="hint" id="gcalAuthStatus"></div>
+            </div>
+          </details>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Cloud Frontier LLM Providers (Opt-In)</span>
+            </div>
+            <div id="cloudProvidersList" class="tools-list"></div>
+          </div>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Add Cloud Provider</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <select id="selCloudProvider">
+                  <option value="openai">OpenAI</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="anthropic">Anthropic Claude</option>
+                  <option value="custom">Custom OpenAI-Compatible</option>
+                </select>
+                <input type="text" id="inpCloudModel" placeholder="Default model (e.g., gpt-4o-mini)" />
+              </div>
+              <div class="two-col">
+                <input type="text" id="inpCloudBaseUrl" placeholder="Base URL (blank for official default)" />
+                <input type="password" id="inpCloudKey" placeholder="API Key (stored locally 0600, never shown)" />
+              </div>
+              <div class="cal-btn-row">
+                <button type="button" id="btnSaveCloudProvider" class="pill-btn primary-soft">Save Cloud Provider</button>
+              </div>
+              <p class="hint" id="cloudProviderStatus"></p>
+            </div>
+          </details>
         </div>
       </div>
     </div>
