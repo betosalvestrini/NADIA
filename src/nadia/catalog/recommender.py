@@ -186,9 +186,13 @@ def compute_optimal_context(
     effective_budget = max(mem_budget.total_model_budget_gb, avail * 0.72)
     headroom_gb = max(0.0, effective_budget - model.active_ram_gb)
 
+    max_vram = max((float(a.vram_gb or 0.0) for a in profile.accelerators), default=0.0)
     tier = profile.ram_tier
     if tier in {RamTier.TIER_4GB, RamTier.TIER_8GB}:
         kv_budget_gb = max(0.18, min(mem_budget.kv_cache_gb * 1.5, headroom_gb * 0.45 + 0.15))
+    elif tier in {RamTier.TIER_32GB, RamTier.TIER_64GB_PLUS} or max_vram >= 24.0:
+        kv_cap = max(mem_budget.kv_cache_gb * 4.0, max_vram * 0.55)
+        kv_budget_gb = max(0.50, min(headroom_gb * 0.65, kv_cap))
     else:
         kv_budget_gb = max(0.25, min(mem_budget.kv_cache_gb * 2.5, headroom_gb * 0.50 + 0.20))
 
@@ -205,7 +209,9 @@ def compute_optimal_context(
     elif tier == RamTier.TIER_8GB:
         tier_cap = 4096 if (headroom_gb < 1.0 or model.active_ram_gb > 3.5) else 8192
     elif tier == RamTier.TIER_12_16GB:
-        if model.active_ram_gb <= 2.5 and headroom_gb >= 4.0:
+        if model.active_ram_gb <= 2.5 and headroom_gb >= 5.0:
+            tier_cap = 262144
+        elif model.active_ram_gb <= 2.5 and headroom_gb >= 4.0:
             tier_cap = 131072
         elif model.active_ram_gb <= 3.5 and headroom_gb >= 2.0:
             tier_cap = 65536
@@ -215,29 +221,30 @@ def compute_optimal_context(
             tier_cap = 4096
     elif tier == RamTier.TIER_16GB_PLUS:
         if model.active_ram_gb <= 4.0 and headroom_gb >= 6.0:
-            tier_cap = 131072
+            tier_cap = 524288
         elif model.active_ram_gb <= 10.5 and headroom_gb >= 3.0:
-            tier_cap = 65536
-        else:
-            tier_cap = 16384
-    elif tier == RamTier.TIER_32GB:
-        if model.active_ram_gb <= 8.0 and headroom_gb >= 8.0:
             tier_cap = 131072
-        elif model.active_ram_gb <= 16.0 and headroom_gb >= 6.0:
-            tier_cap = 65536
         else:
             tier_cap = 32768
+    elif tier == RamTier.TIER_32GB:
+        if model.active_ram_gb <= 8.0 and headroom_gb >= 8.0:
+            tier_cap = 1048576
+        elif model.active_ram_gb <= 16.0 and headroom_gb >= 6.0:
+            tier_cap = 262144
+        else:
+            tier_cap = 65536
     else:
-        tier_cap = 131072 if headroom_gb >= 12.0 else 65536
+        tier_cap = 1048576 if headroom_gb >= 12.0 else 131072
 
-    max_vram = max((float(a.vram_gb or 0.0) for a in profile.accelerators), default=0.0)
-    if max_vram >= 16.0 and tier_cap < 131072:
+    if max_vram >= 24.0 and tier_cap < 1048576:
+        tier_cap = max(tier_cap, 262144)
+    elif max_vram >= 16.0 and tier_cap < 131072:
         tier_cap = max(tier_cap, 65536)
 
     max_fit_tokens = int((kv_budget_gb * 1024.0) / max(kv_mb_per_1k, 4.0)) * 1024
     ceiling = min(model.max_context, tier_cap, max(2048, max_fit_tokens))
     floor = min(2048, model.max_context)
-    candidates = [2048, 4096, 8192, 16384, 32768, 65536, 131072]
+    candidates = [2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576]
     chosen = floor
     for cand in candidates:
         if cand <= ceiling:

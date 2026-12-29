@@ -78,3 +78,37 @@ def test_planner_uses_optimal_context_and_respects_override() -> None:
     plan_ov = create_deployment_plan(model=m_e2b, profile=p16, ctx_override=4096, kv_quant="q8_0")
     assert plan_ov.ctx_tokens == 4096
     assert plan_ov.kv_quant == "q8_0"
+
+
+def test_compute_optimal_context_scales_to_1m_on_capable_hardware() -> None:
+    from nadia_profiler import AcceleratorInfo, AcceleratorKind
+
+    m_base = find_model("llama-3.2-3b-q4")
+    assert m_base is not None
+    m_1m = m_base.model_copy(
+        update={"id": "demo-1m-small", "max_context": 1_048_576, "kv_mb_per_1k_f16": 20.0}
+    )
+
+    p4 = _make_profile(4.0, 2.2, RamTier.TIER_4GB)
+    p8 = _make_profile(8.0, 4.5, RamTier.TIER_8GB)
+    p16 = _make_profile(15.6, 10.0, RamTier.TIER_12_16GB)
+    p32_gpu = _make_profile(32.0, 24.0, RamTier.TIER_32GB).model_copy(
+        update={
+            "accelerators": [
+                AcceleratorInfo(
+                    kind=AcceleratorKind.DISCRETE_GPU,
+                    name="RTX 4090",
+                    vendor="nvidia",
+                    vram_gb=24.0,
+                    compute_api="cuda",
+                )
+            ]
+        }
+    )
+    p64 = _make_profile(64.0, 52.0, RamTier.TIER_64GB_PLUS)
+
+    assert compute_optimal_context(m_1m, p4)[0] <= 4096
+    assert compute_optimal_context(m_1m, p8)[0] <= 8192
+    assert compute_optimal_context(m_1m, p16)[0] <= 262144
+    assert compute_optimal_context(m_1m, p32_gpu)[0] == 1_048_576
+    assert compute_optimal_context(m_1m, p64)[0] == 1_048_576

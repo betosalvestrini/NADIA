@@ -19,7 +19,7 @@ from nadia.catalog.schema import ModelSpec
 from nadia.deploy.downloader import resolve_model_path
 from nadia.deploy.planner import create_deployment_plan
 
-DEFAULT_CANDIDATE_CTXS = [4096, 8192, 16384, 32768, 65536, 131072]
+DEFAULT_CANDIDATE_CTXS = [4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576]
 _BENCH_PROMPT = (
     "List three practical tips for organizing a small home kitchen efficiently "
     "in concise bullet points."
