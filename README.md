@@ -217,22 +217,22 @@ nadia bench gemma-4-e2b --url http://127.0.0.1:8080 --duration-min 1
 nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 ```
 
-## Measured Benchmarks (`v0.5.0` — Snapdragon X Plus X1P42100, 15.6 GiB RAM)
+## Measured Benchmarks (`v0.7.1` — Snapdragon X Plus X1P42100, 15.6 GiB RAM)
 
-Measured with N.A.D.I.A.'s **auto-selected optimal context window** comparing Headless Baseline vs. Full Household UI + HOT/COLD tools (`4s` multi-view poll, 8 widgets). See [docs/benchmarks/v05_tiered_ui_and_context.md](docs/benchmarks/v05_tiered_ui_and_context.md) for the full report and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v05_tiered_ui_context.json).
+Measured with N.A.D.I.A.'s **expanded auto-selected optimal context windows (`4K → 131K`)** comparing Headless Baseline vs. Full Household UI + HOT/COLD tools (`4s` multi-view poll, 8 widgets). See [docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md) for the full report and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_all_models.json).
 
 | Model | Auto Ctx / KV | Headless `tok/s` | Full UI+Tools `tok/s` | Full vs. Lite RSS Δ | Live QA (`5`) |
 | :--- | :---: | ---: | ---: | ---: | :---: |
-| **`qwen3.5-2b-mtp-q4`** | `16384 / q4_0` | `40.98` | **`40.64`** | **`-0.33 MB`** | **`5/5`** |
-| **`gemma-4-e2b`** | `16384 / q4_0` | `45.41` | **`38.49`** | **`-2.85 MB`** | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4096 / f16` | `90.56` | **`54.24`** | **`-2.79 MB`** | **`5/5`** |
-| **`gemma-4-e4b`** | `8192 / q4_0` | `25.26` | **`21.43`** | **`-3.16 MB`** | **`5/5`** |
-| **`qwen3-8b-q4`** | `4096 / q4_0` | `15.48` | **`12.94`** | **`-2.48 MB`** | **`5/5`** |
-| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4096 / q4_0` | `18.12` | **`12.75`** | **`+0.34 MB`** | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4096 / q4_0` | `18.98` | **`19.97`** | **`-62.36 MB`** | **`5/5`** |
-| `llama-3.2-3b-q4` | `16384 / q4_0` | `36.04` | `25.19` | `-3.06 MB` | `4/5` |
-| `llama-3.2-1b-q4` | `16384 / q4_0` | `83.03` | `44.88` | `+3.49 MB` | `4/5` |
-| `qwen2.5-1.5b-q4` | `16384 / q4_0` | `68.83` | `40.81` | `-2.91 MB` | `0/5`* |
+| **`llama-3.2-1b-q4`** | `131072 / q4_0` | `82.97` | **`60.12`** | **`-3.08 MB`** | **`5/5`** |
+| **`qwen3.5-2b-mtp-q4`** | `32768 / q4_0` | `47.83` | **`40.31`** | **`-0.53 MB`** | **`5/5`** |
+| **`gemma-4-e2b`** | `65536 / q4_0` | `42.64` | **`40.11`** | **`-2.82 MB`** | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4096 / f16` | `74.31` | **`45.83`** | **`-3.20 MB`** | **`5/5`** |
+| **`gemma-4-e4b`** | `8192 / q4_0` | `26.61` | **`20.11`** | **`-3.07 MB`** | **`5/5`** |
+| **`qwen3-8b-q4`** | `8192 / q4_0` | `18.26` | **`13.71`** | **`-2.46 MB`** | **`5/5`** |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4096 / q4_0` | `4.57` | **`11.37`** | `+1371.75 MB` | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4096 / q4_0` | `5.38` | **`21.82`** | **`-28.48 MB`** | `4/5` |
+| `llama-3.2-3b-q4` | `131072 / q4_0` | `35.47` | `23.20` | `-2.99 MB` | `4/5` |
+| `qwen2.5-1.5b-q4` | `32768 / q4_0` | `64.69` | `55.62` | `-2.87 MB` | `0/5`* |
 | `qwen2.5-1.5b-qnn` *(NPU)* | `4096 / q8_0` | *chunked read err* | — | — | — |
 
 *\*`qwen2.5-1.5b-q4` looped on garbled tokens under `16K / q4_0` KV — use `qwen3.5-2b-mtp-q4` or pass `--kv-quant q8_0`. On Windows Adreno X1-45 drivers, use `--gpu-backend opencl-adreno` (Vulkan hangs during shader init).*

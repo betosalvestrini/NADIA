@@ -17,6 +17,7 @@ Output:
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import platform
@@ -315,12 +316,21 @@ def _pct_delta(new: float, base: float) -> float:
 
 
 def main() -> None:
+    from nadia import __version__
+
+    ap = argparse.ArgumentParser(description="Run full 11-model release benchmark.")
+    ap.add_argument("--out", default=str(OUT_JSON), help="Output JSON path.")
+    ap.add_argument("--release", default=f"v{__version__}", help="Release label.")
+    args = ap.parse_args()
+    out_json = Path(args.out)
+
     nadia_home = Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia"))
     prefs_file = nadia_home / "ui_prefs.json"
     prefs_backup: bytes | None = prefs_file.read_bytes() if prefs_file.exists() else None
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
+    out_json.parent.mkdir(parents=True, exist_ok=True)
 
     payload: dict[str, Any] = {
+        "release": args.release,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "git_commit": get_git_commit(REPO_ROOT),
         "platform": platform.platform(),
@@ -499,7 +509,7 @@ def main() -> None:
                     kill_proc_tree(proc.pid)
                     time.sleep(1.0)
                 payload["models"].append(row)
-                OUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+                out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         finally:
             if prefs_backup is not None:
                 prefs_file.write_bytes(prefs_backup)
@@ -507,7 +517,7 @@ def main() -> None:
                 prefs_file.unlink()
             shutil.rmtree(tmp_state, ignore_errors=True)
 
-    print(f"\nSaved benchmark results to {OUT_JSON}", flush=True)
+    print(f"\nSaved benchmark results to {out_json}", flush=True)
 
 
 if __name__ == "__main__":

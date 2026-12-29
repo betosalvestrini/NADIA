@@ -84,6 +84,7 @@ nadia bench-ctx gemma-4-e2b
 13. **ZERO GitHub Actions Workflows**: Never add `.github/workflows/*.yml` files in any repo (CI costs real money).
 14. **PowerShell 5.1**: Avoid `&&` and `||`; chain commands with `;` and check `$LASTEXITCODE`.
 15. **Platform Scope**: Linux and Windows are supported first; keep macOS clearly marked as a planned milestone.
+16. **Release Benchmark Rule**: On **every new release**, run `python benchmarks/run_v05_tiered_ui_context.py --release <ver> --out docs/benchmarks/results/snapdragon_x_plus_<ver>_all_models.json` and update Section 4 of `project_overview.md`, `README.md`, and `docs/BENCHMARKS.md` with the fresh measured numbers.
 
 ## Repository Docs & Skills
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting
