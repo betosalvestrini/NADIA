@@ -8,17 +8,20 @@
 
 N.A.D.I.A. is a hardware-aware local AI inference orchestrator and CLI engineered to turn discarded, legacy, and edge hardware with **4 GB to 16 GB of system RAM** into self-sufficient, privacy-preserving, voice-capable intelligence nodes with expansive cross-conversation memory. It translates the [N.A.D.I.A. Hypothesis](docs/NADIA_HYPOTHESIS.md) and [Engineering Implementation Specification](docs/IMPLEMENTATION_SPEC.md) into a single Python orchestrator that profiles host hardware, recommends LLMs **and multimodal OCR/voice sidecars** tailored to actual RAM/bandwidth/storage limits, composes proven native C++/Rust inference runtimes, and exposes an OpenAI-compatible local API gateway.
 
-## Self-Hosted Household Workspace & Hardware-Tiered UI (`v0.5.0`)
+## Self-Hosted Household Workspace & Hardware-Tiered UI (`v0.7.2`)
 
 N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://127.0.0.1:8080/ui`) that automatically adapts to your hardware's RAM tier (`Auto | Lite | Full`):
 
-| UI Tier | Target Hardware | What's Active | Measured Overhead (`v0.5.0`) |
+| UI Tier | Target Hardware | What's Active | Measured Overhead |
 | :--- | :--- | :--- | :--- |
 | **`Lite`** | **`4 GB` RAM** *(default in `Auto`)* | Built-in Chat + animated Mascot + core widgets (`Model`, `RAM`, `CPU`), `15s` polling, no floating overlays | Streamlined low-RAM footprint |
-| **`Full`** | **`8–16 GB+` RAM** *(default in `Auto`)* | Full Household Workspace: **Google Calendar UI** (`Month`/`Week`/`Day`/`Schedule`), **Writable Google OAuth & CalDAV calendars**, **Notes/Tasks/Recipes** draggable & resizable editor, **Smart Dense Auto-Sorting Widget Grid**, **Optical Memory** viewer, draggable Quick-Chat mascot, `4s` polling | **`-3.2 MB` to `+3.5 MB`** gateway RSS Δ vs. Lite! |
+| **`Full`** | **`8–16 GB+` RAM** *(default in `Auto`)* | Full Household Workspace: **Google Calendar UI** (`Month`/`Week`/`Day`/`Schedule`), **Writable Google OAuth & CalDAV calendars**, **Notes/Tasks/Recipes/Budget** draggable & resizable editor, **Smart Dense Auto-Sorting Widget Grid**, **Home Assistant widget & modal**, **two-pane Settings & Customize Companion modals**, **Optical Memory** viewer, draggable Quick-Chat mascot, `4s` polling | **`-3.2 MB` to `+3.5 MB`** gateway RSS Δ vs. Lite! |
 
-- **Smart Dense Widget Grid:** Compact `1×` metric cards (`Model`, `RAM`, `CPU`, `Location`) pair cleanly side-by-side with zero clipping; rich `2×` cards (`Weather` 5-day pixel-art forecast, `Next Events`, `Tasks`) expand taller for extra detail; drag any card to reorder or leave **Auto-Sort Grid** ON for zero blank spaces.
-- **Auto-Optimal Context Sizing + `nadia-vision` Auto-Compact:** Automatically computes the safest context window & KV quant (`4K` → `8K` → `16K` → `32K`) per host RAM + model `max_context`, and compacts older chat turns into tiny PNGs at `82%`.
+- **Two-Pane Centered Settings Modal (`?settings=<tab>`):** Comfortable `980px` modal with left sidebar navigation (**Models**, **Tools**, **Widgets**, **Integrations**, **Audit**), card-grouped content, **Models search, sort (`Params`, `Disk`, `Context` ↑/↓), task filters (`Coding`, `Reasoning`, `Chat`, `RAG`, `Ready`) & `"Best for"` tooltips**, inline API key inputs per connector card, collapsible `+` setup forms, and a horizontally scrollable mobile layout (`390px+`).
+- **Two-Pane Customize Companion Modal (`?customize=1`):** Live animated pixel-art preview stage (click to pet!) with state preview pills (`idle`, `listening`, `thinking`, `searching`, `speaking`, `sleep`), clickable **Mascot Pack** tiles, **Theme Palette** cards with real 3-dot color swatches, and **Accessory Overlay** pills.
+- **Categorized Multi-Action Home Assistant Control & Widget:** Separates entities into **Lights**, **TV / Media**, **Switches**, **Climate**, **Covers & Locks**, and **Sensors**; supports multi-action commands with pronoun resolution (`"turn it off and turn on the living room light"`), bulk `"all"` control (`"turn on all the lights in living room"`), ambiguity clarification prompts, LLM-assisted fuzzy matching, ARP-aware full `/24` LAN discovery, and a `2×` Home Assistant widget with quick toggles and an expandable categorized modal (`POST /nadia/ui/ha/action`).
+- **Smart Dense Widget Grid:** Compact `1×` metric cards (`Model`, `RAM`, `CPU`, `Location`) pair cleanly side-by-side with zero clipping; rich `2×` cards (`Weather` 5-day pixel-art forecast, `Next Events`, `Tasks`, `Home Assistant`) expand taller for extra detail; drag any card to reorder or leave **Auto-Sort Grid** ON for zero blank spaces.
+- **Auto-Optimal Context Sizing (up to `1M`) + `nadia-vision` Auto-Compact:** Automatically computes the safest context window & KV quant (`4K` → `128K` → `1M` on capable hosts) per host RAM + model `max_context`, and compacts older chat turns into tiny PNGs at `82%`.
 - **Voice Mic Silence Auto-Send:** Click the mic button beside Send — stops & sends automatically after configurable silence (`5s` default).
 
 ### UI Screenshots (`Full` vs. `Lite`)
@@ -35,15 +38,15 @@ N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://12
 | <img src="assets/ui_full_calendar.png" alt="N.A.D.I.A. Calendar View" width="460" /> | <img src="assets/ui_full_tasks.png" alt="N.A.D.I.A. Tasks and Notes View" width="460" /> |
 | *Google Calendar-style layout with hidden `+ Create`, multi-provider feeds & draggable Quick-Chat mascot.* | *Tasks, shopping lists, reminders & expandable notes/recipes with draggable/resizable floating editor.* |
 
-| Grouped Hot / Cold Tools (`39` Tools) | Settings → Integrations & Google OAuth |
+| Grouped Hot / Cold Tools (`49` Tools) | Two-Pane Settings → Integrations (`v0.7.2`) |
 | :---: | :---: |
-| <img src="assets/ui_full_tools.png" alt="N.A.D.I.A. Hot and Cold Tools View" width="460" /> | <img src="assets/ui_full_integrations.png" alt="N.A.D.I.A. Integrations and Google OAuth" width="460" /> |
-| *Search, filter, enable/disable, unload cold tools, or generate new safe tools with your local model.* | *Connect `.ics`, CalDAV, or writable Google Calendar via OAuth + live write-permission toggle.* |
+| <img src="assets/ui_full_tools.png" alt="N.A.D.I.A. Hot and Cold Tools View" width="460" /> | <img src="assets/ui_full_integrations.png" alt="N.A.D.I.A. Two-Pane Settings Integrations Modal" width="460" /> |
+| *Search, filter, enable/disable, unload cold tools, or generate new safe tools with your local model.* | *Centered two-pane Settings modal with Connected Services (Home Assistant, Sure), inline API keys & collapsible setup forms.* |
 
-<p align="center">
-  <img src="assets/ui_full_quickchat.png" alt="N.A.D.I.A. Floating Quick-Chat Window on Non-Chat Tabs" width="680" /><br />
-  <em>Draggable floating Quick-Chat popup (with voice mic) accessible from any non-Chat tab without leaving the page.</em>
-</p>
+| Two-Pane Customize Companion (`v0.7.2`) | Floating Quick-Chat on Non-Chat Tabs |
+| :---: | :---: |
+| <img src="assets/ui_full_customize.png" alt="N.A.D.I.A. Two-Pane Customize Companion Modal" width="460" /> | <img src="assets/ui_full_quickchat.png" alt="N.A.D.I.A. Floating Quick-Chat Window on Non-Chat Tabs" width="460" /> |
+| *Live animated mascot stage, clickable mascot tiles, real 3-dot theme color swatches & accessory pills.* | *Draggable floating Quick-Chat popup (with voice mic) accessible from any non-Chat tab without leaving the page.* |
 
 ### 10 Animated Pixel-Art Mascots, Fitted Accessories & 7 Built-In Themes
 
@@ -115,6 +118,7 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 
 - **[docs/SETUP.md](docs/SETUP.md)** — Complete setup guide (orchestrator, standalone layers, CPU/OpenCL/Hexagon NPU runtimes, live web search, troubleshooting)
 - **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** — Reproducible head-to-head benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
+- **[docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md)** — Deep dive into where all N.A.D.I.A. speed and memory gains come from (and honest trade-offs)
 - **[docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md)** — Phase 1 progress report, multi-tool comparison, and pre-Phase-2 improvement plan
 - **[docs/PHASE1_5_REPORT.md](docs/PHASE1_5_REPORT.md)** — Phase 1.5 closure report (controlled 5-run suite, live gateway reliability, open physical 4 GB gate)
 - **[docs/PHASE2_REPORT.md](docs/PHASE2_REPORT.md)** — Phase 2 comparative report (`50.79 tok/s` code, **`7.28×` real KV compression**, `BitNet` `59.0 tok/s`)
@@ -128,7 +132,7 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 - **[docs/benchmarks/LAYER_BASELINES.md](docs/benchmarks/LAYER_BASELINES.md)** — Per-layer baseline docs (`docs/benchmarks/layers/`) & raw JSON archive (`docs/benchmarks/results/README.md`)
 - **[docs/decisions/README.md](docs/decisions/README.md)** — Architecture Decision Records (ADRs 0001–0007)
 - **[AGENTS.md](AGENTS.md)** — Concise project context, engineering invariants, and quick commands for AI coding agents
-- **`.agents/skills/`** — Ready-to-use agent skills (`nadia-deploy-and-run`, `nadia-benchmark-and-compare`, `nadia-embed-layers`, `nadia-troubleshoot-edge`, `nadia-daily-assistant`, `nadia-calendar-connector`, `nadia-integrations-setup`, `nadia-custom-tools-and-widgets`)
+- **`.agents/skills/`** — Ready-to-use agent skills (`nadia-deploy-and-run`, `nadia-benchmark-and-compare`, `nadia-embed-layers`, `nadia-troubleshoot-edge`, `nadia-daily-assistant`, `nadia-calendar-connector`, `nadia-integrations-setup`, `nadia-custom-tools-and-widgets`, `nadia-integrate-your-service`, `nadia-smart-home-and-household`)
 
 ## Quickstart
 
@@ -217,26 +221,28 @@ nadia bench gemma-4-e2b --url http://127.0.0.1:8080 --duration-min 1
 nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 ```
 
-## Measured Benchmarks (`v0.7.1-opt` — 14 Models vs. Ollama `0.40.26` & Raw `llama.cpp`, Snapdragon X Plus)
+## Measured Benchmarks (`v0.7.2` — 14-Model Release Sweep + `v0.7.1` Ollama `0.40.26` & Raw `llama.cpp` Reference)
 
-Measured with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 131K`)** comparing **Raw `llama.cpp` (default)** vs. **Ollama `0.40.26` (`4K` default)** vs. **N.A.D.I.A. Headless** vs. **Lite UI + Tools** vs. **Full UI + Tools**. See [docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md) for the full report, [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md) for **where all the performance gains come from**, and [raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_full_comparison.json).
+Fresh **`v0.7.2`** measurements with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 131K`)** across **Headless**, **Lite UI + Tools**, and **Full UI + Tools** ([`v0.7.2` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v072_all_models.json)), shown alongside the **`v0.7.1` reference** **Raw `llama.cpp`** and **Ollama `0.40.26` (`4K` default)** baselines ([docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md), [`v0.7.1` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_full_comparison.json)) and [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md).
 
-| Model | Auto Ctx / KV | Raw `llama.cpp` | Ollama `0.40.26` | Headless | Lite UI | Full UI | vs. Ollama | vs. Raw | Live QA |
+| Model | Auto Ctx / KV | Raw `llama.cpp` *(v0.7.1 ref)* | Ollama `0.40.26` *(v0.7.1 ref)* | Headless *(v0.7.2)* | Lite UI *(v0.7.2)* | Full UI *(v0.7.2)* | vs. Ollama | vs. Raw | Live QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `24.00` | `37.10` | **`49.95`** | **`48.32`** | **`48.52`** | **`+34.6%`** | **`+108.1%`** | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.40` | `29.06` | **`47.36`** | **`40.44`** | **`40.93`** | **`+63.0%`** | **`+144.1%`** | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.18` | `59.92` | **`88.56`** | **`59.09`** | **`58.19`** | **`+47.8%`** | **`+151.7%`** | **`5/5`** |
-| **`llama-3.2-3b-q4`** | `131K / q4_0` | `14.57` | `25.26` | **`37.18`** | **`27.49`** | **`26.57`** | **`+47.2%`** | **`+155.2%`** | **`5/5`** |
-| **`qwen3-4b-q4`** *(new)* | `32K / q4_0` | `11.07` | `19.81` | **`29.96`** | **`22.48`** | **`21.67`** | **`+51.2%`** | **`+170.6%`** | **`5/5`** |
-| **`gemma-3-4b-q4`** *(new)* | `64K / q4_0` | `8.49` | `20.51` | **`29.87`** | **`22.55`** | **`21.62`** | **`+45.6%`** | **`+251.8%`** | **`5/5`** |
-| **`gemma-4-e4b`** | `8K / q4_0` | `8.82` | `15.48` | **`26.63`** | **`22.22`** | **`19.71`** | **`+72.0%`** | **`+201.9%`** | **`5/5`** |
-| **`qwen3-8b-q4`** | `8K / q4_0` | `5.83` | `11.50` | **`18.41`** | **`14.54`** | **`11.13`** | **`+60.1%`** | **`+215.8%`** | **`5/5`** |
-| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `6.58` | *disk skip* | **`17.80`** | **`14.33`** | **`14.78`** | — | **`+170.5%`** | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.40` | *disk skip* | **`27.54`** | **`24.16`** | **`22.52`** | — | **`+272.2%`** | `4/5` |
-| `llama-3.2-1b-q4` | `131K / q4_0` | `30.63` | `61.11` | **`86.76`** | **`68.14`** | **`65.11`** | **`+42.0%`** | **`+183.2%`** | `4/5` |
-| `deepseek-r1-1.5b-q4` *(new)* | `131K / q4_0` | `26.91` | `49.54` | **`72.65`** | **`65.74`** | **`65.26`** | **`+46.6%`** | **`+170.0%`** | `0/5`† |
-| `qwen2.5-1.5b-q4` | `32K / q4_0` | `26.41` | `49.39` | **`67.44`** | **`64.40`** | **`63.97`** | **`+36.5%`** | **`+155.4%`** | `0/5`† |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `24.00` | `37.10` | **`50.17`** | **`45.53`** | **`44.72`** | **`+35.2%`** | **`+109.0%`** | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.40` | `29.06` | **`41.25`** | **`35.00`** | **`31.80`** | **`+41.9%`** | **`+112.6%`** | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.18` | `59.92` | **`88.66`** | **`58.79`** | **`52.34`** | **`+48.0%`** | **`+152.0%`** | **`5/5`** |
+| **`llama-3.2-3b-q4`** | `131K / q4_0` | `14.57` | `25.26` | **`33.78`** | **`24.08`** | **`25.59`** | **`+33.7%`** | **`+131.8%`** | **`5/5`** |
+| **`qwen3-4b-q4`** | `32K / q4_0` | `11.07` | `19.81` | **`28.20`** | **`20.70`** | **`20.88`** | **`+42.4%`** | **`+154.7%`** | **`5/5`** |
+| **`gemma-3-4b-q4`** | `64K / q4_0` | `8.49` | `20.51` | **`27.70`** | **`22.62`** | **`21.57`** | **`+35.1%`** | **`+226.3%`** | **`5/5`** |
+| **`gemma-4-e4b`** | `8K / q4_0` | `8.82` | `15.48` | **`24.02`** | **`19.53`** | **`20.55`** | **`+55.2%`** | **`+172.3%`** | **`5/5`** |
+| **`qwen3-8b-q4`** | `8K / q4_0` | `5.83` | `11.50` | **`16.57`** | **`13.18`** | **`13.11`** | **`+44.1%`** | **`+184.2%`** | **`5/5`** |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `6.58` | *disk skip* | `6.58`* | `6.46`* | **`12.76`** | — | `+0.0% / +93.9%` | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.40` | *disk skip* | `6.17`* | `5.80`* | **`10.62`** | — | `-16.6% / +43.5%` | `4/5` |
+| `llama-3.2-1b-q4` | `131K / q4_0` | `30.63` | `61.11` | **`83.11`** | **`65.25`** | **`62.75`** | **`+36.0%`** | **`+171.3%`** | `4/5` |
+| `deepseek-r1-1.5b-q4` | `131K / q4_0` | `26.91` | `49.54` | **`65.27`** | **`52.52`** | **`54.00`** | **`+31.8%`** | **`+142.5%`** | `0/5`† |
+| `qwen2.5-1.5b-q4` | `32K / q4_0` | `26.41` | `49.39` | **`63.53`** | **`56.89`** | **`56.22`** | **`+28.6%`** | **`+140.6%`** | `0/5`† |
 | `qwen2.5-1.5b-qnn` *(NPU)* | `4K / q8_0` | — | — | *chunked err* | — | — | — | — | — |
+
+*\*On the `10–12 GiB` MoEs, `headless`/`lite` ran on a cold OS page cache while `full` ran warm (`12.76` & `10.62 tok/s`). †`deepseek-r1-1.5b-q4` emits `<think>` blocks; `qwen2.5-1.5b-q4` loops under `q4_0` KV. All `13/13` GGUF models finished with `cold_loaded_after_unload = 0`.*
 
 - **Expanded Open-Weight Catalog (`46` models across `4 GB → 64 GB+`):** includes **DeepSeek-R1 Distill** (`1.5B`, `7B`, `14B`, `32B`, `70B`), **Moonshot Kimi** (`Kimi-VL A3B`, `Kimi K2`), **Qwen2.5-1M** (`7B`/`14B` native `1M` context), **Qwen3** (`4B`, `8B`, `14B`, `30B-A3B`, `32B`, `235B`), **Gemma 3/4**, **Mistral / Devstral 24B**, **Llama 3.2/3.3/4 Scout (`1M`)**, **Phi-4**, **GLM-4 9B**, **OLMoE**, and **BitNet/Bonsai**. `GET /nadia/ui/models` strictly filters to host-compatible models.
 - **Lite/Full UI Latency Optimization (`v0.7.1-opt`):** skipped unnecessary auto web searches on timeless conceptual prompts (`"Explain ..."`), offloaded `search_web_live()` to a worker thread, and added a 15s TTL cache on `calendar_next` polling — cutting Full UI TTFT by **`45–53%`** and boosting `llama-3.2-3b-q4` Lite UI from `16.12 → 27.77 tok/s` (`+72%`, **`5/5` QA**) and `qwen3.5-2b-mtp-q4` Lite UI from `31.62 → 47.58 tok/s` (`+50%`). See [v071_all_models.md](docs/benchmarks/v071_all_models.md).
@@ -253,8 +259,8 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and 
 - **Phase 4.5 (`PASSED`)**: **Interactive Companion UI — Animated Customizable Mascot** (`Mochi` & `Latte` pixel-art Shiba Inu, 6 reactive states, custom sprite packs, browser voice, `+6.14 MB` overhead).
 - **Phase 4.6 (`PASSED`)**: **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`local`/`ics`/`google`/`caldav`, `manage_checklist`, `convert_timezone`, `split_bill`, `morning_briefing`, `search_personal_memory`).
 - **Phase 4.7 (`PASSED — v0.5.0`)**: **Self-Hosted Household Workspace, Tiered UI & Writable Calendars** — Offline multi-view UI (`Auto | Lite | Full` hardware tiering), Google Calendar `Month`/`Week`/`Day`/`Schedule` UI, in-browser Google OAuth wizard + live `Allow Connected Calendar Writes` toggle, smart dense **Auto-Sorting Widget Grid** with drag-and-drop reordering and selective vertical resizing, resizable/draggable floating Notes & Tasks editor, `save_recipe` structured recipes, smart fuzzy edit/merge with delete-only verification, Context Window Meter/Optimizer + `nadia-vision` auto-compact, and mic silence auto-send.
-- **Phase 5 (`PASSED — v0.7.1`)**: Home Assistant smart home connector (`ha_list_entities`, `ha_get_state`, `ha_call_service` with opt-in writes & lock/alarm confirmation), pure-stdlib LAN self-hosted service discovery (`nadia connectors discover-lan`), 5 new homelab blueprints (`homeassistant`, `jellyfin`, `pihole`, `paperless-ngx`, `nextcloud`), dedicated **Recipes Hub** (structured ingredients, scaling, shopping list sync), **Household Budgeting** ledger (monthly category totals, recurring bills, OCR receipt import), **opt-in Cloud Frontier LLM API providers** (`openai`, `gemini`, `anthropic`, `custom` via `cloud:*`, local-first default), **`> 16 GB` workstation hardware discovery (`16gb+`, `32gb`, `64gb+` + dGPU VRAM), 6 new `14B–235B` catalog models, and context scaling up to `1M` (`1,048,576`) tokens on capable hosts**, and the **live context-window scaling benchmark (`nadia bench-ctx`)** verifying native-128K small models (`gemma-4-e2b` **`46.30 tok/s @ 128K`, `+211 MB` RSS**; `llama-3.2-1b-q4` **`86.94 tok/s @ 128K`**; `llama-3.2-3b-q4` **`35.26 tok/s @ 128K`, `-6.1%`**) under `q4_0` KV cache. See [phase5_context_scaling.md](docs/benchmarks/phase5_context_scaling.md).
-- **Phase 6 (Planned)**: `Cascadia` LAN peer-pooling across multiple 4-8 GB nodes and optional `Model Forge` (`--estimate-imatrix`, `BitDistiller`, `EfficientQAT`).
+- **Phase 5 (`PASSED — v0.7.2`)**: Home Assistant smart home connector (`ha_list_entities` w/ category aliases, `ha_get_state`, `ha_call_service`, `ha_execute_actions`, `ha_control_by_name`, `summarize_ha_entities` — controllable-only filtering, device categorization into lights/TV/sensors/switches/climate/locks/covers, multi-action commands w/ pronoun resolution, bulk `"all"` control, ambiguity clarification prompts, LLM-assisted fuzzy matching, direct-reply bypass, opt-in writes & lock/alarm confirmation, rich `2×` Home Assistant widget & expandable modal via `POST /nadia/ui/ha/action`), ARP-aware full `/24` LAN self-hosted service discovery (`nadia connectors discover-lan`), 5 homelab blueprints (`homeassistant`, `jellyfin`, `pihole`, `paperless-ngx`, `nextcloud`), dedicated **Recipes Hub** (structured ingredients, scaling, shopping list sync), **Household Budgeting** ledger (monthly category totals, recurring bills, OCR receipt import), **opt-in Cloud Frontier LLM API providers** (`openai`, `gemini`, `anthropic`, `custom` via `cloud:*`, local-first default, SSE streaming), **two-pane Settings & Customize Companion modals** (live mascot stage, clickable tiles, real color swatches, collapsible setup forms), **`> 16 GB` workstation hardware discovery (`16gb+`, `32gb`, `64gb+` + dGPU VRAM), 46-model open-weight catalog (`1B → 235B`), and context scaling up to `1M` (`1,048,576`) tokens on capable hosts**, plus the **live context-window scaling benchmark (`nadia bench-ctx`)** verifying native-128K small models (`gemma-4-e2b` **`46.30 tok/s @ 128K`, `+211 MB` RSS**; `llama-3.2-1b-q4` **`86.94 tok/s @ 128K`**; `llama-3.2-3b-q4` **`35.26 tok/s @ 128K`, `-6.1%`**) under `q4_0` KV cache. See [phase5_context_scaling.md](docs/benchmarks/phase5_context_scaling.md).
+- **Phase 6 (Planned)**: **Multi-Model Deployment on Big Machines** (`32 GB / 64 GB+` RAM or multi-GPU/high-VRAM hosts — run multiple local models simultaneously with per-model memory reservations and automatic task-based routing, e.g., everyday chat/tools + coding/reasoning specialist), `Cascadia` LAN peer-pooling across multiple 4-8 GB nodes, and optional `Model Forge` (`--estimate-imatrix`, `BitDistiller`, `EfficientQAT`).
 - **Phase 7 (`PASSED — v0.6.0` — "Integrate Your Service")**: Open declarative connector platform (`src/nadia/connectors/`), 3-layer endpoint discovery & draft skill (`discover_and_draft_connector`, `nadia-integrate-your-service`), pinned-origin SSRF + LAN opt-in, `0600` local secret vault, read-only defaults with `[CONFIRMATION REQUIRED]` destructive gates, COLD lazy-loaded service tools (`0` idle prompt bloat), optional read-only connector metric widget cards, hardware-aware UI model list (filters by host RAM tier/NPU rather than temporarily low free RAM), CLI (`nadia connectors`), and **Settings → Integrations → Connected Services** UI. Verified live against **Sure (`sure.am`)** at `http://192.168.1.48:3002`.
 - **macOS Milestone (Planned)**: Apple Silicon / Metal / Accelerate probing and native backend builds.
 

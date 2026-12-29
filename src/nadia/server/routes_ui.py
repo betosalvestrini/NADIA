@@ -994,6 +994,21 @@ def register_ui_routes(
         elif telemetry_provider is not None:
             active_id = tel.get("active_model")
 
+        task_labels = {
+            "chat": "General Chat",
+            "coding": "Coding",
+            "reasoning": "Reasoning",
+            "rag": "RAG & Search",
+            "summarization": "Summarization",
+            "vision": "Vision",
+        }
+
+        def _model_best_for(model: Any) -> str:
+            labels = [task_labels.get(str(t).lower(), str(t).title()) for t in (model.tasks or [])]
+            head = f"Best for: {', '.join(labels)}" if labels else "General purpose local model"
+            note = str(model.notes or "").strip()
+            return f"{head} — {note}" if note else head
+
         items: list[dict[str, Any]] = []
         for rec in recs:
             m = rec.model
@@ -1022,6 +1037,12 @@ def register_ui_routes(
                     "id": m.id,
                     "name": m.name,
                     "backend": rec.recommended_backend,
+                    "arch": m.arch,
+                    "total_params_b": m.total_params_b,
+                    "active_params_b": m.active_params_b,
+                    "max_context": m.max_context,
+                    "tasks": list(m.tasks),
+                    "best_for": _model_best_for(m),
                     "disk_gb": m.disk_gb,
                     "active_ram_gb": m.active_ram_gb,
                     "min_tier": m.min_tier.value,
@@ -1043,6 +1064,15 @@ def register_ui_routes(
                         "id": cid,
                         "name": f"{cp['id'].title()} · {cp['default_model']} (Cloud)",
                         "backend": "cloud",
+                        "arch": "cloud",
+                        "total_params_b": 0.0,
+                        "active_params_b": 0.0,
+                        "max_context": 128000,
+                        "tasks": ["chat", "coding", "reasoning"],
+                        "best_for": (
+                            "Best for: General Chat, Coding, Reasoning — "
+                            "Opt-in cloud frontier API model (routed per-request)."
+                        ),
                         "disk_gb": 0.0,
                         "active_ram_gb": 0.0,
                         "min_tier": "cloud",

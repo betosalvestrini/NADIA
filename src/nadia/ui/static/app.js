@@ -87,6 +87,15 @@
     deleteArmed: false,
     pollTimerId: null,
     toolsCache: [],
+    modelsData: null,
+    modelsQuery: "",
+    modelsSort: "default",
+    modelsSortDir: "desc",
+    modelsTask: "all",
+    viewModelsQuery: "",
+    viewModelsSort: "default",
+    viewModelsSortDir: "desc",
+    viewModelsTask: "all",
     toolsFilter: "all",
     toolsModalQuery: "",
     settingsToolsFilter: "all",
@@ -526,7 +535,7 @@
     else if (target === "calendar") { $("convTitle").textContent = "Calendar"; loadCalendarView(); }
     else if (target === "tasks") { $("convTitle").textContent = "Tasks & Notes"; loadTasksView(); }
     else if (target === "tools") { $("convTitle").textContent = "Hot / Cold Tools"; renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true); }
-    else if (target === "models") { $("convTitle").textContent = "Models Cookbook"; loadModelsInto($("viewModelsList"), $("viewModelsNote")); }
+    else if (target === "models") { $("convTitle").textContent = "Models Cookbook"; loadModelsInto($("viewModelsList"), $("viewModelsNote"), "view"); }
     else if (target === "memory") { $("convTitle").textContent = "Optical Memory"; loadMemoryView(); }
     applyLayoutState();
   };
@@ -1097,51 +1106,146 @@
     }
   };
 
-  // --- Shared Models Loader ---
-  const loadModelsInto = async (box, noteEl) => {
+  // --- Shared Models Loader (Search, Sort by Params/Disk/Context, Task Filters & Best-For Tooltips) ---
+  const formatCtxTokens = (n) => {
+    const v = Number(n) || 0;
+    if (v >= 1000000) return `${Math.round(v / 1048576) || 1}M`;
+    if (v >= 1024) return `${Math.round(v / 1024)}K`;
+    return v > 0 ? String(v) : "—";
+  };
+
+  const formatParamsLabel = (m) => {
+    if (m.cloud) return "Cloud API";
+    const tot = Number(m.total_params_b) || 0;
+    const act = Number(m.active_params_b) || 0;
+    if (tot <= 0) return "";
+    return act > 0 && act < tot ? `${tot}B (${act}B act)` : `${tot}B`;
+  };
+
+  const renderModelsList = (box, noteEl, mode = "settings") => {
+    const data = state.modelsData;
+    if (!data) return;
+    const isView = mode === "view";
+    const query = String(isView ? state.viewModelsQuery : state.modelsQuery).trim().toLowerCase();
+    const sortBy = isView ? state.viewModelsSort : state.modelsSort;
+    const sortDir = isView ? state.viewModelsSortDir : state.modelsSortDir;
+    const taskFilter = isView ? state.viewModelsTask : state.modelsTask;
+    const countEl = $(isView ? "viewModelsCount" : "modelsCount");
+    const allModels = Array.isArray(data.models) ? data.models : [];
+
+    const filtered = allModels.filter((m) => {
+      if (taskFilter === "ready") {
+        if (!(m.active || m.downloaded)) return false;
+      } else if (taskFilter !== "all") {
+        const tasks = Array.isArray(m.tasks) ? m.tasks.map((t) => String(t).toLowerCase()) : [];
+        if (!tasks.includes(taskFilter)) return false;
+      }
+      if (!query) return true;
+      const hay = [
+        m.id,
+        m.name,
+        m.backend,
+        m.arch,
+        ...(Array.isArray(m.tasks) ? m.tasks : []),
+        m.notes,
+        m.best_for,
+      ].filter(Boolean).join(" ").toLowerCase();
+      return hay.includes(query);
+    });
+
+    if (sortBy !== "default") {
+      const mul = sortDir === "asc" ? 1 : -1;
+      filtered.sort((a, b) => {
+        if (sortBy === "params") return ((Number(a.total_params_b) || 0) - (Number(b.total_params_b) || 0)) * mul;
+        if (sortBy === "disk") return ((Number(a.disk_gb) || 0) - (Number(b.disk_gb) || 0)) * mul;
+        if (sortBy === "context") return ((Number(a.max_context) || 0) - (Number(b.max_context) || 0)) * mul;
+        return 0;
+      });
+    }
+
+    if (countEl) countEl.textContent = `${filtered.length} / ${allModels.length}`;
+    box.innerHTML = "";
+    if (!filtered.length) {
+      box.innerHTML = "<p class='hint'>No models match your search or task filter.</p>";
+      return;
+    }
+
+    filtered.forEach((m) => {
+      const row = document.createElement("div"); row.className = "tool-row";
+      const main = document.createElement("div"); main.className = "tool-row-main";
+      const title = document.createElement("div"); title.className = "tool-row-title";
+      title.appendChild(document.createTextNode(m.name));
+      if (m.active) { const b = document.createElement("span"); b.className = "mini-badge ok"; b.textContent = "active"; title.appendChild(b); }
+      else if (m.downloaded) { const b = document.createElement("span"); b.className = "mini-badge cold"; b.textContent = "ready"; title.appendChild(b); }
+      if (m.arch === "moe") { const b = document.createElement("span"); b.className = "mini-badge hot"; b.textContent = "MoE"; title.appendChild(b); }
+      const desc = document.createElement("div"); desc.className = "tool-row-desc";
+      const metaParts = [m.id];
+      const pLbl = formatParamsLabel(m);
+      if (pLbl) metaParts.push(pLbl);
+      if (!m.cloud) metaParts.push(`${m.disk_gb} GB disk`);
+      if (m.max_context) metaParts.push(`${formatCtxTokens(m.max_context)} ctx`);
+      metaParts.push(m.backend);
+      if (!m.cloud) metaParts.push(`${m.active_ram_gb} GB RAM`);
+      desc.textContent = metaParts.join(" · ");
+      main.appendChild(title); main.appendChild(desc);
+      if (Array.isArray(m.tasks) && m.tasks.length) {
+        const tWrap = document.createElement("div"); tWrap.className = "model-task-badges";
+        m.tasks.forEach((t) => {
+          const tb = document.createElement("span");
+          tb.className = "mini-badge";
+          tb.textContent = String(t);
+          tWrap.appendChild(tb);
+        });
+        main.appendChild(tWrap);
+      }
+
+      const actions = document.createElement("div"); actions.className = "tool-row-actions";
+      const tipText = m.best_for || m.notes || "General purpose local model.";
+      const infoBtn = document.createElement("button");
+      infoBtn.type = "button";
+      infoBtn.className = "model-info-tip has-tip tip-align-right";
+      infoBtn.dataset.tip = tipText;
+      infoBtn.title = tipText;
+      infoBtn.setAttribute("aria-label", `Best for: ${m.name}`);
+      infoBtn.textContent = "i";
+      actions.appendChild(infoBtn);
+
+      if (m.active) { const b = document.createElement("span"); b.className = "pill"; b.textContent = "In use"; actions.appendChild(b); }
+      else if (m.cloud) {
+        const sw = document.createElement("button"); sw.type = "button"; sw.className = "pill-btn primary-soft"; sw.textContent = "Use Cloud";
+        sw.addEventListener("click", () => {
+          state.activeModel = m.id;
+          if ($("quickModelLabel")) $("quickModelLabel").textContent = m.id;
+          noteEl.textContent = `Switched chat target to ${m.id} (per-request cloud API).`;
+        });
+        actions.appendChild(sw);
+      }
+      else if (m.downloaded) {
+        const sw = document.createElement("button"); sw.type = "button"; sw.className = "pill-btn primary-soft"; sw.textContent = "Switch";
+        sw.addEventListener("click", async () => {
+          sw.textContent = "Switching…"; sw.disabled = true;
+          const r = await fetch("/nadia/ui/models/select", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_id: m.id }) });
+          const res = await r.json();
+          if (r.ok && res.status === "switched") { await loadModelsInto(box, noteEl, mode); pollWidgets(); }
+          else { noteEl.textContent = res.command ? `Run: ${res.command}` : `Switch failed: ${res.detail || r.status}`; sw.textContent = "Switch"; sw.disabled = false; }
+        });
+        actions.appendChild(sw);
+      } else { const dl = document.createElement("span"); dl.className = "mini-badge"; dl.textContent = `${m.disk_gb} GB`; actions.appendChild(dl); }
+      row.appendChild(main); row.appendChild(actions); box.appendChild(row);
+    });
+  };
+
+  const loadModelsInto = async (box, noteEl, mode = "settings") => {
     box.innerHTML = "<p class='hint'>Loading models…</p>";
     try {
       const data = await (await fetch("/nadia/ui/models")).json();
+      state.modelsData = data;
       if (data.active_model) { state.activeModel = data.active_model; if ($("quickModelLabel")) $("quickModelLabel").textContent = data.active_model; }
       const hostTag = data.host_ram_gb ? `${data.count || 0} models compatible with ${data.host_ram_gb} GB (${data.host_ram_tier || ""}) host` : `${data.count || 0} compatible models`;
       noteEl.textContent = data.can_switch
         ? `Active: ${data.active_model || "none"} · ${hostTag} · Click Switch to hot-swap.`
         : `Active: ${data.active_model || "none"} · ${hostTag} · Restart with shown command to switch.`;
-      box.innerHTML = "";
-      (data.models || []).forEach((m) => {
-        const row = document.createElement("div"); row.className = "tool-row";
-        const main = document.createElement("div"); main.className = "tool-row-main";
-        const title = document.createElement("div"); title.className = "tool-row-title";
-        title.appendChild(document.createTextNode(m.name));
-        if (m.active) { const b = document.createElement("span"); b.className = "mini-badge ok"; b.textContent = "active"; title.appendChild(b); }
-        else if (m.downloaded) { const b = document.createElement("span"); b.className = "mini-badge cold"; b.textContent = "ready"; title.appendChild(b); }
-        const desc = document.createElement("div"); desc.className = "tool-row-desc";
-        desc.textContent = `${m.id} · ${m.backend} · ${m.active_ram_gb} GB RAM · ${m.status || "compatible"}`;
-        main.appendChild(title); main.appendChild(desc);
-        const actions = document.createElement("div"); actions.className = "tool-row-actions";
-        if (m.active) { const b = document.createElement("span"); b.className = "pill"; b.textContent = "In use"; actions.appendChild(b); }
-        else if (m.cloud) {
-          const sw = document.createElement("button"); sw.type = "button"; sw.className = "pill-btn primary-soft"; sw.textContent = "Use Cloud";
-          sw.addEventListener("click", () => {
-            state.activeModel = m.id;
-            if ($("quickModelLabel")) $("quickModelLabel").textContent = m.id;
-            noteEl.textContent = `Switched chat target to ${m.id} (per-request cloud API).`;
-          });
-          actions.appendChild(sw);
-        }
-        else if (m.downloaded) {
-          const sw = document.createElement("button"); sw.type = "button"; sw.className = "pill-btn primary-soft"; sw.textContent = "Switch";
-          sw.addEventListener("click", async () => {
-            sw.textContent = "Switching…"; sw.disabled = true;
-            const r = await fetch("/nadia/ui/models/select", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_id: m.id }) });
-            const res = await r.json();
-            if (r.ok && res.status === "switched") { await loadModelsInto(box, noteEl); pollWidgets(); }
-            else { noteEl.textContent = res.command ? `Run: ${res.command}` : `Switch failed: ${res.detail || r.status}`; sw.textContent = "Switch"; sw.disabled = false; }
-          });
-          actions.appendChild(sw);
-        } else { const dl = document.createElement("span"); dl.className = "mini-badge"; dl.textContent = `${m.disk_gb} GB`; actions.appendChild(dl); }
-        row.appendChild(main); row.appendChild(actions); box.appendChild(row);
-      });
+      renderModelsList(box, noteEl, mode);
     } catch (_) { box.innerHTML = "<p class='hint'>Could not load models.</p>"; }
   };
 
@@ -2846,7 +2950,45 @@
   }));
   $("btnViewUnloadCold").addEventListener("click", async () => { await fetch("/nadia/tools/unload", { method: "POST" }); renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true); pollWidgets(); });
   $("btnViewAddTool").addEventListener("click", () => openSettings("tools"));
-  $("btnRefreshModels").addEventListener("click", () => loadModelsInto($("viewModelsList"), $("viewModelsNote")));
+  $("btnRefreshModels").addEventListener("click", () => loadModelsInto($("viewModelsList"), $("viewModelsNote"), "view"));
+  const wireModelToolbar = (mode, searchId, sortBarId, dirBtnId, taskBarId, boxId, noteId) => {
+    const isView = mode === "view";
+    const sInp = $(searchId);
+    if (sInp) {
+      sInp.addEventListener("input", () => {
+        if (isView) state.viewModelsQuery = sInp.value; else state.modelsQuery = sInp.value;
+        renderModelsList($(boxId), $(noteId), mode);
+      });
+    }
+    const sortBar = $(sortBarId);
+    if (sortBar) {
+      sortBar.querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
+        if (isView) state.viewModelsSort = b.dataset.sort; else state.modelsSort = b.dataset.sort;
+        sortBar.querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x === b));
+        renderModelsList($(boxId), $(noteId), mode);
+      }));
+    }
+    const dirBtn = $(dirBtnId);
+    if (dirBtn) {
+      dirBtn.addEventListener("click", () => {
+        const cur = isView ? state.viewModelsSortDir : state.modelsSortDir;
+        const next = cur === "desc" ? "asc" : "desc";
+        if (isView) state.viewModelsSortDir = next; else state.modelsSortDir = next;
+        dirBtn.textContent = next === "desc" ? "↓" : "↑";
+        renderModelsList($(boxId), $(noteId), mode);
+      });
+    }
+    const taskBar = $(taskBarId);
+    if (taskBar) {
+      taskBar.querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
+        if (isView) state.viewModelsTask = b.dataset.task; else state.modelsTask = b.dataset.task;
+        taskBar.querySelectorAll(".seg-btn").forEach((x) => setPressed(x, x === b));
+        renderModelsList($(boxId), $(noteId), mode);
+      }));
+    }
+  };
+  wireModelToolbar("settings", "inpModelsSearch", "modelsSortBar", "btnModelsSortDir", "modelsTaskBar", "modelsList", "modelsStatusNote");
+  wireModelToolbar("view", "inpViewModelsSearch", "viewModelsSortBar", "btnViewModelsSortDir", "viewModelsTaskBar", "viewModelsList", "viewModelsNote");
   $("btnMemArchive").addEventListener("click", archiveCurrentChat);
 
   // Drawer Tools & Widgets search

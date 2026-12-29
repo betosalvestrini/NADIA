@@ -757,6 +757,14 @@ def test_ui_models_filters_by_host_hardware_not_low_live_ram(tmp_path: Path, mon
     assert "qwen3-8b-q4" in ids_16
     assert "qwen3-30b-a3b-q2" in ids_16
     assert "qwen2.5-1.5b-qnn" in ids_16
+    sample_m = next(m for m in data_16["models"] if m["id"] == "qwen3-8b-q4")
+    for field in ("total_params_b", "active_params_b", "max_context", "tasks", "best_for"):
+        assert field in sample_m
+    assert "Best for:" in sample_m["best_for"]
+
+    ui_html = TestClient(app_16).get("/ui").text
+    for el_id in ("inpModelsSearch", "modelsSortBar", "modelsTaskBar", "inpViewModelsSearch"):
+        assert el_id in ui_html
 
     cpu_4gb = base.model_copy(
         update={

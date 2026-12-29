@@ -413,7 +413,37 @@
               <h2>Models Cookbook</h2>
               <p class="hint" id="viewModelsNote">Hardware-aware local models ready for this machine.</p>
             </div>
-            <button type="button" id="btnRefreshModels" class="pill-btn">Refresh</button>
+            <div class="inline-row">
+              <span class="hint" id="viewModelsCount"></span>
+              <button type="button" id="btnRefreshModels" class="pill-btn">Refresh</button>
+            </div>
+          </div>
+          <div class="models-toolbar">
+            <input
+              type="search"
+              id="inpViewModelsSearch"
+              class="search-input"
+              placeholder="Search models by name, ID, task (coding, reasoning, chat), or backend…"
+              autocomplete="off"
+            />
+            <div class="filter-row">
+              <div class="segmented" id="viewModelsSortBar" role="group" aria-label="Sort models">
+                <span class="seg-label">Sort</span>
+                <button type="button" class="seg-btn" data-sort="default" aria-pressed="true">Recommended</button>
+                <button type="button" class="seg-btn" data-sort="params" aria-pressed="false">Params</button>
+                <button type="button" class="seg-btn" data-sort="disk" aria-pressed="false">Disk</button>
+                <button type="button" class="seg-btn" data-sort="context" aria-pressed="false">Context</button>
+              </div>
+              <button type="button" id="btnViewModelsSortDir" class="mini-btn" title="Toggle sort order" aria-label="Toggle sort order">↓</button>
+            </div>
+            <div class="segmented" id="viewModelsTaskBar" role="group" aria-label="Filter models by task">
+              <button type="button" class="seg-btn" data-task="all" aria-pressed="true">All</button>
+              <button type="button" class="seg-btn" data-task="coding" aria-pressed="false">Coding</button>
+              <button type="button" class="seg-btn" data-task="reasoning" aria-pressed="false">Reasoning</button>
+              <button type="button" class="seg-btn" data-task="chat" aria-pressed="false">Chat</button>
+              <button type="button" class="seg-btn" data-task="rag" aria-pressed="false">RAG</button>
+              <button type="button" class="seg-btn" data-task="ready" aria-pressed="false">Ready</button>
+            </div>
           </div>
           <div id="viewModelsList" class="tools-list"></div>
         </div>
@@ -617,6 +647,34 @@
           <div class="settings-card">
             <div class="settings-card-head">
               <span>Compatible Local Models</span>
+              <span class="hint" id="modelsCount"></span>
+            </div>
+            <div class="models-toolbar">
+              <input
+                type="search"
+                id="inpModelsSearch"
+                class="search-input"
+                placeholder="Search models by name, ID, task (coding, reasoning, chat), or backend…"
+                autocomplete="off"
+              />
+              <div class="filter-row">
+                <div class="segmented" id="modelsSortBar" role="group" aria-label="Sort models">
+                  <span class="seg-label">Sort</span>
+                  <button type="button" class="seg-btn" data-sort="default" aria-pressed="true">Recommended</button>
+                  <button type="button" class="seg-btn" data-sort="params" aria-pressed="false">Params</button>
+                  <button type="button" class="seg-btn" data-sort="disk" aria-pressed="false">Disk</button>
+                  <button type="button" class="seg-btn" data-sort="context" aria-pressed="false">Context</button>
+                </div>
+                <button type="button" id="btnModelsSortDir" class="mini-btn" title="Toggle sort order" aria-label="Toggle sort order">↓</button>
+              </div>
+              <div class="segmented" id="modelsTaskBar" role="group" aria-label="Filter models by task">
+                <button type="button" class="seg-btn" data-task="all" aria-pressed="true">All</button>
+                <button type="button" class="seg-btn" data-task="coding" aria-pressed="false">Coding</button>
+                <button type="button" class="seg-btn" data-task="reasoning" aria-pressed="false">Reasoning</button>
+                <button type="button" class="seg-btn" data-task="chat" aria-pressed="false">Chat</button>
+                <button type="button" class="seg-btn" data-task="rag" aria-pressed="false">RAG</button>
+                <button type="button" class="seg-btn" data-task="ready" aria-pressed="false">Ready</button>
+              </div>
             </div>
             <div id="modelsList" class="tools-list"></div>
           </div>

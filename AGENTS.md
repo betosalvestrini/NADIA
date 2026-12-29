@@ -105,19 +105,21 @@ nadia bench-ctx gemma-4-e2b
   - `nadia-integrate-your-service` — 3-layer endpoint discovery & least-privilege self-hosted connector creation (`sure.am`, Firefly III, Mealie, n8n, OpenAPI)
   - `nadia-smart-home-and-household` — Home Assistant guardrails, LAN discovery, Recipes Hub, Budgeting, opt-in Cloud APIs & `nadia bench-ctx`
 
-## Household Workspace UI Endpoints (`v0.7.1`)
-- `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI)
+## Household Workspace UI Endpoints (`v0.7.2`)
+- `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal with live mascot stage & color swatches)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
-- `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + optional read-only `connector_widgets`
-- `GET /nadia/ui/models` — Hardware-aware model list (filters by host RAM tier/NPU rather than temporarily low free RAM)
+- `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + categorized Home Assistant (`summarize_ha_entities`) & generic read-only `connector_widgets`
+- `POST /nadia/ui/ha/action` — Direct Home Assistant widget/modal control (`turn_on`/`turn_off`/`toggle`) respecting connector `enabled`/`allow_writes` flags and invalidating cached widget state
+- `GET /nadia/ui/models` — Hardware-aware model list (filters by host RAM tier/NPU rather than temporarily low free RAM; includes `total_params_b`, `active_params_b`, `max_context`, `tasks`, and `best_for` tooltip metadata for UI search, sort, and task filtering)
 - `GET / POST / PUT / DELETE /nadia/ui/tasks` — Local tasks, reminders, shopping lists & notes (with floating editable/draggable/resizable modal)
 - `GET / POST / DELETE /nadia/ui/calendar/events` — Multi-provider calendar events (`Month`/`Week`/`Day`/`Schedule`)
 - `POST /nadia/ui/calendars/permission` — Live `Allow Connected Calendar Writes` toggle (`google` / `caldav`)
 - `POST /nadia/ui/calendars/google/oauth-url` & `/exchange` — In-browser Google OAuth read+write wizard
 - `POST /nadia/ui/context/optimize` — Optimal KV/context sizing advisor (auto-compacts via `nadia-vision` at `82%`)
 - `POST /nadia/ui/tools/custom` & `/generate` — Safe custom tool creation & local-AI draft generation
-- `GET / POST / DELETE /nadia/ui/connectors` — Phase 7 self-hosted service connector CRUD (`/discover`, `/import-openapi`, `/{id}/test`, `/{id}/toggle`, `/{id}/secret`)
-- `GET /nadia/ui/discover-lan` — Bounded LAN discovery for self-hosted services
+- `GET / POST / DELETE /nadia/ui/connectors` — Phase 7 self-hosted service connector CRUD (`/discover`, `/import-openapi`, `/{id}/test`, `/{id}/toggle`, `/{id}/secret`, `/{id}/widget`)
+- `GET /nadia/ui/discover-lan` — Bounded ARP-aware full `/24` LAN discovery for self-hosted services
+- Natural-language Home Assistant control (`ha_execute_actions`, `ha_control_by_name`) filters to controllable domains before matching, separates categories (`light`, `media_player`, `sensor`/`binary_sensor`, `switch`, `fan`, `climate`, `lock`, `cover`, `scene`, `script`), supports multi-action commands with pronoun resolution, bulk `"all"` control, ambiguity clarification prompts, and LLM-assisted fuzzy matching
 - `GET / POST / DELETE /nadia/ui/recipes` — Recipes Hub (`/{id}/scale`, `/{id}/to-shopping`)
 - `GET / POST / DELETE /nadia/ui/budget` — Household expense ledger (`/summary`)
 - `GET / POST / DELETE /nadia/ui/cloud-providers` — Opt-in Cloud Frontier LLM API providers (`cloud:<provider>/<model>`)
