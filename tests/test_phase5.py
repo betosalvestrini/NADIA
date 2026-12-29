@@ -169,6 +169,16 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
                             "state": "off",
                             "attributes": {"friendly_name": "Desk"},
                         },
+                        {
+                            "entity_id": "light.light_bars_left",
+                            "state": "off",
+                            "attributes": {"friendly_name": "Light bars Left"},
+                        },
+                        {
+                            "entity_id": "light.light_bars_right",
+                            "state": "off",
+                            "attributes": {"friendly_name": "Light bars Right"},
+                        },
                     ],
                 )
             elif self.path == "/api/states/light.desk":
@@ -285,6 +295,55 @@ def test_homeassistant_guardrails_and_scrubbing(tmp_path, monkeypatch) -> None:
         )
         assert follow_res is not None and follow_res.ok is True
         assert "Turned off" in follow_res.summary and "light.lamp" in follow_res.summary
+
+        # Multi-action command with pronoun resolution
+        multi_res = route_assistant_tool(
+            "ok turn it off and turn on the living room light",
+            messages=[
+                {"role": "user", "content": "Can you turn on my lamp"},
+                {
+                    "role": "assistant",
+                    "content": "Turned on 'Lamp' (light.lamp) via Home Assistant.",
+                },
+                {
+                    "role": "user",
+                    "content": "ok turn it off and turn on the living room light",
+                },
+            ],
+            policy=ToolPolicy(allow_side_effects=False),
+        )
+        assert multi_res is not None and multi_res.ok is True
+        assert "Turned off 'Lamp' (light.lamp)" in multi_res.summary
+        assert "Turned on 'Living Room light' (light.living_room_light)" in multi_res.summary
+
+        # Ambiguous match prompts the user to clarify instead of guessing
+        amb_res = ha_control_by_name(
+            "turn_on",
+            "the light bars",
+            policy=ToolPolicy(allow_side_effects=False),
+            state_dir=tmp_path,
+        )
+        assert amb_res.ok is False
+        assert "Which one did you mean?" in amb_res.summary
+        assert "light.light_bars_left" in amb_res.summary
+        assert "light.light_bars_right" in amb_res.summary
+
+        # LLM-assisted synonym match when lexical matching finds no device
+        llm_calls: list[str] = []
+
+        def _fake_resolver(target: str, pool: list[dict[str, Any]]) -> dict[str, Any]:
+            llm_calls.append(target)
+            return {"entity_id": "light.desk"}
+
+        syn_res = ha_control_by_name(
+            "turn_on",
+            "my workspace bulb",
+            policy=ToolPolicy(allow_side_effects=False),
+            state_dir=tmp_path,
+            llm_resolver=_fake_resolver,
+        )
+        assert llm_calls == ["my workspace bulb"]
+        assert syn_res.ok is True and "light.desk" in syn_res.summary
     finally:
         httpd.shutdown()
         httpd.server_close()

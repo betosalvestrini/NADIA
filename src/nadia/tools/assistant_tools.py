@@ -106,11 +106,92 @@ def _is_delete_confirmed(low: str, messages: list[dict[str, Any]] | None) -> boo
     return False
 
 
+def _resolve_ha_pronoun(messages: list[dict[str, Any]] | None) -> str:
+    if not messages:
+        return ""
+    for msg in reversed(messages[:-1]):
+        txt = str(msg.get("content") or "")
+        if msg.get("role") == "assistant":
+            m_eid = re.search(r"\(([a-z_]+\.[a-z0-9_]+)\)", txt)
+            if m_eid:
+                return m_eid.group(1).split(".", 1)[-1].replace("_", " ")
+    for msg in reversed(messages[:-1]):
+        if msg.get("role") == "user":
+            m_prev = re.search(
+                r"\b(?:turn\s+(?:on|off)|switch\s+(?:on|off)|toggle)\s+(.+?)[?.!]*$",
+                str(msg.get("content") or ""),
+                flags=re.I,
+            )
+            if m_prev:
+                return m_prev.group(1).strip()
+    return ""
+
+
+def _extract_ha_actions(
+    raw_text: str, messages: list[dict[str, Any]] | None = None
+) -> list[tuple[str, str]]:
+    """Extract one or more (action, target) Home Assistant commands from natural text."""
+    clauses = re.split(r"\s+(?:and|then)\s+|\s*[,;]\s*", raw_text.strip(), flags=re.I)
+    actions: list[tuple[str, str]] = []
+    last_action: str | None = None
+    pronoun_resolved = _resolve_ha_pronoun(messages)
+
+    for clause in clauses:
+        seg = clause.strip(" .,!?")
+        if not seg:
+            continue
+        seg = re.sub(
+            r"^(?:ok|okay|hey|hi|please|also|can\s+you|could\s+you|would\s+you)\s+",
+            "",
+            seg,
+            flags=re.I,
+        ).strip()
+        m_act = re.search(
+            r"\b(turn\s+on|turn\s+off|switch\s+on|switch\s+off|toggle)\s+(.+)$",
+            seg,
+            flags=re.I,
+        )
+        m_split = re.search(
+            r"\b(?:turn|switch)\s+(.+?)\s+(on|off)(?:\s+please)?$",
+            seg,
+            flags=re.I,
+        )
+        act: str | None = None
+        target_str = ""
+        if m_act:
+            verb_low = m_act.group(1).lower()
+            act = (
+                "turn_on"
+                if "on" in verb_low
+                else ("turn_off" if "off" in verb_low else "toggle")
+            )
+            target_str = m_act.group(2).strip()
+        elif m_split:
+            act = "turn_on" if m_split.group(2).lower() == "on" else "turn_off"
+            target_str = m_split.group(1).strip()
+        elif last_action is not None:
+            act = last_action
+            target_str = seg
+        else:
+            continue
+
+        target_clean = re.sub(r"\bplease\b", "", target_str, flags=re.I).strip(" .,!?")
+        if not target_clean:
+            continue
+        if target_clean.lower() in {"it", "them", "that", "that one", "this"} and pronoun_resolved:
+            target_clean = pronoun_resolved
+        last_action = act
+        actions.append((act, target_clean))
+
+    return actions
+
+
 def route_assistant_tool(
     user_text: str,
     state_path: Path | None = None,
     messages: list[dict[str, Any]] | None = None,
     policy: Any = None,
+    llm_resolver: Any = None,
 ) -> ToolExecutionResult | None:
     """Deterministically match everyday assistant requests to built-in context-aware tools."""
     raw = user_text.strip()
@@ -158,7 +239,11 @@ def route_assistant_tool(
         except Exception:
             _has_ha_conn = False
     if _has_ha_conn:
-        from nadia.tools.homeassistant_tools import ha_control_by_name, ha_list_entities
+        from nadia.tools.homeassistant_tools import (
+            ha_control_by_name,
+            ha_execute_actions,
+            ha_list_entities,
+        )
 
         _ha_target_text = raw
         if "homeassistant" in low or "home assistant" in low:
@@ -174,61 +259,18 @@ def route_assistant_tool(
                 ]
                 if prev_users:
                     _ha_target_text = prev_users[-1]
-        m_ha_act = re.search(
-            r"\b(turn\s+on|turn\s+off|switch\s+on|switch\s+off|toggle)\s+(.+?)[?.!]*$",
-            _ha_target_text,
-            flags=re.I,
-        )
-        m_ha_split = re.search(
-            r"\b(?:turn|switch)\s+(.+?)\s+(on|off)(?:\s+please)?[?.!]*$",
-            _ha_target_text,
-            flags=re.I,
-        )
-        _ha_pair: tuple[str, str] | None = None
-        if m_ha_act:
-            verb_low = m_ha_act.group(1).lower()
-            act = (
-                "turn_on"
-                if "on" in verb_low
-                else ("turn_off" if "off" in verb_low else "toggle")
-            )
-            _ha_pair = (act, m_ha_act.group(2).strip())
-        elif m_ha_split:
-            act = "turn_on" if m_ha_split.group(2).lower() == "on" else "turn_off"
-            _ha_pair = (act, m_ha_split.group(1).strip())
-        if _ha_pair is not None:
-            act, target_str = _ha_pair
-            target_clean = re.sub(r"\bplease\b", "", target_str, flags=re.I).strip(" .,!?")
-            if target_clean.lower() in {"it", "them", "that", "that one", "this"} and messages:
-                resolved = ""
-                for msg in reversed(messages[:-1]):
-                    txt = str(msg.get("content") or "")
-                    if msg.get("role") == "assistant":
-                        m_eid = re.search(r"\(([a-z_]+\.[a-z0-9_]+)\)", txt)
-                        if m_eid:
-                            resolved = m_eid.group(1).split(".", 1)[-1].replace("_", " ")
-                            break
-                if not resolved:
-                    for msg in reversed(messages[:-1]):
-                        if msg.get("role") == "user":
-                            m_prev = re.search(
-                                r"\b(?:turn\s+(?:on|off)|switch\s+(?:on|off)|toggle)\s+(.+?)[?.!]*$",
-                                str(msg.get("content") or ""),
-                                flags=re.I,
-                            )
-                            if m_prev:
-                                resolved = m_prev.group(1).strip()
-                                break
-                if resolved:
-                    target_clean = resolved
-            return ha_control_by_name(act, target_clean, policy=policy)
+        _ha_actions = _extract_ha_actions(_ha_target_text, messages)
+        if _ha_actions:
+            return ha_execute_actions(_ha_actions, policy=policy, llm_resolver=llm_resolver)
         m_ha_status = re.search(
             r"\bis\s+(?:my|the)\s+(.+?)\s+(?:on|off)\b",
             _ha_target_text,
             flags=re.I,
         )
         if m_ha_status:
-            return ha_control_by_name("status", m_ha_status.group(1).strip(), policy=policy)
+            return ha_control_by_name(
+                "status", m_ha_status.group(1).strip(), policy=policy, llm_resolver=llm_resolver
+            )
 
     # 0a2. Integration / connector setup guidance (MUST run before m_cal_add!)
     if _CONNECT_INTENT_RE.search(low) or _HAS_CONNECTOR_RE.search(low):

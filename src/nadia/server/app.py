@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -268,11 +269,60 @@ def create_app(
         user_query = last_user_text(messages)
         context_blocks: list[str] = []
 
+        def _ha_llm_resolver(
+            target_name: str, entities: list[dict[str, Any]]
+        ) -> dict[str, Any] | None:
+            if not cur_upstream:
+                return None
+            import json as _json
+
+            import httpx as _httpx
+
+            lines = [
+                f"- {e.get('entity_id')}: {e.get('name')}"
+                for e in entities[:80]
+                if e.get("entity_id")
+            ]
+            prompt_sys = (
+                "Match the user's device description to Home Assistant entity_id(s). "
+                "Reply ONLY with compact JSON: "
+                '{"entity_id": "<id>"} for one clear match, '
+                '{"ambiguous": ["<id1>", "<id2>"]} if multiple match similarly, '
+                'or {"entity_id": null} if none match.'
+            )
+            prompt_usr = f"Requested device: {target_name}\nDevices:\n" + "\n".join(lines)
+            req_body = {
+                "model": cur_plan.model.id if cur_plan else "local",
+                "messages": [
+                    {"role": "system", "content": prompt_sys},
+                    {"role": "user", "content": prompt_usr},
+                ],
+                "temperature": 0,
+                "max_tokens": 96,
+                "chat_template_kwargs": {"enable_thinking": False},
+            }
+            try:
+                url_up = f"{str(cur_upstream).rstrip('/')}/v1/chat/completions"
+                with _httpx.Client(timeout=8.0) as client:
+                    r = client.post(url_up, json=req_body)
+                    r.raise_for_status()
+                    txt = str(r.json()["choices"][0]["message"]["content"] or "").strip()
+                m_obj = re.search(r"\{.*?\}", txt, flags=re.S)
+                if not m_obj:
+                    return None
+                parsed = _json.loads(m_obj.group(0))
+                return parsed if isinstance(parsed, dict) else None
+            except Exception:
+                return None
+
         if use_tools and user_query:
             tool_query = normalize_stt_query(user_query)
             tool_result = await anyio.to_thread.run_sync(
                 lambda: route_assistant_tool(
-                    tool_query, messages=messages, policy=active_tool_policy
+                    tool_query,
+                    messages=messages,
+                    policy=active_tool_policy,
+                    llm_resolver=_ha_llm_resolver if cur_upstream else None,
                 )
             )
             if tool_result is not None:
@@ -414,7 +464,10 @@ def create_app(
                 )
 
         # Never let small local models contradict a deterministic Home Assistant action/notice.
-        if tool_result is not None and getattr(tool_result, "tool", "") == "ha_control_by_name":
+        if tool_result is not None and getattr(tool_result, "tool", "") in {
+            "ha_control_by_name",
+            "ha_execute_actions",
+        }:
             direct_text = str(tool_result.summary)
             model_name = cur_plan.model.id if cur_plan else "local"
             if payload.get("stream") is True:

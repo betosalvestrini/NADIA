@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -211,46 +213,16 @@ def ha_call_service(
     )
 
 
-def ha_control_by_name(
-    action: str,
-    target_name: str,
-    *,
-    confirmed: bool = False,
-    policy: ToolPolicy | None = None,
+LlmEntityResolver = Callable[[str, list[dict[str, Any]]], str | list[str] | dict[str, Any] | None]
+
+
+def _fetch_all_entities(
     state_dir: Path | None = None,
-) -> ToolExecutionResult:
-    """Fuzzy-match a Home Assistant device by friendly name and control or query it."""
-    import re
-
-    env_url = os.environ.get("HA_URL", "").strip().rstrip("/")
-    conn_enabled, conn_allow_writes, conn_url = _ha_connector_state(state_dir)
-    if not env_url and not conn_url:
-        return ToolExecutionResult(
-            tool="ha_control_by_name",
-            ok=False,
-            summary=(
-                "Home Assistant is not configured yet. Connect it under "
-                "Settings -> Integrations -> Connected Services."
-            ),
-        )
-    if not env_url and not conn_enabled:
-        return ToolExecutionResult(
-            tool="ha_control_by_name",
-            ok=False,
-            summary=(
-                f"Home Assistant is saved at {conn_url} but still in Draft mode (disabled). "
-                "Click 'Enable' on the Home Assistant card in "
-                "Settings -> Integrations -> Connected Services."
-            ),
-        )
-
+) -> tuple[bool, int, list[dict[str, Any]], str]:
+    """Fetch all Home Assistant entities with no truncation cap."""
     ok_raw, code_raw, data_raw, raw_txt = _ha_request("GET", "/api/states", state_dir=state_dir)
     if not ok_raw or not isinstance(data_raw, list):
-        return ToolExecutionResult(
-            tool="ha_control_by_name",
-            ok=False,
-            summary=f"Home Assistant error ({code_raw}): {raw_txt[:200]}",
-        )
+        return False, code_raw, [], raw_txt
     entities: list[dict[str, Any]] = []
     for st in data_raw:
         if not isinstance(st, dict):
@@ -264,83 +236,270 @@ def ha_control_by_name(
                 "name": attrs.get("friendly_name", eid_s),
             }
         )
+    return True, code_raw, entities, raw_txt
+
+
+def _controllable_entities(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        e
+        for e in entities
+        if str(e.get("entity_id", "")).split(".", 1)[0] in _CONTROLLABLE_DOMAINS
+    ]
+
+
+def _match_entity(
+    target_name: str,
+    entities: list[dict[str, Any]],
+    *,
+    llm_resolver: LlmEntityResolver | None = None,
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """Match a target name to a single entity, ambiguity list, or None.
+
+    Returns:
+        (matched_entity, []) for a clear match.
+        (None, candidates) when multiple devices are similarly named and need clarification.
+        (None, []) when no matching device is found.
+    """
     raw_target = re.sub(r"[^a-z0-9\s]+", " ", target_name.lower()).strip()
     tokens = [t for t in raw_target.split() if t and t not in _FILLER_WORDS]
     query_str = " ".join(tokens)
 
     scored: list[tuple[int, dict[str, Any]]] = []
-    for ent in entities:
-        eid = str(ent.get("entity_id") or "")
-        dom = eid.split(".", 1)[0] if "." in eid else ""
-        slug = eid.split(".", 1)[1].replace("_", " ").lower() if "." in eid else ""
-        fname = str(ent.get("name") or "").lower()
-        hay = f"{fname} {slug}".strip()
-        score = 0
-        if dom in _CONTROLLABLE_DOMAINS:
-            score += 2
-        if fname and fname in tokens:
-            score += 12
-        if slug and slug in tokens:
-            score += 12
-        if query_str and query_str in hay:
-            score += 10
-        score += sum(3 for tok in tokens if tok in hay)
-        if score >= 3:
-            scored.append((score, ent))
+    if tokens:
+        for ent in entities:
+            eid = str(ent.get("entity_id") or "")
+            dom = eid.split(".", 1)[0] if "." in eid else ""
+            slug = eid.split(".", 1)[1].replace("_", " ").lower() if "." in eid else ""
+            fname = str(ent.get("name") or "").lower()
+            hay = f"{fname} {slug}".strip()
+            score = 0
+            if dom in _CONTROLLABLE_DOMAINS:
+                score += 2
+            if query_str and (fname == query_str or slug == query_str):
+                score += 18
+            elif fname and fname in tokens:
+                score += 12
+            elif slug and slug in tokens:
+                score += 12
+            if query_str and query_str in hay:
+                score += 10
+            score += sum(3 for tok in tokens if tok in hay)
+            if score >= 5:
+                scored.append((score, ent))
 
     scored.sort(key=lambda item: (-item[0], str(item[1].get("name") or "")))
-    if not scored:
-        avail = [
-            f"{e.get('name')} ({e.get('entity_id')})"
-            for e in entities
-            if str(e.get("entity_id", "")).split(".", 1)[0] in _CONTROLLABLE_DOMAINS
-        ][:8]
-        hint = ", ".join(avail) if avail else "no controllable entities found"
+    if scored:
+        top_score = scored[0][0]
+        if len(scored) == 1:
+            return scored[0][1], []
+        second_score = scored[1][0]
+        if top_score >= 10 and (top_score - second_score) >= 4:
+            return scored[0][1], []
+        if (top_score - second_score) < 4:
+            close = [ent for sc, ent in scored if (top_score - sc) < 4][:5]
+            return None, close
+        return scored[0][1], []
+
+    if llm_resolver is not None:
+        pool = _controllable_entities(entities) or entities
+        by_id = {str(e.get("entity_id") or "").lower(): e for e in entities}
+        try:
+            picked = llm_resolver(target_name, pool)
+        except Exception:
+            picked = None
+        if isinstance(picked, str):
+            ent = by_id.get(picked.strip().lower())
+            if ent is not None:
+                return ent, []
+        elif isinstance(picked, list):
+            matched = [
+                by_id[str(eid).strip().lower()]
+                for eid in picked
+                if str(eid).strip().lower() in by_id
+            ]
+            if len(matched) == 1:
+                return matched[0], []
+            if len(matched) > 1:
+                return None, matched[:5]
+        elif isinstance(picked, dict):
+            amb = picked.get("ambiguous")
+            if isinstance(amb, list) and amb:
+                matched = [
+                    by_id[str(eid).strip().lower()]
+                    for eid in amb
+                    if str(eid).strip().lower() in by_id
+                ]
+                if len(matched) == 1:
+                    return matched[0], []
+                if len(matched) > 1:
+                    return None, matched[:5]
+            eid_val = picked.get("entity_id")
+            if isinstance(eid_val, str) and eid_val.strip().lower() in by_id:
+                return by_id[eid_val.strip().lower()], []
+
+    return None, []
+
+
+def ha_execute_actions(
+    actions: list[tuple[str, str]],
+    *,
+    confirmed: bool = False,
+    policy: ToolPolicy | None = None,
+    state_dir: Path | None = None,
+    llm_resolver: LlmEntityResolver | None = None,
+) -> ToolExecutionResult:
+    """Execute one or more Home Assistant actions with ambiguity clarification prompts."""
+    env_url = os.environ.get("HA_URL", "").strip().rstrip("/")
+    conn_enabled, _conn_allow_writes, conn_url = _ha_connector_state(state_dir)
+    if not env_url and not conn_url:
         return ToolExecutionResult(
-            tool="ha_control_by_name",
+            tool="ha_execute_actions",
             ok=False,
             summary=(
+                "Home Assistant is not configured yet. Connect it under "
+                "Settings -> Integrations -> Connected Services."
+            ),
+        )
+    if not env_url and not conn_enabled:
+        return ToolExecutionResult(
+            tool="ha_execute_actions",
+            ok=False,
+            summary=(
+                f"Home Assistant is saved at {conn_url} but still in Draft mode (disabled). "
+                "Click 'Enable' on the Home Assistant card in "
+                "Settings -> Integrations -> Connected Services."
+            ),
+        )
+
+    ok_raw, code_raw, entities, raw_txt = _fetch_all_entities(state_dir=state_dir)
+    if not ok_raw:
+        return ToolExecutionResult(
+            tool="ha_execute_actions",
+            ok=False,
+            summary=f"Home Assistant error ({code_raw}): {raw_txt[:200]}",
+        )
+
+    if not actions:
+        return ToolExecutionResult(
+            tool="ha_execute_actions",
+            ok=False,
+            summary="No Home Assistant actions were provided.",
+        )
+
+    results_data: list[dict[str, Any]] = []
+    summaries: list[str] = []
+    clarifications: list[dict[str, Any]] = []
+    not_found: list[str] = []
+    any_ok = False
+    any_err = False
+
+    for raw_action, target_name in actions:
+        action = raw_action if raw_action in {"turn_on", "turn_off", "toggle", "status"} else (
+            "toggle"
+        )
+        matched, candidates = _match_entity(target_name, entities, llm_resolver=llm_resolver)
+        if matched is None and candidates:
+            opts = [f"'{c.get('name')}' ({c.get('entity_id')})" for c in candidates]
+            clarifications.append(
+                {
+                    "action": action,
+                    "target": target_name,
+                    "candidates": candidates,
+                }
+            )
+            summaries.append(
+                f"Multiple Home Assistant devices match '{target_name}': {', '.join(opts)}. "
+                "Which one did you mean?"
+            )
+            continue
+        if matched is None:
+            not_found.append(target_name)
+            avail = [
+                f"{e.get('name')} ({e.get('entity_id')})"
+                for e in _controllable_entities(entities)[:8]
+            ]
+            hint = ", ".join(avail) if avail else "no controllable entities found"
+            summaries.append(
                 f"Could not find a Home Assistant device matching '{target_name}'. "
                 f"Available: {hint}."
-            ),
-            data={"available": avail},
+            )
+            any_err = True
+            continue
+
+        eid = str(matched["entity_id"])
+        fname = str(matched.get("name") or eid)
+        dom = eid.split(".", 1)[0]
+        if action == "status":
+            any_ok = True
+            summaries.append(
+                f"'{fname}' ({eid}) is currently '{matched.get('state')}' in Home Assistant."
+            )
+            results_data.append({"entity": matched, "action": "status", "ok": True})
+            continue
+
+        try:
+            res = ha_call_service(
+                dom,
+                action,
+                eid,
+                confirmed=confirmed,
+                policy=policy,
+                state_dir=state_dir,
+            )
+        except PermissionError as exc:
+            any_err = True
+            summaries.append(str(exc))
+            results_data.append({"entity": matched, "action": action, "ok": False})
+            continue
+        if not res.ok:
+            any_err = True
+            summaries.append(res.summary)
+            results_data.append({"entity": matched, "action": action, "ok": False})
+            continue
+        any_ok = True
+        verb = {"turn_on": "Turned on", "turn_off": "Turned off", "toggle": "Toggled"}[action]
+        summaries.append(f"{verb} '{fname}' ({eid}) via Home Assistant.")
+        results_data.append(
+            {"entity": matched, "service": f"{dom}.{action}", "ok": True}
         )
 
-    best = scored[0][1]
-    eid = str(best["entity_id"])
-    fname = str(best.get("name") or eid)
-    dom = eid.split(".", 1)[0]
-    if action == "status":
-        return ToolExecutionResult(
-            tool="ha_control_by_name",
-            ok=True,
-            summary=f"'{fname}' ({eid}) is currently '{best.get('state')}' in Home Assistant.",
-            data={"entity": best},
-        )
+    final_ok = any_ok and not any_err and not clarifications
+    if len(actions) == 1 and any_ok and not clarifications and not any_err:
+        data_out: dict[str, Any] = dict(results_data[0])
+    else:
+        data_out = {"actions": results_data}
+        if clarifications:
+            data_out["clarifications"] = clarifications
+        if not_found:
+            data_out["not_found"] = not_found
+    return ToolExecutionResult(
+        tool="ha_execute_actions",
+        ok=final_ok,
+        summary=" ".join(summaries),
+        data=data_out,
+    )
 
-    if action not in {"turn_on", "turn_off", "toggle"}:
-        action = "toggle"
-    try:
-        res = ha_call_service(
-            dom,
-            action,
-            eid,
-            confirmed=confirmed,
-            policy=policy,
-            state_dir=state_dir,
-        )
-    except PermissionError as exc:
-        return ToolExecutionResult(
-            tool="ha_control_by_name",
-            ok=False,
-            summary=str(exc),
-        )
-    if not res.ok:
-        return res
-    verb = {"turn_on": "Turned on", "turn_off": "Turned off", "toggle": "Toggled"}[action]
+
+def ha_control_by_name(
+    action: str,
+    target_name: str,
+    *,
+    confirmed: bool = False,
+    policy: ToolPolicy | None = None,
+    state_dir: Path | None = None,
+    llm_resolver: LlmEntityResolver | None = None,
+) -> ToolExecutionResult:
+    """Fuzzy-match a Home Assistant device by friendly name and control or query it."""
+    res = ha_execute_actions(
+        [(action, target_name)],
+        confirmed=confirmed,
+        policy=policy,
+        state_dir=state_dir,
+        llm_resolver=llm_resolver,
+    )
     return ToolExecutionResult(
         tool="ha_control_by_name",
-        ok=True,
-        summary=f"{verb} '{fname}' ({eid}) via Home Assistant.",
-        data={"entity": best, "service": f"{dom}.{action}"},
+        ok=res.ok,
+        summary=res.summary,
+        data=res.data,
     )
