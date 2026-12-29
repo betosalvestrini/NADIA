@@ -67,9 +67,12 @@ BASE_URL = f"http://127.0.0.1:{PORT}"
 MODELS: list[str] = [
     "llama-3.2-1b-q4",
     "qwen2.5-1.5b-q4",
+    "deepseek-r1-1.5b-q4",
     "qwen2.5-1.5b-qnn",
     "qwen3.5-2b-mtp-q4",
     "llama-3.2-3b-q4",
+    "gemma-3-4b-q4",
+    "qwen3-4b-q4",
     "gemma-4-e2b",
     "olmoe-1b-7b-q4",
     "gemma-4-e4b",
@@ -318,6 +321,75 @@ def _pct_delta(new: float, base: float) -> float:
     return round(((new - base) / base) * 100.0, 2) if base > 0 else 0.0
 
 
+def _run_raw_llama_baseline(model_id: str) -> dict[str, Any]:
+    """Benchmark raw llama-server.exe with default flags (no N.A.D.I.A. optimizations/UI)."""
+    from nadia_compute import BackendManager
+
+    from nadia.catalog.recommender import find_model
+    from nadia.deploy.downloader import resolve_model_path
+
+    spec = find_model(model_id)
+    if spec is None or spec.preferred_backend == "qnn":
+        return {"status": "skipped", "reason": "not_gguf"}
+    binary = BackendManager().resolve_binary("ik_llama", mode="serve", prefer_gpu=False)
+    model_path = resolve_model_path(spec)
+    if binary is None or not model_path.is_file():
+        return {"status": "skipped", "reason": "missing_binary_or_model"}
+
+    raw_url = f"http://127.0.0.1:{BACKEND_PORT}"
+    cmd = [
+        str(binary),
+        "-m",
+        str(model_path),
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(BACKEND_PORT),
+    ]
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        if not wait_http(f"{raw_url}/health", timeout_s=120.0):
+            return {"status": "oom_or_timeout"}
+        is_large_moe = "26b" in model_id or "30b" in model_id
+        with httpx.Client(base_url=raw_url, timeout=180.0) as rc:
+            for _ in range(2 if is_large_moe else 1):
+                _stream_once(
+                    rc,
+                    model_id,
+                    "Say ready.",
+                    tools=False,
+                    web_search="off",
+                    default_prompt=False,
+                    ui_events=False,
+                    max_tokens=12,
+                )
+            runs = [
+                _stream_once(
+                    rc,
+                    model_id,
+                    BENCH_PROMPT,
+                    tools=False,
+                    web_search="off",
+                    default_prompt=False,
+                    ui_events=False,
+                    max_tokens=80,
+                )
+                for _ in range(2)
+            ]
+        rss_gib = round(bytes_to_gib(proc_rss_bytes(proc.pid)), 3)
+        return {
+            "status": "ok",
+            "tok_s_med": round(statistics.median(r["tok_s"] for r in runs), 2),
+            "ttft_ms_med": round(statistics.median(r["ttft_ms"] for r in runs), 1),
+            "rss_gib": rss_gib,
+        }
+    except Exception as exc:
+        return {"status": "error", "error": str(exc)[:180]}
+    finally:
+        kill_proc_tree(proc.pid)
+        time.sleep(1.5)
+
+
 def main() -> None:
     from nadia import __version__
 
@@ -325,6 +397,11 @@ def main() -> None:
     ap.add_argument("--out", default=str(OUT_JSON), help="Output JSON path.")
     ap.add_argument("--release", default=f"v{__version__}", help="Release label.")
     ap.add_argument("--models", default="", help="Optional comma-separated model ID subset.")
+    ap.add_argument(
+        "--compare-raw-llama",
+        action="store_true",
+        help="Also measure raw llama-server.exe with default flags for each GGUF model.",
+    )
     args = ap.parse_args()
     out_json = Path(args.out)
     selected_models = (
@@ -516,6 +593,24 @@ def main() -> None:
                     kill_proc_tree(proc.pid)
                     time.sleep(1.0)
                 payload["models"].append(row)
+                if args.compare_raw_llama:
+                    raw_res = _run_raw_llama_baseline(model_id)
+                    row["raw_llama_cpp"] = raw_res
+                    if raw_res.get("status") == "ok" and row.get("status") == "ok":
+                        row["delta_rss_vs_raw_gib"] = round(
+                            row["full_ui_tools"]["backend_rss_gib"] - raw_res["rss_gib"], 3
+                        )
+                        row["delta_tok_s_vs_raw_pct"] = _pct_delta(
+                            row["headless"]["tok_s_med"], raw_res["tok_s_med"]
+                        )
+                        print(
+                            f"  raw_llama={raw_res['tok_s_med']} tok/s / {raw_res['rss_gib']} GiB "
+                            f"(vs headless {row['delta_tok_s_vs_raw_pct']:+.1f}%, "
+                            f"RSS {row['delta_rss_vs_raw_gib']:+.3f} GiB)",
+                            flush=True,
+                        )
+                    else:
+                        print(f"  raw_llama={raw_res.get('status')}", flush=True)
                 out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         finally:
             if prefs_backup is not None:
