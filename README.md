@@ -36,7 +36,7 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
 </p>
 
 <details>
-<summary><strong>Explore more panels, modals &amp; themes (11 screenshots)</strong></summary>
+<summary><strong>Explore more panels, modals &amp; themes (12 screenshots)</strong></summary>
 
 <br/>
 
@@ -60,10 +60,10 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
 | <img src="assets/ui_models.png" alt="Models Cookbook Panel" width="460" /> | <img src="assets/ui_full_integrations.png" alt="Settings Integrations Modal" width="460" /> |
 | *Hardware-aware catalog filtering, sorting, context sizing &amp; hot-swap.* | *Connected services, LAN scan, calendars, Google OAuth &amp; opt-in cloud APIs.* |
 
-| Customize Companion | Accessories &amp; Color Themes |
+| Customize Companion | Mobile Chat (`390×844`) &amp; Themes |
 | :---: | :---: |
-| <img src="assets/ui_full_customize.png" alt="Customize Companion Modal" width="460" /> | <img src="assets/accessories_showcase.png" alt="Mascot Accessories Showcase" width="225" /> <img src="assets/themes_showcase.png" alt="UI Theme Palettes Showcase" width="225" /> |
-| *Live mascot stage, animation previews, palette swatches &amp; accessories.* | *Fitted pixel-art accessories and 7 cohesive offline color themes.* |
+| <img src="assets/ui_full_customize.png" alt="Customize Companion Modal" width="460" /> | <img src="assets/ui_mobile_chat.png" alt="Mobile Responsive Workspace" width="180" /> <img src="assets/accessories_showcase.png" alt="Mascot Accessories Showcase" width="135" /> <img src="assets/themes_showcase.png" alt="UI Theme Palettes Showcase" width="135" /> |
+| *Live mascot stage, animation previews, palette swatches &amp; accessories.* | *Dock auto-hides on small screens, plus fitted accessories &amp; 7 color themes.* |
 
 </details>
 
