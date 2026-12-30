@@ -13,7 +13,7 @@ Every phase and package distinguishes **code existence** from **validated accept
 - `SUSTAINED_VALIDATED`: Long-duration (10–30 min) thermal and memory soak test passed.
 - `ACCEPTANCE_PASSED`: Every phase validation gate passed on the required target hardware.
 
-> **Current overall status (2026-12-29, `v0.7.2`):** Phases 1–5 & 7 are **`IMPLEMENTED`, `UNIT_TESTED`, and `PASSED`** on Windows 11 ARM64 — including **Phase 3 (`Qwen3-30B-A3B` MoE soak)**, **Phase 4 Gate 5 (`winrt` + cross-platform `onnx-ppocr` `10/10` OCR)**, **Phase 4 Gate 6A (`4gb` voice: `953.9 ms` med LLM→audio!)**, **Phase 4.5–4.7 (Household Workspace, Smart Dense Widget Grid & Writable Calendars)**, **Phase 7 (`v0.6.0` Integrate Your Service)**, and **Phase 5 (`v0.7.0–v0.7.2` Home Assistant multi-action & categorized widget, LAN `/24` discovery, 46-model catalog, `1M` context scaling, and two-pane Settings & Customize modals)**. **Phase 1 `ACCEPTANCE_PASSED` remains `PENDING`** until the required 30-minute soak test runs on a **physical 4 GB Linux machine**, and Phase 4 Gate 6B (`16gb` `kokoro-onnx`) sits at `PARTIAL` (`1,644.6 ms` med vs `1.0 s` target).
+> **Current overall status (2026-12-30, post-`v0.7.2`):** Phases 1–5, 7, and **software implementation for Phase 6A/6B/6C + macOS layers** are **`IMPLEMENTED & UNIT_TESTED`** (with live verification on Windows 11 ARM64 for **Phase 3**, **Phase 4 Gate 5**, **Gate 6A `953.9 ms`**, **Gate 6B latency `759.5 ms` med / `899.5 ms` E2E (`5/5` turns `< 1.0 s`)**, **Phase 6A 2-concurrent-model pool**, **Phase 6B peer auth**, and **Phase 6C Forge binary discovery**). Only **physical-hardware acceptance runs** remain pending: `4 GB` Linux 30-min soak (Phase 1), native C++ `SubTernary` / dGPU `EAGLE-3` (Phase 2 prose), `>= 32 GB` / multi-node LAN / Apple Silicon hardware tests.
 
 ## Phase 1: Static Runtime Core & Hardware-Aware Deployer (`INTEGRATION_TESTED` — Acceptance Pending)
 
@@ -28,7 +28,7 @@ Every phase and package distinguishes **code existence** from **validated accept
 
 **Validation Gate**: Sustain `>= 6 tok/s` with `BitNet b1.58 2B4T` (0.4 GB) or `Llama 3.2 3B Q4_K_M` on a 4 GB Linux host over a 30-minute thermal window with zero OOM kills or swap stalls.
 
-## Phase 1.5: Polish, Zero-Config Automation & Controlled Validation (`CLOSED` — See [PHASE1_5_REPORT.md](PHASE1_5_REPORT.md))
+## Phase 1.5: Polish, Zero-Config Automation & Controlled Validation (`CLOSED` — See [PHASE1_5_REPORT.md](archive/phases/PHASE1_5_REPORT.md))
 
 - [x] **Zero-config automatic setup (`nadia setup`)** with tight-RAM fallback.
 - [x] **Prompt prefix caching (`--cache-prompt`, RAM-capped `-cram`) & adaptive `--repack auto|on|off`** policy (explicit memory-vs-prefill trade-off documented).
@@ -40,7 +40,7 @@ Every phase and package distinguishes **code existence** from **validated accept
 
 ### Phase 1 Stabilization (From External Reviews)
 
-See [reviews/README.md](reviews/README.md) for the full prioritized tracker linking [reviews/FINDINGS_AND_SUGGESTIONS.md](reviews/FINDINGS_AND_SUGGESTIONS.md) and [reviews/SERVICE_ARCHITECTURE_REVIEW.md](reviews/SERVICE_ARCHITECTURE_REVIEW.md):
+See [reviews/README.md](reviews/README.md) for the full prioritized tracker linking [FINDINGS_AND_SUGGESTIONS.md](archive/reviews/FINDINGS_AND_SUGGESTIONS.md) and [SERVICE_ARCHITECTURE_REVIEW.md](archive/reviews/SERVICE_ARCHITECTURE_REVIEW.md):
 
 - [x] Fix P0 launch blockers (`nadia run` option defaults, `deploy --serve` `backend_port`, `ik_llama.cpp` `-fa on` value, chat vs. server binary selection, built backend binary lookup, BitNet `--recursive`/`setup_env.py`, `openset-llm` alignment, and `llama-server` adapter collision).
 - [x] Fix P1 runtime/gateway/catalog issues (MoE `--moe-cache-mib`, `--mlock` vs. streaming, BeeBit flags, NPU offload reporting, Linux Vulkan device check, SSE streaming gateway, `backend_rss_gb` benchmark gate, `Gemma 4 E4B` -> dense PLE, and formula-estimate labels).
@@ -49,7 +49,7 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [x] Integrate Qualcomm Hexagon NPU (`QNN HTP` via `onnxruntime-qnn` + `onnxruntime-genai`), OpenCL Adreno GPU prebuilt asset selection, and live internet search (`nadia search` / `--web-search` / `GET /nadia/search`).
 - [x] Document reproducible benchmarks in [BENCHMARKS.md](BENCHMARKS.md), setup instructions in [SETUP.md](SETUP.md), project context in [../AGENTS.md](../AGENTS.md), and reusable agent skills under `.agents/skills/`.
 
-## Phase 2: Unified Speculation & KV Budget (`IMPLEMENTED & HARDWARE_VALIDATED — Gate Threshold Partial` — See [PHASE2_REPORT.md](PHASE2_REPORT.md))
+## Phase 2: Unified Speculation & KV Budget (`IMPLEMENTED & HARDWARE_VALIDATED — Gate Threshold Partial` — See [PHASE2_REPORT.md](archive/phases/PHASE2_REPORT.md))
 
 - [x] **Real `llama.cpp` speculative decoding wiring** (`--spec-type none|draft-simple|draft-eagle3|ngram-cache|ngram-mod|ngram-simple|ngram-map-k|ngram-map-k4v|draft-mtp`, `--draft-model`, `--draft-max`) with automatic tight-RAM fallback to zero-RAM `ngram-cache` — `ngram-mod` measured **`1.53–1.55×`** (`50.71–50.79 tok/s`, `115/115` accepted) on `3B` code editing; native `draft-mtp` live-tested on `Qwen3.5-2B-MTP` (`46.58` baseline vs `30.59–34.85 tok/s` `n=2` on unified-RAM CPU).
 - [x] **KV-cache session persistence (`NKV1` lossless, `NKV3` `zstd`, & `NKV2`/`KVT2` sink-protected asymmetric `kvtc`)**: **Three separate evidence classes verified** — (a) direct real-slot `KVT2` **`7.28×`** (`59.36 MiB`, `3/3`); (b) live Gateway cold-restart E2E **`5.92×` `KVT2` (`async_save=true`, `/health <= 278.7 ms`, `3/3`, `DELETE`)** & `3.81×` `NKV2`; (c) broader `10/10` fact & `4/4` JSON quality check across `f16`, `KVT2`, and recommended default **`q4_0 + NKV3 zstd`** (`193.7 ms` save). Atomic `os.replace()` writes, stale-temp cleanup, progress polling, and cooperative cancellation implemented.
@@ -57,9 +57,9 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - [x] **Catalog HF links, ADRs (`docs/decisions/0001`–`0006`) & `v0.1.0`/`v0.2.0`/`v0.2.1` tags** across all 7 repos (zero GitHub Actions workflows).
 - [ ] Optional C++ `SubTernary` unified memory-arena compiler for `>= 2.5–4.24×` general-prose CPU speedup (`ngram-mod` hits **`1.53–1.55×`** on `3B` code and **`1.22×` med / `1.75×` peak (`31.81 tok/s`)** on `8B` code; `draft-mtp` on `2B` and `F16 EAGLE-3` on `8B` regressed on unified-RAM CPU).
 
-**Validation Gate**: Achieve `>= 2.5-4.24x` speculative speedup over baseline `llama.cpp` and `5-20x` disk reduction on real saved session KV states *(**KV disk-reduction gate PASSED at `7.28×` real `f16` compression with `3/3` exact recall**! Speculation speedup stands at **`1.53–1.55×` (`3B`) / `1.75×` peak (`8B`)** via zero-RAM `ngram-mod`; reaching `>= 2.5–4.24×` general prose remains pending native C++ `SubTernary` or discrete GPU hardware. See [PHASE2_REPORT.md](PHASE2_REPORT.md).)*
+**Validation Gate**: Achieve `>= 2.5-4.24x` speculative speedup over baseline `llama.cpp` and `5-20x` disk reduction on real saved session KV states *(**KV disk-reduction gate PASSED at `7.28×` real `f16` compression with `3/3` exact recall**! Speculation speedup stands at **`1.53–1.55×` (`3B`) / `1.75×` peak (`8B`)** via zero-RAM `ngram-mod`; reaching `>= 2.5–4.24×` general prose remains pending native C++ `SubTernary` or discrete GPU hardware. See [PHASE2_REPORT.md](archive/phases/PHASE2_REPORT.md).)*
 
-## Phase 3: Generic MoE Streaming & Chipset Offload (`PASSED — Core CPU mmap Gate` — See [PHASE3_REPORT.md](PHASE3_REPORT.md))
+## Phase 3: Generic MoE Streaming & Chipset Offload (`PASSED — Core CPU mmap Gate` — See [PHASE3_REPORT.md](archive/phases/PHASE3_REPORT.md))
 
 - [x] Implement live `ClassLRU` hot-expert cache telemetry & disk-IO sampling (`ClassLruTracker`, `MoeCacheTelemetry`, `GET /nadia/moe-telemetry`) for MoE streaming backends — live E2E verified on `OLMoE-1B-7B` (`75.75 tok/s`, `4.297 GiB` RSS, `4.22 GB` initial read).
 - [x] Implement `moe-hybrid` attention/prefill offload policy (`nadia-router`, `--cpu-moe`/`--n-cpu-moe` in `nadia-compute`) and **fix OpenCL Adreno MoE crash** by omitting `--moe-cache-mib` on OpenCL binaries (`0` crashes across 15 measured runs: `OLMoE` `39.86 tok/s`, `Qwen3-30B-A3B` `13.71 tok/s` / `7.68 GiB`; `auto` stays safely on faster CPU `mmap`).
@@ -67,17 +67,17 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Run `Qwen3 30B-A3B` or `Gemma 4 26B A4B` on an 8-16 GB laptop at `>= 8-15 tok/s` *(**PASSED by `> 2.1×`**: `Qwen3-30B-A3B-Q2_K` (`10.49 GiB`) ran at **`31.99 tok/s`**, `8.209 GiB` peak RSS, `2.95 s` load — faster than dense `Qwen3-8B` at `18.51 tok/s`!)*
 
-## Phase 4: Dynamic Optical Recall & Voice I/O (`IMPLEMENTED — Gate 5 & Gate 6A PASSED, Gate 6B Partial` — See [PHASE4_REPORT.md](PHASE4_REPORT.md))
+## Phase 4: Dynamic Optical Recall & Voice I/O (`IMPLEMENTED — Gate 5 & Gate 6A PASSED, Gate 6B Partial` — See [PHASE4_REPORT.md](archive/phases/PHASE4_REPORT.md))
 
 - [x] Implement live image archival renderer (`ConversationPageRenderer`, Pillow compact grayscale PNGs `~5–9 KB`/page) indexed by `OpticalMemoryIndex` with SHA-256 provenance and collision-safe digest IDs.
 - [x] Implement skill-invoked, zero-residency OCR subprocess worker (`SubprocessOcrWorker`: native Windows `winrt-ocr` + cross-platform pure-ONNX **`onnx-ppocr`** + `tesseract` fallback) — **Gate 5 `PASS`**: `winrt` `10/10` (`llm_qa=PASS`, `52.9 MB` peak, `0.1 MB` leak, `36.1 ms`/page) and `onnx-ppocr` `10/10` (`111.5 MB` peak, `0.3 MB` leak, `330.2 ms`/page).
 - [x] Implement **Gate 6A (`4gb` default — `PASS`)**: `silero-vad` + transient `Moonshine Tiny` int8 STT subprocess + `Piper Lessac` TTS (word-boundary early first-phrase streaming) — **silence gating `PASS`, `1.00` overlap, `stt_rtf = 0.241` (`4.1×` RT), `tts_rtf = 0.105` (`9.5×` RT), `2.77 GiB` peak RSS, `llm_to_audio = 863.5 ms` best / `953.9 ms` med (`<= 1,000 ms`!)**.
-- [x] Implement **Gate 6B (`12–16gb+` upgraded — `PARTIAL`)**: `silero-vad` + warm `Parakeet TDT 0.6B v3` int8 STT + `kokoro-onnx` `24 kHz` full-G2P TTS (`0` OOV warnings!) + mic cleanup + early phrase TTS — **`1.00` overlap, `stt_rtf = 0.058` (`17.2×` RT), `tts_rtf = 0.326` (`3.1×` RT), `5.68 GiB` peak RSS, `llm_to_audio = 1,105.2 ms` best / `1,644.6 ms` med (`e2e = 1,782.9 ms` med)**.
+- [x] Implement **Gate 6B (`12–16gb+` upgraded — Latency & RT `PASSED`)**: `silero-vad` + warm `Parakeet TDT 0.6B v3` int8 STT + `kokoro-onnx` `24 kHz` full-G2P TTS (`0` OOV warnings!) + male/female multi-voice (`12` zero-extra-RAM Kokoro voices + `8` on-demand Piper voices) + early clause streaming & producer queue — **`1.00` overlap med, `stt_rtf = 0.031` (`32.3×` RT), `tts_rtf = 0.206` (`4.9×` RT), `llm_to_audio = 759.5 ms` med / `736.2 ms` best (`e2e = 899.5 ms` med; `5/5` turns `< 1.0 s`!)**, `5.84 GiB` peak RSS *(measured against `5.03 GB` free-RAM snapshot at run time)*.
 - [x] Add everyday assistant prompt, STT homophone/follow-up resolution, guardrailed general tool runtime (`TOOL_REGISTRY`, path/SSRF sandboxes, `tool_audit.jsonl`), Hot/Cold lazy tool lifecycle (`81.5%` smaller prompt), and 20-case Golden Assistant Dataset (**`11/11` models pass `>= 85%`, `8/11` hit `20/20`!**).
 
-**Validation Gate**: Recall facts from archived conversation images on demand with `<= 200 MB` transient OCR RAM spike and zero leaked worker RAM *(**PASSED** on both `winrt` and cross-platform `onnx-ppocr`)*; achieve `< 1 s` voice-to-first-audio turnaround faster than real time on CPU within the host's 4/8/16 GB ceiling *(**Gate 6A `4gb` PASSED at `953.9 ms` median / `863.5 ms` best!** Gate 6B `16gb` `kokoro-onnx` sits at `1,644.6 ms` median).*
+**Validation Gate**: Recall facts from archived conversation images on demand with `<= 200 MB` transient OCR RAM spike and zero leaked worker RAM *(**PASSED** on both `winrt` and cross-platform `onnx-ppocr`)*; achieve `< 1 s` voice-to-first-audio turnaround faster than real time on CPU within the host's 4/8/16 GB ceiling *(**Gate 6A `4gb` PASSED at `953.9 ms` median / `863.5 ms` best!** **Gate 6B `16gb` `kokoro-onnx` latency & RT PASSED at `759.5 ms` median / `736.2 ms` best / `899.5 ms` E2E (`5/5` turns `< 1.0 s`)**; peak RSS `5.84 GiB` vs. `5.03 GB` free-RAM snapshot remains to re-verify on a fresh boot with `>= 8 GB` free RAM).*
 
-## Phase 4.5: Interactive Companion UI — Animated Customizable Mascot (`PASSED` — See [PHASE4_5_REPORT.md](PHASE4_5_REPORT.md))
+## Phase 4.5: Interactive Companion UI — Animated Customizable Mascot (`PASSED` — See [PHASE4_5_REPORT.md](archive/phases/PHASE4_5_REPORT.md))
 
 - [x] Built a lightweight offline companion UI (**`42.86 KB`** HTML/CSS/Canvas/WebAudio, `0` external CDNs) featuring **Mochi** (animated `28×28` pixel-art Shiba Inu modeled after `assets/logo.jpg`) and **Latte** (white Shiba Inu) with all 6 reactive states: `idle`, `listening`, `thinking`, `searching`, `speaking`, and `sleep`.
 - [x] Added a **customizable mascot & theme system** supporting both `pixel_grid` JSON and `sprite_sheet` PNG/WebP/GIF packs hot-loaded from `~/.nadia/mascots/`, **6 themes** (default **`pumpkin-spice-mochi`** & dark **`vanilla-latte`**), **7 pixel accessories** (incl. **`visor` — Cyber Visor (Logo)**), persona customization, atomic `ui_prefs.json`, and `nadia ui mascot list|init|validate`.
@@ -86,7 +86,7 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Companion renders smoothly on 4–8 GB hosts at `<= 80 MB` overhead, switches mascot animation states in sync with real chat/search/voice turns, and loads a user-supplied custom mascot pack without modifying core runtime code *(**PASSED**: `+6.14 MB`, 6/6 states, `bench-phase45-fox` hot-loaded live!)*
 
-## Phase 4.6: Repo Cleanup, Daily Skills, Calendar Connector & Golden v2.0 (`PASSED` — See [PHASE4_6_REPORT.md](PHASE4_6_REPORT.md))
+## Phase 4.6: Repo Cleanup, Daily Skills, Calendar Connector & Golden v2.0 (`PASSED` — See [PHASE4_6_REPORT.md](archive/phases/PHASE4_6_REPORT.md))
 
 - [x] Removed unused `src/nadia/extensions/` shims, fixed `2` `F821` bugs + `12` `E501` lines in `benchmarks/` (`ruff check src tests benchmarks` → `0` errors), added bounded stdlib TTL caches (`_geocode_city`, FX rates, dictionary), pre-compiled Hot/Cold keyword regexes, and added `NADIA_STATE_DIR` isolation.
 - [x] Built zero-dep multi-provider Calendar Connector (`src/nadia/tools/calendar_tools.py` + `nadia calendar` CLI): **`local`** (CRUD + conflict detection + free slots + `.ics` import/export), **`ics`** (RFC 5545 `RRULE` + SSRF guard), **`google`** (REST v3 + OAuth refresh), and **`caldav`** (RFC 4791). Remote writes/deletes require `--allow-side-effects`.
@@ -116,13 +116,13 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Discover and safely control at least one local Home Assistant entity (blocked without confirmation/policy flag), manage recipes + shopping lists end-to-end, and keep total UI overhead within the tiered host budget (`4 GB` Lite / `8–16 GB+` Full) *(**PASSED — updated & benchmarked in `v0.7.2`**: live Home Assistant multi-action & categorized widget, ARP `/24` LAN scan, shared `state_io` helper, interactive `setup_wizard` `bench-ctx` hook, cloud SSE streaming + UI quick-model picker, `POST /nadia/ui/budget/receipt` OCR upload, `POST /nadia/ui/connectors/{id}/widget`, and rehauled two-pane Settings & Customize modals with model search/sort/task tooltips).*
 
-## Phase 6: Decentralization, Multi-Model Deployment & Model Forge
+## Phase 6: Decentralization, Multi-Model Deployment & Model Forge (`IMPLEMENTED & UNIT_TESTED` — Hardware Validation Pending)
 
-- [ ] **Multi-Model Deployment on Big Machines (`32 GB / 64 GB+` RAM or multi-GPU/high-VRAM hosts):** deploy and keep multiple local models loaded simultaneously (e.g., a fast everyday/tool model alongside a dedicated coding or reasoning specialist) with per-model memory reservations and automatic task-based routing.
-- [ ] Build `Cascadia`-style OpenVINO peer-pooling coordinator over LAN for clusters of 4-8 GB legacy nodes.
-- [ ] Build optional `Model Forge` CLI pipeline wrapping `ik_llama.cpp --estimate-imatrix` regex mixes and `BitDistiller` / `EfficientQAT` QAT distillation.
+- [x] **Phase 6A — Multi-Model Deployment on Big Machines (`32 GB / 64 GB+` RAM or multi-GPU/high-VRAM hosts):** implemented `ModelPoolManager` (`src/nadia/deploy/pool.py`), zero-LLM `classify_prompt_task` + `multi_model_router.py`, `/nadia/models/pool*` endpoints (`routes_pool.py`), `nadia pool` CLI, `nadia serve --pool`, `#modelPoolCard` UI (`Settings → Models`, hidden on `4–16 GB`), and VRAM/pinned reservations in `nadia-memory`. **Live verified on Snapdragon X Plus (`15.6 GB`)** with 2 concurrent models (`llama-3.2-1b-q4:general` `2,045 ms` boot + `qwen2.5-1.5b-q4:coding` `2,583 ms` boot, `2,366.4 MB` combined RSS, `model="auto"` header routing verified, clean unload).
+- [x] **Phase 6B — `Cascadia` LAN Peer-Pooling (`src/nadia/cluster/`):** implemented explicit opt-in peer registry, `0600` cluster token + constant-time auth + SSRF/link-local blocks, health-scored Mode 1 remote offload coordinator with circuit-breaker local fallback, Mode 2 `--rpc` peer flag forwarding (`nadia serve --rpc-peers`), `/nadia/peer/*` + `/nadia/cluster/*` routes, and `nadia peer serve|token|join|status|remove` CLI. **Live auth (`401`/`200`) + loopback circuit-breaker fallback verified.**
+- [x] **Phase 6C — Optional `Model Forge` CLI Pipeline (`src/nadia/forge/`):** implemented calibration corpus builder & `llama-imatrix` wrapper, validated mixed-bit quantization recipes (`llama-quantize`), external QAT plugin hooks (`BitDistiller` / `EfficientQAT` — zero training deps in core `NADIA`), mandatory repetition-collapse + quality promotion gate (`nadia forge verify --url <url>`), and `nadia forge` CLI. **Real `llama-imatrix.exe` & `llama-quantize.exe` binary discovery + dry-run verified.**
 
-**Validation Gate**: Pool two or more 4-8 GB legacy nodes over LAN for larger models; verify zero collapse on custom QAT-distilled checkpoints.
+**Validation Gate**: Pool two or more physical 4–8 GB legacy nodes over LAN for larger models; verify zero collapse on custom QAT-distilled checkpoints *(pending physical multi-node LAN & forge hardware run).*
 
 ## Phase 7: "Integrate Your Service" — Open Self-Hosted Connector Platform (`PASSED — Released v0.6.0`)
 
@@ -134,8 +134,85 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Connect at least one external self-hosted service (e.g., `sure.am` or OpenAPI/MCP endpoint) purely via manifest/UI, perform a guarded read + confirmed write end-to-end, and confirm zero idle prompt/RAM bloat *(**VERIFIED**: live 3-layer discovery against `sure.am` at `http://192.168.1.48:3002`, mock Sure v1 E2E read/write/delete confirmation + secret scrubbing + Hot/Cold lifecycle tests passing in `tests/test_connectors.py`).*
 
-## Future Platform Milestone: macOS Support
+## Pre-Phase 8: UI `tok/s` Optimization, Small-Model Polish & Repo Cleanup (`PASSED — v0.8.0`)
 
-- [ ] Add Apple Silicon (`arm64`) and Intel macOS hardware probing (`sysctl`, `system_profiler`).
-- [ ] Add Metal / Apple Accelerate backend flags in `IkLlamaAdapter` and `BitNetAdapter`.
-- [ ] Add local macOS verification coverage once Apple Silicon hardware is available (no paid CI runners).
+- [x] **Pause polling while streaming & collapse requests:** skip `pollWidgets()` while `state.busy === true` in `src/nadia/ui/static/app.js`, merge `/nadia/telemetry` fields into `/nadia/ui/widgets` to halve HTTP & `psutil` calls, and add `mtime_ns` caching for `ui_prefs.json` and personal state in `src/nadia/ui/mascots.py` and `src/nadia/tools/personal_tools.py`.
+- [x] **Low-bandwidth mascot rendering:** skip hidden mirror canvases (`offsetParent === null`) and replace the permanent 60 Hz `requestAnimationFrame` loop in `src/nadia/ui/static/mascot.js` with paced `setTimeout` (`3–4 FPS`, speeding up to `80 ms` only during active audio lip-sync) so browser repaints do not steal unified LPDDR bandwidth from `llama-server`.
+- [x] **`rAF`-coalesced streaming DOM:** batch incoming SSE token deltas and `scrollTop` updates inside `requestAnimationFrame` in `app.js` instead of forcing a synchronous layout reflow on every token.
+- [x] **Zero-copy SSE byte passthrough:** switch `src/nadia/server/chat_proxy.py` to raw byte chunk forwarding (`aiter_bytes()`) once non-`<tool_call` output begins, bypass `<tool_call>` interception when a tool already ran deterministically or a lightweight intent check detects pure chat/Q&A, and retry once in plain text if a small model emits an empty/malformed `<tool_call>`.
+- [x] **Invariant static system prompt prefix:** keep `build_nadia_prompt_parts()` in `src/nadia/tools/assistant_prompt.py` invariant across turns in a session and move dynamic COLD tool hints / recipe rules right before the last user message so `llama-server` preserves its KV prefix cache across turns (`-62.4%` Turn-2 TTFT on `llama-3.2-1b-q4`, `-41.6%` on `gemma-4-e2b`).
+- [x] **Small-model & streaming edge fixes:** set `supports_thinking_toggle: true` on `deepseek-r1-1.5b-q4` (`0/5 → 5/5` QA alongside `qwen2.5-1.5b-q4` `0/5 → 5/5` QA under `q8_0` KV), and moved `stream_qnn_prompt()` into a single dedicated worker thread with queue + cancellation + clean SSE error chunks (`qwen2.5-1.5b-qnn` restored at `64.73 / 62.51 / 62.41 tok/s`, `4/5` QA).
+- [x] **Repository cleanup & modularization:** archived `7` phase reports (`docs/archive/phases/`), `6` resolved reviews (`docs/archive/reviews/`), `26` superseded JSONs (`docs/benchmarks/results/archive/`), and `18` one-off milestone runners (`benchmarks/archive/`); extracted `src/nadia/server/routes_ui_household.py` and `src/nadia/ui/static/ui_weather.js`; aligned versions across all 7 repos (`v0.8.0` / `v0.4.0` / `v0.5.0`).
+
+**Validation Gate**: Re-measure UI vs. Headless `tok/s` and multi-turn TTFT on `llama-3.2-1b-q4`, `gemma-4-e2b`, and `gemma-4-e4b`; verify `0` lint errors and `100%` passing tests across all 7 repos *(**PASSED — v0.8.0**: `14/14` models OK, `66/70` (`94.3%`) live QA, Full UI **`+7.4%` to `+176.1%`** faster vs. `v0.7.2`, **`207/207`** tests passing, **`0`** lint errors. See [v080_all_models.md](benchmarks/v080_all_models.md)).*
+
+## Phase 8: Zero-Bloat Local Document RAG & Native Vision Chat (`--mmproj`) (`PLANNED`)
+
+- [ ] **Stdlib `sqlite3` FTS5 + BM25 local document index:** drag-and-drop PDFs, Markdown, TXT, or CSVs (or watch an opt-in local folder) with exact file/page citations and **`0` permanent embedding-model RAM**. Automatically invoke the transient `nadia-vision` OCR worker on demand for scanned PDFs/images.
+- [ ] **Native local multimodal chat (`--mmproj`):** paste or drop screenshots, error dialogs, receipts, or photos directly into the Companion UI using `llama-server --mmproj` for supported catalog VLMs (e.g., `gemma-4-e2b`, `gemma-4-e4b`, `qwen-vl`).
+
+**Validation Gate**: Query a multi-document local PDF/Markdown folder with accurate page citations and zero resident vector-DB RAM; analyze an image in chat via `--mmproj` within the host RAM budget.
+
+## Phase 9: First-Class MCP (Model Context Protocol) Client & Server (`PLANNED`)
+
+- [ ] **N.A.D.I.A. as MCP Client:** register external community MCP servers (Obsidian, GitHub, Postgres, Filesystem, Notion) as **COLD lazy-loaded tools**, automatically inheriting Hot/Cold prompt savings, `[CONFIRMATION REQUIRED]` write guardrails, and `tool_audit.jsonl`.
+- [ ] **N.A.D.I.A. as MCP Server (`nadia mcp serve`):** expose N.A.D.I.A.'s local hardware-routed LLM, optical recall, Home Assistant controls, and household tools to external AI IDEs and agents (VS Code, Cursor, Claude Desktop, Antigravity).
+
+**Validation Gate**: Connect at least one external MCP server end-to-end with zero idle prompt bloat and verified write gating; call a N.A.D.I.A. tool from an external MCP client via `nadia mcp serve`.
+
+## Phase 10: Always-Available Companion & Independent Persona Agents (`PLANNED`)
+
+- [ ] **Independent Persona Agents (`~/.nadia/agents/<id>.json`):** lightweight `~1–2 KB` declarative manifests sharing a single resident `llama-server` on `4–16 GB` hosts (or optionally targeting Phase 6A slots on `>= 32 GB`). Each agent defines its own name, mascot/theme/accessory, dedicated TTS voice (reusing zero-extra-RAM Kokoro/Piper presets), invariant prefix-cached system prompt, isolated conversation history & `nadia-vision` optical memory namespace (`agent:<id>`), least-privilege `allowed_tools` / `allowed_connectors` & `allow_writes` ceiling, optional per-agent `NKV3` KV snapshot, and bounded `@mention` handoffs (`max_hops=1`, audited).
+- [ ] **LLM Chat-Driven Agent Creation Skill:** COLD tool (`create_agent_persona` / `manage_agent_persona`) plus workspace skill `.agents/skills/nadia-persona-agents/SKILL.md` so users can ask N.A.D.I.A. directly in chat to design, configure, validate, and create/edit persona agents (requiring confirmation before saving or granting write permissions).
+- [ ] **Dedicated `Agents` UI Tab & Left-Rail Switcher:** add a dedicated **`Agents`** navigation tab in the workspace (plus quick switcher in the left rail) to browse, switch, create, edit, clone, preview mascot/voice, inspect least-privilege tool scopes, and enable/disable or delete persona agents.
+- [ ] **Proactive Local Schedules (`nadia schedule`):** lightweight stdlib `asyncio` scheduler enabling individual persona agents to run recurring local routines (e.g., 7:30 AM morning briefing, 10 PM Home Assistant open-door/lights check, weekly budget summary) strictly within their tool allowlists and `tool_audit.jsonl`.
+- [ ] **Installable Mobile LAN PWA, Desktop Tray/Hotkey & Opt-In Chat Bridges:** offline-capable `manifest.json` mobile chat/voice layout over LAN/Tailscale reusing `src/nadia/server/auth.py` Bearer/cookie auth; optional lightweight system tray + global hotkey (`Ctrl+Space`) Quick Ask popup (avoiding full browser RAM trees on `4–8 GB` hosts); opt-in Telegram/Matrix bot bridges.
+
+**Validation Gate**: Create a scoped persona agent purely through chat using `create_agent_persona`, manage/switch it in the new `Agents` UI tab with isolated history/voice/mascot, verify least-privilege tool blocking and `max_hops=1` `@mention` handoff, and run a scheduled routine with zero extra resident LLM memory on `4–16 GB` hosts.
+
+## Phase 11: Guided Self-Hosted Docker Service Launcher, Monitor & Safe Network Exposure Assistant (`PLANNED`)
+
+- [ ] **Curated Lightweight Docker Service Catalog (`src/nadia/docker_ops/`):** guided discovery and deployment blueprints for common self-hosted services (Sure, Mealie, Home Assistant, Paperless-ngx, Firefly III, Jellyfin, Pi-hole, Nextcloud, n8n, Vaultwarden, or custom Compose stacks) paired with `nadia-profiler` RAM/disk pre-checks so `4–8 GB` hosts are warned before OOM-prone deployments.
+- [ ] **Plain-English Service Explainer & Interactive Setup Coach:** N.A.D.I.A. explains *what each service does*, its estimated RAM/disk footprint, ports, volumes, and environment variables, and walks users step-by-step whenever manual user help is required (initial admin account creation, API key generation, secrets setup, or first-run onboarding).
+- [ ] **Guardrailed Container Setup & Lifecycle (`nadia docker` CLI + COLD LLM tools):** Docker daemon/Compose pre-flight check, safe Compose file generation under `~/.nadia/stacks/<service>/docker-compose.yml` (pinned image tags, explicit `--memory` caps, loopback `127.0.0.1` port bindings by default, no `--privileged` or host-root mounts), and explicit `[CONFIRMATION REQUIRED]` approval + `tool_audit.jsonl` logging before `up`/`down`/`restart`/`rm`. Include `.agents/skills/nadia-docker-services/SKILL.md`.
+- [ ] **Safe Network Exposure Advisor:** built-in guidance explaining how to safely expose services on the local LAN vs. remotely (loopback-only vs. LAN IP + firewall vs. HTTPS reverse proxy such as Caddy/Traefik vs. zero-port-forward VPN tunnels such as Tailscale/WireGuard), with clear warnings against exposing unencrypted HTTP admin panels directly to the public internet.
+- [ ] **Lightweight Docker Service Monitor (Dashboard Widget + Compact Drawer/Tab):** low-overhead monitor (`GET /nadia/ui/docker/containers`, polling paused while `state.busy`) showing running/stopped containers, CPU/RAM usage, bound ports, health badges, quick `Start`/`Stop`/`Restart`/`Logs` actions, and a one-click **"Connect to N.A.D.I.A."** handoff into Phase 7's `discover_and_draft_connector`.
+
+**Validation Gate**: Draft and deploy at least one lightweight service stack from chat/CLI with loopback default, RAM cap, and confirmation gate; inspect live container status/stats in the UI monitor; verify clear user guidance on manual setup and safe LAN/Tailscale exposure; and hand off directly to Phase 7 connector discovery.
+
+## Phase 12: Hands-Free Wake Word ("Hey Mochi") & Barge-In Voice Mode (`PLANNED`)
+
+- [ ] **Optional ultra-lightweight ONNX wake-word listener (`~10–15 MB` RAM, `< 2%` CPU, e.g., `openWakeWord`):** feeds directly into N.A.D.I.A.'s Silero VAD → Moonshine/Parakeet STT → LLM → Piper/Kokoro TTS pipeline (`759.5 ms` Gate 6B).
+- [ ] **Live barge-in:** immediately cancels TTS playback and transitions mascot state back to `listening` when the user starts speaking.
+
+**Validation Gate**: Trigger hands-free voice turns offline with low false-positive rate, working barge-in interruption, and `<= 20 MB` additional idle RAM.
+
+## Phase 13: Household Multi-User Profiles, Outbound PII Redactor & Encrypted Backup/Restore (`PLANNED`)
+
+- [ ] **Household member profiles & role boundaries:** separate private chats, notes, personal calendars, and persona agents per family member (Admin / Member / Kid-safe tool allowlists) while sharing household-wide stores (Recipes, Shopping List, Home Assistant, Shared Calendar).
+- [ ] **Zero-ML outbound PII & secret redactor:** fast local pattern scrubber stripping emails, phone numbers, API keys, local IPs, and custom user keywords *before* queries leave the host to `web_search` or opt-in `cloud:` models, with a UI badge reporting what was redacted.
+- [ ] **One-file encrypted backup & restore (`nadia backup export|restore`):** portable encrypted archive covering agents, mascots, recipes, connectors, optical index, and UI preferences for laptop migrations or NAS/Syncthing backups.
+
+**Validation Gate**: Isolate two household profiles cleanly, verify secret/PII redaction on outbound calls, and complete a full encrypted export → restore round-trip.
+
+## Phase 14: Edge Appliance Mode — `NKV3` Idle Hibernate, Battery/Thermal Governor & Packaging (`PLANNED`)
+
+- [ ] **Idle auto-hibernate with `NKV3` KV restore:** serialize active session KV state via `NKV3 zstd` and stop `llama-server` after `N` minutes of inactivity (or via a one-click **"Free RAM"** UI button), dropping N.A.D.I.A. RAM to **`~50–70 MB`**, then transparently reload and restore context on the next message.
+- [ ] **Battery & thermal governor:** use `nadia-profiler` AC/battery and thermal sensors to throttle CPU threads (`-t`), defer non-urgent background agent schedules, or downshift to a smaller `1B–2B` model on battery or above a thermal ceiling (`> 80 °C`).
+- [ ] **`nadia doctor`, OS service installer & distribution bundles:** one-command self-diagnostics & repair hints (`venv`, backends, QNN DLLs, swap/RAM, port conflicts, stale `.tmp` files, connectors), auto-start service setup (`systemd` / Windows startup / `launchd`), slim **Docker Compose** + `uv tool`/`pipx` install paths, and air-gapped offline bundle export (`nadia bundle export`).
+
+**Validation Gate**: Hibernate an active session to `~50–70 MB` RSS and restore context transparently on the next message; pass `nadia doctor` on Linux and Windows.
+
+## Phase 15: Developer FIM Bridge, Declarative `.nadia-pack` Ecosystem & Local A/B Eval Lab (`PLANNED`)
+
+- [ ] **Local IDE autocomplete (FIM `/v1/completions`):** ready-made presets for VS Code / Continue.dev / Zed backed by `ngram-mod` speculation, hardware-aware model selection, and Phase 6A auto-routing.
+- [ ] **Declarative `.nadia-pack` sharing (`nadia pack export|install`):** bundle Mascot + Theme + Persona Agent + Connector Blueprint + Safe Formula/Template Tools into a single schema-validated pack (**zero arbitrary Python execution on import**).
+- [ ] **Local A/B Eval Lab (`nadia eval`):** side-by-side comparison of two local models, quantizations, or persona prompts on the user's own hardware (`tok/s`, TTFT, peak RSS, and custom checks).
+
+**Validation Gate**: Serve local FIM completions to an IDE client, import/export a validated `.nadia-pack` with zero code execution, and run a reproducible 2-model A/B eval report.
+
+## Future Platform Milestone: macOS Support (`LAYER SUPPORT IMPLEMENTED & UNIT_TESTED` — Hardware Verification Pending)
+
+- [x] Add Apple Silicon (`arm64`) and Intel macOS hardware probing parsers (`parse_macos_sysctl`, `parse_macos_system_profiler_gpu`, `APPLE_METAL`/`APPLE_ANE`, unified-memory tuning skip) in `nadia-profiler`.
+- [x] Add Metal (`-DGGML_METAL=ON`, `apple_metal_unified` `-ngl 99` auto-dispatch, macOS prebuilt asset selection) and Apple Accelerate (`GGML_ACCELERATE=1`) flags in `nadia-router` and `nadia-compute`, plus graceful optional `apple_vision` OCR hook in `nadia-vision`.
+- [ ] Run physical Apple Silicon verification coverage once macOS hardware is available (no paid CI runners).

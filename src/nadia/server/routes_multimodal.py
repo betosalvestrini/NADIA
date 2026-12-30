@@ -235,19 +235,34 @@ def register_multimodal_routes(
             raise HTTPException(status_code=400, detail="Provide non-empty 'text'.")
         out_path = Path(str(body.get("output_path") or (nadia_home / "voice_out.wav")))
         tts_choice = str(body.get("tts") or "auto")
+        voice_choice = str(body.get("voice") or "auto")
+        gender_choice = str(body.get("gender") or "female")
+        speed_choice = max(0.75, min(1.35, float(body.get("speed") or 1.0)))
         mgr = VoiceSidecarManager()
-        tts_dir = mgr.resolve_tts_dir(tts_choice)
+        from nadia_voice import resolve_voice_target
+
+        target = resolve_voice_target(
+            mgr, "16gb", voice_id=voice_choice, gender=gender_choice, tts_choice=tts_choice
+        )
+        tts_dir = target["tts_dir"]
         if tts_dir is None:
             raise HTTPException(
                 status_code=503, detail="Voice TTS sidecar missing. Run 'nadia voice setup'."
             )
-        tts = SherpaOnnxTts(model_dir=tts_dir)
+        tts = SherpaOnnxTts(
+            model_dir=tts_dir,
+            voice=str(target["voice"]),
+            speaker_id=int(target["speaker_id"]),
+            speed=speed_choice,
+        )
         path, synth_ms, audio_s, rtf = await anyio.to_thread.run_sync(
             tts.synthesize_with_metrics, text, out_path
         )
         return {
             "status": "ok",
             "engine": tts.engine,
+            "voice": str(target["voice"]),
+            "gender": str(target["gender"]),
             "output_path": str(path),
             "synth_ms": synth_ms,
             "audio_s": audio_s,

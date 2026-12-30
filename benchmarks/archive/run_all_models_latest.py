@@ -33,6 +33,7 @@ from benchmarks.run_phase3 import (  # noqa: E402
     proc_rss_bytes,
     wait_http,
 )
+
 from nadia.bench.quality import run_quality_suite  # noqa: E402
 
 OUT_JSON = (

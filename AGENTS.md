@@ -63,6 +63,10 @@ nadia connectors test sure
 nadia connectors enable sure
 nadia connectors discover-lan
 nadia bench-ctx gemma-4-e2b
+nadia voice voices
+nadia pool status
+nadia peer status
+nadia forge recipes
 ```
 
 ## Critical Engineering Invariants & Pitfalls
@@ -84,15 +88,15 @@ nadia bench-ctx gemma-4-e2b
 13. **ZERO GitHub Actions Workflows**: Never add `.github/workflows/*.yml` files in any repo (CI costs real money).
 14. **PowerShell 5.1**: Avoid `&&` and `||`; chain commands with `;` and check `$LASTEXITCODE`.
 15. **Platform Scope**: Linux and Windows are supported first; keep macOS clearly marked as a planned milestone.
-16. **Release Benchmark Rule**: On **every new release**, run `python benchmarks/run_v05_tiered_ui_context.py --release <ver> --out docs/benchmarks/results/snapdragon_x_plus_<ver>_all_models.json` and update Section 4 of `project_overview.md`, `README.md`, and `docs/BENCHMARKS.md` with the fresh measured numbers.
+16. **Release Benchmark Rule**: On **every new release**, run `python benchmarks/run_v05_tiered_ui_context.py --release <ver> --out docs/benchmarks/results/snapdragon_x_plus_<ver>_all_models.json` and update `README.md`, `docs/BENCHMARKS.md`, and `docs/benchmarks/results/` with the fresh measured numbers.
 
 ## Repository Docs & Skills
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Reproducible real-world benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
 - [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md) — Deep dive into where all N.A.D.I.A. speed and memory gains come from (and honest trade-offs)
 - [docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md) — 20-case Golden Assistant Dataset & Hot/Cold tool calling (`81.5%` smaller prompt, `7` models `20/20`!)
-- [docs/ROADMAP.md](docs/ROADMAP.md) — Phased roadmap including the **Animated Customizable Mascot** and **Multi-Model Deployment**
-- [docs/NEXT_PHASES_PLAN.md](docs/NEXT_PHASES_PLAN.md) — Detailed implementation blueprint for Phase 6A (Multi-Model Pool), 6B (LAN Peer-Pooling), 6C (Model Forge), open gates & macOS
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Phased roadmap covering Phases 1–7, Pre-Phase 8 polish, Phases 8–15 (incl. Independent Persona Agents & Guided Docker Services), and macOS
+- [docs/NEXT_PHASES_PLAN.md](docs/NEXT_PHASES_PLAN.md) — Detailed engineering blueprint for Phases 6A/6B/6C, Pre-Phase 8 UI `tok/s` & cleanup, Phases 8–15 (Persona Agents + creation skill + Agents tab, Guided Docker Launcher + Monitor + Exposure Advisor), open gates & macOS
 - [docs/reviews/README.md](docs/reviews/README.md) — External architecture & code review tracker
 - Workspace skills under `.agents/skills/`:
   - `nadia-deploy-and-run` — Probe, select model/backend, install, run/serve with optional web search
@@ -106,7 +110,7 @@ nadia bench-ctx gemma-4-e2b
   - `nadia-integrate-your-service` — 3-layer endpoint discovery & least-privilege self-hosted connector creation (`sure.am`, Firefly III, Mealie, n8n, OpenAPI)
   - `nadia-smart-home-and-household` — Home Assistant guardrails, LAN discovery, Recipes Hub, Budgeting, opt-in Cloud APIs & `nadia bench-ctx`
 
-## Household Workspace UI Endpoints (`v0.7.2`)
+## Household Workspace UI Endpoints (`v0.8.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal with live mascot stage & color swatches)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
 - `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + categorized Home Assistant (`summarize_ha_entities`) & generic read-only `connector_widgets`

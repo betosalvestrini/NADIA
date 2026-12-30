@@ -4,16 +4,36 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+import time
+import uuid
 from pathlib import Path
 from typing import Any
 
+_PATH_LOCKS_GUARD = threading.Lock()
+_PATH_LOCKS: dict[Path, threading.RLock] = {}
+
+
+def _lock_for(path: Path) -> threading.RLock:
+    """Return a re-entrant lock scoped to a resolved file path."""
+    key = path.resolve()
+    with _PATH_LOCKS_GUARD:
+        lock = _PATH_LOCKS.get(key)
+        if lock is None:
+            lock = threading.RLock()
+            _PATH_LOCKS[key] = lock
+        return lock
+
 
 def resolve_state_dir(override: Path | None = None) -> Path:
-    """Return the active N.A.D.I.A. state directory (respects NADIA_STATE_DIR)."""
+    """Return the active N.A.D.I.A. state directory (NADIA_STATE_DIR -> NADIA_HOME -> ~/.nadia)."""
     if override is not None:
         return override
     env = os.environ.get("NADIA_STATE_DIR", "").strip()
-    return Path(env) if env else (Path.home() / ".nadia")
+    if env:
+        return Path(env)
+    home_env = os.environ.get("NADIA_HOME", "").strip()
+    return Path(home_env) if home_env else (Path.home() / ".nadia")
 
 
 def read_json_file(path: Path, default: Any) -> Any:
@@ -27,16 +47,31 @@ def read_json_file(path: Path, default: Any) -> Any:
 
 
 def atomic_write_json(path: Path, data: Any, *, chmod_0600: bool = False) -> None:
-    """Atomically write JSON with optional restrictive 0600 permissions for secrets."""
+    """Concurrency-safe atomic JSON write with optional 0600 permissions for secrets."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    if chmod_0600:
+    with _lock_for(path):
+        tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
         try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-    os.replace(tmp, path)
+            tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+            if chmod_0600 and os.name == "posix":
+                try:
+                    os.chmod(tmp, 0o600)
+                except OSError:
+                    pass
+            for attempt in range(6):
+                try:
+                    os.replace(tmp, path)
+                    break
+                except PermissionError:
+                    if attempt == 5:
+                        raise
+                    time.sleep(0.015 * (attempt + 1))
+        finally:
+            if tmp.exists():
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
 
 
 def scrub_secret(text: str, secret: str) -> str:

@@ -22,7 +22,8 @@ N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://12
 - **Categorized Multi-Action Home Assistant Control & Widget:** Separates entities into **Lights**, **TV / Media**, **Switches**, **Climate**, **Covers & Locks**, and **Sensors**; supports multi-action commands with pronoun resolution (`"turn it off and turn on the living room light"`), bulk `"all"` control (`"turn on all the lights in living room"`), ambiguity clarification prompts, LLM-assisted fuzzy matching, ARP-aware full `/24` LAN discovery, and a `2×` Home Assistant widget with quick toggles and an expandable categorized modal (`POST /nadia/ui/ha/action`).
 - **Smart Dense Widget Grid:** Compact `1×` metric cards (`Model`, `RAM`, `CPU`, `Location`) pair cleanly side-by-side with zero clipping; rich `2×` cards (`Weather` 5-day pixel-art forecast, `Next Events`, `Tasks`, `Home Assistant`) expand taller for extra detail; drag any card to reorder or leave **Auto-Sort Grid** ON for zero blank spaces.
 - **Auto-Optimal Context Sizing (up to `1M`) + `nadia-vision` Auto-Compact:** Automatically computes the safest context window & KV quant (`4K` → `128K` → `1M` on capable hosts) per host RAM + model `max_context`, and compacts older chat turns into tiny PNGs at `82%`.
-- **Voice Mic Silence Auto-Send:** Click the mic button beside Send — stops & sends automatically after configurable silence (`5s` default).
+- **Voice Mic Silence Auto-Send & Lightweight Multi-Voice (Female/Male):** Click the mic button beside Send — stops & sends automatically after configurable silence (`5s` default). Switch instantly between **12 built-in Kokoro voices (`0` extra RAM)** and **8 on-demand lightweight Piper voices** (`nadia voice voices` or *Customize → Voice*).
+- **Non-Loopback LAN Auth & Phase 6 Power Features (Zero Overhead on `4–16 GB`):** Automatic Bearer token auth on non-loopback `--host` binds, **Multi-Model Pool** (`nadia serve --pool`, `nadia pool`), **Cascadia LAN Peer-Pooling** (`nadia peer serve|join|status`, `--rpc-peers`), **Model Forge CLI** (`nadia forge recipes|imatrix|quantize|verify`), and **Apple Silicon / Metal** layer support — see [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md).
 
 ### UI Screenshots (`Full` vs. `Lite`)
 
@@ -79,7 +80,7 @@ Every mascot ships as a crisp `28×28` animated sprite with **6 reactive states*
 
 ## Modular Six-Layer Repository Architecture
 
-Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHITECTURE_REVIEW.md), each N.A.D.I.A. layer is maintained as an independent Python package orchestrated by this repository in **embedded mode** by default (zero extra daemon overhead on 4-8 GB machines):
+Following the [Service-Oriented Architecture Review](docs/archive/reviews/SERVICE_ARCHITECTURE_REVIEW.md), each N.A.D.I.A. layer is maintained as an independent Python package orchestrated by this repository in **embedded mode** by default (zero extra daemon overhead on 4-8 GB machines):
 
 | Layer / Service | Repository | Responsibility |
 | :--- | :--- | :--- |
@@ -119,13 +120,13 @@ Following the [Service-Oriented Architecture Review](docs/reviews/SERVICE_ARCHIT
 - **[docs/SETUP.md](docs/SETUP.md)** — Complete setup guide (orchestrator, standalone layers, CPU/OpenCL/Hexagon NPU runtimes, live web search, troubleshooting)
 - **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** — Reproducible head-to-head benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
 - **[docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md)** — Deep dive into where all N.A.D.I.A. speed and memory gains come from (and honest trade-offs)
-- **[docs/PHASE1_REPORT.md](docs/PHASE1_REPORT.md)** — Phase 1 progress report, multi-tool comparison, and pre-Phase-2 improvement plan
-- **[docs/PHASE1_5_REPORT.md](docs/PHASE1_5_REPORT.md)** — Phase 1.5 closure report (controlled 5-run suite, live gateway reliability, open physical 4 GB gate)
-- **[docs/PHASE2_REPORT.md](docs/PHASE2_REPORT.md)** — Phase 2 comparative report (`50.79 tok/s` code, **`7.28×` real KV compression**, `BitNet` `59.0 tok/s`)
-- **[docs/PHASE3_REPORT.md](docs/PHASE3_REPORT.md)** — Phase 3 MoE report (**`Qwen3-30B-A3B` `31.99 tok/s`**, `OLMoE-1B-7B` `89.97 tok/s`, live `/nadia/moe-telemetry`)
-- **[docs/PHASE4_REPORT.md](docs/PHASE4_REPORT.md)** — Phase 4 multimodal report (**Gate 5 `PASS`: `10/10` OCR + `KYOTO-42`**, tiered `Parakeet TDT 0.6B v3` + zero-OOV `kokoro-onnx` voice, guardrailed assistant tools)
-- **[docs/PHASE4_5_REPORT.md](docs/PHASE4_5_REPORT.md)** — Phase 4.5 **Interactive Companion UI** (**`PASSED`: `+6.14 MB` UI overhead**, `42.86 KB` offline animated Shiba Inu UI, custom mascot packs, browser voice)
-- **[docs/PHASE4_6_REPORT.md](docs/PHASE4_6_REPORT.md)** — Phase 4.6 **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`30/30` on `gemma-4-e2b` & `qwen3-30b-a3b-q2`, `4` HOT + `27` COLD tools)
+- **[docs/archive/phases/PHASE1_REPORT.md](docs/archive/phases/PHASE1_REPORT.md)** — Phase 1 progress report, multi-tool comparison, and pre-Phase-2 improvement plan
+- **[docs/archive/phases/PHASE1_5_REPORT.md](docs/archive/phases/PHASE1_5_REPORT.md)** — Phase 1.5 closure report (controlled 5-run suite, live gateway reliability, open physical 4 GB gate)
+- **[docs/archive/phases/PHASE2_REPORT.md](docs/archive/phases/PHASE2_REPORT.md)** — Phase 2 comparative report (`50.79 tok/s` code, **`7.28×` real KV compression**, `BitNet` `59.0 tok/s`)
+- **[docs/archive/phases/PHASE3_REPORT.md](docs/archive/phases/PHASE3_REPORT.md)** — Phase 3 MoE report (**`Qwen3-30B-A3B` `31.99 tok/s`**, `OLMoE-1B-7B` `89.97 tok/s`, live `/nadia/moe-telemetry`)
+- **[docs/archive/phases/PHASE4_REPORT.md](docs/archive/phases/PHASE4_REPORT.md)** — Phase 4 multimodal report (**Gate 5 `PASS`: `10/10` OCR + `KYOTO-42`**, tiered `Parakeet TDT 0.6B v3` + zero-OOV `kokoro-onnx` voice, guardrailed assistant tools)
+- **[docs/archive/phases/PHASE4_5_REPORT.md](docs/archive/phases/PHASE4_5_REPORT.md)** — Phase 4.5 **Interactive Companion UI** (**`PASSED`: `+6.14 MB` UI overhead**, `42.86 KB` offline animated Shiba Inu UI, custom mascot packs, browser voice)
+- **[docs/archive/phases/PHASE4_6_REPORT.md](docs/archive/phases/PHASE4_6_REPORT.md)** — Phase 4.6 **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`30/30` on `gemma-4-e2b` & `qwen3-30b-a3b-q2`, `4` HOT + `27` COLD tools)
 - **[docs/benchmarks/v05_tiered_ui_and_context.md](docs/benchmarks/v05_tiered_ui_and_context.md)** — **`v0.5.0` Auto-Optimal Context Sizing & 11-Model Tiered UI / Tools Benchmark** (`0` OOMs, `7/10` `5/5` QA, `-3.2 to +3.5 MB` Full vs Lite RSS Δ)
 - **[docs/benchmarks/QUALITY.md](docs/benchmarks/QUALITY.md)** — Latest **12-model quality + guardrailed tool-use sweep** (`1B → 30.5B`) & Ollama/raw `llama.cpp` comparison
 - **[docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md)** — **Golden Assistant Dataset & Hot/Cold Tool Calling** (**`81.5%–90.0%` smaller tool prompt**, `0` safety breaches)
@@ -223,28 +224,28 @@ nadia bench gemma-4-e2b --url http://127.0.0.1:8080 --duration-min 1
 nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 ```
 
-## Measured Benchmarks (`v0.7.2` — 14-Model Release Sweep + `v0.7.1` Ollama `0.40.26` & Raw `llama.cpp` Reference)
+## Measured Benchmarks (`v0.8.0` — 14-Model Release Sweep + Ollama `0.40.26` Ref)
 
-Fresh **`v0.7.2`** measurements with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 131K`)** across **Headless**, **Lite UI + Tools**, and **Full UI + Tools** ([`v0.7.2` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v072_all_models.json)), shown alongside the **`v0.7.1` reference** **Raw `llama.cpp`** and **Ollama `0.40.26` (`4K` default)** baselines ([docs/benchmarks/v071_all_models.md](docs/benchmarks/v071_all_models.md), [`v0.7.1` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v071_full_comparison.json)) and [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md).
+Fresh **`v0.8.0`** measurements with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 128K`)** using order-balanced `ABC / CBA / BAC` interleaved rounds across **Headless**, **Lite UI + Tools**, and **Full UI + Tools** ([docs/benchmarks/v080_all_models.md](docs/benchmarks/v080_all_models.md), [`v0.8.0` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v080_all_models.json), [fix recheck JSON](docs/benchmarks/results/snapdragon_x_plus_v080_fix_recheck.json)), alongside **Ollama `0.40.26` (`4K` default)** ref ([`v0.8.0` comparison JSON](docs/benchmarks/results/snapdragon_x_plus_v080_full_comparison.json)) and [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md).
 
-| Model | Auto Ctx / KV | Raw `llama.cpp` *(v0.7.1 ref)* | Ollama `0.40.26` *(v0.7.1 ref)* | Headless *(v0.7.2)* | Lite UI *(v0.7.2)* | Full UI *(v0.7.2)* | vs. Ollama | vs. Raw | Live QA |
+| Model | Auto Ctx / KV | Raw `llama.cpp` | Ollama `0.40.26` *(ref)* | Headless | Lite UI | Full UI | vs. Ollama *(H)* | vs. Raw *(H)* | Live QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `24.00` | `37.10` | **`50.17`** | **`45.53`** | **`44.72`** | **`+35.2%`** | **`+109.0%`** | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.40` | `29.06` | **`41.25`** | **`35.00`** | **`31.80`** | **`+41.9%`** | **`+112.6%`** | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.18` | `59.92` | **`88.66`** | **`58.79`** | **`52.34`** | **`+48.0%`** | **`+152.0%`** | **`5/5`** |
-| **`llama-3.2-3b-q4`** | `131K / q4_0` | `14.57` | `25.26` | **`33.78`** | **`24.08`** | **`25.59`** | **`+33.7%`** | **`+131.8%`** | **`5/5`** |
-| **`qwen3-4b-q4`** | `32K / q4_0` | `11.07` | `19.81` | **`28.20`** | **`20.70`** | **`20.88`** | **`+42.4%`** | **`+154.7%`** | **`5/5`** |
-| **`gemma-3-4b-q4`** | `64K / q4_0` | `8.49` | `20.51` | **`27.70`** | **`22.62`** | **`21.57`** | **`+35.1%`** | **`+226.3%`** | **`5/5`** |
-| **`gemma-4-e4b`** | `8K / q4_0` | `8.82` | `15.48` | **`24.02`** | **`19.53`** | **`20.55`** | **`+55.2%`** | **`+172.3%`** | **`5/5`** |
-| **`qwen3-8b-q4`** | `8K / q4_0` | `5.83` | `11.50` | **`16.57`** | **`13.18`** | **`13.11`** | **`+44.1%`** | **`+184.2%`** | **`5/5`** |
-| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `6.58` | *disk skip* | `6.58`* | `6.46`* | **`12.76`** | — | `+0.0% / +93.9%` | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.40` | *disk skip* | `6.17`* | `5.80`* | **`10.62`** | — | `-16.6% / +43.5%` | `4/5` |
-| `llama-3.2-1b-q4` | `131K / q4_0` | `30.63` | `61.11` | **`83.11`** | **`65.25`** | **`62.75`** | **`+36.0%`** | **`+171.3%`** | `4/5` |
-| `deepseek-r1-1.5b-q4` | `131K / q4_0` | `26.91` | `49.54` | **`65.27`** | **`52.52`** | **`54.00`** | **`+31.8%`** | **`+142.5%`** | `0/5`† |
-| `qwen2.5-1.5b-q4` | `32K / q4_0` | `26.41` | `49.39` | **`63.53`** | **`56.89`** | **`56.22`** | **`+28.6%`** | **`+140.6%`** | `0/5`† |
-| `qwen2.5-1.5b-qnn` *(NPU)* | `4K / q8_0` | — | — | *chunked err* | — | — | — | — | — |
+| **`llama-3.2-1b-q4`**\* | `128K / q4_0` | `31.43` | `54.03` | **`91.18`** | **`80.09`** | **`81.79`** | **`+68.8%`** | **`+190.1%`** | `4/5` |
+| **`qwen2.5-1.5b-q4`** | `32K / q8_0` | `26.90` | `42.90` | **`67.41`** | **`59.78`** | **`62.28`** | **`+57.1%`** | **`+150.6%`** | **`5/5`** |
+| **`deepseek-r1-1.5b-q4`** | `128K / q8_0` | `27.31` | `49.65` | **`69.22`** | **`61.95`** | **`60.31`** | **`+39.4%`** | **`+153.5%`** | **`5/5`** |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | — | **`64.73`** | **`62.51`** | **`62.41`** | — | — | `4/5` |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.31` | `37.25` | **`50.42`** | **`48.69`** | **`48.04`** | **`+35.4%`** | **`+116.3%`** | **`5/5`** |
+| **`llama-3.2-3b-q4`** | `128K / q4_0` | `13.60` | `25.52` | **`37.04`** | **`30.07`** | **`30.76`** | **`+45.1%`** | **`+172.4%`** | **`5/5`** |
+| **`gemma-3-4b-q4`** | `64K / q4_0` | `8.52` | `20.47` | **`29.21`** | **`25.20`** | **`25.17`** | **`+42.7%`** | **`+242.8%`** | `4/5` |
+| **`qwen3-4b-q4`** | `32K / q4_0` | `11.30` | `20.34` | **`29.52`** | **`24.94`** | **`24.98`** | **`+45.1%`** | **`+161.2%`** | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.47` | `28.70` | **`45.69`** | **`42.53`** | **`43.31`** | **`+59.2%`** | **`+134.7%`** | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.20` | `56.73` | **`83.23`** | **`65.01`** | **`67.43`** | **`+46.7%`** | **`+136.4%`** | **`5/5`** |
+| **`gemma-4-e4b`** | `8K / q4_0` | `8.45` | `15.46` | **`25.69`** | **`23.05`** | **`23.15`** | **`+66.2%`** | **`+204.0%`** | **`5/5`** |
+| **`qwen3-8b-q4`** | `8K / q4_0` | `5.50` | `11.36` | **`17.83`** | **`15.19`** | **`16.01`** | **`+57.0%`** | **`+224.2%`** | `4/5` |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `4.80` | `13.46` | **`20.51`** | **`17.80`** | **`18.48`** | **`+52.4%`** | **`+327.3%`** | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)*\* | `4K / q4_0` | `6.37` | `16.54` | **`31.71`** | **`28.49`** | **`29.32`** | **`+91.7%`** | **`+397.8%`** | **`5/5`** |
 
-*\*On the `10–12 GiB` MoEs, `headless`/`lite` ran on a cold OS page cache while `full` ran warm (`12.76` & `10.62 tok/s`). †`deepseek-r1-1.5b-q4` emits `<think>` blocks; `qwen2.5-1.5b-q4` loops under `q4_0` KV. All `13/13` GGUF models finished with `cold_loaded_after_unload = 0`.*
+*\*`14/14` models completed with `0` errors (**`66/70` = `94.3%` live QA**, zero `0/5`s). `llama-3.2-1b-q4` & `qwen3-30b-a3b-q2` rows come from the targeted post-fix re-check [`snapdragon_x_plus_v080_fix_recheck.json`](docs/benchmarks/results/snapdragon_x_plus_v080_fix_recheck.json). **Multi-turn KV prefix cache (`web_search=off`, `cache_prompt=True`):** `llama-3.2-1b-q4` Turn 1 `655.5 ms` → Turn 2 **`246.2 ms` (`-62.4%`)**; `gemma-4-e2b` Turn 1 `677.8 ms` → Turn 2 **`396.0 ms` (`-41.6%`)**.*
 
 - **Expanded Open-Weight Catalog (`46` models across `4 GB → 64 GB+`):** includes **DeepSeek-R1 Distill** (`1.5B`, `7B`, `14B`, `32B`, `70B`), **Moonshot Kimi** (`Kimi-VL A3B`, `Kimi K2`), **Qwen2.5-1M** (`7B`/`14B` native `1M` context), **Qwen3** (`4B`, `8B`, `14B`, `30B-A3B`, `32B`, `235B`), **Gemma 3/4**, **Mistral / Devstral 24B**, **Llama 3.2/3.3/4 Scout (`1M`)**, **Phi-4**, **GLM-4 9B**, **OLMoE**, and **BitNet/Bonsai**. `GET /nadia/ui/models` strictly filters to host-compatible models.
 - **Lite/Full UI Latency Optimization (`v0.7.1-opt`):** skipped unnecessary auto web searches on timeless conceptual prompts (`"Explain ..."`), offloaded `search_web_live()` to a worker thread, and added a 15s TTL cache on `calendar_next` polling — cutting Full UI TTFT by **`45–53%`** and boosting `llama-3.2-3b-q4` Lite UI from `16.12 → 27.77 tok/s` (`+72%`, **`5/5` QA**) and `qwen3.5-2b-mtp-q4` Lite UI from `31.62 → 47.58 tok/s` (`+50%`). See [v071_all_models.md](docs/benchmarks/v071_all_models.md).
@@ -257,22 +258,31 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the complete milestone checklist and 
 - **Phase 1.5 (`CLOSED`)**: Zero-config `nadia setup`, prompt prefix caching (`--cache-prompt` / capped `-cram`), adaptive `--repack`, QNN SSE streaming + lock, and controlled 5-run benchmark suites.
 - **Phase 2 (`KV Gate PASSED 7.28×; Prose Spec Partial`)**: Real `ngram-mod` (`1.53–1.55×` on `3B` code), `NKV1`/`NKV2`/`NKV3` (`zstd`) KV persistence (**`7.28×` real compression, `3/3` recall**), and honest `BitNet TQ2_0` quality audit. Native C++ `SubTernary` remains open for general-prose speedup.
 - **Phase 3 (`PASSED`)**: Live `ClassLruTracker` (`/nadia/moe-telemetry`), `moe-hybrid` offload, and **`Qwen3-30B-A3B-Q2_K` at `31.99 tok/s`** + 5-min thermal soak (`0` errors, peak `78.05 °C`).
-- **Phase 4 (`Gate 5 & Gate 6A PASSED; Gate 6B Partial`)**: `ConversationPageRenderer` PNG archival, `winrt` + cross-platform `onnx-ppocr` (`10/10` OCR, `0 MB` idle), tiered CPU voice (**`4 GB` `953.9 ms` med `PASS`**; `16 GB` `kokoro-onnx` `1,644.6 ms` med), everyday assistant prompt, and guardrailed Hot/Cold tools.
+- **Phase 4 (`Gate 5, Gate 6A & Gate 6B Latency PASSED`)**: `ConversationPageRenderer` PNG archival, `winrt` + cross-platform `onnx-ppocr` (`10/10` OCR, `0 MB` idle), tiered CPU voice (**`4 GB` `953.9 ms` med `PASS`**; **`16 GB` `kokoro-onnx` `759.5 ms` med / `899.5 ms` E2E, `5/5 < 1.0 s`**), everyday assistant prompt, and guardrailed Hot/Cold tools.
 - **Phase 4.5 (`PASSED`)**: **Interactive Companion UI — Animated Customizable Mascot** (`Mochi` & `Latte` pixel-art Shiba Inu, 6 reactive states, custom sprite packs, browser voice, `+6.14 MB` overhead).
 - **Phase 4.6 (`PASSED`)**: **Daily Skills, Multi-Provider Calendar Connector & Golden v2.0** (`local`/`ics`/`google`/`caldav`, `manage_checklist`, `convert_timezone`, `split_bill`, `morning_briefing`, `search_personal_memory`).
 - **Phase 4.7 (`PASSED — v0.5.0`)**: **Self-Hosted Household Workspace, Tiered UI & Writable Calendars** — Offline multi-view UI (`Auto | Lite | Full` hardware tiering), Google Calendar `Month`/`Week`/`Day`/`Schedule` UI, in-browser Google OAuth wizard + live `Allow Connected Calendar Writes` toggle, smart dense **Auto-Sorting Widget Grid** with drag-and-drop reordering and selective vertical resizing, resizable/draggable floating Notes & Tasks editor, `save_recipe` structured recipes, smart fuzzy edit/merge with delete-only verification, Context Window Meter/Optimizer + `nadia-vision` auto-compact, and mic silence auto-send.
 - **Phase 5 (`PASSED — v0.7.2`)**: Home Assistant smart home connector (`ha_list_entities` w/ category aliases, `ha_get_state`, `ha_call_service`, `ha_execute_actions`, `ha_control_by_name`, `summarize_ha_entities` — controllable-only filtering, device categorization into lights/TV/sensors/switches/climate/locks/covers, multi-action commands w/ pronoun resolution, bulk `"all"` control, ambiguity clarification prompts, LLM-assisted fuzzy matching, direct-reply bypass, opt-in writes & lock/alarm confirmation, rich `2×` Home Assistant widget & expandable modal via `POST /nadia/ui/ha/action`), ARP-aware full `/24` LAN self-hosted service discovery (`nadia connectors discover-lan`), 5 homelab blueprints (`homeassistant`, `jellyfin`, `pihole`, `paperless-ngx`, `nextcloud`), dedicated **Recipes Hub** (structured ingredients, scaling, shopping list sync), **Household Budgeting** ledger (monthly category totals, recurring bills, OCR receipt import), **opt-in Cloud Frontier LLM API providers** (`openai`, `gemini`, `anthropic`, `custom` via `cloud:*`, local-first default, SSE streaming), **two-pane Settings & Customize Companion modals** (live mascot stage, clickable tiles, real color swatches, collapsible setup forms), **`> 16 GB` workstation hardware discovery (`16gb+`, `32gb`, `64gb+` + dGPU VRAM), 46-model open-weight catalog (`1B → 235B`), and context scaling up to `1M` (`1,048,576`) tokens on capable hosts**, plus the **live context-window scaling benchmark (`nadia bench-ctx`)** verifying native-128K small models (`gemma-4-e2b` **`46.30 tok/s @ 128K`, `+211 MB` RSS**; `llama-3.2-1b-q4` **`86.94 tok/s @ 128K`**; `llama-3.2-3b-q4` **`35.26 tok/s @ 128K`, `-6.1%`**) under `q4_0` KV cache. See [phase5_context_scaling.md](docs/benchmarks/phase5_context_scaling.md).
-- **Phase 6 (Planned)**: **Multi-Model Deployment on Big Machines** (`32 GB / 64 GB+` RAM or multi-GPU/high-VRAM hosts — run multiple local models simultaneously with per-model memory reservations and automatic task-based routing, e.g., everyday chat/tools + coding/reasoning specialist), `Cascadia` LAN peer-pooling across multiple 4-8 GB nodes, and optional `Model Forge` (`--estimate-imatrix`, `BitDistiller`, `EfficientQAT`).
+- **Phase 6 (`Software Implemented — Hardware Validation Pending`)**: **Multi-Model Pool & Auto-Router** (`ModelPoolManager`, `nadia pool`, `#modelPoolCard`), **`Cascadia` LAN Peer-Pooling** (`src/nadia/cluster/`, `nadia peer`, `--rpc-peers`), and optional **`Model Forge` CLI** (`src/nadia/forge/`, `nadia forge`). Live loopback/auth/pool/binary-discovery verified; physical multi-node LAN & `>= 32 GB` workstation acceptance pending.
 - **Phase 7 (`PASSED — v0.6.0` — "Integrate Your Service")**: Open declarative connector platform (`src/nadia/connectors/`), 3-layer endpoint discovery & draft skill (`discover_and_draft_connector`, `nadia-integrate-your-service`), pinned-origin SSRF + LAN opt-in, `0600` local secret vault, read-only defaults with `[CONFIRMATION REQUIRED]` destructive gates, COLD lazy-loaded service tools (`0` idle prompt bloat), optional read-only connector metric widget cards, hardware-aware UI model list (filters by host RAM tier/NPU rather than temporarily low free RAM), CLI (`nadia connectors`), and **Settings → Integrations → Connected Services** UI. Verified live against **Sure (`sure.am`)** at `http://192.168.1.48:3002`.
-- **macOS Milestone (Planned)**: Apple Silicon / Metal / Accelerate probing and native backend builds.
+- **Pre-Phase 8 (`PASSED — v0.8.0`)**: UI `tok/s` & multi-turn KV prefix-cache optimizations (pause polling while streaming, merged `/nadia/telemetry`, `mtime_ns` caches, paced mascot canvas, `rAF` DOM batching, zero-copy SSE byte passthrough, static system prompt prefix `-62.4%` Turn-2 TTFT on `1B` / `-41.6%` on `gemma-4-e2b`), `deepseek-r1-1.5b-q4` & `qwen2.5-1.5b-q4` **`5/5` QA**, `qwen2.5-1.5b-qnn` NPU streaming fix (**`64.73 / 62.51 / 62.41 tok/s`, `4/5` QA**), archived historical docs/benchmarks, extracted `routes_ui_household.py` & `ui_weather.js`, and aligned `v0.8.0` versions across all 7 repos.
+- **Phase 8 (`Planned`)**: Zero-bloat local Document RAG (`sqlite3` FTS5 + BM25, `0` embedding RAM, on-demand OCR) and native vision chat (`--mmproj` image paste).
+- **Phase 9 (`Planned`)**: First-class MCP Client (external MCP servers as COLD lazy-loaded tools) and MCP Server (`nadia mcp serve`).
+- **Phase 10 (`Planned`)**: **Always-Available Companion & Independent Persona Agents** — declarative `~1–2 KB` JSON persona agents sharing 1 LLM (own mascot/theme/voice, isolated history & optical namespace, least-privilege tool allowlists, `@mention` handoffs), **LLM chat-driven creation skill** (`create_agent_persona` + `.agents/skills/nadia-persona-agents/`), **dedicated `Agents` UI tab** & left-rail switcher, proactive local schedules (`nadia schedule`), installable Mobile LAN PWA, optional desktop tray/hotkey (`Ctrl+Space`), and opt-in Telegram/Matrix bridges.
+- **Phase 11 (`Planned`)**: **Guided Self-Hosted Docker Service Launcher, Monitor & Safe Network Exposure Assistant** — curated lightweight Compose catalog, plain-English service explainer & manual setup coach, guardrailed `nadia docker` lifecycle (loopback default, RAM caps, confirmation gates), Safe Network Exposure Advisor (LAN vs. Caddy/Traefik vs. Tailscale/WireGuard), and lightweight Docker Monitor widget/drawer with one-click Phase 7 connector handoff.
+- **Phase 12 (`Planned`)**: Hands-free wake word ("Hey Mochi", `~10–15 MB` ONNX) & live barge-in voice mode.
+- **Phase 13 (`Planned`)**: Household multi-user profiles (Admin/Member/Kid-safe), zero-ML outbound PII/secret redactor, and encrypted `nadia backup export|restore`.
+- **Phase 14 (`Planned`)**: Edge Appliance Mode — `NKV3` idle auto-hibernate (`~50–70 MB` idle RAM), battery/thermal governor, `nadia doctor`, OS service installer, slim Docker Compose + `uv tool`/`pipx`, and air-gapped offline bundle export.
+- **Phase 15 (`Planned`)**: Local IDE FIM autocomplete (`/v1/completions`), declarative zero-code-exec `.nadia-pack` sharing, and `nadia eval` local A/B playground.
+- **macOS Milestone (`Layer Support Implemented — Hardware Verification Pending`)**: Apple Silicon / Metal / Accelerate probing, router dispatch, compute flags, and optional `apple_vision` OCR hook.
 
 ## Reference Specifications & Upstream Ecosystem
 
 - [docs/NADIA_HYPOTHESIS.md](docs/NADIA_HYPOTHESIS.md) — Updated hypothesis with Optical Recall & Voice I/O
 - [docs/IMPLEMENTATION_SPEC.md](docs/IMPLEMENTATION_SPEC.md) — Engineering implementation specification
 - [docs/reviews/README.md](docs/reviews/README.md) — External reviews & prioritized action tracker
-- [docs/reviews/SERVICE_ARCHITECTURE_REVIEW.md](docs/reviews/SERVICE_ARCHITECTURE_REVIEW.md) — Service-Oriented Architecture Review
-- [docs/reviews/FINDINGS_AND_SUGGESTIONS.md](docs/reviews/FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions
+- [docs/archive/reviews/SERVICE_ARCHITECTURE_REVIEW.md](docs/archive/reviews/SERVICE_ARCHITECTURE_REVIEW.md) — Service-Oriented Architecture Review
+- [docs/archive/reviews/FINDINGS_AND_SUGGESTIONS.md](docs/archive/reviews/FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions
 
 ### Core Inference, Chipset Backends, & MoE Streamers
 

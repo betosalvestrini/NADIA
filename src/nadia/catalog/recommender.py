@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import os
 from importlib.resources import files
 from pathlib import Path
@@ -27,6 +28,26 @@ from nadia.catalog.schema import (
 DEFAULT_CUSTOM_CATALOG = (
     Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia")) / "custom_models.yaml"
 )
+
+
+def _default_custom_catalog_path() -> Path:
+    return Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia")) / "custom_models.yaml"
+
+
+@functools.lru_cache(maxsize=1)
+def _load_builtin_models() -> tuple[ModelSpec, ...]:
+    raw_yaml = files("nadia.catalog").joinpath("models.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(raw_yaml) or {}
+    return tuple(ModelSpec.model_validate(item) for item in data.get("models", []))
+
+
+_CUSTOM_CATALOG_CACHE: dict[Path, tuple[int, tuple[ModelSpec, ...]]] = {}
+
+
+def clear_catalog_cache() -> None:
+    """Clear cached built-in and custom model catalogs."""
+    _load_builtin_models.cache_clear()
+    _CUSTOM_CATALOG_CACHE.clear()
 
 _STATUS_RANK = {
     CompatibilityStatus.OPTIMAL: 0,
@@ -56,19 +77,31 @@ def inspect_filename_warnings(filename_or_path: str | None) -> list[str]:
 
 
 def load_catalog(custom_path: Path | None = None) -> list[ModelSpec]:
-    """Load built-in catalog merged with optional user custom_models.yaml."""
-    raw_yaml = files("nadia.catalog").joinpath("models.yaml").read_text(encoding="utf-8")
-    data = yaml.safe_load(raw_yaml) or {}
-    models = [ModelSpec.model_validate(item) for item in data.get("models", [])]
-
-    user_file = custom_path if custom_path is not None else DEFAULT_CUSTOM_CATALOG
+    """Load built-in catalog merged with optional user custom_models.yaml (cached)."""
+    models = list(_load_builtin_models())
+    user_file = (
+        custom_path if custom_path is not None else _default_custom_catalog_path()
+    )
     if user_file.exists():
-        user_data = yaml.safe_load(user_file.read_text(encoding="utf-8")) or {}
+        resolved = user_file.resolve()
+        try:
+            mtime_ns = resolved.stat().st_mtime_ns
+        except OSError:
+            return models
+        cached = _CUSTOM_CATALOG_CACHE.get(resolved)
+        if cached is not None and cached[0] == mtime_ns:
+            custom_specs = cached[1]
+        else:
+            user_data = yaml.safe_load(resolved.read_text(encoding="utf-8")) or {}
+            parsed: list[ModelSpec] = []
+            for item in user_data.get("models", []):
+                item_copy = dict(item)
+                item_copy["is_custom"] = True
+                parsed.append(ModelSpec.model_validate(item_copy))
+            custom_specs = tuple(parsed)
+            _CUSTOM_CATALOG_CACHE[resolved] = (mtime_ns, custom_specs)
         by_id = {m.id: m for m in models}
-        for item in user_data.get("models", []):
-            item_copy = dict(item)
-            item_copy["is_custom"] = True
-            spec = ModelSpec.model_validate(item_copy)
+        for spec in custom_specs:
             by_id[spec.id] = spec
         models = list(by_id.values())
 
@@ -80,7 +113,9 @@ def add_custom_model(
     custom_path: Path | None = None,
 ) -> tuple[ModelSpec, list[str]]:
     """Persist a user-supplied custom GGUF model and return quantization warnings."""
-    user_file = custom_path if custom_path is not None else DEFAULT_CUSTOM_CATALOG
+    user_file = (
+        custom_path if custom_path is not None else _default_custom_catalog_path()
+    )
     user_file.parent.mkdir(parents=True, exist_ok=True)
 
     existing: list[dict] = []
@@ -94,6 +129,7 @@ def add_custom_model(
         yaml.safe_dump({"models": existing}, sort_keys=False),
         encoding="utf-8",
     )
+    _CUSTOM_CATALOG_CACHE.pop(user_file.resolve(), None)
 
     warnings = inspect_filename_warnings(spec.local_path or spec.hf_filename)
     return stored, warnings
@@ -165,10 +201,14 @@ def compute_optimal_context(
 
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
     explicit_kv = kv_quant.strip().lower() if kv_quant else ""
+    mid_low = model.id.lower()
     if explicit_kv and explicit_kv != "auto":
         resolved_kv = explicit_kv
     elif model.kv_quant_default == "f16" or model.preferred_backend == "openset":
         resolved_kv = model.kv_quant_default
+    elif mid_low.startswith(("qwen2.5-1.5b", "deepseek-r1-1.5b")):
+        # 2-head GQA Qwen2.5-1.5B family collapses to gibberish under q4_0 KV on llama.cpp b13721.
+        resolved_kv = "q8_0"
     else:
         resolved_kv = "q4_0"
 

@@ -216,6 +216,9 @@ def _stream_once(
             qstats = obj.get("nadia_qnn_stats")
             if isinstance(qstats, dict) and qstats.get("tok_s"):
                 qnn_tok_s = float(qstats["tok_s"])
+            qtimings = obj.get("nadia_timings")
+            if isinstance(qtimings, dict) and qtimings.get("decode_tok_s"):
+                qnn_tok_s = float(qtimings["decode_tok_s"])
             delta = (
                 ((obj.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
             )
@@ -237,14 +240,20 @@ def _stream_once(
     }
 
 
-def _poll_loop(stop_ev: threading.Event, urls: list[str], interval_s: float) -> None:
+def _poll_loop(
+    stop_ev: threading.Event,
+    urls: list[str],
+    interval_s: float,
+    busy_ev: threading.Event | None = None,
+) -> None:
     with httpx.Client(base_url=BASE_URL, timeout=10.0) as pc:
         while not stop_ev.is_set():
-            for u in urls:
-                try:
-                    pc.get(u)
-                except Exception:
-                    pass
+            if busy_ev is None or not busy_ev.is_set():
+                for u in urls:
+                    try:
+                        pc.get(u)
+                    except Exception:
+                        pass
             stop_ev.wait(interval_s)
 
 
@@ -269,10 +278,11 @@ def _run_condition(
     poll_interval_s: float,
 ) -> dict[str, Any]:
     stop_ev = threading.Event()
+    busy_ev = threading.Event()
     poller: threading.Thread | None = None
     if poll_urls:
         poller = threading.Thread(
-            target=_poll_loop, args=(stop_ev, poll_urls, poll_interval_s), daemon=True
+            target=_poll_loop, args=(stop_ev, poll_urls, poll_interval_s, busy_ev), daemon=True
         )
         poller.start()
         time.sleep(0.4)
@@ -280,29 +290,38 @@ def _run_condition(
         # 1 warmup discarded (2 warmups for large MoE models to settle SSD mmap page cache)
         is_large_moe = "26b" in model_id or "30b" in model_id
         for _ in range(2 if is_large_moe else 1):
-            _stream_once(
-                client,
-                model_id,
-                "Say ready.",
-                tools=tools,
-                web_search="off",
-                default_prompt=default_prompt,
-                ui_events=ui_events,
-                max_tokens=12,
-            )
-        runs = [
-            _stream_once(
-                client,
-                model_id,
-                BENCH_PROMPT,
-                tools=tools,
-                web_search=web_search,
-                default_prompt=default_prompt,
-                ui_events=ui_events,
-                max_tokens=80,
-            )
-            for _ in range(2)
-        ]
+            busy_ev.set()
+            try:
+                _stream_once(
+                    client,
+                    model_id,
+                    "Say ready.",
+                    tools=tools,
+                    web_search="off",
+                    default_prompt=default_prompt,
+                    ui_events=ui_events,
+                    max_tokens=12,
+                )
+            finally:
+                busy_ev.clear()
+        runs = []
+        for _ in range(2):
+            busy_ev.set()
+            try:
+                runs.append(
+                    _stream_once(
+                        client,
+                        model_id,
+                        BENCH_PROMPT,
+                        tools=tools,
+                        web_search=web_search,
+                        default_prompt=default_prompt,
+                        ui_events=ui_events,
+                        max_tokens=80,
+                    )
+                )
+            finally:
+                busy_ev.clear()
         gw_mb, bk_gib = _measure_rss(gw_pid, backend_pid)
     finally:
         stop_ev.set()
@@ -315,6 +334,135 @@ def _run_condition(
         "gw_rss_mb": gw_mb,
         "backend_rss_gib": bk_gib,
     }
+
+
+def _run_interleaved_conditions(
+    client: httpx.Client,
+    model_id: str,
+    gw_pid: int,
+    backend_pid: int | None,
+    *,
+    cache_prompt_eval: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Run order-balanced ABC / CBA / BAC rounds after full-length & cache warmup."""
+    # 1. Prime lazy Python tool/widget imports & TTL caches so Lite doesn't pay cold import cost.
+    for prime_url in (
+        "/nadia/ui/widgets",
+        "/nadia/telemetry",
+        "/nadia/ui/tasks",
+        "/nadia/ui/calendar/events?range_desc=upcoming",
+    ):
+        try:
+            client.get(prime_url)
+        except Exception:
+            pass
+
+    # 2. Full-length warmup so OS mmap page cache settles BEFORE Condition A (headless).
+    is_large_moe = "26b" in model_id or "30b" in model_id
+    for _ in range(2 if is_large_moe else 1):
+        _stream_once(
+            client,
+            model_id,
+            BENCH_PROMPT,
+            tools=False,
+            web_search="off",
+            default_prompt=False,
+            ui_events=False,
+            max_tokens=64,
+        )
+
+    cfgs: dict[str, dict[str, Any]] = {
+        "headless": {
+            "tools": False,
+            "web_search": "off",
+            "default_prompt": False,
+            "ui_events": False,
+            "poll_urls": [],
+            "poll_interval_s": 0.0,
+            "prefs": None,
+        },
+        "lite_ui_tools": {
+            "tools": True,
+            "web_search": "auto",
+            "default_prompt": True,
+            "ui_events": True,
+            "poll_urls": ["/nadia/ui/widgets"],
+            "poll_interval_s": 15.0,
+            "prefs": {"ui_tier": "lite", "widgets": ["model_speed", "ram", "cpu"]},
+        },
+        "full_ui_tools": {
+            "tools": True,
+            "web_search": "auto",
+            "default_prompt": True,
+            "ui_events": True,
+            "poll_urls": [
+                "/nadia/ui/widgets",
+                "/nadia/ui/tasks",
+                "/nadia/ui/calendar/events?range_desc=upcoming",
+            ],
+            "poll_interval_s": 4.0,
+            "prefs": {"ui_tier": "full", "widgets": ALL_WIDGETS},
+        },
+    }
+    samples: dict[str, list[dict[str, Any]]] = {k: [] for k in cfgs}
+    rss_samples: dict[str, list[tuple[float, float]]] = {k: [] for k in cfgs}
+    rounds = [
+        ("headless", "lite_ui_tools", "full_ui_tools"),
+        ("full_ui_tools", "lite_ui_tools", "headless"),
+        ("lite_ui_tools", "headless", "full_ui_tools"),
+    ]
+    for order in rounds:
+        for key in order:
+            cfg = cfgs[key]
+            if cfg["prefs"] is not None:
+                client.post("/nadia/ui/prefs", json=cfg["prefs"])
+            stop_ev = threading.Event()
+            busy_ev = threading.Event()
+            poller: threading.Thread | None = None
+            if cfg["poll_urls"]:
+                poller = threading.Thread(
+                    target=_poll_loop,
+                    args=(stop_ev, cfg["poll_urls"], cfg["poll_interval_s"], busy_ev),
+                    daemon=True,
+                )
+                poller.start()
+                time.sleep(0.25)
+            try:
+                busy_ev.set()
+                res = _stream_once(
+                    client,
+                    model_id,
+                    BENCH_PROMPT,
+                    tools=cfg["tools"],
+                    web_search=cfg["web_search"],
+                    default_prompt=cfg["default_prompt"],
+                    ui_events=cfg["ui_events"],
+                    max_tokens=80,
+                )
+                busy_ev.clear()
+                samples[key].append(res)
+                rss_samples[key].append(_measure_rss(gw_pid, backend_pid))
+            finally:
+                busy_ev.clear()
+                stop_ev.set()
+                if poller is not None:
+                    poller.join(timeout=2.0)
+
+    def _agg(key: str) -> dict[str, Any]:
+        runs = samples[key]
+        gw_vals = [x[0] for x in rss_samples[key]]
+        bk_vals = [x[1] for x in rss_samples[key]]
+        return {
+            "label": key,
+            "tok_s_med": round(statistics.median(r["tok_s"] for r in runs), 2),
+            "tok_s_runs": [r["tok_s"] for r in runs],
+            "ttft_ms_med": round(statistics.median(r["ttft_ms"] for r in runs), 1),
+            "ttft_ms_runs": [r["ttft_ms"] for r in runs],
+            "gw_rss_mb": round(statistics.median(gw_vals), 2),
+            "backend_rss_gib": round(statistics.median(bk_vals), 3),
+        }
+
+    return _agg("headless"), _agg("lite_ui_tools"), _agg("full_ui_tools")
 
 
 def _pct_delta(new: float, base: float) -> float:
@@ -463,60 +611,12 @@ def main() -> None:
                         backend_pid = h.get("backend_pid")
                         gw_pid = proc.pid
 
-                        # A: Headless Baseline
-                        cond_a = _run_condition(
+                        # Order-balanced ABC / CBA / BAC rounds with full-length & cache warmup
+                        cond_a, cond_b, cond_c = _run_interleaved_conditions(
                             client,
                             model_id,
                             gw_pid,
                             backend_pid,
-                            label="headless",
-                            tools=False,
-                            web_search="off",
-                            default_prompt=False,
-                            ui_events=False,
-                            poll_urls=[],
-                            poll_interval_s=0.0,
-                        )
-                        # B: Lite UI + Hot/Cold Tools (15s poll)
-                        client.post(
-                            "/nadia/ui/prefs",
-                            json={"ui_tier": "lite", "widgets": ["model_speed", "ram", "cpu"]},
-                        )
-                        cond_b = _run_condition(
-                            client,
-                            model_id,
-                            gw_pid,
-                            backend_pid,
-                            label="lite_ui_tools",
-                            tools=True,
-                            web_search="auto",
-                            default_prompt=True,
-                            ui_events=True,
-                            poll_urls=["/nadia/ui/widgets", "/nadia/telemetry"],
-                            poll_interval_s=15.0,
-                        )
-                        # C: Full Household UI + Hot/Cold Tools (4s poll)
-                        client.post(
-                            "/nadia/ui/prefs",
-                            json={"ui_tier": "full", "widgets": ALL_WIDGETS},
-                        )
-                        cond_c = _run_condition(
-                            client,
-                            model_id,
-                            gw_pid,
-                            backend_pid,
-                            label="full_ui_tools",
-                            tools=True,
-                            web_search="auto",
-                            default_prompt=True,
-                            ui_events=True,
-                            poll_urls=[
-                                "/nadia/ui/widgets",
-                                "/nadia/telemetry",
-                                "/nadia/ui/tasks",
-                                "/nadia/ui/calendar/events?range_desc=upcoming",
-                            ],
-                            poll_interval_s=4.0,
                         )
 
                         # 5 quick assistant/tool checks under Full UI

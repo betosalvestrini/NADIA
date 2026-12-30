@@ -135,6 +135,14 @@ class SpeechQueue {
     this._ctx = null;
     this._src = null;
     this._raf = null;
+    this._voiceOpts = { voice: "auto", gender: "female", speed: 1.0 };
+  }
+
+  setVoiceOptions(opts) {
+    if (!opts || typeof opts !== "object") return;
+    if (opts.voice) this._voiceOpts.voice = String(opts.voice);
+    if (opts.gender) this._voiceOpts.gender = String(opts.gender);
+    if (opts.speed !== undefined) this._voiceOpts.speed = Number(opts.speed) || 1.0;
   }
 
   enqueue(sentence) {
@@ -168,7 +176,13 @@ class SpeechQueue {
         const res = await fetch("/nadia/voice/speak", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, tts: "auto" }),
+          body: JSON.stringify({
+            text,
+            tts: "auto",
+            voice: this._voiceOpts.voice || "auto",
+            gender: this._voiceOpts.gender || "female",
+            speed: this._voiceOpts.speed || 1.0,
+          }),
         });
         if (!res.ok || this._aborted) continue;
         const arr = await res.arrayBuffer();

@@ -6,10 +6,13 @@ import asyncio
 import os
 import re
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 import anyio
+import httpx
 import psutil
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -21,6 +24,7 @@ from nadia import __version__
 from nadia.catalog.recommender import load_catalog, recommend_models
 from nadia.catalog.sidecars import SidecarKind, recommend_full_stack, recommend_sidecars
 from nadia.deploy.planner import DeploymentPlan
+from nadia.server.auth import install_gateway_auth_middleware
 from nadia.server.chat_proxy import (
     handle_qnn_chat,
     inject_before_last_user,
@@ -29,17 +33,20 @@ from nadia.server.chat_proxy import (
     proxy_chat_sync,
     read_rss_gb,
 )
+from nadia.server.routes_cluster import register_cluster_routes
 from nadia.server.routes_multimodal import register_multimodal_routes
+from nadia.server.routes_pool import register_pool_routes
 from nadia.server.routes_sessions import register_session_routes
 from nadia.server.routes_ui import register_ui_routes
 from nadia.tools.assistant_prompt import (
-    build_nadia_system_prompt,
+    build_nadia_prompt_parts,
     normalize_stt_query,
     resolve_followup_search_query,
     should_auto_web_search,
+    should_enable_model_tool_calls,
 )
 from nadia.tools.assistant_tools import route_assistant_tool
-from nadia.tools.guardrails import ToolPolicy
+from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER, ToolPolicy
 from nadia.tools.web_search import format_search_context, search_web_live
 
 # Re-export helpers for backward compatibility
@@ -66,6 +73,9 @@ def create_app(
     kv_store_dir: Path | None = None,
     model_switcher: Any = None,
     runtime_ctx: dict[str, Any] | None = None,
+    api_key: str | None = None,
+    model_pool: Any = None,
+    cluster_token: str | None = None,
 ) -> FastAPI:
     """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend or in-process QNN NPU."""
     host_profile = profile if profile is not None else probe_hardware()
@@ -97,11 +107,28 @@ def create_app(
     else:
         resolved_search_mode = "always" if web_search_enabled else "off"
 
+    @asynccontextmanager
+    async def _lifespan(app_instance: FastAPI) -> AsyncIterator[None]:
+        client = httpx.AsyncClient(
+            timeout=300.0,
+            limits=httpx.Limits(max_connections=16, max_keepalive_connections=8),
+        )
+        app_instance.state.http_client = client
+        try:
+            yield
+        finally:
+            await client.aclose()
+            app_instance.state.http_client = None
+
     app = FastAPI(
         title="N.A.D.I.A. Local Inference Gateway",
         version=__version__,
         description="Hardware-aware OpenAI-compatible gateway for 4-16 GB local LLM deployment.",
+        lifespan=_lifespan,
     )
+    app.state.http_client = None
+    if api_key:
+        install_gateway_auth_middleware(app, api_key)
 
     register_multimodal_routes(
         app,
@@ -118,24 +145,66 @@ def create_app(
         resolved_slot_dir=Path(resolved_slot_dir),
         upstream_url=upstream_url,
     )
-    def _collect_telemetry() -> dict[str, Any]:
+    register_pool_routes(
+        app,
+        host_profile=host_profile,
+        model_pool=model_pool,
+        runtime_ctx=ctx,
+    )
+    register_cluster_routes(
+        app,
+        host_profile=host_profile,
+        cluster_token=cluster_token,
+        runtime_ctx=ctx,
+    )
+    def _build_telemetry_snapshot(*, full: bool = False) -> dict[str, Any]:
         vm = psutil.virtual_memory()
         gw_rss_gb = round(psutil.Process(os.getpid()).memory_info().rss / (1024**3), 3)
         cur_plan = ctx.get("plan")
         cur_pid = ctx.get("backend_pid")
         cur_qnn = bool(ctx.get("in_process_qnn"))
-        b_rss = gw_rss_gb if cur_qnn else read_rss_gb(cur_pid)
-        return {
+        b_rss: float | None = gw_rss_gb if cur_qnn else read_rss_gb(cur_pid)
+        avail_gb = round(vm.available / (1024**3), 2)
+        snap: dict[str, Any] = {
             "active_model": cur_plan.model.id if cur_plan else None,
             "active_backend": cur_plan.backend if cur_plan else None,
-            "ctx_tokens": cur_plan.ctx_tokens if cur_plan else None,
-            "kv_quant": cur_plan.kv_quant if cur_plan else None,
             "gateway_rss_mb": round(gw_rss_gb * 1024, 2),
             "backend_rss_gb": b_rss,
-            "system_available_ram_gb": round(vm.available / (1024**3), 2),
+            "system_available_ram_gb": avail_gb,
             "system_ram_percent": vm.percent,
             "last_tok_s": metrics["last_tok_s"],
         }
+        if not full:
+            snap["ctx_tokens"] = cur_plan.ctx_tokens if cur_plan else None
+            snap["kv_quant"] = cur_plan.kv_quant if cur_plan else None
+            return snap
+        total_rss_gb = gw_rss_gb if cur_qnn else round(gw_rss_gb + (b_rss or 0.0), 3)
+        try:
+            swap = psutil.swap_memory()
+            swap_used_mb: float | None = round(swap.used / (1024**2), 2)
+            swap_percent: float | None = swap.percent
+            swap_pressure_warning = avail_gb < 0.75 or swap.percent >= 85.0
+        except (RuntimeError, OSError):
+            swap_used_mb = None
+            swap_percent = None
+            swap_pressure_warning = avail_gb < 0.75
+        snap.update(
+            {
+                "total_rss_gb": total_rss_gb,
+                "swap_used_mb": swap_used_mb,
+                "swap_percent": swap_percent,
+                "swap_pressure_warning": swap_pressure_warning,
+                "requests_served": metrics["requests"],
+            }
+        )
+        if cur_plan is not None and cur_plan.model.requires_moe_streaming:
+            snap["moe_telemetry"] = moe_tracker.sample_process(cur_pid).model_dump(mode="json")
+        if model_pool is not None and len(model_pool.list_slots()) > 1:
+            snap["pool"] = model_pool.status_summary()["slots"]
+        return snap
+
+    def _collect_telemetry() -> dict[str, Any]:
+        return _build_telemetry_snapshot(full=False)
 
     register_ui_routes(
         app,
@@ -244,6 +313,19 @@ def create_app(
         cur_plan = ctx.get("plan")
         cur_upstream = ctx.get("upstream_url")
         cur_qnn = bool(ctx.get("in_process_qnn"))
+        selected_slot = None
+        if model_pool is not None and model_pool.list_slots():
+            from nadia.server.multi_model_router import resolve_pool_slot
+
+            selected_slot, _slot_reason = resolve_pool_slot(
+                model_pool,
+                requested_model=req_model,
+                messages=list(payload.get("messages") or []),
+                task_hint=payload.pop("task", None),
+                has_tools=bool(payload.get("assistant_tools", assistant_tools_enabled)),
+            )
+            if selected_slot is not None and selected_slot.upstream_url:
+                cur_upstream = selected_slot.upstream_url
         if not cur_upstream and not cur_qnn:
             raise HTTPException(
                 status_code=503,
@@ -329,19 +411,36 @@ def create_app(
                 context_blocks.append(f"[TOOL RESULT - {tool_result.tool}]\n{tool_result.summary}")
 
         has_system = any(m.get("role") == "system" for m in messages)
+        needs_model_tools = use_tools and not cur_qnn and (tool_result is None)
         if use_default_prompt and not has_system:
-            sys_prompt = build_nadia_system_prompt(
+            promoted_cold: list[str] = []
+            if use_tools and not cur_qnn and tool_result is None:
+                _, promoted_cold = DEFAULT_TOOL_MANAGER.select_prompt_specs(
+                    user_query, active_tool_policy
+                )
+            needs_model_tools = (
+                use_tools
+                and not cur_qnn
+                and should_enable_model_tool_calls(
+                    user_query,
+                    tool_already_ran=(tool_result is not None),
+                    promoted_cold_tools=promoted_cold,
+                )
+            )
+            sys_prompt, turn_hint = build_nadia_prompt_parts(
                 voice_mode=voice_mode,
                 web_search_enabled=(req_ws is not False and resolved_search_mode != "off")
                 or req_ws is True,
                 tools_enabled=use_tools,
                 model_id=cur_plan.model.id if cur_plan else None,
-                enable_model_tool_calls=(use_tools and not cur_qnn),
+                enable_model_tool_calls=needs_model_tools,
                 tool_policy=active_tool_policy,
                 user_query=user_query,
                 tool_already_ran=(tool_result is not None),
             )
             messages = [{"role": "system", "content": sys_prompt}, *messages]
+            if turn_hint:
+                context_blocks.insert(0, turn_hint)
 
         q_low = user_query.lower()
         recall_intent = any(
@@ -427,8 +526,8 @@ def create_app(
 
         if context_blocks:
             joined_ctx = "\n\n".join(context_blocks)
-            has_prior_assistant = any(m.get("role") == "assistant" for m in messages)
-            if has_prior_assistant:
+            has_user_msg = any(m.get("role") == "user" for m in messages)
+            if has_user_msg:
                 messages = inject_before_last_user(messages, joined_ctx)
             elif messages and messages[0].get("role") == "system":
                 messages[0] = {
@@ -536,30 +635,46 @@ def create_app(
 
         assert cur_upstream is not None
         target = f"{str(cur_upstream).rstrip('/')}/v1/chat/completions"
+        shared_client = getattr(app.state, "http_client", None)
 
+        stream_use_tools = (
+            use_tools and (tool_result is None) and needs_model_tools
+            if (use_default_prompt and not has_system)
+            else (use_tools and (tool_result is None))
+        )
         if payload.get("stream") is True:
-            return await proxy_chat_stream(
+            resp_obj = await proxy_chat_stream(
                 target=target,
                 payload=payload,
-                model_id=cur_plan.model.id if cur_plan else "local",
-                use_tools=use_tools,
+                model_id=(
+                    selected_slot.model_id
+                    if selected_slot is not None
+                    else (cur_plan.model.id if cur_plan else "local")
+                ),
+                use_tools=stream_use_tools,
                 active_tool_policy=active_tool_policy,
                 metrics=metrics,
                 ui_events=ui_events,
                 ui_prelude=ui_prelude,
                 tool_result=tool_result,
+                http_client=shared_client,
             )
-
-        return await proxy_chat_sync(
-            target=target,
-            payload=payload,
-            use_tools=use_tools,
-            active_tool_policy=active_tool_policy,
-            metrics=metrics,
-            search_hits=search_hits,
-            recalled_pages=recalled_pages,
-            tool_result=tool_result,
-        )
+        else:
+            resp_obj = await proxy_chat_sync(
+                target=target,
+                payload=payload,
+                use_tools=stream_use_tools,
+                active_tool_policy=active_tool_policy,
+                metrics=metrics,
+                search_hits=search_hits,
+                recalled_pages=recalled_pages,
+                tool_result=tool_result,
+                http_client=shared_client,
+            )
+        if selected_slot is not None:
+            resp_obj.headers["X-NADIA-Slot-Model"] = selected_slot.model_id
+            resp_obj.headers["X-NADIA-Slot-Role"] = selected_slot.role
+        return resp_obj
 
     @app.get("/nadia/probe")
     async def nadia_probe() -> dict[str, Any]:
@@ -615,46 +730,6 @@ def create_app(
 
     @app.get("/nadia/telemetry")
     async def nadia_telemetry() -> dict[str, Any]:
-        vm = psutil.virtual_memory()
-        gw_rss_gb = round(psutil.Process(os.getpid()).memory_info().rss / (1024**3), 3)
-        cur_plan = ctx.get("plan")
-        cur_pid = ctx.get("backend_pid")
-        cur_qnn = bool(ctx.get("in_process_qnn"))
-        if cur_qnn:
-            backend_rss_gb: float | None = gw_rss_gb
-            total_rss_gb = gw_rss_gb
-        else:
-            backend_rss_gb = read_rss_gb(cur_pid)
-            total_rss_gb = round(gw_rss_gb + (backend_rss_gb or 0.0), 3)
-        avail_gb = round(vm.available / (1024**3), 2)
-        try:
-            swap = psutil.swap_memory()
-            swap_used_mb: float | None = round(swap.used / (1024**2), 2)
-            swap_percent: float | None = swap.percent
-            swap_pressure_warning = avail_gb < 0.75 or swap.percent >= 85.0
-        except (RuntimeError, OSError):
-            swap_used_mb = None
-            swap_percent = None
-            swap_pressure_warning = avail_gb < 0.75
-
-        payload_out: dict[str, Any] = {
-            "gateway_rss_mb": round(gw_rss_gb * 1024, 2),
-            "backend_rss_gb": backend_rss_gb,
-            "total_rss_gb": total_rss_gb,
-            "system_available_ram_gb": avail_gb,
-            "system_ram_percent": vm.percent,
-            "swap_used_mb": swap_used_mb,
-            "swap_percent": swap_percent,
-            "swap_pressure_warning": swap_pressure_warning,
-            "active_backend": cur_plan.backend if cur_plan else None,
-            "active_model": cur_plan.model.id if cur_plan else None,
-            "requests_served": metrics["requests"],
-            "last_tok_s": metrics["last_tok_s"],
-        }
-        if cur_plan is not None and cur_plan.model.requires_moe_streaming:
-            payload_out["moe_telemetry"] = moe_tracker.sample_process(cur_pid).model_dump(
-                mode="json"
-            )
-        return payload_out
+        return _build_telemetry_snapshot(full=True)
 
     return app

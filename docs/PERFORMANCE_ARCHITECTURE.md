@@ -76,3 +76,38 @@ flowchart TD
 | **`32K–131K` auto-ctx vs. Ollama `4K`** | Huge working memory without manual flags | Higher base RSS than Ollama's `4K` default on `1B–3B` models (on `qwen3-8b-q4`, N.A.D.I.A. still uses `-0.17 GiB` less RAM) |
 | **MoE hot-expert residency** | **`2.7×–3.7×` faster** than Raw `llama.cpp` | Uses `+4.9–5.5 GiB` more RAM than raw `llama.cpp`'s cold-paged baseline |
 | **Full UI (`4s` polling) vs. Headless** | Live widgets, calendar, tools, voice | Minor CPU sharing during uncached prompts; **Lite vs. Full** perform nearly identically |
+
+## Post-`v0.7.2` Cross-Layer & Small-Model Optimizations (Measured on Snapdragon X Plus, 15.6 GB)
+
+All 6 standalone layers and the main `NADIA` orchestrator were profiled and tuned for faster startup, lower per-turn overhead, and snappier `1B–4B` inference:
+
+| Optimization | Layer / Component | Before | After (Measured) | Gain |
+| :--- | :--- | :---: | :---: | :---: |
+| **One-shot batched Windows CIM/PnP probe** | `nadia-profiler` (`probe_hardware`) | `6,627.3 ms` | **`3,206.3 ms`** | **`2.07×` faster cold** |
+| **In-process TTL probe cache** | `nadia-profiler` (`probe_hardware_cached`) | `6,627.3 ms` | **`0.011 ms`** | **Instant warm reuse** |
+| **Cached `models.yaml` + `mtime_ns` custom catalog** | `NADIA` (`load_catalog`) | `44.3 ms` | **`0.030 ms`** | **`1,477×` faster warm** |
+| **Adaptive compact system prompt** | `NADIA` (`build_nadia_system_prompt`) | `2,647 chars` | **`745 chars`** | **`71.9%` smaller** |
+| **Compact prompt live TTFT (`llama-3.2-1b-q4`)** | `NADIA` + `llama.cpp` | `2,324.6 ms` | **`668.3 ms`** | **`3.48×` faster TTFT** |
+| **Turn-2 `--cache-reuse 256` TTFT (`llama-3.2-1b-q4`)** | `nadia-compute` (`IkLlamaAdapter`) | `2,324.6 ms` | **`292.6 ms`** | **`7.94×` faster TTFT** |
+| **Tighter `kokoro-onnx` early clause + ORT tuning + producer queue** | `nadia-voice` (`SherpaOnnxTts`) | `1,644.6 ms` med | **`587.5 ms` (`af_heart`) / `594.0 ms` (`am_michael`)** | **`2.80×` faster** (`< 1.0 s`!) |
+| **Zero-regex fast path for short everyday prompts** | `nadia-router` (`classify_prompt_task`) | regex scan | direct return | Zero regex overhead |
+| **Cached `psutil.Process` handle + `4gb` `-ub 256`** | `nadia-memory` (`ClassLruTracker` / `plan_residency`) | reopened handle/poll | cached handle | Lower poll overhead |
+| **`mtime_ns` cache + atomic `.tmp` save** | `nadia-vision` (`OpticalMemoryIndex`) | full JSON parse/turn | single `stat()` | Lower per-turn I/O |
+
+### Live Verification Snapshot (Snapdragon X Plus, 15.6 GB RAM)
+- **Phase 6A (2 concurrent models live):** `llama-3.2-1b-q4` (`general`, boot `2,045 ms`) + `qwen2.5-1.5b-q4` (`coding`, boot `2,583 ms`), combined RSS **`2,366.4 MB`**, `"model": "auto"` routed general → `llama-3.2-1b-q4` and coding → `qwen2.5-1.5b-q4` via `X-NADIA-Slot-Model` / `X-NADIA-Slot-Role`; unload cleanly freed the coding slot.
+- **Phase 6B (peer auth live):** `GET /nadia/peer/info` returned `401` unauthenticated and `200` with valid `X-NADIA-Peer-Token`.
+- **Phase 6C (forge binaries live):** `llama-imatrix.exe` and `llama-quantize.exe` resolved under `~/.nadia/bin/ik_llama/`.
+- **Gate 6B (`kokoro-onnx` streaming, warm `llama-3.2-1b-q4` replies):** `af_heart` **`587.5 ms` med** (`RTF=0.289`) and `am_michael` **`594.0 ms` med** (`RTF=0.260`). *(Text-to-audio streaming check; full mic/STT+LLM+TTS `benchmarks/run_phase4.py` remains separate.)*
+
+## Pre-Phase 8 UI `tok/s`, Zero-Copy SSE & Invariant KV Prefix Cache (`v0.8.0`)
+
+- **Pause polling while streaming + single endpoint (`app.js`, `routes_ui.py`):** `pollWidgets()` skips polling while `state.busy === true`, merges `/nadia/telemetry` into `GET /nadia/ui/widgets` (cutting HTTP/`psutil` calls in half), and caches `ui_prefs.json` & `assistant_state.json` by `(mtime_ns, st_size)` for zero disk I/O between edits.
+- **Low-bandwidth mascot canvas (`mascot.js`):** skips hidden mirrors (`offsetParent === null`) and `document.hidden`; replaces permanent 60 Hz `requestAnimationFrame` with paced `setTimeout` (`3–4 FPS`, accelerating to `80 ms` only during live lip-sync).
+- **`rAF`-coalesced streaming DOM (`app.js`):** batches SSE token deltas and `scrollTop` reads/writes once per animation frame instead of forcing synchronous reflow on every token.
+- **Zero-copy SSE passthrough & tool-call bypass (`chat_proxy.py`, `app.py`):** streams raw byte chunks (`aiter_bytes()`) once non-`<tool_call` output begins, skips `<tool_call>` buffering on pure conceptual/coding or already-handled tool turns, and retries once in plain text if a `1B` model emits an empty/malformed `<tool_call>`.
+- **Invariant static system prompt prefix (`assistant_prompt.py`):** keeps `build_nadia_prompt_parts()` static prefix identical across turns and injects dynamic hints/context before the last user turn even on Turn 1:
+  - **`llama-3.2-1b-q4` (`web_search="off"`, `cache_prompt=True`):** Turn 1 `655.5 ms` → **Turn 2 `246.2 ms` (`-62.4%`, `2.66×` faster)**!
+  - **`gemma-4-e2b` (`web_search="off"`, `cache_prompt=True`):** Turn 1 `677.8 ms` → **Turn 2 `396.0 ms` (`-41.6%`, `1.71×` faster)**!
+- **Small-model & NPU streaming fixes (`models.yaml`, `recommender.py`, `chat_proxy.py`):** `deepseek-r1-1.5b-q4` (`supports_thinking_toggle: true` + `q8_0` KV) and `qwen2.5-1.5b-q4` (`q8_0` KV) both jumped from **`0/5 → 5/5` QA**; single-thread queued QNN streaming cured `qwen2.5-1.5b-qnn` (`incomplete chunked read` → **`64.73 / 62.51 / 62.41 tok/s`, `4/5` QA**).
+- **Full `v0.8.0` sweep vs. `v0.7.2`:** Full UI improved **`+7.4%` to `+176.1%`** across all 13 GGUFs (`gemma-4-e2b` `31.8 → 43.3 tok/s`, `llama-3.2-1b-q4` `62.8 → 81.8 tok/s`, `olmoe-1b-7b-q4` `52.3 → 67.4 tok/s`, `qwen3-30b-a3b-q2` `10.6 → 29.3 tok/s`). See [v080_all_models.md](benchmarks/v080_all_models.md).

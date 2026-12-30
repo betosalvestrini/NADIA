@@ -7,6 +7,7 @@ free disk space is preserved, and records exact tok/s, TTFT, and process-tree RS
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -79,6 +80,17 @@ def _ollama_chat(client: httpx.Client, prompt: str, max_tokens: int) -> dict[str
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Merge Ollama benchmark into comparison JSON.")
+    parser.add_argument(
+        "--json",
+        dest="json_path",
+        type=Path,
+        default=COMP_JSON,
+        help="Target comparison JSON file to read and update in place.",
+    )
+    args = parser.parse_args()
+    comp_json: Path = args.json_path
+
     ollama_exe = _find_ollama()
     if ollama_exe is None:
         print("ERROR: ollama.exe not found", flush=True)
@@ -93,7 +105,7 @@ def main() -> None:
     version_str = (ver_out.stdout or ver_out.stderr).strip()
     print(f"Using Ollama: {ollama_exe} ({version_str})", flush=True)
 
-    payload = json.loads(COMP_JSON.read_text(encoding="utf-8"))
+    payload = json.loads(comp_json.read_text(encoding="utf-8"))
     payload["ollama_version"] = version_str
 
     with tempfile.TemporaryDirectory(prefix="nadia_ollama_bench_") as tmp_dir:
@@ -139,7 +151,7 @@ def main() -> None:
                             f"free {free_gb:.2f} GB)",
                             flush=True,
                         )
-                        COMP_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+                        comp_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
                         continue
 
                     print(f"\n=== Ollama: {mid} ({file_gb:.2f} GiB) ===", flush=True)
@@ -199,12 +211,12 @@ def main() -> None:
                         if blobs.is_dir():
                             shutil.rmtree(blobs, ignore_errors=True)
                         time.sleep(0.5)
-                        COMP_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+                        comp_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         finally:
             kill_proc_tree(srv.pid)
             time.sleep(1.0)
 
-    print(f"\nMerged Ollama results into {COMP_JSON}", flush=True)
+    print(f"\nMerged Ollama results into {comp_json}", flush=True)
 
 
 if __name__ == "__main__":

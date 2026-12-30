@@ -112,3 +112,16 @@ def test_compute_optimal_context_scales_to_1m_on_capable_hardware() -> None:
     assert compute_optimal_context(m_1m, p16)[0] <= 262144
     assert compute_optimal_context(m_1m, p32_gpu)[0] == 1_048_576
     assert compute_optimal_context(m_1m, p64)[0] == 1_048_576
+
+
+def test_qwen25_15b_family_guards_against_q4_kv_collapse() -> None:
+    p16 = _make_profile(15.6, 8.0, RamTier.TIER_12_16GB)
+    for mid in ("qwen2.5-1.5b-q4", "deepseek-r1-1.5b-q4"):
+        spec = find_model(mid)
+        assert spec is not None
+        _ctx, kv, _ = compute_optimal_context(spec, p16)
+        assert kv == "q8_0"
+
+    llama1b = find_model("llama-3.2-1b-q4")
+    assert llama1b is not None
+    assert compute_optimal_context(llama1b, p16)[1] == "q4_0"

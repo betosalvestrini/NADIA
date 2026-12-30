@@ -646,7 +646,7 @@ models:
     fallback_backends: [beebit]
     requires_mmap: true
     requires_moe_streaming: false
-    supports_thinking_toggle: false
+    supports_thinking_toggle: true
     kv_quant_default: q8_0
     max_context: 131072
     hf_repo: bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF

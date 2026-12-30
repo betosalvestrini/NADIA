@@ -122,6 +122,169 @@ _FACT_QUERY_MARKERS = (
 )
 
 
+_NON_TOOL_PREFIXES: tuple[str, ...] = (
+    *_SKIP_SEARCH_PREFIXES,
+    "explain ",
+    "how does ",
+    "describe ",
+    "define ",
+    "compare ",
+    "list three ",
+    "give me an example",
+)
+
+_TOOL_INTENT_KEYWORDS: tuple[str, ...] = (
+    "http://",
+    "https://",
+    "desktop",
+    "documents",
+    "downloads",
+    "file",
+    "folder",
+    ".txt",
+    ".py",
+    ".md",
+    "note",
+    "reminder",
+    "timer",
+    "calendar",
+    "schedule",
+    "weather",
+    "recipe",
+    "light",
+    "lamp",
+    "tv",
+    "switch",
+    "shopping",
+    "budget",
+    "expense",
+)
+
+
+def should_enable_model_tool_calls(
+    user_query: str,
+    *,
+    tool_already_ran: bool = False,
+    promoted_cold_tools: list[str] | None = None,
+) -> bool:
+    """Return True when the model should receive <tool_call> instructions for this turn."""
+    if tool_already_ran:
+        return False
+    q_low = (user_query or "").strip().lower()
+    if not q_low:
+        return False
+    if q_low in _GREETINGS:
+        return False
+    is_non_tool_ask = q_low.startswith(_NON_TOOL_PREFIXES) and not any(
+        kw in q_low for kw in _TOOL_INTENT_KEYWORDS
+    )
+    if is_non_tool_ask:
+        # Ignore passive status-keyword hits (e.g. "RAM" in "Explain RAM bandwidth")
+        # on conceptual or coding questions.
+        real_promoted = [
+            t
+            for t in (promoted_cold_tools or [])
+            if t not in {"device_status", "get_device_status"}
+        ]
+        return bool(real_promoted)
+    if promoted_cold_tools:
+        return True
+    return True
+
+
+def build_nadia_prompt_parts(
+    voice_mode: bool = False,
+    web_search_enabled: bool = True,
+    tools_enabled: bool = True,
+    model_id: str | None = None,
+    enable_model_tool_calls: bool = False,
+    tool_policy: Any = None,
+    user_query: str = "",
+    tool_already_ran: bool = False,
+) -> tuple[str, str]:
+    """Return (static_system_prompt, ephemeral_turn_hint) preserving KV prefix cache."""
+    today = dt.datetime.now().strftime("%A, %B %d, %Y")
+    model_note = f" running {model_id}" if model_id else ""
+    style = (
+        "You are speaking aloud. Reply in 2 to 4 clear, natural spoken sentences. "
+        "Write natural spoken prose with no markdown, italics, bold, bullets, URLs, or brackets."
+        if voice_mode
+        else "Be concise, clear, accurate, and friendly."
+    )
+    compact_stt = (
+        "Input is from speech-to-text; silently infer obvious homophones "
+        "('lease'->'list', 'whether'->'weather'). "
+        if voice_mode
+        else ""
+    )
+    tools_note = (
+        "You have local tools (weather, time, math, notes, reminders, timers, calendars, "
+        "checklists, files, smart home)"
+        if tools_enabled
+        else "You answer questions locally"
+    )
+    if web_search_enabled:
+        tools_note += ", web search"
+
+    # Invariant across turns in the same session so llama-server reuses the KV prefix cache.
+    static_sys = (
+        f"You are N.A.D.I.A., a local personal assistant{model_note}. Today is {today}. "
+        f"{tools_note}, optical memory, and voice. {compact_stt}"
+        "Rely on [TOOL RESULT] or [WEB SEARCH FACTS] and synthesize relevant snippets "
+        "completely; never say you cannot find facts present in snippets. "
+        "Speak naturally—never dump raw labels, [1] citations, or tell the user to check "
+        "another app when you have the facts. Answer directly (e.g., clear yes/no for "
+        "umbrella advice). Remember active topic across follow-ups; be honest if facts are "
+        "missing. Apply edits/merges immediately; ONLY ask confirmation before deleting items. "
+        f"{style}"
+    )
+
+    q_low = (user_query or "").strip().lower()
+    is_capability_ask = (not q_low) or any(p in q_low for p in _CAPABILITY_PHRASES)
+    is_recipe_ask = any(k in q_low for k in ("recipe", "cook", "ingredients", "bake"))
+
+    hints: list[str] = []
+    if is_capability_ask:
+        caps: list[str] = ["answer everyday questions"]
+        if tools_enabled:
+            caps.extend([
+                "check live weather, rain probability, and umbrella advice for any city",
+                "tell the current date, time, and days until dates",
+                "convert currencies, do math, and convert units",
+                "define words and fetch top news headlines",
+                "manage local or connected calendars, merge overlapping events, and give briefings",
+                "manage tasks, to-dos, checklists (shopping/todo/packing), timezones, "
+                "and split bills",
+                "list and read safe text files in Desktop, Documents, or Downloads",
+                "fetch public web pages, manage local notes, reminders, and timers",
+                "search personal notes, checklists, and calendar events",
+                "check device battery, RAM, and disk status",
+            ])
+        if web_search_enabled:
+            caps.append("search the web for current facts, movies, news, and people")
+        caps.extend(["recall archived notes via local OCR", "chat by voice offline"])
+        hints.append(
+            "If asked what you can do, briefly list these real capabilities in friendly language: "
+            + ", ".join(caps)
+            + "."
+        )
+    if is_recipe_ask:
+        hints.append(
+            "When asked to add or save a recipe to notes, ALWAYS call save_recipe with the FULL "
+            "recipe including exact Ingredients with measurements and numbered step-by-step "
+            "Instructions—never save a short teaser or description."
+        )
+    if enable_model_tool_calls and tools_enabled:
+        from nadia.tools.agent_loop import format_compact_tool_prompt
+
+        hints.append(
+            format_compact_tool_prompt(
+                tool_policy, user_query=user_query, tool_already_ran=tool_already_ran
+            )
+        )
+    return static_sys, " ".join(hints)
+
+
 def build_nadia_system_prompt(
     voice_mode: bool = False,
     web_search_enabled: bool = True,
@@ -135,6 +298,59 @@ def build_nadia_system_prompt(
     """Build a crisp, grounded system prompt so 1B-8B local models stay genuinely helpful."""
     today = dt.datetime.now().strftime("%A, %B %d, %Y")
     model_note = f" running {model_id}" if model_id else ""
+    q_low = (user_query or "").strip().lower()
+    is_capability_ask = (not q_low) or any(p in q_low for p in _CAPABILITY_PHRASES)
+    is_recipe_ask = any(k in q_low for k in ("recipe", "cook", "ingredients", "bake"))
+
+    style = (
+        "You are speaking aloud. Reply in 2 to 4 clear, natural spoken sentences. "
+        "Write natural spoken prose with no markdown, italics, bold, bullets, URLs, or brackets."
+        if voice_mode
+        else "Be concise, clear, accurate, and friendly."
+    )
+    tool_block = ""
+    if enable_model_tool_calls and tools_enabled:
+        from nadia.tools.agent_loop import format_compact_tool_prompt
+
+        tool_block = " " + format_compact_tool_prompt(
+            tool_policy, user_query=user_query, tool_already_ran=tool_already_ran
+        )
+
+    if not is_capability_ask:
+        # Adaptive compact prompt for concrete queries: cuts ~150-200 tokens on 1B-4B models
+        # while preserving all grounding, anti-hallucination, and safety rules.
+        compact_stt = (
+            "Input is from speech-to-text; silently infer obvious homophones "
+            "('lease'->'list', 'whether'->'weather'). "
+            if voice_mode
+            else ""
+        )
+        recipe_rule = (
+            "When saving a recipe, ALWAYS call save_recipe with full Ingredients and steps. "
+            if is_recipe_ask
+            else ""
+        )
+        tools_note = (
+            "You have local tools (weather, time, math, notes, reminders, timers, calendars, "
+            "checklists, files, smart home)"
+            if tools_enabled
+            else "You answer questions locally"
+        )
+        if web_search_enabled:
+            tools_note += ", web search"
+        return (
+            f"You are N.A.D.I.A., a local personal assistant{model_note}. Today is {today}. "
+            f"{tools_note}, optical memory, and voice. {compact_stt}"
+            "Rely on [TOOL RESULT] or [WEB SEARCH FACTS] and synthesize relevant snippets "
+            "completely; never say you cannot find facts present in snippets. "
+            "Speak naturally—never dump raw labels, [1] citations, or tell the user to check "
+            "another app when you have the facts. Answer directly (e.g., clear yes/no for "
+            "umbrella advice). Remember active topic across follow-ups; be honest if facts are "
+            f"missing. {recipe_rule}"
+            "Apply edits/merges immediately; ONLY ask confirmation before deleting items. "
+            f"{style}{tool_block}"
+        )
+
     caps: list[str] = ["answer everyday questions"]
     if tools_enabled:
         caps.extend([
@@ -153,13 +369,6 @@ def build_nadia_system_prompt(
         caps.append("search the web for current facts, movies, news, and people")
     caps.extend(["recall archived notes via local OCR", "chat by voice offline"])
     caps_str = ", ".join(caps) + "."
-
-    style = (
-        "You are speaking aloud. Reply in 2 to 4 clear, natural spoken sentences. "
-        "Write natural spoken prose with no markdown, italics, bold, bullets, URLs, or brackets."
-        if voice_mode
-        else "Be concise, clear, accurate, and friendly."
-    )
     stt_note = (
         "User input may come from speech-to-text and contain small phonetic errors or homophones "
         "(for example, 'lease' instead of 'list', 'whether' instead of 'weather', or a slightly "
@@ -167,13 +376,6 @@ def build_nadia_system_prompt(
         "intended meaning and answer that directly—never take an obvious speech-to-text typo "
         "literally. "
     )
-    tool_block = ""
-    if enable_model_tool_calls and tools_enabled:
-        from nadia.tools.agent_loop import format_compact_tool_prompt
-
-        tool_block = " " + format_compact_tool_prompt(
-            tool_policy, user_query=user_query, tool_already_ran=tool_already_ran
-        )
     return (
         f"You are N.A.D.I.A., a helpful, privacy-first personal assistant running locally "
         f"on the user's device{model_note}. Today is {today}. "

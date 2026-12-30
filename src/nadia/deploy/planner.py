@@ -63,6 +63,7 @@ def create_deployment_plan(
     draft_max: int = 8,
     slot_save_path: Path | None = None,
     kv_quant: str | None = None,
+    rpc_peers: list[str] | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
     mem_budget = budget if budget is not None else compute_memory_budget(profile)
@@ -146,6 +147,8 @@ def create_deployment_plan(
         RamTier.TIER_8GB: 512,
         RamTier.TIER_12_16GB: 512,
         RamTier.TIER_16GB_PLUS: 1024,
+        RamTier.TIER_32GB: 2048,
+        RamTier.TIER_64GB_PLUS: 4096,
     }.get(profile.ram_tier, 512)
     warnings = [*rec.warnings, *dispatch.warnings, *residency.warnings]
     if opencl_moe_warning is not None:
@@ -216,8 +219,12 @@ def create_deployment_plan(
         disable_repack=disable_repack,
         cache_prompt=True,
         cache_ram_mib=cache_ram_mib,
+        cache_reuse_min=256,
+        no_warmup=True,
+        batch_size=512 if profile.ram_tier in {RamTier.TIER_4GB, RamTier.TIER_8GB} else None,
         speculation=spec_cfg,
         slot_save_path=slot_save_path,
+        rpc_peers=list(rpc_peers or []),
         threads=threads,
         prompt=prompt,
         max_tokens=max_tokens,

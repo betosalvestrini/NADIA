@@ -117,68 +117,9 @@
     speakingAudio: false,
   };
 
-  // --- 16x16 Pixel-Art Weather Icons ---
-  const WX_PAL = {
-    ".": null, "Y": "#fbbf24", "O": "#f59e0b", "W": "#f8fafc", "L": "#cbd5e1",
-    "G": "#94a3b8", "D": "#64748b", "B": "#38bdf8", "C": "#e0f2fe", "Z": "#fde047",
-  };
-  const WX_SPRITES = {
-    sunny: [
-      ".......Y........", "..Y....Y....Y...", "...Y..YYY..Y....", ".....YYYYY......",
-      "....YOOOOOY.....", ".YY.YOOOOOY.YY..", "....YOOOOOY.....", ".....YYYYY......",
-      "...Y..YYY..Y....", "..Y....Y....Y...", ".......Y........", "................",
-    ],
-    partly_cloudy: [
-      "....Y...Y.......", "..Y.YYYYY.Y.....", "...YOOOOOY......", "....YOOOOWWW....",
-      "...WWWWWWWWWW...", "..WWWWWWWWWWWW..", ".WWLLLLLLLLLLWW.", ".WWWWWWWWWWWWWW.",
-      "..LLLLLLLLLLLL..", "................", "................", "................",
-    ],
-    cloudy: [
-      "................", ".....WWWWW......", "...WWWWWWWWW....", "..WWWWWWWWWWWW..",
-      ".WWLLLLLLLLLLWW.", "WWWWWWWWWWWWWWWW", "WWLLLLLLLLLLLLWW", ".LLLLLLLLLLLLLL.",
-      "................", "................", "................", "................",
-    ],
-    overcast: [
-      "................", "....GGGGGGG.....", "..GGGGGGGGGGG...", ".GGGGDDDDDGGGG..",
-      "GGGGGGGGGGGGGGGG", "GGDDDDDDDDDDDDGG", "DDDDDDDDDDDDDDDD", ".DDDDDDDDDDDDDD.",
-      "................", "................", "................", "................",
-    ],
-    fog: [
-      "....GGGGGGG.....", "..GGGGGGGGGGG...", ".GGGGDDDDDGGGG..", "..LLLLLLLLLLLL..",
-      "................", ".LLLLLLLLLLLLLL.", "................", "..DDDDDDDDDDDD..",
-      "................", "...LLLLLLLLLL...", "................", "................",
-    ],
-    rain: [
-      ".....GGGGG......", "...GGGGGGGGG....", "..GGDDDDDDDGG...", ".GGGGGGGGGGGGG..",
-      ".DDDDDDDDDDDDD..", "................", "...B...B...B....", "..B...B...B.....",
-      "....B...B...B...", "...B...B...B....", "................", "................",
-    ],
-    snow: [
-      ".....GGGGG......", "...GGGGGGGGG....", "..GGLLLLLLLGG...", ".GGGGGGGGGGGGG..",
-      ".LLLLLLLLLLLLL..", "................", "..C....C....C...", "....C....C......",
-      "..C...C....C....", "....C...C...C...", "................", "................",
-    ],
-    storm: [
-      ".....DDDDD......", "...DDDDDDDDD....", "..DDGGGGGGGDD...", ".DDDDDDDDDDDDD..",
-      "......ZZZ.......", ".....ZZZ........", "....ZZZZZ.......", "......ZZ...B....",
-      ".....Z....B.....", "....B....B......", "................", "................",
-    ],
-  };
-
+  // --- 16x16 Pixel-Art Weather Icons (extracted to ui_weather.js) ---
   const renderPixelWeather = (canvas, iconState) => {
-    const grid = WX_SPRITES[iconState] || WX_SPRITES.sunny;
-    const ctx = canvas.getContext("2d");
-    canvas.width = grid[0].length;
-    canvas.height = grid.length;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (let y = 0; y < grid.length; y += 1) {
-      for (let x = 0; x < grid[y].length; x += 1) {
-        const col = WX_PAL[grid[y][x]];
-        if (!col) continue;
-        ctx.fillStyle = col;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
+    if (window.renderPixelWeather) window.renderPixelWeather(canvas, iconState);
   };
 
   const FLOAT_POS_KEY = "nadia_float_mascot_pos";
@@ -1230,9 +1171,92 @@
           else { noteEl.textContent = res.command ? `Run: ${res.command}` : `Switch failed: ${res.detail || r.status}`; sw.textContent = "Switch"; sw.disabled = false; }
         });
         actions.appendChild(sw);
+        if (state.poolData && state.poolData.multi_model_capable) {
+          const slotBtn = document.createElement("button");
+          slotBtn.type = "button";
+          slotBtn.className = "pill-btn";
+          slotBtn.textContent = "Load in Slot";
+          slotBtn.addEventListener("click", async () => {
+            slotBtn.textContent = "Loading…"; slotBtn.disabled = true;
+            const role = Array.isArray(m.tasks) && m.tasks.includes("coding") ? "coding" : "general";
+            const r = await fetch("/nadia/models/pool/load", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ model_id: m.id, role }),
+            });
+            await loadModelPool();
+            if (!r.ok) {
+              const err = await r.json().catch(() => ({}));
+              noteEl.textContent = `Slot load failed: ${err.detail || r.status}`;
+            }
+            slotBtn.textContent = "Load in Slot"; slotBtn.disabled = false;
+          });
+          actions.appendChild(slotBtn);
+        }
       } else { const dl = document.createElement("span"); dl.className = "mini-badge"; dl.textContent = `${m.disk_gb} GB`; actions.appendChild(dl); }
       row.appendChild(main); row.appendChild(actions); box.appendChild(row);
     });
+  };
+
+  const renderModelPool = () => {
+    const card = $("modelPoolCard");
+    const box = $("modelPoolSlots");
+    const budgetEl = $("modelPoolBudget");
+    const pool = state.poolData;
+    if (!card || !box) return;
+    const slots = (pool && Array.isArray(pool.slots)) ? pool.slots : [];
+    const show = Boolean(pool && (pool.multi_model_capable || slots.length > 1));
+    card.classList.toggle("hidden", !show);
+    if (!show) return;
+    if (budgetEl) {
+      const vTxt = pool.vram_budget_gb ? ` · VRAM ${pool.vram_used_gb || 0}/${pool.vram_budget_gb} GB` : "";
+      budgetEl.textContent = `RAM ${pool.ram_used_gb || 0}/${pool.ram_budget_gb || 0} GB${vTxt}`;
+    }
+    box.innerHTML = "";
+    if (!slots.length) { box.innerHTML = "<p class='hint'>No active pool slots.</p>"; return; }
+    slots.forEach((s) => {
+      const row = document.createElement("div"); row.className = "tool-row";
+      const main = document.createElement("div"); main.className = "tool-main";
+      const head = document.createElement("div"); head.className = "tool-head";
+      const nm = document.createElement("strong"); nm.textContent = s.model_id || s.slot_id;
+      const badge = document.createElement("span"); badge.className = "mini-badge ok"; badge.textContent = s.role || "general";
+      head.appendChild(nm); head.appendChild(badge);
+      const sub = document.createElement("div"); sub.className = "hint";
+      sub.textContent = `${s.slot_id} · port ${s.port || "-"} · ${s.reserved_ram_gb || "-"} GB`;
+      main.appendChild(head); main.appendChild(sub);
+      const acts = document.createElement("div"); acts.className = "tool-actions";
+      if (s.slot_id !== "primary") {
+        const pinBtn = document.createElement("button");
+        pinBtn.type = "button"; pinBtn.className = "pill-btn";
+        pinBtn.textContent = s.pinned ? "Unpin" : "Pin";
+        pinBtn.addEventListener("click", async () => {
+          await fetch("/nadia/models/pool/pin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ slot_id: s.slot_id, pinned: !s.pinned }),
+          });
+          await loadModelPool();
+        });
+        const unBtn = document.createElement("button");
+        unBtn.type = "button"; unBtn.className = "pill-btn subtle";
+        unBtn.textContent = "Unload";
+        unBtn.addEventListener("click", async () => {
+          await fetch(`/nadia/models/pool/${encodeURIComponent(s.slot_id)}`, { method: "DELETE" });
+          await loadModelPool();
+        });
+        acts.appendChild(pinBtn); acts.appendChild(unBtn);
+      }
+      row.appendChild(main); row.appendChild(acts); box.appendChild(row);
+    });
+  };
+
+  const loadModelPool = async () => {
+    try {
+      const r = await fetch("/nadia/models/pool");
+      if (!r.ok) return;
+      state.poolData = await r.json();
+      renderModelPool();
+    } catch (_) {}
   };
 
   const loadModelsInto = async (box, noteEl, mode = "settings") => {
@@ -1245,6 +1269,7 @@
       noteEl.textContent = data.can_switch
         ? `Active: ${data.active_model || "none"} · ${hostTag} · Click Switch to hot-swap.`
         : `Active: ${data.active_model || "none"} · ${hostTag} · Restart with shown command to switch.`;
+      if (mode === "settings") await loadModelPool();
       renderModelsList(box, noteEl, mode);
     } catch (_) { box.innerHTML = "<p class='hint'>Could not load models.</p>"; }
   };
@@ -2238,13 +2263,14 @@
   };
 
   const pollWidgets = async (refreshWeather = false) => {
-    if (document.hidden && !refreshWeather) return;
+    if ((document.hidden || state.busy) && !refreshWeather) return;
     try {
       const qs = refreshWeather ? "?refresh_weather=true" : "";
-      const [wRes, tRes] = await Promise.all([fetch(`/nadia/ui/widgets${qs}`), fetch("/nadia/telemetry")]);
-      if (wRes.ok) renderWidgets(await wRes.json());
-      if (tRes.ok) {
-        const t = await tRes.json();
+      const wRes = await fetch(`/nadia/ui/widgets${qs}`);
+      if (wRes.ok) {
+        const data = await wRes.json();
+        renderWidgets(data);
+        const t = data.telemetry || {};
         $("healthDot").className = t.swap_pressure_warning ? "dot warn" : "dot ok";
         const idleSec = (Date.now() - state.lastActivity) / 1000;
         const limit = Number($("inpSleep").value) || 90;
@@ -2293,6 +2319,20 @@
       });
       if (!resp.ok || !resp.body) { textNode.nodeValue = `Error (${resp.status}): ${(await resp.text()).slice(0, 240)}`; return; }
       const reader = resp.body.getReader(); const decoder = new TextDecoder(); let pending = "";
+      let pendingRender = false;
+      let renderRafId = null;
+      const flushRender = () => {
+        pendingRender = false;
+        renderRafId = null;
+        textNode.nodeValue = full;
+        const sc = $("chatScroll");
+        if (sc) sc.scrollTop = sc.scrollHeight;
+      };
+      const scheduleRender = () => {
+        if (pendingRender) return;
+        pendingRender = true;
+        renderRafId = requestAnimationFrame(flushRender);
+      };
       while (true) {
         const { done, value } = await reader.read(); if (done) break;
         pending += decoder.decode(value, { stream: true });
@@ -2306,11 +2346,13 @@
           if (obj.nadia_tool_call) { appendMeta(assistantEl, { tool: { tool: obj.nadia_tool_call } }); continue; }
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content;
           if (delta) {
-            full += delta; textNode.nodeValue = full; $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
+            full += delta; scheduleRender();
             if (autoSpeak) { speakBuf += delta; let s = null; [s, speakBuf] = extractSentence(speakBuf); if (s) speech.enqueue(s); }
           }
         }
       }
+      if (renderRafId !== null) cancelAnimationFrame(renderRafId);
+      if (pendingRender) flushRender();
       if (autoSpeak && speakBuf.trim()) speech.enqueue(speakBuf.trim());
       if (full) {
         const metaEl = assistantEl.querySelector(".msg-meta");
@@ -2354,6 +2396,9 @@
       persona_name: ($("inpPersonaName").value || "Mochi").trim(),
       persona_prompt_addon: ($("inpPersonaAddon").value || "").trim(),
       auto_speak: state.autoSpeak, web_search_mode: state.searchMode,
+      voice_id: ($("selVoice") && $("selVoice").value) || state.voiceId || "auto",
+      voice_gender: state.voiceGender || "female",
+      voice_speed: Number(state.voiceSpeed) || 1.0,
       optical_recall: state.opticalRecall, optical_ocr: state.opticalOcr,
       sleep_after_s: Number($("inpSleep").value) || 90,
       widgets: state.widgets, widget_sizes: state.widgetSizes,
@@ -2397,6 +2442,16 @@
     state.hostRamTier = pr.host_ram_tier || "16gb";
     state.effectiveUiTier = pr.effective_ui_tier || (state.uiTier === "lite" ? "lite" : "full");
     state.voiceSilenceS = Math.max(2, Math.min(30, Number(pr.voice_silence_s) || 5));
+    state.voiceId = pr.voice_id || "auto";
+    state.voiceGender = pr.voice_gender === "male" ? "male" : "female";
+    state.voiceSpeed = Math.max(0.75, Math.min(1.35, Number(pr.voice_speed) || 1.0));
+    if (typeof speech.setVoiceOptions === "function") {
+      speech.setVoiceOptions({ voice: state.voiceId, gender: state.voiceGender, speed: state.voiceSpeed });
+    }
+    if ($("rngVoiceSpeed")) $("rngVoiceSpeed").value = String(state.voiceSpeed);
+    if ($("voiceSpeedVal")) $("voiceSpeedVal").textContent = `${state.voiceSpeed.toFixed(2)}×`;
+    setPressed($("btnVoiceFemale"), state.voiceGender !== "male");
+    setPressed($("btnVoiceMale"), state.voiceGender === "male");
     state.autoCompactPct = Math.max(50, Math.min(95, Number(pr.auto_compact_pct) || 82));
     state.allowCalendarWrites = Boolean(pr.allow_calendar_writes);
     setPressed($("btnAllowCalWrites"), state.allowCalendarWrites);
@@ -3111,12 +3166,100 @@
     syncCustomizeHeader();
   };
 
+  const renderVoiceSelect = () => {
+    const sel = $("selVoice");
+    if (!sel) return;
+    const g = state.voiceGender === "male" ? "male" : "female";
+    const list = Array.isArray(state.voicePresets) ? state.voicePresets : [];
+    const curVal = state.voiceId || "auto";
+    sel.innerHTML = "";
+    sel.add(new Option(`Auto (${g === "male" ? "Male" : "Female"} tier default)`, "auto"));
+    list.filter((v) => v.gender === g).forEach((v) => {
+      const tag = v.installed ? "installed" : `~${v.disk_mb} MB download`;
+      sel.add(new Option(`${v.name} — ${v.engine} [${tag}]`, v.id));
+    });
+    const hasCur = Array.from(sel.options).some((o) => o.value === curVal);
+    sel.value = hasCur ? curVal : "auto";
+    state.voiceId = sel.value;
+    const chosen = list.find((v) => v.id === sel.value);
+    const btnInst = $("btnInstallVoice");
+    if (btnInst) {
+      if (chosen && !chosen.installed) {
+        btnInst.classList.remove("hidden");
+        btnInst.textContent = `Download (~${chosen.disk_mb} MB)`;
+      } else {
+        btnInst.classList.add("hidden");
+      }
+    }
+    if (typeof speech.setVoiceOptions === "function") {
+      speech.setVoiceOptions({ voice: state.voiceId, gender: state.voiceGender, speed: state.voiceSpeed });
+    }
+  };
+
+  const loadVoicePresets = async () => {
+    try {
+      const r = await fetch("/nadia/voice/voices");
+      if (!r.ok) return;
+      const d = await r.json();
+      state.voicePresets = d.voices || [];
+      renderVoiceSelect();
+    } catch (_) {}
+  };
+
   const openCustomize = () => {
     closeAllDrawers();
     renderCustomizePickers();
+    loadVoicePresets();
     $("drawer").classList.remove("hidden");
     $("drawerBackdrop").classList.remove("hidden");
   };
+  if ($("btnVoiceFemale")) $("btnVoiceFemale").addEventListener("click", () => {
+    state.voiceGender = "female"; state.voiceId = "auto";
+    setPressed($("btnVoiceFemale"), true); setPressed($("btnVoiceMale"), false);
+    renderVoiceSelect();
+  });
+  if ($("btnVoiceMale")) $("btnVoiceMale").addEventListener("click", () => {
+    state.voiceGender = "male"; state.voiceId = "auto";
+    setPressed($("btnVoiceFemale"), false); setPressed($("btnVoiceMale"), true);
+    renderVoiceSelect();
+  });
+  if ($("selVoice")) $("selVoice").addEventListener("change", () => {
+    state.voiceId = $("selVoice").value;
+    renderVoiceSelect();
+  });
+  if ($("rngVoiceSpeed")) $("rngVoiceSpeed").addEventListener("input", () => {
+    state.voiceSpeed = Number($("rngVoiceSpeed").value) || 1.0;
+    if ($("voiceSpeedVal")) $("voiceSpeedVal").textContent = `${state.voiceSpeed.toFixed(2)}×`;
+    if (typeof speech.setVoiceOptions === "function") {
+      speech.setVoiceOptions({ voice: state.voiceId, gender: state.voiceGender, speed: state.voiceSpeed });
+    }
+  });
+  if ($("btnInstallVoice")) $("btnInstallVoice").addEventListener("click", async () => {
+    const chosen = (state.voicePresets || []).find((v) => v.id === state.voiceId);
+    if (!chosen) return;
+    const st = $("voicePresetStatus");
+    if (st) st.textContent = `Downloading ${chosen.name}...`;
+    $("btnInstallVoice").disabled = true;
+    try {
+      const r = await fetch("/nadia/voice/install", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sidecar: chosen.tts_sidecar }),
+      });
+      if (st) st.textContent = r.ok ? `Installed ${chosen.name}!` : "Voice download failed.";
+      await loadVoicePresets();
+    } catch (err) {
+      if (st) st.textContent = `Download error: ${err.message}`;
+    } finally {
+      $("btnInstallVoice").disabled = false;
+    }
+  });
+  if ($("btnTestVoice")) $("btnTestVoice").addEventListener("click", () => {
+    if (typeof speech.setVoiceOptions === "function") {
+      speech.setVoiceOptions({ voice: state.voiceId, gender: state.voiceGender, speed: state.voiceSpeed });
+    }
+    speech.enqueue("Hello! I am ready to help.");
+  });
   $("btnCustomize").addEventListener("click", openCustomize);
   $("btnCustomizeDock").addEventListener("click", openCustomize);
   $("btnCloseDrawer").addEventListener("click", closeAllDrawers);

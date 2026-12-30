@@ -71,15 +71,9 @@ def _tokens_path(state_dir: Path | None = None) -> Path:
 
 
 def _write_json_atomic(path: Path, data: Any, *, private: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
-    if private and os.name == "posix":
-        try:
-            os.chmod(path, 0o600)
-        except OSError:
-            pass
+    from nadia.state_io import atomic_write_json
+
+    atomic_write_json(path, data, chmod_0600=private)
 
 
 def _read_json(path: Path, default: Any) -> Any:

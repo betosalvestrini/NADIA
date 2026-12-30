@@ -231,9 +231,9 @@ def test_browser_voice_endpoints(tmp_path: Path) -> None:
     fake_vad.detect_speech_wav.return_value = {"has_speech": False, "speech_prob": 0.01}
 
     with (
-        patch("nadia.server.routes_ui.VoiceSidecarManager", return_value=fake_mgr),
-        patch("nadia.server.routes_ui.SileroVadGatekeeper", return_value=fake_vad),
-        patch("nadia.server.routes_ui.infer_stt_engine", return_value="moonshine"),
+        patch("nadia.server.routes_ui_voice.VoiceSidecarManager", return_value=fake_mgr),
+        patch("nadia.server.routes_ui_voice.SileroVadGatekeeper", return_value=fake_vad),
+        patch("nadia.server.routes_ui_voice.infer_stt_engine", return_value="moonshine"),
     ):
         r_sil = client.post(
             "/nadia/voice/transcribe-bytes",
@@ -247,14 +247,14 @@ def test_browser_voice_endpoints(tmp_path: Path) -> None:
     fake_tts = MagicMock()
     fake_tts.engine = "kokoro-onnx"
 
-    def _fake_synth(text: str, out_wav: Path):
+    def _fake_synth(text: str, out_wav: Path, **_kwargs):
         out_wav.write_bytes(wav_bytes)
         return out_wav, 42.5, 1.0, 0.043
 
     fake_tts.synthesize_with_metrics.side_effect = _fake_synth
     with (
-        patch("nadia.server.routes_ui.VoiceSidecarManager", return_value=fake_mgr),
-        patch("nadia.server.routes_ui.SherpaOnnxTts", return_value=fake_tts),
+        patch("nadia.server.routes_ui_voice.VoiceSidecarManager", return_value=fake_mgr),
+        patch("nadia.server.routes_ui_voice.SherpaOnnxTts", return_value=fake_tts),
     ):
         r_sp = client.post("/nadia/voice/speak", json={"text": "Woof! Hello from Shiba."})
     assert r_sp.status_code == 200

@@ -13,15 +13,11 @@ from nadia.connectors.schema import (
     ConnectorParam,
     ServiceConnectorManifest,
 )
+from nadia.state_io import atomic_write_json, read_json_file, resolve_state_dir
 
 
 def _state_root(state_dir: Path | None = None) -> Path:
-    if state_dir is not None:
-        return Path(state_dir)
-    override = os.environ.get("NADIA_STATE_DIR")
-    if override:
-        return Path(override)
-    return Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia"))
+    return resolve_state_dir(Path(state_dir) if state_dir is not None else None)
 
 
 def connectors_dir(state_dir: Path | None = None) -> Path:
@@ -33,26 +29,12 @@ def _secrets_path(state_dir: Path | None = None) -> Path:
 
 
 def _load_secrets(state_dir: Path | None = None) -> dict[str, str]:
-    path = _secrets_path(state_dir)
-    if not path.is_file():
-        return {}
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        return {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    raw = read_json_file(_secrets_path(state_dir), {})
+    return {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}
 
 
 def _save_secrets(secrets: dict[str, str], state_dir: Path | None = None) -> None:
-    path = _secrets_path(state_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(secrets, indent=2), encoding="utf-8")
-    try:
-        os.chmod(tmp, 0o600)
-    except OSError:
-        pass
-    os.replace(tmp, path)
+    atomic_write_json(_secrets_path(state_dir), secrets, chmod_0600=True)
 
 
 def set_connector_secret(
@@ -139,15 +121,8 @@ def save_connector(
     *,
     state_dir: Path | None = None,
 ) -> Path:
-    root = connectors_dir(state_dir)
-    root.mkdir(parents=True, exist_ok=True)
-    path = root / f"{manifest.id}.json"
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(
-        json.dumps(manifest.model_dump(mode="json"), indent=2),
-        encoding="utf-8",
-    )
-    os.replace(tmp, path)
+    path = connectors_dir(state_dir) / f"{manifest.id}.json"
+    atomic_write_json(path, manifest.model_dump(mode="json"))
     return path
 
 

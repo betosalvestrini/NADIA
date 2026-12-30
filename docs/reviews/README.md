@@ -4,12 +4,12 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 
 ## Documents
 
-- [SERVICE_ARCHITECTURE_REVIEW.md](SERVICE_ARCHITECTURE_REVIEW.md) — Service-Oriented Architecture Review (dated 2026-12-26; design review of Architecture v2 and repository documentation).
-- [FINDINGS_AND_SUGGESTIONS.md](FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions (dated 2026-12-26; review of commit `1f22410`).
-- [PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md](PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md) — Project Review and Benchmark Methodology (dated 2026-12-26; methodology, maturity ladder, claim discipline, and Phase 1.5 acceptance guidance).
-- [PROJECT_FEEDBACK.md](PROJECT_FEEDBACK.md) — Project and Testing Feedback (dated 2026-12-26; review of commit `9ded11c` with claim corrections and test procedure).
-- [BENCHMARK_FEEDBACK_2026_12_26.md](BENCHMARK_FEEDBACK_2026_12_26.md) — Feedback on the 26 December 2026 Benchmark Update (repeating 1B/8B tests, fair 8B `--no-think` comparison, live gateway reliability, doc reconciliation, and Phase 1.5 closure criteria).
-- [UPDATED_REPOSITORY_REVIEW_2026_12_26.md](UPDATED_REPOSITORY_REVIEW_2026_12_26.md) — Updated Repository Review (2026-12-26; KVT2 7.28× direct-slot vs gateway E2E distinction, async/atomic saves, broader KV quality, BitNet task-quality suite, multi-prompt `ngram-mod`, and sustained MoE thermal soak).
+- [SERVICE_ARCHITECTURE_REVIEW.md](../archive/reviews/SERVICE_ARCHITECTURE_REVIEW.md) — Service-Oriented Architecture Review (dated 2026-12-26; design review of Architecture v2 and repository documentation).
+- [FINDINGS_AND_SUGGESTIONS.md](../archive/reviews/FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions (dated 2026-12-26; review of commit `1f22410`).
+- [PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md](../archive/reviews/PROJECT_REVIEW_AND_BENCHMARK_METHODOLOGY.md) — Project Review and Benchmark Methodology (dated 2026-12-26; methodology, maturity ladder, claim discipline, and Phase 1.5 acceptance guidance).
+- [PROJECT_FEEDBACK.md](../archive/reviews/PROJECT_FEEDBACK.md) — Project and Testing Feedback (dated 2026-12-26; review of commit `9ded11c` with claim corrections and test procedure).
+- [BENCHMARK_FEEDBACK_2026_12_26.md](../archive/reviews/BENCHMARK_FEEDBACK_2026_12_26.md) — Feedback on the 26 December 2026 Benchmark Update (repeating 1B/8B tests, fair 8B `--no-think` comparison, live gateway reliability, doc reconciliation, and Phase 1.5 closure criteria).
+- [UPDATED_REPOSITORY_REVIEW_2026_12_26.md](../archive/reviews/UPDATED_REPOSITORY_REVIEW_2026_12_26.md) — Updated Repository Review (2026-12-26; KVT2 7.28× direct-slot vs gateway E2E distinction, async/atomic saves, broader KV quality, BitNet task-quality suite, multi-prompt `ngram-mod`, and sustained MoE thermal soak).
 
 ---
 
@@ -37,7 +37,7 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
 - [x] **`bench/runner.py`**: Reads live `backend_rss_gb` from `/nadia/telemetry` so already-loaded over-budget models cannot falsely pass.
 - [x] **`catalog/models.yaml`**: Fixed `gemma-4-e4b` to `arch: dense` (Per-Layer Embeddings, 8B total / 4.5B effective).
 - [x] **UX / Docs**: Labeled calculated `tok/s` values as formula estimates (`Est tok/s**`), distinct from measured benchmarks, and added `Src` column (`HF`/`local`/`manual`).
-- [ ] **`catalog/models.yaml`**: Populate remaining Hugging Face download repos for the 8 manual-only catalog entries once verified ungated GGUF repos exist.
+- [x] **`catalog/models.yaml`**: All 46/46 catalog entries now include verified `hf_repo` download links.
 
 ### P2 — Service-Oriented Architecture Evolution (from `SERVICE_ARCHITECTURE_REVIEW.md`)
 
@@ -45,7 +45,7 @@ This folder archives external architecture and code reviews of N.A.D.I.A. alongs
   - [`nadia-profiler`](https://github.com/betosalvestrini/nadia-profiler), [`nadia-router`](https://github.com/betosalvestrini/nadia-router), [`nadia-compute`](https://github.com/betosalvestrini/nadia-compute), [`nadia-memory`](https://github.com/betosalvestrini/nadia-memory), [`nadia-vision`](https://github.com/betosalvestrini/nadia-vision), [`nadia-voice`](https://github.com/betosalvestrini/nadia-voice).
 - [x] Kept speculative decoding & KV checkpoint contracts backend-local inside `nadia-compute`.
 - [x] Added capability flags (`BackendCapabilities`) and explicit dispatch/residency planning.
-- [x] Add formal ADRs under `docs/decisions/` (`0001`–`0006` + `README.md`); LAN authentication policy remains before non-loopback binds.
+- [x] Add formal ADRs under `docs/decisions/` (`0001`–`0006` + `README.md`) and automatic Bearer-token authentication on non-loopback binds (`src/nadia/server/auth.py`).
 
 ### Real-Engine Findings (Windows ARM64, `llama.cpp b13721`, `Llama-3.2-3B-Instruct-Q4_K_M.gguf`)
 

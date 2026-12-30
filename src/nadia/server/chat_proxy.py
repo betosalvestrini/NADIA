@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -46,6 +47,21 @@ def inject_before_last_user(messages: list[dict[str, Any]], block: str) -> list[
     return updated
 
 
+def _extract_sse_line_delta(line_str: str) -> tuple[bool, bool, str]:
+    """Parse one SSE line -> (is_data_line, is_done, content_delta)."""
+    if not line_str.startswith("data: "):
+        return False, False, ""
+    data_str = line_str[6:].strip()
+    if data_str == "[DONE]":
+        return True, True, ""
+    try:
+        obj = json.loads(data_str)
+        delta = (obj.get("choices") or [{}])[0].get("delta", {}).get("content") or ""
+    except ValueError:
+        delta = ""
+    return True, False, str(delta)
+
+
 async def proxy_chat_stream(
     *,
     target: str,
@@ -57,6 +73,7 @@ async def proxy_chat_stream(
     ui_events: bool = False,
     ui_prelude: list[dict[str, Any]] | None = None,
     tool_result: Any = None,
+    http_client: httpx.AsyncClient | None = None,
 ) -> StreamingResponse:
     """Stream SSE chat completions while intercepting native <tool_call> directives."""
 
@@ -70,15 +87,25 @@ async def proxy_chat_stream(
         if ui_events and ui_prelude:
             for ev in ui_prelude:
                 yield f"data: {json.dumps(ev)}\n\n".encode()
-        async with httpx.AsyncClient(timeout=300.0) as client:
+        if http_client is not None:
+            client_cm = None
+            client = http_client
+        else:
+            client_cm = httpx.AsyncClient(timeout=300.0)
+            client = await client_cm.__aenter__()
+        try:
             for hop in range(active_tool_policy.max_tool_hops + 1):
                 if not use_tools or hop >= active_tool_policy.max_tool_hops:
                     if ui_events and not emitted_speaking:
                         yield b'data: {"nadia_state": "speaking"}\n\n'
                         emitted_speaking = True
                     async with client.stream("POST", target, json=cur_payload) as resp:
-                        async for chunk in resp.aiter_bytes():
-                            yield chunk
+                        if isinstance(resp, httpx.Response) or hasattr(resp, "aiter_bytes"):
+                            async for chunk in resp.aiter_bytes():
+                                yield chunk
+                        else:
+                            async for raw_line in resp.aiter_lines():
+                                yield (raw_line + "\n").encode("utf-8")
                     return
 
                 buf_lines: list[bytes] = []
@@ -87,51 +114,91 @@ async def proxy_chat_stream(
                 passthrough = False
                 done_early = False
                 async with client.stream("POST", target, json=cur_payload) as resp:
-                    async for raw_line in resp.aiter_lines():
-                        line_bytes = (raw_line + "\n").encode("utf-8")
-                        if passthrough:
-                            yield line_bytes
-                            continue
-                        if not raw_line.startswith("data: "):
-                            if not intercepting:
-                                buf_lines.append(line_bytes)
-                            continue
-                        data_str = raw_line[6:].strip()
-                        if data_str == "[DONE]":
-                            done_early = True
-                            if not intercepting:
-                                buf_lines.append(line_bytes)
-                            break
-                        try:
-                            obj = json.loads(data_str)
-                            delta = (
-                                (obj.get("choices") or [{}])[0]
-                                .get("delta", {})
-                                .get("content")
-                                or ""
-                            )
-                        except ValueError:
-                            delta = ""
-                        buf_text += str(delta)
-                        if not intercepting:
-                            stripped = buf_text.lstrip()
-                            if stripped.startswith("<tool_call"):
-                                intercepting = True
+                    if isinstance(resp, httpx.Response):
+                        raw_buf = b""
+                        async for chunk in resp.aiter_bytes():
+                            if passthrough:
+                                yield chunk
                                 continue
-                            if not stripped or (
-                                "<tool_call".startswith(stripped.lower())
-                                and len(stripped) < 12
-                            ):
-                                buf_lines.append(line_bytes)
+                            raw_buf += chunk
+                            while b"\n" in raw_buf:
+                                raw_b, raw_buf = raw_buf.split(b"\n", 1)
+                                line_bytes = raw_b + b"\n"
+                                raw_line = raw_b.decode("utf-8", errors="replace").rstrip("\r")
+                                is_data, is_done, delta = _extract_sse_line_delta(raw_line)
+                                if not is_data:
+                                    if not intercepting:
+                                        buf_lines.append(line_bytes)
+                                    continue
+                                if is_done:
+                                    done_early = True
+                                    if not intercepting:
+                                        buf_lines.append(line_bytes)
+                                    break
+                                buf_text += delta
+                                if not intercepting:
+                                    stripped = buf_text.lstrip()
+                                    if stripped.startswith("<tool_call"):
+                                        intercepting = True
+                                        continue
+                                    if not stripped or (
+                                        "<tool_call".startswith(stripped.lower())
+                                        and len(stripped) < 12
+                                    ):
+                                        buf_lines.append(line_bytes)
+                                        continue
+                                    if ui_events and not emitted_speaking:
+                                        yield b'data: {"nadia_state": "speaking"}\n\n'
+                                        emitted_speaking = True
+                                    for b_line in buf_lines:
+                                        yield b_line
+                                    buf_lines.clear()
+                                    yield line_bytes
+                                    passthrough = True
+                                    if raw_buf:
+                                        yield raw_buf
+                                        raw_buf = b""
+                                    break
+                            if done_early:
+                                break
+                        if passthrough and raw_buf:
+                            yield raw_buf
+                    else:
+                        async for raw_line in resp.aiter_lines():
+                            line_bytes = (raw_line + "\n").encode("utf-8")
+                            if passthrough:
+                                yield line_bytes
                                 continue
-                            if ui_events and not emitted_speaking:
-                                yield b'data: {"nadia_state": "speaking"}\n\n'
-                                emitted_speaking = True
-                            for b_line in buf_lines:
-                                yield b_line
-                            buf_lines.clear()
-                            yield line_bytes
-                            passthrough = True
+                            is_data, is_done, delta = _extract_sse_line_delta(raw_line)
+                            if not is_data:
+                                if not intercepting:
+                                    buf_lines.append(line_bytes)
+                                continue
+                            if is_done:
+                                done_early = True
+                                if not intercepting:
+                                    buf_lines.append(line_bytes)
+                                break
+                            buf_text += delta
+                            if not intercepting:
+                                stripped = buf_text.lstrip()
+                                if stripped.startswith("<tool_call"):
+                                    intercepting = True
+                                    continue
+                                if not stripped or (
+                                    "<tool_call".startswith(stripped.lower())
+                                    and len(stripped) < 12
+                                ):
+                                    buf_lines.append(line_bytes)
+                                    continue
+                                if ui_events and not emitted_speaking:
+                                    yield b'data: {"nadia_state": "speaking"}\n\n'
+                                    emitted_speaking = True
+                                for b_line in buf_lines:
+                                    yield b_line
+                                buf_lines.clear()
+                                yield line_bytes
+                                passthrough = True
 
                 if passthrough:
                     return
@@ -145,6 +212,31 @@ async def proxy_chat_stream(
                 parsed = parse_tool_call(buf_text)
                 if parsed is None:
                     clean_txt = strip_tool_call_markup(buf_text)
+                    if not clean_txt.strip() and hop == 0:
+                        retry_msgs = [
+                            *list(cur_payload.get("messages") or []),
+                            {
+                                "role": "user",
+                                "content": (
+                                    "Please answer the user's request directly in plain text "
+                                    "without any <tool_call> tags."
+                                ),
+                            },
+                        ]
+                        retry_payload = {**cur_payload, "messages": retry_msgs}
+                        if ui_events and not emitted_speaking:
+                            yield b'data: {"nadia_state": "speaking"}\n\n'
+                            emitted_speaking = True
+                        async with client.stream("POST", target, json=retry_payload) as r_resp:
+                            if isinstance(r_resp, httpx.Response) or hasattr(
+                                r_resp, "aiter_bytes"
+                            ):
+                                async for r_chunk in r_resp.aiter_bytes():
+                                    yield r_chunk
+                            else:
+                                async for r_line in r_resp.aiter_lines():
+                                    yield (r_line + "\n").encode("utf-8")
+                        return
                     ev = {
                         "id": f"chatcmpl-tool-{int(time.time())}",
                         "object": "chat.completion.chunk",
@@ -215,7 +307,10 @@ async def proxy_chat_stream(
                 )
                 cur_payload["messages"] = cur_msgs
 
-        yield b"data: [DONE]\n\n"
+            yield b"data: [DONE]\n\n"
+        finally:
+            if client_cm is not None:
+                await client_cm.__aexit__(None, None, None)
 
     return StreamingResponse(_stream_proxy(), media_type="text/event-stream")
 
@@ -230,6 +325,7 @@ async def proxy_chat_sync(
     search_hits: list[Any],
     recalled_pages: list[Any],
     tool_result: Any,
+    http_client: httpx.AsyncClient | None = None,
 ) -> JSONResponse:
     """Forward non-streaming chat completions with optional bounded <tool_call> loop."""
     start = time.perf_counter()
@@ -240,54 +336,62 @@ async def proxy_chat_sync(
     cur_payload_sync = dict(payload)
     body: Any = None
     resp_status = 200
+    if http_client is not None:
+        client_cm = None
+        client = http_client
+    else:
+        client_cm = httpx.AsyncClient(timeout=300.0)
+        client = await client_cm.__aenter__()
     try:
-        async with httpx.AsyncClient(timeout=300.0) as client:
-            max_hops = active_tool_policy.max_tool_hops if use_tools else 0
-            for hop in range(max_hops + 1):
-                resp = await client.post(target, json=cur_payload_sync)
-                resp_status = resp.status_code
-                try:
-                    body = resp.json()
-                except ValueError as exc:
-                    raise HTTPException(
-                        status_code=502, detail="Upstream backend returned non-JSON response."
-                    ) from exc
-                if not isinstance(body, dict) or not use_tools or hop >= max_hops:
-                    break
-                msg_txt = str(
-                    ((body.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        max_hops = active_tool_policy.max_tool_hops if use_tools else 0
+        for hop in range(max_hops + 1):
+            resp = await client.post(target, json=cur_payload_sync)
+            resp_status = resp.status_code
+            try:
+                body = resp.json()
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=502, detail="Upstream backend returned non-JSON response."
+                ) from exc
+            if not isinstance(body, dict) or not use_tools or hop >= max_hops:
+                break
+            msg_txt = str(
+                ((body.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+            )
+            parsed = parse_tool_call(msg_txt)
+            if parsed is None:
+                break
+            t_name, t_args = parsed
+            sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
+            if sig in seen_calls_sync or f"__pre__:{t_name}" in seen_calls_sync:
+                break
+            seen_calls_sync.add(sig)
+            t_res = await anyio.to_thread.run_sync(
+                lambda n=t_name, a=t_args: execute_guarded_tool(
+                    n, a, policy=active_tool_policy
                 )
-                parsed = parse_tool_call(msg_txt)
-                if parsed is None:
-                    break
-                t_name, t_args = parsed
-                sig = f"{t_name}:{json.dumps(t_args, sort_keys=True)}"
-                if sig in seen_calls_sync or f"__pre__:{t_name}" in seen_calls_sync:
-                    break
-                seen_calls_sync.add(sig)
-                t_res = await anyio.to_thread.run_sync(
-                    lambda n=t_name, a=t_args: execute_guarded_tool(
-                        n, a, policy=active_tool_policy
-                    )
-                )
-                model_tool_calls.append(t_res.model_dump(mode="json"))
-                cur_msgs = list(cur_payload_sync.get("messages") or [])
-                cur_msgs.append({"role": "assistant", "content": msg_txt})
-                cur_msgs.append(
-                    {
-                        "role": "user",
-                        "content": (
-                            f"[TOOL RESULT - {t_res.tool}]\n{t_res.summary}\n\n"
-                            "Now answer the user directly and naturally using this result."
-                        ),
-                    }
-                )
-                cur_payload_sync["messages"] = cur_msgs
+            )
+            model_tool_calls.append(t_res.model_dump(mode="json"))
+            cur_msgs = list(cur_payload_sync.get("messages") or [])
+            cur_msgs.append({"role": "assistant", "content": msg_txt})
+            cur_msgs.append(
+                {
+                    "role": "user",
+                    "content": (
+                        f"[TOOL RESULT - {t_res.tool}]\n{t_res.summary}\n\n"
+                        "Now answer the user directly and naturally using this result."
+                    ),
+                }
+            )
+            cur_payload_sync["messages"] = cur_msgs
     except httpx.HTTPError as exc:
         raise HTTPException(
             status_code=502,
             detail=f"Upstream backend request failed: {exc}",
         ) from exc
+    finally:
+        if client_cm is not None:
+            await client_cm.__aexit__(None, None, None)
 
     elapsed = max(time.perf_counter() - start, 1e-6)
     metrics["requests"] = int(metrics["requests"]) + 1
@@ -379,52 +483,91 @@ async def handle_qnn_chat(
                     yield f"data: {json.dumps(ev_p)}\n\n".encode()
             emitted_speaking = False
             async with qnn_lock:
-                it = stream_qnn_prompt(
-                    model_dir=plan.model_path, messages=qnn_messages, max_tokens=max_toks
-                )
-                while True:
-                    ev = await anyio.to_thread.run_sync(lambda: next(it, None))
-                    if ev is None:
-                        break
-                    if ev["event"] == "token":
-                        if ui_events and not emitted_speaking:
-                            yield b'data: {"nadia_state": "speaking"}\n\n'
-                            emitted_speaking = True
-                        chunk = {
-                            "id": completion_id,
-                            "object": "chat.completion.chunk",
-                            "created": created_ts,
-                            "model": plan.model.id,
-                            "choices": [
-                                {
-                                    "index": 0,
-                                    "delta": {"content": ev["delta"]},
-                                    "finish_reason": None,
-                                }
-                            ],
-                        }
-                        yield f"data: {json.dumps(chunk)}\n\n".encode()
-                    elif ev["event"] == "done":
-                        m = ev["metrics"]
-                        metrics["requests"] = int(metrics["requests"]) + 1
-                        metrics["last_tok_s"] = m["decode_tok_s"]
-                        final_chunk: dict[str, Any] = {
-                            "id": completion_id,
-                            "object": "chat.completion.chunk",
-                            "created": created_ts,
-                            "model": plan.model.id,
-                            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
-                            "nadia_timings": m,
-                        }
-                        if search_hits:
-                            final_chunk["nadia_sources"] = [r.model_dump() for r in search_hits]
-                        if recalled_pages:
-                            final_chunk["nadia_recalled_pages"] = [
-                                p.model_dump(mode="json") for p in recalled_pages
-                            ]
-                        if tool_result is not None:
-                            final_chunk["nadia_tool_result"] = tool_result.model_dump(mode="json")
-                        yield f"data: {json.dumps(final_chunk)}\n\n".encode()
+                loop = asyncio.get_running_loop()
+                queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+                cancel_ev = threading.Event()
+
+                def _worker() -> None:
+                    try:
+                        for item in stream_qnn_prompt(
+                            model_dir=plan.model_path,
+                            messages=qnn_messages,
+                            max_tokens=max_toks,
+                        ):
+                            if cancel_ev.is_set():
+                                break
+                            loop.call_soon_threadsafe(queue.put_nowait, ("event", item))
+                    except Exception as exc:
+                        loop.call_soon_threadsafe(queue.put_nowait, ("error", str(exc)))
+                    finally:
+                        loop.call_soon_threadsafe(queue.put_nowait, ("eof", None))
+
+                worker = threading.Thread(target=_worker, name="nadia-qnn-stream", daemon=True)
+                worker.start()
+                try:
+                    while True:
+                        kind, item = await queue.get()
+                        if kind == "eof":
+                            break
+                        if kind == "error":
+                            err_chunk = {
+                                "id": completion_id,
+                                "object": "chat.completion.chunk",
+                                "created": created_ts,
+                                "model": plan.model.id,
+                                "error": {"message": f"QNN runtime error: {item}"},
+                                "choices": [
+                                    {"index": 0, "delta": {}, "finish_reason": "stop"}
+                                ],
+                            }
+                            yield f"data: {json.dumps(err_chunk)}\n\n".encode()
+                            break
+                        ev = item
+                        if ev["event"] == "token":
+                            if ui_events and not emitted_speaking:
+                                yield b'data: {"nadia_state": "speaking"}\n\n'
+                                emitted_speaking = True
+                            chunk = {
+                                "id": completion_id,
+                                "object": "chat.completion.chunk",
+                                "created": created_ts,
+                                "model": plan.model.id,
+                                "choices": [
+                                    {
+                                        "index": 0,
+                                        "delta": {"content": ev["delta"]},
+                                        "finish_reason": None,
+                                    }
+                                ],
+                            }
+                            yield f"data: {json.dumps(chunk)}\n\n".encode()
+                        elif ev["event"] == "done":
+                            m = ev["metrics"]
+                            metrics["requests"] = int(metrics["requests"]) + 1
+                            metrics["last_tok_s"] = m["decode_tok_s"]
+                            final_chunk: dict[str, Any] = {
+                                "id": completion_id,
+                                "object": "chat.completion.chunk",
+                                "created": created_ts,
+                                "model": plan.model.id,
+                                "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                                "nadia_timings": m,
+                            }
+                            if search_hits:
+                                final_chunk["nadia_sources"] = [
+                                    r.model_dump() for r in search_hits
+                                ]
+                            if recalled_pages:
+                                final_chunk["nadia_recalled_pages"] = [
+                                    p.model_dump(mode="json") for p in recalled_pages
+                                ]
+                            if tool_result is not None:
+                                final_chunk["nadia_tool_result"] = tool_result.model_dump(
+                                    mode="json"
+                                )
+                            yield f"data: {json.dumps(final_chunk)}\n\n".encode()
+                finally:
+                    cancel_ev.set()
                 yield b"data: [DONE]\n\n"
 
         return StreamingResponse(_qnn_sse_stream(), media_type="text/event-stream")

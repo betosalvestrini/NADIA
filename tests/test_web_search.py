@@ -116,8 +116,8 @@ def test_gateway_search_and_chat_web_search_injection() -> None:
 
     assert chat_resp.status_code == 200
     sent = mock_client.post.call_args.kwargs["json"]
-    assert sent["messages"][0]["role"] == "system"
-    assert "45 TOPS" in sent["messages"][0]["content"]
+    assert sent["messages"][-1]["role"] == "user"
+    assert "45 TOPS" in sent["messages"][-1]["content"]
     assert "web_search" not in sent
     body = json.loads(chat_resp.body.decode("utf-8"))
     assert body["nadia_sources"][0]["title"] == "Qualcomm Hexagon"

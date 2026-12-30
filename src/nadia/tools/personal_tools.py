@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 import os
@@ -30,31 +31,53 @@ def default_state_path() -> Path:
     return Path(os.environ.get("NADIA_HOME", Path.home() / ".nadia")) / "assistant_state.json"
 
 
+_STATE_CACHE: dict[str, tuple[int, int, dict[str, Any]]] = {}
+
+
+def _empty_state() -> dict[str, Any]:
+    return {"notes": [], "reminders": [], "timers": [], "checklists": {}, "context": {}}
+
+
 def _load_state(path: Path | None = None) -> dict[str, Any]:
     target = Path(path) if path else default_state_path()
-    if not target.is_file():
-        return {"notes": [], "reminders": [], "timers": [], "checklists": {}, "context": {}}
+    key = str(target.resolve())
+    try:
+        st = target.stat()
+    except OSError:
+        _STATE_CACHE.pop(key, None)
+        return _empty_state()
+    cached = _STATE_CACHE.get(key)
+    if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        return copy.deepcopy(cached[2])
     try:
         raw = json.loads(target.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
-            return {
+            data = {
                 "notes": list(raw.get("notes") or []),
                 "reminders": list(raw.get("reminders") or []),
                 "timers": list(raw.get("timers") or []),
                 "checklists": dict(raw.get("checklists") or {}),
                 "context": dict(raw.get("context") or {}),
             }
+            _STATE_CACHE[key] = (st.st_mtime_ns, st.st_size, data)
+            return copy.deepcopy(data)
     except (OSError, ValueError):
         pass
-    return {"notes": [], "reminders": [], "timers": [], "checklists": {}, "context": {}}
+    _STATE_CACHE.pop(key, None)
+    return _empty_state()
 
 
 def _save_state(state: dict[str, Any], path: Path | None = None) -> Path:
+    from nadia.state_io import atomic_write_json
+
     target = Path(path) if path else default_state_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
-    os.replace(tmp, target)
+    atomic_write_json(target, state)
+    key = str(target.resolve())
+    try:
+        st = target.stat()
+        _STATE_CACHE[key] = (st.st_mtime_ns, st.st_size, copy.deepcopy(state))
+    except OSError:
+        _STATE_CACHE.pop(key, None)
     return target
 
 

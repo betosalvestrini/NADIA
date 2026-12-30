@@ -37,6 +37,7 @@ from benchmarks.run_phase3 import (  # noqa: E402
     proc_rss_bytes,
     wait_http,
 )
+
 from nadia.bench.quality import (  # noqa: E402
     QualitySuiteResult,
     compare_quality_runs,

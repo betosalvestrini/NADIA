@@ -13,10 +13,14 @@ class MascotCanvas {
     this.accessory = "none";
     this.audioLevel = 0;
     this._frameIdx = 0;
-    this._lastTick = 0;
-    this._rafId = null;
+    this._timerId = null;
+    this._running = false;
     this.mirrors = [];
     this._tick = this._tick.bind(this);
+    this._onVisibility = this._onVisibility.bind(this);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", this._onVisibility);
+    }
   }
 
   addMirror(mirrorCanvas) {
@@ -25,16 +29,40 @@ class MascotCanvas {
     }
   }
 
+  _onVisibility() {
+    if (document.hidden) {
+      if (this._timerId !== null) {
+        clearTimeout(this._timerId);
+        this._timerId = null;
+      }
+    } else if (this._running && this._timerId === null) {
+      this.render();
+      this._scheduleNext();
+    }
+  }
+
+  _scheduleNext() {
+    if (!this._running || (typeof document !== "undefined" && document.hidden)) return;
+    const isLipSync = this.state === "speaking" && this.audioLevel > 0.04;
+    const delayMs = isLipSync
+      ? 80
+      : Math.max(50, Math.round(1000 / Math.max(0.5, this._currentFps())));
+    this._timerId = setTimeout(this._tick, delayMs);
+  }
+
   start() {
-    if (this._rafId === null) {
-      this._rafId = requestAnimationFrame(this._tick);
+    if (!this._running) {
+      this._running = true;
+      this.render();
+      this._scheduleNext();
     }
   }
 
   stop() {
-    if (this._rafId !== null) {
-      cancelAnimationFrame(this._rafId);
-      this._rafId = null;
+    this._running = false;
+    if (this._timerId !== null) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
     }
   }
 
@@ -83,18 +111,20 @@ class MascotCanvas {
     return 3;
   }
 
-  _tick(now) {
-    const intervalMs = 1000 / Math.max(0.5, this._currentFps());
-    if (now - this._lastTick >= intervalMs) {
-      this._lastTick = now;
-      this._frameIdx += 1;
-      this.render();
-    }
-    this._rafId = requestAnimationFrame(this._tick);
+  _tick() {
+    this._timerId = null;
+    if (!this._running || (typeof document !== "undefined" && document.hidden)) return;
+    this._frameIdx += 1;
+    this.render();
+    this._scheduleNext();
   }
 
   render() {
+    if (typeof document !== "undefined" && document.hidden) return;
     const { ctx, canvas, pack } = this;
+    const mainVisible = canvas && canvas.offsetParent !== null;
+    const visibleMirrors = this.mirrors.filter((m) => m && m.offsetParent !== null);
+    if (!mainVisible && !visibleMirrors.length) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
     if (!pack) return;
@@ -105,8 +135,8 @@ class MascotCanvas {
       this._renderSpriteSheet(pack.sprite_sheet);
     }
 
-    if (this.mirrors.length) {
-      for (const m of this.mirrors) {
+    if (visibleMirrors.length) {
+      for (const m of visibleMirrors) {
         const mctx = m.getContext("2d");
         if (!mctx) continue;
         mctx.clearRect(0, 0, m.width, m.height);

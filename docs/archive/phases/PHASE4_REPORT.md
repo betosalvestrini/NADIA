@@ -3,7 +3,7 @@
 **Date:** 2026-12-27  
 **Gate 5 (Live Optical OCR Recall):** **`PASSED`** — **`winrt`**: `10/10` (`llm_qa=PASS` [`KYOTO-42`], `52.9 MB` transient RAM, `0.1 MB` leak, `36.1 ms`/page) · **cross-platform `onnx-ppocr`**: `10/10` (`111.5 MB` transient RAM, `0.3 MB` leak, `330.2 ms`/page, zero WinRT/Tesseract/OpenCV)  
 **Gate 6A (`4gb` Default — Transient `moonshine-tiny` + `piper-lessac`):** **`PASSED`** (`silence_rejected=True`, **`1.00` overlap**, **`llm_to_audio = 953.9 ms` med / `863.5 ms` best [`<= 1,000 ms`!]**, **`4.1×` RT STT (`0.241`)**, **`9.5×` RT TTS (`0.105`)**, **`2.77 GiB` peak RSS**, `1,978.9 ms` med E2E)  
-**Gate 6B (`16gb` Warm — `parakeet-tdt-0.6b-v3` + `kokoro-onnx` `24 kHz`):** **`PARTIAL`** (**`1.00` overlap**, **`17.2×` RT STT (`0.058`)**, **`3.1×` RT TTS (`0.326`, `0` OOV)**, **`5.68 GiB` peak RSS**; `1,644.6 ms` med / `1,105.2 ms` best LLM→audio, `1,782.9 ms` med E2E)  
+**Gate 6B (`16gb` Warm — `parakeet-tdt-0.6b-v3` + `kokoro-onnx` `24 kHz`):** **`PASSED LATENCY & REALTIME`** (post-Track-0 re-measure, `qwen3.5-2b-mtp-q4`, 5 turns: **`llm_to_audio = 759.5 ms` med / `736.2 ms` best [`<= 1,000 ms`!]**, **`e2e = 899.5 ms` med**, **`32.3×` RT STT (`0.031`)**, **`4.9×` RT TTS (`0.206`)**, `1.00` overlap med; peak RSS `5.84 GiB` vs. `5.03 GB` free-RAM snapshot budget at run time — previously `1,644.6 ms` med / `5.68 GiB`!)  
 **Release Tag:** **`v0.4.0`** · **Zero GitHub Actions Workflows** across all 7 repos
 
 ---
@@ -74,5 +74,5 @@ Full per-item and per-turn tables: [docs/benchmarks/phase4.md](benchmarks/phase4
   - **Gate 6A (`4gb` default) `PASSED`:** Word-boundary early first-phrase streaming dropped median `llm_to_first_audio` from `1,290 ms` → **`953.9 ms`** (`863.5 ms` best, **`<= 1,000 ms`!**) with `1.00` overlap.
   - **Cross-platform `onnx-ppocr` backend `PASSED`:** Pure `onnxruntime + pillow + numpy` PP-OCRv5 mobile recognizer (`nadia vision setup`) hit **`10/10` recall, `111.5 MB` peak transient RAM, `0.3 MB` leak, `330.2 ms`/page**.
 - **Remaining open Phase 4 items:**
-  - **Gate 6B (`16gb` `kokoro-onnx`) latency (`PARTIAL`):** Median `llm_to_first_audio` improved from `1,945 ms` → **`1,644.6 ms`** (`1,105.2 ms` best / `1,782.9 ms` med E2E) due to heavier 82M neural TTS synthesis.
+  - **Gate 6B (`16gb` `kokoro-onnx`) latency & RT (`PASSED`):** Post-Track-0 early clause streaming + ORT tuning + producer queue dropped median `llm_to_first_audio` from `1,644.6 ms` → **`759.5 ms`** (`736.2 ms` best, **`899.5 ms` med E2E, `5/5 < 1.0 s`**). Re-run peak RSS check (`5.84 GiB` vs. `5.03 GB` free-RAM snapshot) on a fresh boot with `>= 8 GB` free RAM.
   - **Physical `4 GB` Linux host validation:** Gates 5 & 6 are hardware-validated on Windows 11 ARM64 (`15.60 GiB`), not yet on a physical `4 GB` Linux machine.

@@ -26,12 +26,15 @@ from nadia import __version__
 from nadia.catalog.recommender import find_model, load_catalog
 from nadia.cli_calendar import calendar_app
 from nadia.cli_connectors import connectors_app
+from nadia.cli_forge import forge_app
 from nadia.cli_models import (
     models_app,
     sidecars_app,
 )
 from nadia.cli_models import resolve_profile as _resolve_profile
 from nadia.cli_ops import backend_app, register_ops_commands, sessions_app
+from nadia.cli_peer import peer_app
+from nadia.cli_pool import pool_app
 from nadia.cli_tools import tools_app
 from nadia.cli_ui import ui_app
 from nadia.cli_vision import vision_app
@@ -58,6 +61,9 @@ app.add_typer(voice_app, name="voice")
 app.add_typer(tools_app, name="tools")
 app.add_typer(calendar_app, name="calendar")
 app.add_typer(connectors_app, name="connectors")
+app.add_typer(pool_app, name="pool")
+app.add_typer(peer_app, name="peer")
+app.add_typer(forge_app, name="forge")
 app.add_typer(ui_app, name="ui")
 register_ops_commands(app)
 
@@ -146,7 +152,52 @@ def _execute_serve(
     draft_model: str | None = None,
     draft_max: int = 8,
     kv_quant: str = "auto",
+    api_key: str | None = None,
+    allow_unauthenticated_lan: bool = False,
+    pool: str | None = None,
+    rpc_peers: str | None = None,
+    cluster_token: str | None = None,
 ) -> None:
+    from nadia.deploy.pool import ModelPoolManager, parse_pool_spec
+
+    profile = probe_hardware()
+    budget = compute_memory_budget(profile)
+    rpc_list = [p.strip() for p in (rpc_peers or "").split(",") if p.strip()]
+
+    if pool:
+        pool_specs = parse_pool_spec(pool)
+        if dry_run:
+            console.print(f"[green]Gateway:[/green] http://{host}:{port}")
+            console.print("[green]Pool slots:[/green]")
+            for mid, role in pool_specs:
+                console.print(f"  - {mid} (role={role})")
+            return
+        from nadia.server.auth import is_loopback_host, load_or_create_gateway_token
+
+        resolved_api_key: str | None = api_key.strip() if api_key else None
+        if not is_loopback_host(host) and not allow_unauthenticated_lan:
+            resolved_api_key = resolved_api_key or load_or_create_gateway_token()
+        pool_mgr = ModelPoolManager(profile, budget)
+        try:
+            for idx, (mid, role) in enumerate(pool_specs):
+                pool_mgr.load_slot(mid, role=role, pinned=(idx == 0))
+            console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
+            fastapi_app = create_app(
+                profile=profile,
+                web_search_mode=web_search_mode or "auto",
+                assistant_tools_enabled=assistant_tools,
+                allow_side_effects=allow_side_effects,
+                default_system_prompt=default_system_prompt,
+                optical_recall_enabled=optical_recall,
+                api_key=resolved_api_key,
+                model_pool=pool_mgr,
+                cluster_token=cluster_token,
+            )
+            uvicorn.run(fastapi_app, host=host, port=port)
+        finally:
+            pool_mgr.shutdown_all()
+        return
+
     spec = find_model(model_id)
     if spec is None:
         console.print(f"[red]Model '{model_id}' not found.[/red]")
@@ -168,8 +219,6 @@ def _execute_serve(
     if not dry_run:
         slot_dir.mkdir(parents=True, exist_ok=True)
 
-    profile = probe_hardware()
-    budget = compute_memory_budget(profile)
     model_path = ensure_model_downloaded(spec, dry_run=dry_run)
     plan = create_deployment_plan(
         model=spec,
@@ -192,10 +241,13 @@ def _execute_serve(
         draft_max=draft_max,
         slot_save_path=slot_dir,
         kv_quant=kv_quant,
+        rpc_peers=rpc_list,
     )
 
     if dry_run:
         console.print(f"[green]Gateway:[/green] http://{host}:{port}")
+        if rpc_list:
+            console.print(f"[green]RPC peers:[/green] {', '.join(rpc_list)}")
         console.print(f"[green]Upstream backend cmd:[/green] {' '.join(plan.command)}")
         for warn in plan.warnings:
             console.print(f"[yellow]WARN:[/yellow] {warn}")
@@ -309,6 +361,22 @@ def _execute_serve(
                 "backend": new_plan.backend,
             }
 
+    from nadia.server.auth import is_loopback_host, load_or_create_gateway_token
+
+    resolved_api_key: str | None = api_key.strip() if api_key else None
+    if not is_loopback_host(host):
+        if allow_unauthenticated_lan:
+            console.print(
+                "[yellow]WARN: --allow-unauthenticated-lan enabled on non-loopback bind; "
+                "all gateway APIs & tools are exposed without auth.[/yellow]"
+            )
+        else:
+            resolved_api_key = resolved_api_key or load_or_create_gateway_token()
+            console.print(
+                "[green]LAN auth enabled:[/green] Bearer token required for /v1/* & /nadia/* "
+                "(stored in ~/.nadia/gateway_auth.json; override with NADIA_API_KEY)."
+            )
+
     if plan.backend == "qnn":
         console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
         fastapi_app = create_app(
@@ -323,6 +391,8 @@ def _execute_serve(
             optical_recall_enabled=optical_recall,
             model_switcher=_switch_model,
             runtime_ctx=runtime_ctx,
+            api_key=resolved_api_key,
+            cluster_token=cluster_token,
         )
         try:
             uvicorn.run(fastapi_app, host=host, port=port)
@@ -352,6 +422,8 @@ def _execute_serve(
             optical_recall_enabled=optical_recall,
             model_switcher=_switch_model,
             runtime_ctx=runtime_ctx,
+            api_key=resolved_api_key,
+            cluster_token=cluster_token,
         )
         uvicorn.run(fastapi_app, host=host, port=port)
     finally:
@@ -685,6 +757,31 @@ def serve(
         None, "--draft-model", help="Draft model ID for --spec-type draft-simple."
     ),
     draft_max: int = typer.Option(8, "--draft-max", help="Max draft tokens per step."),
+    api_key: str | None = typer.Option(
+        None,
+        "--api-key",
+        help="Optional Bearer token for API auth (auto-generated on non-loopback binds).",
+    ),
+    allow_unauthenticated_lan: bool = typer.Option(
+        False,
+        "--allow-unauthenticated-lan",
+        help="Explicitly disable Bearer auth on non-loopback binds (unsafe on shared networks).",
+    ),
+    pool: str | None = typer.Option(
+        None,
+        "--pool",
+        help="Multi-model pool spec, e.g. 'gemma-4-e2b:general,qwen3-14b-q4:coding'.",
+    ),
+    rpc_peers: str | None = typer.Option(
+        None,
+        "--rpc-peers",
+        help="Comma-separated Mode 2 RPC peer host:port list (llama-server --rpc).",
+    ),
+    cluster_token: str | None = typer.Option(
+        None,
+        "--cluster-token",
+        help="Optional Phase 6B cluster pairing token protecting /nadia/peer/*.",
+    ),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Start the OpenAI-compatible N.A.D.I.A. gateway supervising a native backend."""
@@ -711,6 +808,11 @@ def serve(
         draft_model=draft_model,
         draft_max=draft_max,
         kv_quant=kv_quant,
+        api_key=api_key,
+        allow_unauthenticated_lan=allow_unauthenticated_lan,
+        pool=pool,
+        rpc_peers=rpc_peers,
+        cluster_token=cluster_token,
     )
 
 

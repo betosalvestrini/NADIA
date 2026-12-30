@@ -256,6 +256,9 @@ class UiPreferences(BaseModel):
     persona_name: str = "Mochi"
     persona_prompt_addon: str = ""
     auto_speak: bool = False
+    voice_id: str = "auto"
+    voice_gender: Literal["female", "male"] = "female"
+    voice_speed: float = Field(default=1.0, ge=0.75, le=1.35)
     web_search_mode: str = "auto"
     optical_recall: bool = False
     optical_ocr: bool = False
@@ -448,29 +451,47 @@ def resolve_pack_asset(
     return candidate
 
 
+_UI_PREFS_CACHE: dict[str, tuple[int, int, UiPreferences]] = {}
+
+
 def load_ui_prefs(nadia_home: Path | None = None) -> UiPreferences:
-    """Read saved Companion UI preferences or return defaults."""
+    """Read saved Companion UI preferences (mtime_ns-cached) or return defaults."""
     base = Path(nadia_home) if nadia_home is not None else _default_nadia_home()
     prefs_path = base / "ui_prefs.json"
-    if not prefs_path.is_file():
+    key = str(prefs_path.resolve())
+    try:
+        st = prefs_path.stat()
+    except OSError:
+        _UI_PREFS_CACHE.pop(key, None)
         return UiPreferences()
+    cached = _UI_PREFS_CACHE.get(key)
+    if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        return cached[2].model_copy(deep=True)
     try:
         raw = json.loads(prefs_path.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
-            return UiPreferences.model_validate(raw)
+            parsed = UiPreferences.model_validate(raw)
+            _UI_PREFS_CACHE[key] = (st.st_mtime_ns, st.st_size, parsed)
+            return parsed.model_copy(deep=True)
     except (OSError, ValueError) as exc:
         logger.warning("Ignoring invalid ui_prefs.json: %s", exc)
+    _UI_PREFS_CACHE.pop(key, None)
     return UiPreferences()
 
 
 def save_ui_prefs(prefs: UiPreferences, nadia_home: Path | None = None) -> UiPreferences:
     """Atomically save Companion UI preferences to ui_prefs.json."""
+    from nadia.state_io import atomic_write_json
+
     base = Path(nadia_home) if nadia_home is not None else _default_nadia_home()
-    base.mkdir(parents=True, exist_ok=True)
     prefs_path = base / "ui_prefs.json"
-    tmp_path = prefs_path.with_suffix(".tmp")
-    tmp_path.write_text(json.dumps(prefs.model_dump(mode="json"), indent=2), encoding="utf-8")
-    os.replace(tmp_path, prefs_path)
+    atomic_write_json(prefs_path, prefs.model_dump(mode="json"))
+    key = str(prefs_path.resolve())
+    try:
+        st = prefs_path.stat()
+        _UI_PREFS_CACHE[key] = (st.st_mtime_ns, st.st_size, prefs.model_copy(deep=True))
+    except OSError:
+        _UI_PREFS_CACHE.pop(key, None)
     return prefs
 
 
