@@ -34,3 +34,32 @@ All numbers are **real measured runs** on the same Qualcomm Snapdragon X Plus (`
 | **`qwen3-30b-a3b-q2`** *(MoE)*\* | `4K / q4_0` | `8.19` | **`30.34`** | **`21.19`** | **`27.55`** | **`+270.4%`** | `29.6 → 27.6 (-7.1%)` | `708.9 / 4,616.3 ms` | **`5/5`** |
 
 *\*In the continuous back-to-back sweep immediately after `gemma-4-26b-a4b-q2`, `qwen3-30b-a3b-q2` hit OS page-cache thrashing (`4.60 / 11.32 / 4.84 tok/s`, raw `8.60`, `5/5` QA — recorded honestly in [`snapdragon_x_plus_v120_all_models.json`](results/snapdragon_x_plus_v120_all_models.json)). Running `qwen3-30b-a3b-q2` cleanly without prior `26B` eviction restored full speed: **`30.34 / 21.19 / 27.55 tok/s` (`+270.4%` vs. raw `8.19`)**, `5/5` QA.*
+
+## `--serve-only` Appliance Mode vs. Full UI (14-Model Comparison)
+
+Apples-to-apples run (`benchmarks/run_serve_only_compare.py`, alternating run order per model, isolated `NADIA_STATE_DIR`, `1` warmup + `2` measured runs repeating `BENCH_PROMPT` with `cache_prompt=True` — **warm-prefix TTFT**, distinct from uncached cold TTFT above):
+
+- **Raw JSON:** [`results/snapdragon_x_plus_v120_serve_only_compare.json`](results/snapdragon_x_plus_v120_serve_only_compare.json)
+- **`14/14` models OK:** every `--serve-only` run verified `/ui -> HTTP 404` and echoed `X-NADIA-Client-Caps-Ack: ocr=device,stt=device,tts=device,ui=remote`.
+- **Gateway RSS dropped on `14/14` models:** **`-3.27 MB` median** (`-2.95 MB` to **`-16.47 MB`** on memory-pressured `26B`/`30B` MoEs).
+- **Decode & warm-prefix TTFT:** **`+0.15%` median `tok/s` Δ**, **`+1.60 ms` median TTFT Δ** (pure API overhead is already tiny thanks to Pre-Phase 8 poll-pausing & merged telemetry).
+- **Total real-world RAM win on `4–8 GB` rescue hosts:** offloading the UI + voice to a phone/second PC eliminates the local **Chromium/Edge browser (`~774 MB`, measured in Phase 4.5)** plus local STT/TTS/OCR sidecars — saving **`~777–790 MB`** host-wide (before even counting voice sidecars!).
+
+| Model | Order | Full UI `tok/s` (GW MB) | Serve-Only `tok/s` (GW MB) | `Δ tok/s` | `Δ Warm TTFT` | `Δ GW RSS` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`llama-3.2-1b-q4`** | `F → S` | `79.70` (`95.09`) | **`81.84`** (`91.86`) | `+2.7%` | `+16.8 ms` | **`-3.23 MB`** |
+| **`qwen2.5-1.5b-q4`** | `S → F` | `61.52` (`95.15`) | **`61.68`** (`91.97`) | `+0.3%` | `+0.5 ms` | **`-3.18 MB`** |
+| **`deepseek-r1-1.5b-q4`** | `F → S` | `44.95` (`95.07`) | **`63.12`** (`91.72`) | **`+40.4%`** | **`-43.4 ms`** | **`-3.35 MB`** |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `S → F` | `64.15` (`2,017.46`) | `64.13` (`2,013.25`) | `0.0%` | **`-18.3 ms`** | **`-4.21 MB`** |
+| **`qwen3.5-2b-mtp-q4`** | `F → S` | `48.22` (`95.03`) | **`48.73`** (`91.76`) | `+1.1%` | **`-21.3 ms`** | **`-3.27 MB`** |
+| **`llama-3.2-3b-q4`**\* | `S → F` | `32.27` (`95.10`) | `24.74` (`91.81`) | `-23.3%` | `-4.6 ms` | **`-3.29 MB`** |
+| **`gemma-3-4b-q4`** | `F → S` | `26.24` (`95.13`) | **`26.35`** (`91.85`) | `+0.4%` | `+11.7 ms` | **`-3.28 MB`** |
+| **`qwen3-4b-q4`** | `S → F` | `26.27` (`95.18`) | `25.87` (`91.91`) | `-1.5%` | `-2.5 ms` | **`-3.27 MB`** |
+| **`gemma-4-e2b`** | `F → S` | `41.44` (`94.91`) | `40.06` (`91.94`) | `-3.3%` | `+7.5 ms` | **`-2.97 MB`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `S → F` | `72.73` (`95.00`) | `67.84` (`92.05`) | `-6.7%` | `+10.2 ms` | **`-2.95 MB`** |
+| **`gemma-4-e4b`** | `F → S` | `23.42` (`95.08`) | `22.72` (`91.58`) | `-3.0%` | `-5.3 ms` | **`-3.50 MB`** |
+| **`qwen3-8b-q4`** | `S → F` | `15.48` (`95.30`) | **`16.11`** (`92.10`) | `+4.1%` | `+2.7 ms` | **`-3.20 MB`** |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `F → S` | `18.26` (`52.27`) | **`18.93`** (`35.80`) | `+3.7%` | `+14.1 ms` | **`-16.47 MB`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)*\* | `S → F` | `13.23` (`35.83`) | `8.85` (`19.36`) | `-33.1%` | `+247.4 ms` | **`-16.47 MB`** |
+
+*\*Both negative outliers (`llama-3.2-3b-q4` and `qwen3-30b-a3b-q2`) occurred when `serve_only` ran **first** (cold SSD page-cache load), with `qwen3-30b-a3b-q2` immediately following `gemma-4-26b-a4b-q2`. Note `qwen2.5-1.5b-qnn` runs in-process inside the gateway Python PID (`~2.0 GB` NPU model weights included in `GW MB`).*
