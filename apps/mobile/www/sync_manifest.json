@@ -1,0 +1,18 @@
+{
+  "version": "1.4.0",
+  "target": "mobile",
+  "files": [
+    "a2ui_renderer.js",
+    "app.js",
+    "manifest.json",
+    "mascot.js",
+    "style.css",
+    "sw.js",
+    "ui_agents_docker.js",
+    "ui_client_bridge.js",
+    "ui_memory_learn.js",
+    "ui_modern_ux.js",
+    "ui_weather.js",
+    "voice.js"
+  ]
+}

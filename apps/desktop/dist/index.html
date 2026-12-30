@@ -1,0 +1,1280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>N.A.D.I.A. Companion</title>
+  <link rel="manifest" href="./static/manifest.json" />
+  <meta name="theme-color" content="#e88235" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="stylesheet" href="./static/style.css" />
+</head>
+<body>
+  <div class="workspace" id="workspaceRoot">
+    <!-- Left Navigation Rail (Odysseus-inspired) -->
+    <aside class="left-rail" id="leftRail" aria-label="Workspace navigation">
+      <div class="rail-header">
+        <button type="button" id="btnToggleLeftRail" class="rail-icon-btn" title="Collapse sidebar" aria-label="Toggle sidebar">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="rail-brand">
+          <span class="dot" id="healthDot"></span>
+          <span class="rail-wordmark">N.A.D.I.A.</span>
+        </div>
+      </div>
+
+      <div class="rail-primary">
+        <button type="button" id="btnNewChatRail" class="rail-action-btn" title="Start a new chat">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="rail-label">New Chat</span>
+        </button>
+
+        <div class="rail-search-wrap">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="inpRailSearch" class="rail-search-input" placeholder="Search chats…" autocomplete="off" />
+        </div>
+      </div>
+
+      <nav class="rail-nav" aria-label="Views">
+        <button type="button" class="rail-item active" data-view="chat" title="Chat">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="rail-label">Chat</span>
+        </button>
+        <button type="button" class="rail-item" data-view="calendar" title="Calendar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span class="rail-label">Calendar</span>
+          <span class="rail-badge hidden" id="badgeNavCal"></span>
+        </button>
+        <button type="button" class="rail-item" data-view="tasks" title="Tasks &amp; Notes">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="rail-label">Tasks &amp; Notes</span>
+          <span class="rail-badge hidden" id="badgeNavTasks"></span>
+        </button>
+        <button type="button" class="rail-item" data-view="tools" data-pro-only="1" title="Hot / Cold Tools">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span class="rail-label">Tools</span>
+          <span class="rail-badge hidden" id="badgeNavTools"></span>
+        </button>
+        <button type="button" class="rail-item" data-view="models" data-pro-only="1" title="Local Models Cookbook">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span class="rail-label">Models</span>
+          <span class="rail-dot-wrap"><span class="rail-live-dot" id="dotNavModels"></span></span>
+        </button>
+        <button type="button" class="rail-item" data-view="memory" title="Optical Memory">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/></svg>
+          <span class="rail-label">Memory</span>
+          <span class="rail-badge hidden" id="badgeNavMem"></span>
+        </button>
+        <button type="button" class="rail-item" data-view="agents" title="Independent Persona Agents">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="rail-label">Agents</span>
+        </button>
+        <button type="button" class="rail-item" data-view="docker" title="Self-Hosted Docker Services &amp; Monitor">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V4a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>
+          <span class="rail-label">Services</span>
+        </button>
+      </nav>
+
+      <div class="rail-chats-section">
+        <div class="rail-section-title">
+          <span class="rail-label">Recent Chats</span>
+          <button type="button" id="btnNewTop" class="rail-mini-plus" title="New conversation">+</button>
+        </div>
+        <div class="rail-chats-list" id="railChatsList"></div>
+      </div>
+
+      <div class="rail-footer">
+        <button type="button" id="btnSettings" class="rail-item" title="Models, Tools, Widgets, Audit &amp; Integrations">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="rail-label">Settings</span>
+        </button>
+        <button type="button" id="btnCustomize" class="rail-item" title="Customize Mascot, Theme &amp; Persona">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18v-9z"/></svg>
+          <span class="rail-label">Customize</span>
+        </button>
+        <button type="button" id="btnQuickTheme" class="rail-item" title="Cycle theme palette">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <span class="rail-label" id="quickThemeLabel">Theme</span>
+        </button>
+        <div class="ui-mode-seg" id="segUiMode" role="group" aria-label="UI complexity mode">
+          <button type="button" class="ui-mode-btn" data-ui-mode="simple" aria-pressed="true">Simple</button>
+          <button type="button" class="ui-mode-btn" data-ui-mode="pro" aria-pressed="false">Pro</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Main Stage -->
+    <main class="main-stage">
+      <header class="workspace-topbar">
+        <div class="topbar-left">
+          <button type="button" id="btnMobileMenu" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+          <button type="button" id="btnChats" class="pill-btn subtle" title="Open conversations drawer">Chats</button>
+          <span class="conv-title" id="convTitle">New Conversation</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" id="btnPairTop" class="pill-btn subtle" title="Pair Android/iOS or Desktop via QR">Pair Phone</button>
+          <button type="button" id="btnHibernate" class="pill-btn subtle" title="Hibernate active model via NKV3 to free RAM (~60 MB idle)">Free RAM</button>
+          <button type="button" id="btnArchive" class="pill-btn subtle" data-pro-only="1" title="Archive chat turns as tiny PNGs">Archive</button>
+          <button type="button" id="btnChatDockShow" class="pill-btn dock-toggle-btn hidden" title="Show Mascot &amp; Widgets in Chat">
+            <canvas id="miniMascotCanvas" width="24" height="24"></canvas>
+            <span class="dock-toggle-label">Show Mascot</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- View 1: Chat (with built-in Companion Mascot & Widgets pane) -->
+      <section class="workspace-view active" id="viewChat" aria-label="Chat view">
+        <div class="chat-workspace-split">
+          <div class="chat-main-col">
+            <div class="chat-scroll" id="chatScroll">
+              <!-- Centered Hero Empty State -->
+              <div class="chat-hero" id="chatHero">
+                <div class="hero-glow"></div>
+                <canvas id="heroMascotCanvas" width="160" height="160" title="Click to pet or wake!"></canvas>
+                <h2 class="hero-title" id="heroGreeting">Good morning! How can I help today?</h2>
+                <p class="hero-subtitle" id="heroTitle">Mochi · Local-first · Private on your device</p>
+                <div class="hero-status-pill" id="heroModelPill">Checking local model…</div>
+                <div class="starter-grid modern-starter-grid">
+                  <button type="button" class="starter-chip modern-starter-card" data-prompt="What is on my calendar and tasks today?">
+                    <strong>Plan my day</strong>
+                    <span>Review tasks &amp; schedule</span>
+                  </button>
+                  <button type="button" class="starter-chip modern-starter-card" data-prompt="Help me set up N.A.D.I.A.">
+                    <strong>Set up N.A.D.I.A.</strong>
+                    <span>Calendar, offline cache, phone QR &amp; services</span>
+                  </button>
+                  <button type="button" class="starter-chip modern-starter-card" data-prompt="What do you remember about me?">
+                    <strong>What do you remember?</strong>
+                    <span>Review learned preferences</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+            </div>
+
+            <!-- Floating Odysseus-Style Pill Composer -->
+            <div class="composer-shell">
+              <form class="composer-card" id="chatForm">
+                <div class="attach-chips hidden" id="attachChips" aria-label="Attached files and images"></div>
+                <div class="composer-top">
+                  <textarea
+                    id="promptInput"
+                    rows="1"
+                    placeholder="Message Mochi… (or paste a calendar .ics link)"
+                    autocomplete="off"
+                  ></textarea>
+                  <div class="model-picker-wrap">
+                    <button type="button" id="btnQuickModel" class="model-chip-btn" title="Switch active local model">
+                      <span class="model-chip-dot"></span>
+                      <span id="quickModelLabel">local</span>
+                      <span class="caret">⌄</span>
+                    </button>
+                    <div class="model-popover hidden" id="quickModelMenu" role="menu"></div>
+                  </div>
+                </div>
+                <div class="composer-bottom">
+                  <div class="composer-tools">
+                    <div class="segmented has-tip" role="group" aria-label="Web search mode" id="segSearch" data-tip="Live web search: Auto detects factual questions, On always searches, Off stays offline">
+                      <span class="seg-label">Search</span>
+                      <button type="button" class="seg-btn" data-mode="auto" aria-pressed="true">Auto</button>
+                      <button type="button" class="seg-btn" data-mode="always" aria-pressed="false">On</button>
+                      <button type="button" class="seg-btn" data-mode="off" aria-pressed="false">Off</button>
+                    </div>
+                    <button type="button" id="btnAttach" class="pill-btn subtle has-tip" title="Attach document or image" data-tip="Attach PDF, MD, TXT, CSV, DOCX, or paste/drop an image" aria-label="Attach file">📎</button>
+                    <input type="file" id="inpAttachFile" class="hidden" multiple accept=".pdf,.md,.txt,.csv,.tsv,.docx,.json,.yaml,.yml,.py,.js,.ts,.png,.jpg,.jpeg,.webp" />
+                    <button type="button" id="btnDocRag" class="pill-toggle has-tip" aria-pressed="false" title="Search indexed local documents via SQLite FTS5 BM25 (0 MB idle RAM)" data-tip="Search indexed local documents (SQLite FTS5, 0 MB idle RAM)">Docs</button>
+                    <button type="button" id="btnOptical" class="pill-toggle has-tip" data-pro-only="1" aria-pressed="false" title="Recalls older archived chat pages from nadia-vision optical memory" data-tip="Recall older archived chat pages from nadia-vision optical PNG memory">Optical</button>
+                    <button type="button" id="btnOcr" class="pill-toggle has-tip" data-pro-only="1" aria-pressed="false" title="Runs on-demand local OCR on archived PNGs for exact quotes" data-tip="Run on-demand local OCR on archived PNGs for exact text quotes">OCR</button>
+                    <button type="button" id="btnAutoSpeak" class="pill-toggle has-tip" aria-pressed="false" title="Reads assistant replies aloud with offline local TTS" data-tip="Read replies aloud automatically using offline local TTS">Speak</button>
+                    <div class="ctx-picker-wrap" data-pro-only="1">
+                      <button type="button" id="btnCtxPill" class="ctx-pill has-tip" title="Context window usage &amp; optimizer" data-tip="Context window usage. Auto-compacts older turns into nadia-vision at 82%">
+                        <span class="ctx-pill-fill" id="ctxPillFill"></span>
+                        <span class="ctx-pill-text" id="ctxPillText">Ctx —</span>
+                      </button>
+                      <div class="ctx-popover hidden" id="ctxPopover" role="dialog" aria-label="Context window">
+                        <div class="ctx-pop-head">
+                          <strong>Context Window</strong>
+                          <span class="mini-badge cold" id="ctxKvBadge">q4_0</span>
+                        </div>
+                        <div class="hint" id="ctxPopStats">Estimating tokens…</div>
+                        <div class="widget-bar"><div id="ctxPopBar" style="width: 5%"></div></div>
+                        <div class="hint" id="ctxOptNote"></div>
+                        <div class="cal-btn-row">
+                          <button type="button" id="btnCompactNow" class="pill-btn primary-soft">Compact Now</button>
+                          <button type="button" id="btnOptimizeCtx" class="pill-btn">Optimize Context</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="composer-send-group">
+                    <button type="button" id="btnStop" class="stop-btn hidden" title="Stop reply &amp; speech">Stop</button>
+                    <button type="button" id="btnMic" class="mic-icon-btn has-tip" title="Voice input (auto-sends after 5s silence)" data-tip="Voice input — auto-sends after 5s of silence (configurable in Settings)" aria-label="Voice input">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    </button>
+                    <button type="submit" id="btnSend" class="send-arrow-btn" title="Send message" aria-label="Send message">↑</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Built-In Chat Companion Mascot & Preset Grid Widgets Pane -->
+          <aside class="companion-dock" id="companionDock" aria-label="Chat companion dock">
+            <div class="dock-header">
+              <div class="brand-title">
+                <h1 id="personaTitle">Mochi</h1>
+              </div>
+              <div class="head-actions">
+                <button type="button" id="btnDockWidgets" class="icon-btn" title="Manage widgets in Settings">Widgets</button>
+                <button type="button" id="btnCloseRightDock" class="icon-btn" title="Hide mascot pane">Hide</button>
+              </div>
+            </div>
+
+            <div class="mascot-card" id="mascotCard" title="Click to pet or wake!">
+              <div class="state-badge" id="stateBadge">idle</div>
+              <div class="canvas-wrap" id="canvasWrap">
+                <canvas id="mascotCanvas" width="200" height="200"></canvas>
+              </div>
+              <p class="status-line" id="statusLine">Ready on your device.</p>
+              <div class="meter-wrap" aria-label="Voice activity level">
+                <div class="meter-bar" id="meterBar"></div>
+              </div>
+            </div>
+
+            <section class="widget-dock" id="widgetDock" aria-label="Companion widgets">
+              <span id="telModel" class="hidden">…</span>
+            </section>
+
+            <div class="mochi-memory-bento" id="mochiMemoryBento">
+              <div class="mochi-memory-bento-head">
+                <strong>Mochi's Memory</strong>
+                <button type="button" id="btnOpenMemoryBento" class="widget-mini-btn">Manage →</button>
+              </div>
+              <div class="hint" id="mochiMemoryBentoSub">Ask First · Offline Ready</div>
+            </div>
+
+            <div class="quick-actions">
+              <button type="button" id="btnCustomizeDock" class="chip-btn accent-outline" title="Customize mascot &amp; theme">Customize</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- View 2: Google Calendar Default UI -->
+      <section class="workspace-view hidden" id="viewCalendar" aria-label="Calendar view">
+        <div class="gcal-wrap">
+          <div class="gcal-toolbar">
+            <div class="gcal-toolbar-left">
+              <button type="button" id="btnCalToggleCreate" class="pill-btn primary-soft">+ Create</button>
+              <button type="button" id="btnCalToday" class="pill-btn">Today</button>
+              <div class="gcal-nav-arrows">
+                <button type="button" id="btnCalPrev" class="icon-btn" aria-label="Previous period">‹</button>
+                <button type="button" id="btnCalNext" class="icon-btn" aria-label="Next period">›</button>
+              </div>
+              <h2 class="gcal-period-title" id="calPeriodTitle">December 2026</h2>
+            </div>
+            <div class="gcal-toolbar-right">
+              <div class="segmented" id="calViewModeBar">
+                <button type="button" class="seg-btn" data-mode="month" aria-pressed="true">Month</button>
+                <button type="button" class="seg-btn" data-mode="week" aria-pressed="false">Week</button>
+                <button type="button" class="seg-btn" data-mode="day" aria-pressed="false">Day</button>
+                <button type="button" class="seg-btn" data-mode="schedule" aria-pressed="false">Schedule</button>
+              </div>
+              <button type="button" id="btnCalOpenIntegrations" class="pill-btn subtle">Connect</button>
+            </div>
+          </div>
+
+          <!-- Compact Hidden Create Event Popover -->
+          <div class="gcal-create-panel hidden" id="calCreatePanel">
+            <form class="inline-form" id="formAddCalEvent">
+              <input type="text" id="inpNewEvTitle" class="search-input" placeholder="Add title" required />
+              <input type="text" id="inpNewEvStart" class="search-input" placeholder="e.g., 2026-12-28 12:00" required />
+              <input type="number" id="inpNewEvDur" class="search-input dur-input" value="60" min="5" max="720" title="Duration (minutes)" />
+              <input type="text" id="inpNewEvLoc" class="search-input" placeholder="Location (optional)" />
+              <button type="submit" id="btnAddCalEvent" class="pill-btn primary-soft">Save</button>
+              <button type="button" id="btnCalCancelCreate" class="icon-btn">Cancel</button>
+            </form>
+          </div>
+
+          <div class="gcal-subbar">
+            <div id="calViewSources" class="chip-strip"></div>
+            <span class="hint" id="calViewStatus"></span>
+          </div>
+
+          <div class="gcal-stage" id="calGridStage"></div>
+        </div>
+
+        <!-- Compact Event Detail Popover -->
+        <div class="gcal-popover hidden" id="calEventPopover" role="dialog" aria-label="Event details">
+          <div class="gcal-popover-head">
+            <strong id="calPopTitle"></strong>
+            <button type="button" id="btnCloseCalPop" class="icon-btn">✕</button>
+          </div>
+          <div class="hint" id="calPopTime"></div>
+          <div class="hint" id="calPopMeta"></div>
+          <div class="cal-btn-row" id="calPopActions"></div>
+        </div>
+      </section>
+
+      <!-- View 3: Tasks & Notes -->
+      <section class="workspace-view hidden" id="viewTasks" aria-label="Tasks and notes view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Tasks, Recipes &amp; Budget</h2>
+              <p class="hint">Lightweight local checklists, structured recipes, and monthly spending.</p>
+            </div>
+            <div class="head-actions">
+              <div class="segmented" id="householdSubTabs">
+                <button type="button" class="seg-btn" data-htab="tasks" aria-pressed="true">Tasks &amp; Notes</button>
+                <button type="button" class="seg-btn" data-htab="recipes" aria-pressed="false">Recipes</button>
+                <button type="button" class="seg-btn" data-htab="budget" aria-pressed="false">Budget</button>
+              </div>
+              <span class="hint" id="tasksViewStatus"></span>
+            </div>
+          </div>
+
+          <div class="view-two-col" id="paneHouseholdTasks">
+            <div class="view-card">
+              <div class="section-label">Tasks, Shopping &amp; Reminders</div>
+              <form class="inline-form compact" id="formAddTask">
+                <select id="selNewTaskKind" class="mini-select">
+                  <option value="todo">Task</option>
+                  <option value="reminder">Reminder</option>
+                  <option value="shopping">Shopping</option>
+                </select>
+                <input type="text" id="inpNewTask" class="search-input" placeholder="Add a task or reminder…" required />
+                <button type="submit" id="btnAddTask" class="pill-btn primary-soft">Add</button>
+              </form>
+              <div id="tasksViewList" class="view-list"></div>
+            </div>
+
+            <div class="view-card">
+              <div class="section-label">Notes</div>
+              <form class="inline-form compact" id="formAddNote">
+                <input type="text" id="inpNewNote" class="search-input" placeholder="Jot down a quick note…" required />
+                <button type="submit" id="btnAddNote" class="pill-btn primary-soft">Save</button>
+              </form>
+              <div id="notesViewList" class="view-list"></div>
+            </div>
+          </div>
+
+          <div class="view-two-col hidden" id="paneHouseholdRecipes">
+            <div class="view-card">
+              <div class="section-label">Add Recipe</div>
+              <form class="cal-connect-form" id="formAddRecipe">
+                <input type="text" id="inpRecTitle" placeholder="Recipe title (e.g., Garlic Pasta)" required />
+                <div class="two-col">
+                  <input type="number" id="inpRecServings" min="1" value="2" placeholder="Servings" />
+                  <input type="text" id="inpRecPrep" placeholder="Prep time (e.g., 20m)" />
+                </div>
+                <textarea id="inpRecIng" rows="4" placeholder="Ingredients (one per line, e.g., 200 g pasta)" required></textarea>
+                <textarea id="inpRecInst" rows="4" placeholder="Instructions (one step per line)" required></textarea>
+                <button type="submit" class="pill-btn primary-soft">Save Recipe</button>
+              </form>
+            </div>
+            <div class="view-card">
+              <div class="section-label">Saved Recipes</div>
+              <div id="recipesViewList" class="view-list"></div>
+            </div>
+          </div>
+
+          <div class="view-two-col hidden" id="paneHouseholdBudget">
+            <div class="view-card">
+              <div class="section-label">Log Expense</div>
+              <form class="cal-connect-form" id="formAddExpense">
+                <div class="two-col">
+                  <input type="number" id="inpExpAmount" step="0.01" min="0" placeholder="Amount (e.g., 42.50)" required />
+                  <input type="text" id="inpExpCategory" placeholder="Category (groceries, rent…)" value="groceries" />
+                </div>
+                <input type="text" id="inpExpDesc" placeholder="Description (optional)" />
+                <div class="cal-btn-row">
+                  <button type="button" id="btnExpRecurring" class="pill-toggle" aria-pressed="false">Recurring Bill</button>
+                  <button type="submit" class="pill-btn primary-soft">Add Expense</button>
+                  <input type="file" id="inpReceiptFile" accept="image/*" class="hidden" />
+                  <button type="button" id="btnImportReceipt" class="pill-btn">Scan Receipt (OCR)</button>
+                </div>
+              </form>
+              <div class="section-label">Monthly Breakdown</div>
+              <div id="budgetSummaryBox" class="view-list"></div>
+            </div>
+            <div class="view-card">
+              <div class="section-label">Recent Expenses</div>
+              <div id="budgetViewList" class="view-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 4: Hot / Cold Tools -->
+      <section class="workspace-view hidden" id="viewTools" aria-label="Tools view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Hot / Cold Tools</h2>
+              <p class="hint">Core HOT tools stay prompt-ready; COLD tools lazy-load and evict automatically.</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" id="btnViewUnloadCold" class="pill-btn">Unload Cold</button>
+              <button type="button" id="btnViewAddTool" class="pill-btn primary-soft">+ Add / Generate</button>
+            </div>
+          </div>
+
+          <input
+            type="search"
+            id="inpViewToolsSearch"
+            class="search-input"
+            placeholder="Search tools by name, description, or tag…"
+            autocomplete="off"
+          />
+          <div class="filter-row">
+            <div class="segmented" id="viewToolsFilterBar">
+              <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
+              <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
+              <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+              <button type="button" class="seg-btn" data-filter="disabled" aria-pressed="false">Off</button>
+            </div>
+            <span class="hint" id="viewToolsCount"></span>
+          </div>
+          <div id="viewToolsList" class="tools-list"></div>
+        </div>
+      </section>
+
+      <!-- View 5: Local Models Cookbook -->
+      <section class="workspace-view hidden" id="viewModels" aria-label="Models view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Models Cookbook</h2>
+              <p class="hint" id="viewModelsNote">Hardware-aware local models ready for this machine.</p>
+            </div>
+            <div class="inline-row">
+              <span class="hint" id="viewModelsCount"></span>
+              <button type="button" id="btnRefreshModels" class="pill-btn">Refresh</button>
+            </div>
+          </div>
+          <div class="models-toolbar">
+            <input
+              type="search"
+              id="inpViewModelsSearch"
+              class="search-input"
+              placeholder="Search models by name, ID, task (coding, reasoning, chat), or backend…"
+              autocomplete="off"
+            />
+            <div class="filter-row">
+              <div class="segmented" id="viewModelsSortBar" role="group" aria-label="Sort models">
+                <span class="seg-label">Sort</span>
+                <button type="button" class="seg-btn" data-sort="default" aria-pressed="true">Recommended</button>
+                <button type="button" class="seg-btn" data-sort="params" aria-pressed="false">Params</button>
+                <button type="button" class="seg-btn" data-sort="disk" aria-pressed="false">Disk</button>
+                <button type="button" class="seg-btn" data-sort="context" aria-pressed="false">Context</button>
+              </div>
+              <button type="button" id="btnViewModelsSortDir" class="mini-btn" title="Toggle sort order" aria-label="Toggle sort order">↓</button>
+            </div>
+            <div class="segmented" id="viewModelsTaskBar" role="group" aria-label="Filter models by task">
+              <button type="button" class="seg-btn" data-task="all" aria-pressed="true">All</button>
+              <button type="button" class="seg-btn" data-task="coding" aria-pressed="false">Coding</button>
+              <button type="button" class="seg-btn" data-task="reasoning" aria-pressed="false">Reasoning</button>
+              <button type="button" class="seg-btn" data-task="chat" aria-pressed="false">Chat</button>
+              <button type="button" class="seg-btn" data-task="rag" aria-pressed="false">RAG</button>
+              <button type="button" class="seg-btn" data-task="ready" aria-pressed="false">Ready</button>
+            </div>
+          </div>
+          <div id="viewModelsList" class="tools-list"></div>
+        </div>
+      </section>
+
+      <!-- View 6: Optical Memory & Local Documents (SQLite FTS5 RAG) -->
+      <section class="workspace-view hidden" id="viewMemory" aria-label="Optical memory view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Optical Memory &amp; Local Docs</h2>
+              <p class="hint">Tiny archived PNG pages and zero-RAM SQLite FTS5 document search.</p>
+            </div>
+            <div class="cal-btn-row">
+              <button type="button" id="btnDocsUpload" class="pill-btn">Upload Doc</button>
+              <button type="button" id="btnMemArchive" class="pill-btn primary-soft">Archive Current Chat</button>
+            </div>
+          </div>
+          <div class="settings-card" id="learnedMemoryCard">
+            <div class="settings-card-head">
+              <span>Mochi's Learned Memory (100% Local)</span>
+              <select id="selLearningMode" class="pill-btn subtle" aria-label="Learning mode">
+                <option value="ask">Ask First (Default)</option>
+                <option value="auto">Auto</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <p class="hint">Zero hidden telemetry. Optional local feedback and tool promotion stay off unless you turn them on.</p>
+            <div class="inline-form">
+              <input type="text" id="inpCoreCard" class="search-input" maxlength="500" placeholder="Core profile (<=500 chars): name, units, tone, OS…" />
+              <button type="button" id="btnSaveCoreCard" class="pill-btn primary-soft">Save Card</button>
+            </div>
+            <div class="inline-form">
+              <input type="text" id="inpNewMemory" class="search-input" placeholder="Add a preference, fact, or alias…" />
+              <button type="button" id="btnAddMemory" class="pill-btn">Remember</button>
+            </div>
+            <div class="transparency-toggles" id="transparencyToggles">
+              <button type="button" class="pill-toggle" id="chkWebCache" aria-pressed="true">Offline Web Cache</button>
+              <button type="button" class="pill-toggle" id="chkLocalFeedback" aria-pressed="false">Local Feedback (opt-in)</button>
+              <button type="button" class="pill-toggle" id="chkAdaptiveTools" aria-pressed="false">Adaptive Tool Promotion (opt-in)</button>
+              <button type="button" class="pill-toggle" id="chkIdleConsolidate" aria-pressed="false">Idle Cleanup on AC (opt-in)</button>
+            </div>
+            <div id="learnedMemoryList" class="view-list"></div>
+          </div>
+          <div class="settings-card" id="webCacheCard">
+            <div class="settings-card-head">
+              <span>Offline Web Knowledge Cache (Hot/Cold)</span>
+              <span class="mini-badge cold" id="webCacheStats">0 cached · 0 MB idle RAM</span>
+            </div>
+            <div class="inline-form">
+              <span class="hint">Caches web lookups locally so repeated and offline questions answer instantly.</span>
+              <button type="button" id="btnClearWebCache" class="pill-btn subtle">Clear Cache</button>
+            </div>
+          </div>
+          <div class="settings-card" id="localDocsCard">
+            <div class="settings-card-head">
+              <span>Local Documents (FTS5 RAG)</span>
+              <span class="mini-badge cold" id="localDocsStats">0 docs · 0 MB RAM</span>
+            </div>
+            <div class="inline-form">
+              <input type="text" id="inpDocsSearch" class="search-input" placeholder="Search indexed PDFs, Markdown, CSV, DOCX…" />
+              <button type="button" id="btnDocsSearch" class="pill-btn">Search</button>
+            </div>
+            <div id="localDocsSearchResults" class="view-list"></div>
+            <div id="localDocsList" class="view-list"></div>
+          </div>
+          <div class="group-header">Archived Chat Pages (nadia-vision)</div>
+          <div id="viewMemoryList" class="view-list"></div>
+        </div>
+      </section>
+
+      <!-- View 7: Independent Persona Agents (Phase 10) -->
+      <section class="workspace-view hidden" id="viewAgents" aria-label="Persona agents view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Persona Agents</h2>
+              <p class="hint">Lightweight ~1–2 KB manifests sharing your local LLM. Use <code>@agent-id</code> in chat or ask N.A.D.I.A. to create one.</p>
+            </div>
+            <span class="mini-badge" id="activeAgentBadge">Default</span>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head"><span>Create Persona Agent</span></div>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpNewAgentId" class="search-input" placeholder="id (e.g. meal-planner)" />
+                <input type="text" id="inpNewAgentName" class="search-input" placeholder="Display name" />
+              </div>
+              <input type="text" id="inpNewAgentTools" class="search-input" placeholder="Allowed tools (comma-separated, e.g. save_recipe,manage_checklist)" />
+              <textarea id="inpNewAgentPrompt" rows="2" placeholder="System prompt for this persona…"></textarea>
+              <div class="cal-btn-row">
+                <select id="selNewAgentGender" class="search-input" style="max-width: 140px;">
+                  <option value="female">Female voice</option>
+                  <option value="male">Male voice</option>
+                </select>
+                <button type="button" id="btnCreateAgent" class="pill-btn primary-soft">Create Agent</button>
+              </div>
+            </div>
+          </div>
+          <div id="viewAgentsList" class="view-list"></div>
+        </div>
+      </section>
+
+      <!-- View 8: Self-Hosted Docker Services Monitor & Safe Exposure Guide (Phase 11) -->
+      <section class="workspace-view hidden" id="viewDocker" aria-label="Docker services view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Self-Hosted Services (Docker)</h2>
+              <p class="hint">Explain, draft loopback-safe Compose files, monitor containers &amp; review safe network exposure.</p>
+            </div>
+            <div class="cal-btn-row">
+              <span class="mini-badge cold" id="dockerStatusBadge">Checking…</span>
+              <button type="button" id="btnRefreshDocker" class="pill-btn">Refresh</button>
+            </div>
+          </div>
+          <div class="group-header">Containers Monitor</div>
+          <div id="dockerContainersList" class="view-list"></div>
+          <div class="group-header">Draft / Exposure Guide / Logs Output</div>
+          <pre id="dockerDetailOut" class="docker-detail-out">Click "Draft Compose", "Exposure Guide", or "Logs" to view details here.</pre>
+          <div class="group-header">Curated Lightweight Services Catalog</div>
+          <div id="dockerCatalogList" class="view-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Always-Visible Draggable Floating Mascot Buddy (shown on non-Chat tabs) -->
+  <div class="floating-mascot hidden" id="floatingMascot" title="Drag to move · Click to quick-chat!">
+    <span class="float-state-badge" id="floatStateBadge">idle</span>
+    <canvas id="floatMascotCanvas" width="76" height="76"></canvas>
+    <span class="float-ask-label">Ask</span>
+  </div>
+
+  <!-- Floating Quick-Chat Window (for Calendar / Tasks / Tools / Models / Memory tabs) -->
+  <section class="floating-chat-pop hidden" id="floatingChatPop" aria-label="Quick assistant chat">
+    <div class="float-chat-head">
+      <strong id="floatChatTitle">Quick Ask · Mochi</strong>
+      <div class="head-actions">
+        <button type="button" id="btnFloatSetup" class="widget-mini-btn" title="Show guided setup cards">Setup</button>
+        <button type="button" id="btnFloatQr" class="widget-mini-btn" title="Pair phone via QR">QR</button>
+        <button type="button" id="btnFloatOpenFullChat" class="widget-mini-btn" title="Open full Chat tab">Full Chat ↗</button>
+        <button type="button" id="btnCloseFloatChat" class="icon-btn" aria-label="Close quick chat">✕</button>
+      </div>
+    </div>
+    <div class="float-chat-log" id="floatChatLog" role="log" aria-live="polite"></div>
+    <form class="float-chat-form" id="floatChatForm">
+      <input
+        type="text"
+        id="floatChatInput"
+        class="search-input"
+        placeholder="Add event, task, note, or ask…"
+        autocomplete="off"
+      />
+      <button type="button" id="btnFloatMic" class="mic-icon-btn float-mic-btn" title="Voice input (auto-sends after silence)" aria-label="Voice input">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+      </button>
+      <button type="submit" id="btnFloatSend" class="send-arrow-btn float-send-btn" aria-label="Send">↑</button>
+    </form>
+  </section>
+
+  <!-- Centered Floating Editable Window for Notes / Tasks / Reminders -->
+  <section class="floating-modal hidden" id="itemEditModal" role="dialog" aria-label="Edit note or task">
+    <div class="drawer-head" id="itemEditHeader" title="Drag to move window">
+      <div class="head-actions">
+        <h2 id="itemEditTitle">Edit Item</h2>
+        <span class="mini-badge cold" id="itemEditKindBadge">Note</span>
+      </div>
+      <div class="head-actions">
+        <button type="button" id="btnItemEditOpenTab" class="pill-btn subtle">Open Tasks →</button>
+        <button type="button" id="btnCloseItemEdit" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="hint" id="itemEditMeta"></div>
+      <label class="field">
+        <span>Content</span>
+        <textarea id="inpEditItemText" rows="10" placeholder="Write or edit full content…"></textarea>
+      </label>
+      <label class="field hidden" id="lblEditItemWhen">
+        <span>When (optional)</span>
+        <input type="text" id="inpEditItemWhen" placeholder="e.g., tomorrow 09:00" />
+      </label>
+      <div class="modal-footer">
+        <div class="head-actions">
+          <button type="button" id="btnSaveItemEdit" class="pill-btn primary-soft">Save Changes</button>
+          <button type="button" id="btnToggleItemEditDone" class="pill-btn hidden">Mark Done</button>
+        </div>
+        <button type="button" id="btnDeleteItemEdit" class="pill-btn danger-outline">Delete</button>
+      </div>
+    </div>
+    <div class="modal-resize-handle" id="itemModalResizeHandle" title="Drag to resize window"></div>
+  </section>
+
+  <!-- Expandable Floating Widget Window (Calendar / Tasks / Weather) -->
+  <aside class="drawer drawer-wide hidden" id="widgetExpandDrawer" aria-label="Expanded widget">
+    <div class="drawer-head">
+      <h2 id="widgetExpandTitle">Widget</h2>
+      <div class="head-actions">
+        <button type="button" id="widgetExpandAction" class="pill-btn primary-soft hidden">Open</button>
+        <button type="button" id="btnCloseWidgetExpand" class="icon-btn">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="widgetExpandBody"></div>
+  </aside>
+
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+
+  <!-- Saved Conversations Drawer -->
+  <aside class="drawer hidden" id="chatsDrawer" aria-label="Saved conversations">
+    <div class="drawer-head">
+      <h2>Conversations</h2>
+      <div class="head-actions">
+        <button type="button" id="btnNewInDrawer" class="pill-btn primary-soft">+ New</button>
+        <button type="button" id="btnCloseChats" class="icon-btn">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="chatsList"></div>
+  </aside>
+
+  <!-- Expandable Floating Tools Window -->
+  <aside class="drawer drawer-wide hidden" id="toolsDrawer" aria-label="All tools">
+    <div class="drawer-head">
+      <h2>Hot / Cold Tools</h2>
+      <div class="head-actions">
+        <button type="button" id="btnUnloadAllModal" class="pill-btn">Unload Cold</button>
+        <button type="button" id="btnOpenAddTool" class="pill-btn primary-soft">+ Add Tool</button>
+        <button type="button" id="btnCloseTools" class="icon-btn">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <input
+        type="search"
+        id="inpToolsModalSearch"
+        class="search-input"
+        placeholder="Search tools by name, description, or tag…"
+        autocomplete="off"
+      />
+      <div class="filter-row">
+        <div class="segmented" id="toolsFilterBar">
+          <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
+          <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
+          <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+          <button type="button" class="seg-btn" data-filter="disabled" aria-pressed="false">Off</button>
+        </div>
+        <span class="hint" id="toolsModalCount"></span>
+      </div>
+      <div id="toolsModalList" class="tools-list"></div>
+    </div>
+  </aside>
+
+  <!-- Unified Settings Modal (Models, Tools, Widgets, Integrations, Audit) -->
+  <aside class="drawer settings-modal hidden" id="settingsDrawer" aria-label="Settings">
+    <div class="drawer-head settings-modal-head">
+      <div class="settings-title-wrap">
+        <h2>Settings</h2>
+        <p class="settings-subtitle">Local models, tools, widgets, connected services &amp; guardrails</p>
+      </div>
+      <button type="button" id="btnCloseSettings" class="icon-btn" aria-label="Close settings">✕</button>
+    </div>
+
+    <div class="settings-shell">
+      <nav class="settings-nav" id="settingsTabs" aria-label="Settings sections">
+        <button type="button" class="seg-btn" data-tab="models" aria-pressed="true">
+          <span class="snav-icon" aria-hidden="true">🧠</span>
+          <span class="snav-text">
+            <span class="snav-title">Models</span>
+            <span class="snav-sub">Local &amp; RAM-matched</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="tools" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">🧰</span>
+          <span class="snav-text">
+            <span class="snav-title">Tools</span>
+            <span class="snav-sub">Hot, cold &amp; custom</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="widgets" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">📊</span>
+          <span class="snav-text">
+            <span class="snav-title">Widgets</span>
+            <span class="snav-sub">Dock layout &amp; tier</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="integrations" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">🔌</span>
+          <span class="snav-text">
+            <span class="snav-title">Integrations</span>
+            <span class="snav-sub">Services &amp; calendars</span>
+          </span>
+        </button>
+        <button type="button" class="seg-btn" data-tab="audit" aria-pressed="false">
+          <span class="snav-icon" aria-hidden="true">🛡️</span>
+          <span class="snav-text">
+            <span class="snav-title">Audit</span>
+            <span class="snav-sub">Tool call history</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="settings-content">
+        <!-- Models Tab -->
+        <div class="tab-pane" id="tabModels">
+          <div class="settings-pane-head">
+            <h3>Models</h3>
+            <p class="hint" id="modelsStatusNote">Loading hardware-compatible local models…</p>
+          </div>
+          <div class="settings-card hidden" id="modelPoolCard">
+            <div class="settings-card-head">
+              <span>Active Model Slots (Multi-Model Pool)</span>
+              <span class="hint" id="modelPoolBudget"></span>
+            </div>
+            <div id="modelPoolSlots" class="tools-list"></div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Compatible Local Models</span>
+              <span class="hint" id="modelsCount"></span>
+            </div>
+            <div class="models-toolbar">
+              <input
+                type="search"
+                id="inpModelsSearch"
+                class="search-input"
+                placeholder="Search models by name, ID, task (coding, reasoning, chat), or backend…"
+                autocomplete="off"
+              />
+              <div class="filter-row">
+                <div class="segmented" id="modelsSortBar" role="group" aria-label="Sort models">
+                  <span class="seg-label">Sort</span>
+                  <button type="button" class="seg-btn" data-sort="default" aria-pressed="true">Recommended</button>
+                  <button type="button" class="seg-btn" data-sort="params" aria-pressed="false">Params</button>
+                  <button type="button" class="seg-btn" data-sort="disk" aria-pressed="false">Disk</button>
+                  <button type="button" class="seg-btn" data-sort="context" aria-pressed="false">Context</button>
+                </div>
+                <button type="button" id="btnModelsSortDir" class="mini-btn" title="Toggle sort order" aria-label="Toggle sort order">↓</button>
+              </div>
+              <div class="segmented" id="modelsTaskBar" role="group" aria-label="Filter models by task">
+                <button type="button" class="seg-btn" data-task="all" aria-pressed="true">All</button>
+                <button type="button" class="seg-btn" data-task="coding" aria-pressed="false">Coding</button>
+                <button type="button" class="seg-btn" data-task="reasoning" aria-pressed="false">Reasoning</button>
+                <button type="button" class="seg-btn" data-task="chat" aria-pressed="false">Chat</button>
+                <button type="button" class="seg-btn" data-task="rag" aria-pressed="false">RAG</button>
+                <button type="button" class="seg-btn" data-task="ready" aria-pressed="false">Ready</button>
+              </div>
+            </div>
+            <div id="modelsList" class="tools-list"></div>
+          </div>
+        </div>
+
+        <!-- Tools Tab -->
+        <div class="tab-pane hidden" id="tabTools">
+          <div class="settings-pane-head">
+            <h3>Tools</h3>
+            <p class="hint">Enable, search, or create lightweight tools with hot/cold loading.</p>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Registered Tools</span>
+              <span class="hint" id="settingsToolsCount"></span>
+            </div>
+            <input
+              type="search"
+              id="inpSettingsToolsSearch"
+              class="search-input"
+              placeholder="Search tools by name, description, or tag…"
+              autocomplete="off"
+            />
+            <div class="filter-row">
+              <div class="segmented" id="settingsToolsFilterBar">
+                <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="seg-btn" data-filter="hot" aria-pressed="false">Hot</button>
+                <button type="button" class="seg-btn" data-filter="cold" aria-pressed="false">Cold</button>
+                <button type="button" class="seg-btn" data-filter="custom" aria-pressed="false">Custom</button>
+                <button type="button" class="seg-btn" data-filter="disabled" aria-pressed="false">Off</button>
+              </div>
+            </div>
+            <div id="settingsToolsList" class="tools-list"></div>
+          </div>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Generate Tool with Local AI</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <textarea id="inpToolIdea" rows="2" placeholder="e.g., BMI calculator from weight_kg and height_cm"></textarea>
+              <div class="cal-btn-row">
+                <button type="button" id="btnGenTool" class="pill-btn primary-soft">Generate Draft</button>
+              </div>
+              <p class="hint" id="genToolStatus"></p>
+            </div>
+          </details>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Add / Edit Custom Tool</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpCtName" placeholder="name (snake_case)" />
+                <select id="selCtKind">
+                  <option value="formula">formula (AST math)</option>
+                  <option value="http_get">http_get (SSRF-safe)</option>
+                  <option value="text_template">text_template</option>
+                </select>
+              </div>
+              <input type="text" id="inpCtDesc" placeholder="Short description" />
+              <input type="text" id="inpCtParams" placeholder="params (comma-separated, e.g., weight_kg, height_cm)" />
+              <input type="text" id="inpCtExpr" placeholder="formula or https://... URL template" />
+              <input type="text" id="inpCtTemplate" placeholder="Output template (e.g., BMI is {result})" />
+              <div class="cal-btn-row">
+                <button type="button" id="btnSaveCt" class="pill-btn primary-soft">Save Custom Tool</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Widgets Tab -->
+        <div class="tab-pane hidden" id="tabWidgets">
+          <div class="settings-pane-head">
+            <h3>Widgets &amp; Display</h3>
+            <p class="hint">
+              Customize Chat dock cards, deployment tier, voice auto-send timing, and location.
+            </p>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>General Preferences</span>
+            </div>
+            <div class="cal-connect-form">
+              <div class="filter-row">
+                <div class="segmented" id="segUiTier" role="group" aria-label="UI deployment tier">
+                  <span class="seg-label">UI Tier</span>
+                  <button type="button" class="seg-btn" data-tier="auto" aria-pressed="true">Auto</button>
+                  <button type="button" class="seg-btn" data-tier="lite" aria-pressed="false">Lite</button>
+                  <button type="button" class="seg-btn" data-tier="full" aria-pressed="false">Full</button>
+                </div>
+                <span class="hint" id="uiTierHint">Detecting host RAM tier…</span>
+              </div>
+              <div class="two-col">
+                <label class="field">
+                  <span>Voice Silence Auto-Send (seconds)</span>
+                  <input type="number" id="inpVoiceSilence" min="2" max="30" step="1" value="5" />
+                </label>
+                <label class="field">
+                  <span>Weather &amp; Location City</span>
+                  <div class="inline-row">
+                    <input type="text" id="inpWidgetCity" placeholder="e.g., Madrid, Tokyo" />
+                    <button type="button" id="btnSaveWidgetCity" class="pill-btn primary-soft">Save City</button>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Dock Widgets</span>
+            </div>
+            <input
+              type="search"
+              id="inpWidgetsSearch"
+              class="search-input"
+              placeholder="Search widgets…"
+              autocomplete="off"
+            />
+            <div class="cal-btn-row">
+              <button type="button" id="btnAutoSortWidgets" class="pill-toggle" aria-pressed="true">Auto-Sort Grid</button>
+              <button type="button" id="btnAlwaysMascotWidgets" class="pill-toggle" aria-pressed="true">Always Show Mascot</button>
+              <button type="button" id="btnResetWidgetSizes" class="pill-btn">Reset Grid</button>
+            </div>
+            <p class="hint">
+              Widgets use fixed preset grid sizes (<code>1×1</code>, <code>2×1</code>, <code>2×2</code>) so cards stay compact with zero blank space. Auto-Sort pairs compact tiles automatically, and smaller screens hide the dock by default.
+            </p>
+            <div id="settingsWidgetsList" class="tools-list"></div>
+          </div>
+        </div>
+
+        <!-- Audit Tab -->
+        <div class="tab-pane hidden" id="tabAudit">
+          <div class="settings-pane-head">
+            <h3>Tool Audit</h3>
+            <p class="hint">Inspect recent local, connector, and guardrail tool executions.</p>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Execution Log</span>
+              <button type="button" id="btnRefreshAudit" class="pill-btn">Refresh</button>
+            </div>
+            <div id="auditBody" class="tools-list"></div>
+          </div>
+        </div>
+
+        <!-- Integrations Tab -->
+        <div class="tab-pane hidden" id="tabIntegrations">
+          <div class="settings-pane-head">
+            <h3>Integrations</h3>
+            <p class="hint">Manage self-hosted services, calendars, LAN discovery, and optional cloud APIs.</p>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Connected Services (Integrate Your Service)</span>
+            </div>
+            <div id="connectorsList" class="tools-list"></div>
+          </div>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Add Service / Scan LAN</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpConnService" placeholder="Service name or blueprint (e.g., sure, mealie, n8n)" />
+                <input type="text" id="inpConnUrl" placeholder="Base URL (e.g., http://192.168.1.48:3002)" />
+              </div>
+              <input type="password" id="inpConnSecret" placeholder="API Key / Token (optional, stored locally 0600)" />
+              <div class="cal-btn-row">
+                <button type="button" id="btnConnAllowLan" class="pill-toggle" aria-pressed="false">Allow LAN</button>
+                <button type="button" id="btnConnDiscover" class="pill-btn primary-soft">Discover Endpoints</button>
+                <button type="button" id="btnConnSave" class="pill-btn">Save Draft</button>
+                <button type="button" id="btnConnOpenApiToggle" class="pill-btn subtle">Import OpenAPI</button>
+                <button type="button" id="btnScanLan" class="pill-btn">Scan LAN Services</button>
+              </div>
+              <div id="connOpenApiBox" class="hidden">
+                <textarea id="inpConnOpenApi" rows="5" placeholder="Paste OpenAPI 3.x / Swagger 2.0 YAML or JSON spec…"></textarea>
+                <div class="cal-btn-row">
+                  <button type="button" id="btnConnImportOpenApi" class="pill-btn primary-soft">Parse &amp; Save OpenAPI Draft</button>
+                </div>
+              </div>
+              <p class="hint" id="connStatus"></p>
+              <div id="lanServicesList" class="tools-list"></div>
+            </div>
+          </details>
+
+          <div class="settings-card" id="hostConnectionCard">
+            <div class="settings-card-head">
+              <span>Host Connection (Local / Remote Serve-Only)</span>
+              <span class="mini-badge ok" id="hostConnectionBadge">Local</span>
+            </div>
+            <p class="hint">
+              Connect this browser, Desktop app, or Phone directly to another N.A.D.I.A. host running <code>--serve-only</code>.
+            </p>
+            <div class="cal-connect-form">
+              <input type="text" id="inpPairUri" placeholder="Paste nadia://pair?... URI or host URL (e.g. http://192.168.1.50:8080)" />
+              <div class="cal-btn-row">
+                <button type="button" id="btnPairHostConnect" class="pill-btn primary-soft">Connect Host</button>
+                <button type="button" id="btnPairHostLocal" class="pill-btn">Use Local</button>
+              </div>
+              <p class="hint" id="hostConnectionStatus"></p>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Connected Calendars</span>
+              <button type="button" id="btnAllowCalWrites" class="pill-toggle" aria-pressed="false">Allow Calendar Writes</button>
+            </div>
+            <p class="hint">
+              When enabled, N.A.D.I.A. can edit, merge duplicates, and delete events on connected writable calendars (Google OAuth &amp; CalDAV). Read-only <code>.ics</code> links cannot be edited by protocol.
+            </p>
+            <div id="calSourcesList" class="cal-sources"></div>
+          </div>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Connect Another Calendar</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpCalName" placeholder="Alias (e.g., google-ics)" />
+                <select id="selCalProvider">
+                  <option value="ics">ICS Feed (read-only)</option>
+                  <option value="google">Google OAuth (read + write)</option>
+                  <option value="caldav">CalDAV (iCloud/Nextcloud)</option>
+                </select>
+              </div>
+              <input type="text" id="inpCalUrl" placeholder="ICS/CalDAV URL (blank for Google)" />
+              <div class="cal-btn-row">
+                <button type="button" id="btnAddCal" class="pill-btn primary-soft">Connect</button>
+                <button type="button" id="btnCalGuide" class="pill-btn">Walkthrough in Chat</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Google Calendar OAuth (Read + Write)</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpGcalClientId" placeholder="Google Desktop OAuth Client ID" />
+                <input type="password" id="inpGcalClientSecret" placeholder="Client Secret" />
+              </div>
+              <div class="cal-btn-row">
+                <button type="button" id="btnGcalAuthUrl" class="pill-btn">1. Generate Auth Link</button>
+              </div>
+              <div class="inline-row">
+                <input type="text" id="inpGcalCode" placeholder="2. Paste authorization code here" />
+                <button type="button" id="btnGcalExchange" class="pill-btn primary-soft">3. Authorize</button>
+              </div>
+              <div class="hint" id="gcalAuthStatus"></div>
+            </div>
+          </details>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <span>Cloud Frontier LLM Providers (Opt-In)</span>
+            </div>
+            <div id="cloudProvidersList" class="tools-list"></div>
+          </div>
+
+          <details class="settings-card settings-collapsible">
+            <summary>
+              <span>Add Cloud Provider</span>
+              <span class="settings-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <select id="selCloudProvider">
+                  <option value="openai">OpenAI</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="anthropic">Anthropic Claude</option>
+                  <option value="custom">Custom OpenAI-Compatible</option>
+                </select>
+                <input type="text" id="inpCloudModel" placeholder="Default model (e.g., gpt-4o-mini)" />
+              </div>
+              <div class="two-col">
+                <input type="text" id="inpCloudBaseUrl" placeholder="Base URL (blank for official default)" />
+                <input type="password" id="inpCloudKey" placeholder="API Key (stored locally 0600, never shown)" />
+              </div>
+              <div class="cal-btn-row">
+                <button type="button" id="btnSaveCloudProvider" class="pill-btn primary-soft">Save Cloud Provider</button>
+              </div>
+              <p class="hint" id="cloudProviderStatus"></p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Customize Mascot, Theme & Persona Modal -->
+  <aside class="drawer settings-modal customize-modal hidden" id="drawer" aria-label="Customize companion">
+    <div class="drawer-head settings-modal-head">
+      <div class="settings-title-wrap">
+        <h2>Customize Companion</h2>
+        <p class="settings-subtitle">Mascot pack, live animation preview, color theme &amp; persona</p>
+      </div>
+      <button type="button" id="btnCloseDrawer" class="icon-btn" aria-label="Close customize">✕</button>
+    </div>
+
+    <div class="customize-shell">
+      <div class="customize-stage">
+        <div class="customize-canvas-box">
+          <canvas id="customizeMascotCanvas" width="160" height="160" title="Click to pet"></canvas>
+          <div class="customize-preview-name" id="customizePreviewName">Mochi</div>
+          <div class="customize-preview-sub" id="customizePreviewSub">Pumpkin Spice Mochi</div>
+        </div>
+
+        <div class="customize-stage-section">
+          <div class="settings-card-head">
+            <span>Preview Animation</span>
+          </div>
+          <div class="picker-pills" id="statePreviewRow">
+            <button type="button" class="mini-btn" data-state="idle" aria-pressed="true">idle</button>
+            <button type="button" class="mini-btn" data-state="listening" aria-pressed="false">listening</button>
+            <button type="button" class="mini-btn" data-state="thinking" aria-pressed="false">thinking</button>
+            <button type="button" class="mini-btn" data-state="searching" aria-pressed="false">searching</button>
+            <button type="button" class="mini-btn" data-state="speaking" aria-pressed="false">speaking</button>
+            <button type="button" class="mini-btn" data-state="sleep" aria-pressed="false">sleep</button>
+          </div>
+        </div>
+
+        <div class="customize-stage-actions">
+          <button type="button" id="btnAlwaysMascot" class="pill-toggle full" aria-pressed="true">Always Show Mascot</button>
+          <button type="button" id="btnSavePrefs" class="send-btn full">Save Preferences</button>
+        </div>
+      </div>
+
+      <div class="settings-content customize-controls">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Mascot Pack</span>
+          </div>
+          <select id="selMascot" class="sr-select" aria-label="Mascot Pack"></select>
+          <div class="picker-grid" id="mascotPickerGrid"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Theme Palette</span>
+          </div>
+          <select id="selTheme" class="sr-select" aria-label="Theme Palette"></select>
+          <div class="picker-grid" id="themePickerGrid"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Accessory Overlay</span>
+          </div>
+          <select id="selAccessory" class="sr-select" aria-label="Accessory Overlay"></select>
+          <div class="picker-pills" id="accessoryPickerGrid"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Persona &amp; Behavior</span>
+          </div>
+          <div class="cal-connect-form">
+            <div class="two-col">
+              <label class="field">
+                <span>Persona Name</span>
+                <input type="text" id="inpPersonaName" maxlength="32" />
+              </label>
+              <label class="field">
+                <span>Sleep After Idle (seconds)</span>
+                <input type="number" id="inpSleep" min="15" max="3600" step="15" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Persona Flavor (optional prompt add-on)</span>
+              <textarea id="inpPersonaAddon" rows="2" placeholder="e.g., Be warm, concise, and cheerful."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>Voice (Male / Female &amp; Presets)</span>
+          </div>
+          <div class="cal-connect-form">
+            <div class="picker-pills">
+              <button type="button" id="btnVoiceFemale" class="mini-btn" aria-pressed="true">Female</button>
+              <button type="button" id="btnVoiceMale" class="mini-btn" aria-pressed="false">Male</button>
+            </div>
+            <label class="field">
+              <span>Voice Preset</span>
+              <select id="selVoice">
+                <option value="auto">Auto (tier default)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Speed (<span id="voiceSpeedVal">1.00×</span>)</span>
+              <input type="range" id="rngVoiceSpeed" min="0.8" max="1.3" step="0.05" value="1.0" />
+            </label>
+            <div class="cal-btn-row">
+              <button type="button" id="btnInstallVoice" class="pill-btn primary-soft hidden">Download Voice</button>
+              <button type="button" id="btnTestVoice" class="pill-btn">Test Voice</button>
+            </div>
+            <p class="hint" id="voicePresetStatus">Kokoro built-in voices use 0 extra RAM. Piper voices download on demand (~16-63 MB).</p>
+          </div>
+        </div>
+
+        <p class="hint">
+          Custom packs live in <code>~/.nadia/mascots/&lt;id&gt;/mascot.json</code> or run
+          <code>nadia ui mascot init my-pet</code>.
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <script src="./static/mascot.js"></script>
+  <script src="./static/voice.js"></script>
+  <script src="./static/ui_weather.js"></script>
+  <!-- Phone Pairing QR Modal (Phase 17/18) -->
+  <section class="floating-modal hidden pair-qr-modal" id="pairQrModal" role="dialog" aria-label="Pair phone or desktop">
+    <div class="drawer-head">
+      <h2>Connect Phone or Desktop</h2>
+      <button type="button" id="btnClosePairQr" class="icon-btn" aria-label="Close pairing">✕</button>
+    </div>
+    <div class="pair-qr-body">
+      <p class="hint">Scan or copy this pairing link in your Android, iOS, or Desktop N.A.D.I.A. app.</p>
+      <img id="pairQrImg" src="" alt="N.A.D.I.A. pairing QR code" class="pair-qr-img" />
+      <div class="hint" id="pairQrMeta">Loading pairing info…</div>
+      <div class="cal-btn-row">
+        <button type="button" id="btnCopyPairUri" class="pill-btn primary-soft">Copy Pairing URI</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="./static/a2ui_renderer.js"></script>
+  <script src="./static/ui_memory_learn.js"></script>
+  <script src="./static/ui_modern_ux.js"></script>
+  <script src="./static/ui_agents_docker.js"></script>
+  <script src="./static/ui_client_bridge.js"></script>
+  <script src="./static/app.js"></script>
+</body>
+</html>

@@ -26,6 +26,7 @@ from nadia import __version__
 from nadia.catalog.recommender import find_model, load_catalog
 from nadia.cli_agents import agents_app, schedule_app
 from nadia.cli_appliance import register_appliance_commands, service_app
+from nadia.cli_apps import apps_app
 from nadia.cli_calendar import calendar_app
 from nadia.cli_connectors import connectors_app
 from nadia.cli_docker import docker_app
@@ -82,6 +83,7 @@ app.add_typer(profiles_app, name="profiles")
 app.add_typer(backup_app, name="backup")
 app.add_typer(service_app, name="service")
 app.add_typer(pack_app, name="pack")
+app.add_typer(apps_app, name="apps")
 app.add_typer(ui_app, name="ui")
 register_ops_commands(app)
 register_appliance_commands(app)

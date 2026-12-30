@@ -16,6 +16,7 @@ from nadia.server.pairing import (
     parse_client_caps,
     render_pairing_svg,
 )
+from nadia.ui.mascots import load_ui_prefs
 
 
 def register_appliance_routes(
@@ -81,4 +82,35 @@ def register_appliance_routes(
             "paired": True,
             "node": _node_snapshot(),
             "client_caps_ack": caps,
+        }
+
+    @app.get("/nadia/client/bootstrap")
+    async def nadia_client_bootstrap(request: Request) -> dict[str, Any]:
+        """Single-round-trip bootstrap for Tauri Desktop & Capacitor Mobile thin clients."""
+        caps = parse_client_caps(request.headers.get("x-nadia-client-caps"))
+        pr = load_ui_prefs()
+        safe_prefs = {
+            "mascot_id": pr.mascot_id,
+            "theme_id": pr.theme_id,
+            "accessory": pr.accessory,
+            "persona_name": pr.persona_name,
+            "ui_mode": pr.ui_mode,
+            "ui_tier": pr.ui_tier,
+            "voice_id": pr.voice_id,
+            "voice_gender": pr.voice_gender,
+            "voice_speed": pr.voice_speed,
+        }
+        return {
+            "ok": True,
+            "node": _node_snapshot(),
+            "client_caps_ack": caps,
+            "prefs": safe_prefs,
+            "endpoints": {
+                "chat": "/v1/chat/completions",
+                "pair_verify": "/nadia/pair/verify",
+                "ha_action": "/nadia/ui/ha/action",
+                "learned_memory": "/nadia/ui/learned-memory",
+                "web_cache": "/nadia/ui/web-cache",
+                "hibernate": "/nadia/hibernate",
+            },
         }

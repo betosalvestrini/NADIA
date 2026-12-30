@@ -1,0 +1,14 @@
+{
+  "name": "nadia-desktop",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Lightweight Tauri v2 desktop wrapper for N.A.D.I.A. (~35-60 MB RAM, tray + Ctrl+Space Quick Mochi).",
+  "scripts": {
+    "sync-ui": "python ../../scripts/sync_apps.py || nadia apps sync",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "N.A.D.I.A.",
+  "version": "1.4.0",
+  "identifier": "ai.nadia.desktop",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "N.A.D.I.A. Companion",
+        "url": "index.html",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 380,
+        "minHeight": 560,
+        "resizable": true,
+        "visible": true
+      },
+      {
+        "label": "quick-mochi",
+        "title": "Quick Ask · Mochi",
+        "url": "index.html?quickmochi=1",
+        "width": 420,
+        "height": 520,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' http://127.0.0.1:* http://localhost:* http://192.168.*:* http://10.*:* http://100.*:*; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:* http://192.168.*:*; style-src 'self' 'unsafe-inline'; connect-src 'self' http: https: ws: wss:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "appimage", "deb"],
+    "icon": []
+  }
+}

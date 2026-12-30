@@ -420,7 +420,7 @@ def test_ui_weather_pixel_models_tools_toggle_and_custom_tools(tmp_path: Path) -
         client.post("/nadia/ui/tools/split_bill/toggle", json={"enabled": True})
         assert DEFAULT_TOOL_MANAGER.is_enabled("split_bill") is True
 
-        # Search bars, Settings -> Widgets tab, zero checkboxes, and resizable widget handles
+        # Search bars, Settings -> Widgets tab, zero checkboxes, and fixed preset grid widgets
         html = client.get("/ui").text
         assert 'type="checkbox"' not in html
         assert "inpToolsModalSearch" in html
@@ -428,10 +428,14 @@ def test_ui_weather_pixel_models_tools_toggle_and_custom_tools(tmp_path: Path) -
         assert "inpWidgetsSearch" in html
         assert "tabWidgets" in html
         assert "settingsWidgetsList" in html
+        assert "modal-resize-handle" in html
         css = client.get("/ui/static/style.css").text
         js = client.get("/ui/static/app.js").text
-        assert "widget-resize-handle" in css
-        assert "widget-resize-handle" in js
+        assert "widget-resize-handle" not in css
+        assert "attachResizeHandle" not in js
+        assert ".widget-card.size-1x1" in css
+        assert ".widget-card.size-2x1" in css
+        assert ".widget-card.size-2x2" in css
 
         # widget_sizes persists via /nadia/ui/prefs and appears in /nadia/ui/widgets
         sz_save = client.post(
@@ -692,7 +696,10 @@ def test_smart_dense_widget_grid_and_skills(tmp_path: Path, monkeypatch) -> None
 
     css = client.get("/ui/static/style.css").text
     assert "grid-auto-flow: dense;" in css
-    assert ".widget-card.resizable" in css
+    assert ".widget-card.size-1x1" in css
+    assert ".widget-card.size-2x1" in css
+    assert ".widget-card.size-2x2" in css
+    assert ".widget-card.resizable" not in css
     assert ".widget-card.drag-over" in css
 
     js = client.get("/ui/static/app.js").text
@@ -700,7 +707,16 @@ def test_smart_dense_widget_grid_and_skills(tmp_path: Path, monkeypatch) -> None
         assert f'id: "{wide_id}"' in js
         line = next(ln for ln in js.splitlines() if f'id: "{wide_id}"' in ln)
         assert "minSpan: 2" in line
-    for fixed_id in ("ram", "cpu", "model_speed", "location", "tools_status"):
+    for fixed_id in (
+        "ram",
+        "cpu",
+        "model_speed",
+        "location",
+        "tools_status",
+        "weather",
+        "calendar_next",
+        "tasks",
+    ):
         line = next(ln for ln in js.splitlines() if f'id: "{fixed_id}"' in ln)
         assert "resizable: false" in line
 

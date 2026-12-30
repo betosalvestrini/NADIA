@@ -40,9 +40,10 @@ Approved roadmap expanding N.A.D.I.A. into a **self-learning, serve-only-capable
 - **`Simple` (default) vs. `Pro`** segmented toggle hiding technical jargon (`ik_llama`, `Ctx`, `OCR`, raw audit, MCP JSON) until `Pro` is enabled.
 - Inline conversational **`nadia_actions`** setup cards inside chat bubbles and upgraded Floating Mochi Helper.
 
-### Phase 19 — Lightweight Native Desktop App & Android-First Mobile Companion (`v1.4.0`)
+### Phase 19 — Lightweight Native Desktop App & Android-First Mobile Companion (`v1.4.0` — *Scaffolds, Bridge, CORS, Bootstrap & Sync Implemented; Native Builds Pending Toolchain*)
 - **19A. Tauri v2 Desktop App (`apps/desktop/`):** system tray, global `Ctrl+Space` floating Mochi Quick-Ask window, OS notifications, dual local/remote Serve-Only switcher.
-- **19B. Capacitor Android-First Companion (`apps/mobile/`):** QR pairing, mDNS discovery, on-device SpeechRecognizer/TTS offload, Smart Home toggles, Memory Inspector, Offline Cache toggle, and Android Home Screen widget (iOS-ready).
+- **19B. Capacitor Android-First Companion (`apps/mobile/`):** QR pairing, on-device SpeechRecognizer/TTS offload, Smart Home/Tasks bottom nav, Offline Cache toggle, and Android Home Screen widget (iOS-ready).
+- **Shared Bridge & Validation (`src/nadia/apps/`, `nadia apps status|sync|validate`, `ui_client_bridge.js`, `GET /nadia/client/bootstrap`):** DOM-safe text rendering, `CORSMiddleware`, and `15/15` automated workspace checks. *(Native `.exe`/`.AppImage`/`.apk` compilation requires Rust, Node.js, and Android SDK on the build host.)*
 
 ### Phase 20 — One-Click Non-Technical Installers & Old-Hardware Rescue (`v1.5.0`)
 - Zero-CLI visual first-run wizard (Companion / Rescue Old Laptop Serve-Only / Connect to Another N.A.D.I.A.).

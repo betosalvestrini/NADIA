@@ -20,17 +20,24 @@
 
   const WIDGET_GROUPS = ["System & Performance", "Weather & Time", "Productivity & Schedule"];
   const WIDGET_CATALOG = [
-    { id: "model_speed", category: "System & Performance", name: "Model & Speed", desc: "Active local model, backend & tokens/sec.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
-    { id: "ram", category: "System & Performance", name: "RAM Free", desc: "Available system RAM and backend RSS usage.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
-    { id: "cpu", category: "System & Performance", name: "CPU Usage", desc: "Live CPU utilization and physical core count.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
-    { id: "tools_status", category: "System & Performance", name: "Hot/Cold Tools", desc: "Active tool counts with Expand & Unload actions.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: false },
-    { id: "weather", category: "Weather & Time", name: "Weather", desc: "Live temperature, rain chance, pixel-art icon & 5-day forecast.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: true, minHeight: 92, maxHeight: 240 },
-    { id: "location", category: "Weather & Time", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1, minSpan: 1, maxSpan: 1, resizable: false },
-    { id: "calendar_next", category: "Productivity & Schedule", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: true, minHeight: 92, maxHeight: 260 },
-    { id: "tasks", category: "Productivity & Schedule", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 2, minSpan: 2, maxSpan: 2, resizable: true, minHeight: 92, maxHeight: 260 },
+    { id: "model_speed", category: "System & Performance", name: "Model & Speed", desc: "Active local model, backend & tokens/sec.", defaultSpan: 1, minSpan: 1, maxSpan: 1, defaultSize: "1x1", allowedSizes: ["1x1"], resizable: false },
+    { id: "ram", category: "System & Performance", name: "RAM Free", desc: "Available system RAM and backend RSS usage.", defaultSpan: 1, minSpan: 1, maxSpan: 1, defaultSize: "1x1", allowedSizes: ["1x1"], resizable: false },
+    { id: "cpu", category: "System & Performance", name: "CPU Usage", desc: "Live CPU utilization and physical core count.", defaultSpan: 1, minSpan: 1, maxSpan: 1, defaultSize: "1x1", allowedSizes: ["1x1"], resizable: false },
+    { id: "tools_status", category: "System & Performance", name: "Hot/Cold Tools", desc: "Active tool counts with Expand & Unload actions.", defaultSpan: 2, minSpan: 2, maxSpan: 2, defaultSize: "2x1", allowedSizes: ["2x1"], resizable: false },
+    { id: "weather", category: "Weather & Time", name: "Weather", desc: "Live temperature, rain chance, pixel-art icon & 5-day forecast.", defaultSpan: 2, minSpan: 2, maxSpan: 2, defaultSize: "2x1", allowedSizes: ["2x1", "2x2"], resizable: false },
+    { id: "location", category: "Weather & Time", name: "Location & Clock", desc: "Configured city, local time & current date.", defaultSpan: 1, minSpan: 1, maxSpan: 1, defaultSize: "1x1", allowedSizes: ["1x1"], resizable: false },
+    { id: "calendar_next", category: "Productivity & Schedule", name: "Next Events", desc: "Upcoming events from local & connected calendars.", defaultSpan: 2, minSpan: 2, maxSpan: 2, defaultSize: "2x1", allowedSizes: ["2x1", "2x2"], resizable: false },
+    { id: "tasks", category: "Productivity & Schedule", name: "Tasks & Notes", desc: "Pending tasks, active reminders & saved notes.", defaultSpan: 2, minSpan: 2, maxSpan: 2, defaultSize: "2x1", allowedSizes: ["2x1", "2x2"], resizable: false },
   ];
   const getWidgetMeta = (wid) => WIDGET_CATALOG.find((w) => w.id === wid) || {
-    id: wid, defaultSpan: 1, minSpan: 1, maxSpan: 2, resizable: false, minHeight: 76, maxHeight: 260,
+    id: wid, defaultSpan: 1, minSpan: 1, maxSpan: 1, defaultSize: "1x1", allowedSizes: ["1x1"], resizable: false,
+  };
+  const getWidgetPresetSize = (wid) => {
+    const meta = getWidgetMeta(wid);
+    const saved = state.widgetSizes[wid] || {};
+    if (saved.size && meta.allowedSizes.includes(saved.size)) return saved.size;
+    if (saved.height && Number(saved.height) >= 125 && meta.allowedSizes.includes("2x2")) return "2x2";
+    return meta.defaultSize || "1x1";
   };
 
   const TOOL_GROUPS = [
@@ -78,9 +85,9 @@
     autoSortWidgets: true,
     draggingWidget: null,
     lastWidgetData: null,
-    resizingWidget: null,
     rightDockOpen: true,
     chatCompanionOpen: true,
+    smallScreenDockOverride: false,
     leftRailCollapsed: false,
     alwaysShowMascot: true,
     uiTier: "auto",
@@ -259,7 +266,8 @@
 
   const applyLayoutState = () => {
     const isChat = state.activeView === "chat";
-    const dockOpen = isChat && state.chatCompanionOpen;
+    const isSmallScreen = window.innerWidth <= 960;
+    const dockOpen = isChat && (isSmallScreen ? state.smallScreenDockOverride : state.chatCompanionOpen);
     $("companionDock").classList.toggle("collapsed", !dockOpen);
     if ($("btnChatDockShow")) $("btnChatDockShow").classList.toggle("hidden", !isChat || dockOpen);
     $("leftRail").classList.toggle("collapsed", Boolean(state.leftRailCollapsed));
@@ -1880,16 +1888,15 @@
       grpItems.forEach((w) => {
         const activeIdx = state.widgets.indexOf(w.id);
         const active = activeIdx >= 0;
-        const canResizeWidth = w.minSpan !== w.maxSpan;
-        const savedSz = state.widgetSizes[w.id] || {};
-        const span = Math.max(w.minSpan, Math.min(w.maxSpan, savedSz.span || w.defaultSpan || 1));
+        const presetSize = getWidgetPresetSize(w.id);
+        const hasPresetToggle = Array.isArray(w.allowedSizes) && w.allowedSizes.length > 1;
         const row = document.createElement("div"); row.className = "tool-row";
         const main = document.createElement("div"); main.className = "tool-row-main";
         const title = document.createElement("div"); title.className = "tool-row-title";
         title.appendChild(document.createTextNode(w.name));
         const szBadge = document.createElement("span");
-        szBadge.className = "mini-badge " + (w.resizable ? "ok" : "cold");
-        szBadge.textContent = w.resizable ? `${span}× resizable` : `${span}× fixed`;
+        szBadge.className = "mini-badge " + (hasPresetToggle ? "ok" : "cold");
+        szBadge.textContent = hasPresetToggle ? `${presetSize.replace("x", "×")} preset` : `${presetSize.replace("x", "×")} fixed`;
         title.appendChild(szBadge);
         const desc = document.createElement("div"); desc.className = "tool-row-desc"; desc.textContent = w.desc;
         main.appendChild(title); main.appendChild(desc);
@@ -1904,11 +1911,14 @@
           dnBtn.addEventListener("click", () => moveWidget(w.id, 1));
           actions.appendChild(upBtn); actions.appendChild(dnBtn);
         }
-        if (canResizeWidth) {
+        if (hasPresetToggle) {
+          const curIdx = w.allowedSizes.indexOf(presetSize);
+          const nextSize = w.allowedSizes[(curIdx + 1) % w.allowedSizes.length];
           const sizeBtn = document.createElement("button"); sizeBtn.type = "button"; sizeBtn.className = "pill-btn";
-          sizeBtn.textContent = span === 2 ? "2× Wide" : "1× Compact";
+          sizeBtn.textContent = `${presetSize.replace("x", "×")} → ${nextSize.replace("x", "×")}`;
+          sizeBtn.title = "Switch preset grid size";
           sizeBtn.addEventListener("click", async () => {
-            state.widgetSizes[w.id] = { ...(state.widgetSizes[w.id] || {}), span: span === 2 ? 1 : 2 };
+            state.widgetSizes[w.id] = { span: 2, size: nextSize };
             await persistLayoutPrefs(); renderSettingsWidgetsTab(); pollWidgets();
           });
           actions.appendChild(sizeBtn);
@@ -2131,52 +2141,11 @@
     switchSettingsTab(tab);
   };
 
-  // --- Smart Dense Grid Widgets (Auto-Sort, Drag-and-Drop Reorder, Selective Vertical Resize) ---
-  const attachResizeHandle = (card, wid, meta) => {
-    if (!meta.resizable) return;
-    const minH = meta.minHeight || 92;
-    const maxH = meta.maxHeight || 260;
-    const handle = document.createElement("div");
-    handle.className = "widget-resize-handle";
-    handle.title = "Drag to adjust height";
-    handle.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const startY = e.clientY;
-      const startH = card.getBoundingClientRect().height;
-      let curH = Math.round(startH);
-      state.resizingWidget = wid; card.classList.add("resizing");
-      const badge = document.createElement("span"); badge.className = "widget-resize-badge"; badge.textContent = `${curH}px`;
-      card.appendChild(badge);
-      handle.setPointerCapture(e.pointerId);
-      const onMove = (ev) => {
-        const dy = ev.clientY - startY;
-        curH = Math.max(minH, Math.min(maxH, Math.round(startH + dy)));
-        card.style.minHeight = `${curH}px`;
-        badge.textContent = `${curH}px`;
-      };
-      const onUp = async (ev) => {
-        handle.removeEventListener("pointermove", onMove);
-        handle.removeEventListener("pointerup", onUp);
-        handle.removeEventListener("pointercancel", onUp);
-        card.classList.remove("resizing"); badge.remove();
-        state.resizingWidget = null;
-        try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
-        state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: meta.minSpan, height: curH };
-        await persistLayoutPrefs();
-        if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab();
-        pollWidgets();
-      };
-      handle.addEventListener("pointermove", onMove);
-      handle.addEventListener("pointerup", onUp);
-      handle.addEventListener("pointercancel", onUp);
-    });
-    card.appendChild(handle);
-  };
-
+  // --- Smart Dense Fixed-Preset Grid Widgets (Auto-Sort & Drag-and-Drop Reorder; zero manual resize) ---
   const attachWidgetDrag = (card, wid) => {
     card.draggable = true;
     card.addEventListener("dragstart", (e) => {
-      if (state.resizingWidget || e.target.closest(".widget-resize-handle, button")) {
+      if (e.target.closest("button")) {
         e.preventDefault();
         return;
       }
@@ -2217,7 +2186,6 @@
   };
 
   const renderWidgets = (data) => {
-    if (state.resizingWidget) return;
     state.lastWidgetData = data;
     if (data.context && typeof data.context === "object") {
       state.ctxInfo = data.context;
@@ -2249,9 +2217,8 @@
       return false;
     });
     const getEffectiveBaseSpan = (wid) => {
-      const meta = getWidgetMeta(wid);
-      const saved = (state.widgetSizes[wid] || {}).span;
-      return Math.max(meta.minSpan, Math.min(meta.maxSpan, saved || meta.defaultSpan || 1));
+      const presetSize = getWidgetPresetSize(wid);
+      return presetSize.startsWith("2x") ? 2 : 1;
     };
     const orderedWidgets = state.autoSortWidgets
       ? [
@@ -2259,7 +2226,7 @@
         ...activeEntries.filter((wid) => getEffectiveBaseSpan(wid) === 2),
       ]
       : [...activeEntries];
-    // Zero-blank-space pass: stretch any odd trailing 1x card in a consecutive run to span-2
+    // Zero-blank-space pass: stretch any odd trailing 1x1 card in a consecutive run to span-2
     const autoFillSpan = new Set();
     let run = [];
     orderedWidgets.forEach((wid) => {
@@ -2273,29 +2240,27 @@
 
     const makeCard = (wid, label, value, sub, extra = {}) => {
       const meta = getWidgetMeta(wid);
-      const savedSz = state.widgetSizes[wid] || {};
+      const presetSize = getWidgetPresetSize(wid);
       const baseSpan = getEffectiveBaseSpan(wid);
       const span = autoFillSpan.has(wid) ? 2 : baseSpan;
-      const canToggleWidth = meta.minSpan !== meta.maxSpan;
+      const hasPresetToggle = Array.isArray(meta.allowedSizes) && meta.allowedSizes.length > 1;
       const card = document.createElement("div");
-      card.className = "widget-card" + (span === 2 ? " span-2" : "") + (meta.resizable ? " resizable" : "");
+      card.className = `widget-card size-${presetSize}` + (span === 2 ? " span-2" : "");
       card.dataset.widget = wid;
-      if (meta.resizable && savedSz.height) {
-        const clampedH = Math.max(meta.minHeight || 92, Math.min(meta.maxHeight || 260, Number(savedSz.height)));
-        card.style.minHeight = `${clampedH}px`;
-      }
 
       const lbl = document.createElement("div"); lbl.className = "widget-label";
       const lblTxt = document.createElement("span"); lblTxt.className = "widget-label-text"; lblTxt.textContent = label;
       lbl.appendChild(lblTxt);
       const actBox = document.createElement("span"); actBox.className = "widget-head-actions";
       if (extra.actionEl) actBox.appendChild(extra.actionEl);
-      if (canToggleWidth) {
+      if (hasPresetToggle) {
+        const curIdx = meta.allowedSizes.indexOf(presetSize);
+        const nextSize = meta.allowedSizes[(curIdx + 1) % meta.allowedSizes.length];
         const szBtn = document.createElement("button"); szBtn.type = "button"; szBtn.className = "widget-size-btn";
-        szBtn.textContent = span === 2 ? "2×" : "1×"; szBtn.title = "Toggle 1-col / 2-col width";
+        szBtn.textContent = presetSize.replace("x", "×"); szBtn.title = `Switch preset grid size (${meta.allowedSizes.map((s) => s.replace("x", "×")).join(" / ")})`;
         szBtn.addEventListener("click", async (e) => {
           e.stopPropagation();
-          state.widgetSizes[wid] = { ...(state.widgetSizes[wid] || {}), span: span === 2 ? 1 : 2 };
+          state.widgetSizes[wid] = { span: 2, size: nextSize };
           await persistLayoutPrefs(); if (!$("tabWidgets").classList.contains("hidden")) renderSettingsWidgetsTab(); pollWidgets();
         });
         actBox.appendChild(szBtn);
@@ -2314,11 +2279,10 @@
       if (typeof extra.onBodyClick === "function") {
         card.classList.add("widget-clickable");
         card.addEventListener("click", (e) => {
-          if (e.target.closest("button") || e.target.closest(".widget-resize-handle")) return;
+          if (e.target.closest("button")) return;
           extra.onBodyClick();
         });
       }
-      attachResizeHandle(card, wid, meta);
       attachWidgetDrag(card, wid);
       dock.appendChild(card);
     };
@@ -2352,8 +2316,8 @@
           sub.textContent = `${w.condition || ""}${w.rain_prob != null ? ` · ${w.rain_prob}% rain` : ""}`;
           info.appendChild(val); info.appendChild(sub); wrap.appendChild(cv); wrap.appendChild(info);
           outer.appendChild(wrap);
-          const savedH = Number((state.widgetSizes[wid] || {}).height || 0);
-          if (savedH >= 125 && Array.isArray(w.forecast) && w.forecast.length > 1) {
+          const presetSize = getWidgetPresetSize(wid);
+          if (presetSize === "2x2" && Array.isArray(w.forecast) && w.forecast.length > 1) {
             const strip = document.createElement("div"); strip.className = "wx-mini-strip";
             w.forecast.slice(1, 5).forEach((d) => {
               const cell = document.createElement("div"); cell.className = "wx-mini-day";
@@ -2373,8 +2337,8 @@
         const wrap = document.createElement("div"); wrap.className = "widget-events";
         if (!cal.events || !cal.events.length) { const empty = document.createElement("div"); empty.className = "widget-sub"; empty.textContent = "No upcoming events"; wrap.appendChild(empty); }
         else {
-          const savedH = Number((state.widgetSizes[wid] || {}).height || 0);
-          cal.events.slice(0, savedH >= 130 ? 6 : 3).forEach((ev) => {
+          const presetSize = getWidgetPresetSize(wid);
+          cal.events.slice(0, presetSize === "2x2" ? 5 : 3).forEach((ev) => {
             const line = document.createElement("div"); line.className = "widget-ev";
             const tm = document.createElement("span"); tm.className = "widget-ev-time"; tm.textContent = (ev.start_iso || "").slice(5, 16).replace("T", " ");
             const ti = document.createElement("span"); ti.textContent = ev.title;
@@ -2389,9 +2353,9 @@
         const t = data.tasks;
         const wrap = document.createElement("div"); wrap.className = "widget-events";
         const todos = Array.isArray(t.todo_items) ? t.todo_items : [];
-        const savedSz = state.widgetSizes[wid] || {};
-        if (todos.length && (savedSz.span === 2 || Number(savedSz.height || 0) >= 110)) {
-          todos.slice(0, 4).forEach((txt) => {
+        const presetSize = getWidgetPresetSize(wid);
+        if (todos.length) {
+          todos.slice(0, presetSize === "2x2" ? 4 : 2).forEach((txt) => {
             const line = document.createElement("div"); line.className = "widget-ev";
             const dot = document.createElement("span"); dot.className = "widget-ev-time"; dot.textContent = "□";
             const ti = document.createElement("span"); ti.textContent = txt;
@@ -2811,8 +2775,27 @@
   document.querySelectorAll(".rail-nav .rail-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
   $("btnToggleLeftRail").addEventListener("click", () => { state.leftRailCollapsed = !state.leftRailCollapsed; applyLayoutState(); persistLayoutPrefs(); });
   $("btnMobileMenu").addEventListener("click", () => $("leftRail").classList.toggle("mobile-open"));
-  $("btnCloseRightDock").addEventListener("click", () => { state.chatCompanionOpen = false; applyLayoutState(); persistLayoutPrefs(); });
-  if ($("btnChatDockShow")) $("btnChatDockShow").addEventListener("click", () => { state.chatCompanionOpen = true; applyLayoutState(); persistLayoutPrefs(); });
+  $("btnCloseRightDock").addEventListener("click", () => {
+    if (window.innerWidth <= 960) {
+      state.smallScreenDockOverride = false;
+      applyLayoutState();
+    } else {
+      state.chatCompanionOpen = false;
+      applyLayoutState();
+      persistLayoutPrefs();
+    }
+  });
+  if ($("btnChatDockShow")) $("btnChatDockShow").addEventListener("click", () => {
+    if (window.innerWidth <= 960) {
+      state.smallScreenDockOverride = true;
+      applyLayoutState();
+    } else {
+      state.chatCompanionOpen = true;
+      applyLayoutState();
+      persistLayoutPrefs();
+    }
+  });
+  window.addEventListener("resize", () => applyLayoutState());
   const toggleAlwaysMascot = async () => { state.alwaysShowMascot = !state.alwaysShowMascot; applyLayoutState(); await persistLayoutPrefs(); };
   $("btnAlwaysMascot").addEventListener("click", toggleAlwaysMascot);
   $("btnAlwaysMascotWidgets").addEventListener("click", toggleAlwaysMascot);

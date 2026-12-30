@@ -89,6 +89,9 @@ nadia memory web-cache
 nadia memory handbook "<query>"
 nadia serve gemma-4-e2b --serve-only --host 0.0.0.0 --port 8080 --node-name "Living Room Laptop"
 nadia pair
+nadia apps status
+nadia apps sync
+nadia apps validate
 ```
 
 ## Critical Engineering Invariants & Pitfalls
@@ -103,14 +106,15 @@ nadia pair
 9. **Thinking Toggle (`Gemma 4` + `Qwen3.5`)**: Send **both** `"think": false` and `chat_template_kwargs: {"enable_thinking": false}` when `supports_thinking_toggle and thinking_disabled` — otherwise `Gemma 4 E2B/E4B` narrate reasoning inside `content` and drop from `4/4` to `1/4–2/4` on tool calling.
 10. **SSE Tool-Call Proxy (`StreamConsumed`)**: Never call `resp.aiter_lines()` twice or switch to `aiter_bytes()` inside `_stream_proxy()`; use a single `aiter_lines()` iterator with a `passthrough` flag.
 11. **Guardrailed Tools & Default Auto Search**: `nadia serve` enables default assistant prompt, guardrailed tools (`~/.nadia/tool_audit.jsonl`, `Desktop`/`Documents`/`Downloads` sandbox, SSRF protection, `--allow-side-effects` opt-in), and `web_search_mode="auto"` for `<= 4B` models. `nadia quality` explicitly passes `web_search=False, assistant_tools=False, use_default_prompt=False`.
-9. **Windows PDH Counters**: `psutil.swap_memory()` can raise `RuntimeError` inside restricted environments. Always guard it with `try/except (RuntimeError, OSError)`.
-10. **Windows Loopback Tests**: `fastapi.testclient.TestClient` can hang on `anyio` `socketpair()` inside sandboxes. Prefer in-process Starlette `Request` coroutine tests.
-11. **Catalog Accuracy**: `gemma-4-e4b` is `dense` with Per-Layer Embeddings (PLE), NOT sparse MoE.
-12. **Never Commit Artifacts**: Do not commit `.gguf`, `.onnx`, `.bin`, `.venv/`, or `~/.nadia/`.
-13. **ZERO GitHub Actions Workflows**: Never add `.github/workflows/*.yml` files in any repo (CI costs real money).
-14. **PowerShell 5.1**: Avoid `&&` and `||`; chain commands with `;` and check `$LASTEXITCODE`.
-15. **Platform Scope**: Linux and Windows are supported first; keep macOS clearly marked as a planned milestone.
-16. **Release Benchmark Rule**: On **every new release**, run `python benchmarks/run_v05_tiered_ui_context.py --release <ver> --out docs/benchmarks/results/snapdragon_x_plus_<ver>_all_models.json` and update `README.md`, `docs/BENCHMARKS.md`, and `docs/benchmarks/results/` with the fresh measured numbers.
+12. **Windows PDH Counters**: `psutil.swap_memory()` can raise `RuntimeError` inside restricted environments. Always guard it with `try/except (RuntimeError, OSError)`.
+13. **Windows Loopback Tests**: `fastapi.testclient.TestClient` can hang on `anyio` `socketpair()` inside sandboxes. Prefer in-process Starlette `Request` coroutine tests.
+14. **Catalog Accuracy**: `gemma-4-e4b` is `dense` with Per-Layer Embeddings (PLE), NOT sparse MoE.
+15. **Never Commit Artifacts**: Do not commit `.gguf`, `.onnx`, `.bin`, `.venv/`, or `~/.nadia/`.
+16. **ZERO GitHub Actions Workflows**: Never add `.github/workflows/*.yml` files in any repo (CI costs real money).
+17. **PowerShell 5.1**: Avoid `&&` and `||`; chain commands with `;` and check `$LASTEXITCODE`.
+18. **Platform Scope**: Linux and Windows are supported first; keep macOS clearly marked as a planned milestone.
+19. **Release & Performance-Impact Benchmark Sweep Rule**: On **every new release** AND **after any change that could impact performance** (inference backends, gateway/SSE proxy, prompt assembly, KV/memory, or UI polling/rendering), run `python benchmarks/run_v05_tiered_ui_context.py --release <ver> --out docs/benchmarks/results/snapdragon_x_plus_<ver>_all_models.json` and update `README.md`, `docs/BENCHMARKS.md`, and `docs/benchmarks/results/` with the fresh measured numbers.
+20. **GitHub Release Publishing Rule**: On **every release** across `NADIA` and the 6 standalone layer repos, **always publish a GitHub Release** via `gh release create <tag> --title "<title>" --notes "<notes>"` (not just `git push --tags`) so releases appear under GitHub Releases.
 
 ## Repository Docs & Skills
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting
@@ -135,7 +139,7 @@ nadia pair
   - `nadia-persona-agents` — Create/manage lightweight persona agents (`~1–2 KB` JSON manifests) from chat or the `Agents` UI tab
   - `nadia-docker-services` — Explain, draft (loopback/mem-capped), monitor & safely expose self-hosted Docker Compose services
 
-## Household Workspace UI Endpoints (`v1.3.0`)
+## Household Workspace UI Endpoints (`v1.4.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal with live mascot stage & color swatches)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
 - `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + categorized Home Assistant (`summarize_ha_entities`) & generic read-only `connector_widgets`
@@ -162,3 +166,4 @@ nadia pair
 - `POST /v1/completions` — Phase 15 OpenAI-compatible FIM autocomplete bridge
 - `GET / POST / PUT / DELETE /nadia/ui/learned-memory`, `/nadia/ui/core-card`, `/nadia/ui/correction-rules`, `/nadia/ui/feedback`, `/nadia/ui/web-cache`, `/nadia/ui/handbook/search`, `POST /nadia/ui/a2ui/action` — Phase 16 adaptive learning (`ask`/`auto`/`off`, zero hidden telemetry), `a2ui/v1` declarative cards, Hot/Cold web cache & offline handbook
 - `GET /nadia/node/info`, `GET /nadia/pair/qr` (`?format=json|svg`), `POST /nadia/pair/verify` — Phase 17 `--serve-only` appliance mode, `X-NADIA-Client-Caps` offload & 5-second QR pairing
+- `GET /nadia/client/bootstrap` — Phase 19 thin-client single-round-trip bootstrap for Tauri v2 Desktop & Capacitor Mobile (plus fixed preset grid widgets `1×1`/`2×1`/`2×2` and responsive small-screen dock hiding)

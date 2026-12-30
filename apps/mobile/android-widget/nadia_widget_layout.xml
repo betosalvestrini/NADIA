@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#221914"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <Button
+        android:id="@+id/btn_widget_ask"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:backgroundTint="#e88235"
+        android:text="Ask Mochi"
+        android:textAllCaps="false"
+        android:textColor="#16110e" />
+
+    <Button
+        android:id="@+id/btn_widget_voice"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:backgroundTint="#32251d"
+        android:text="Voice"
+        android:textAllCaps="false"
+        android:textColor="#f8eee5" />
+
+    <Button
+        android:id="@+id/btn_widget_home"
+        android:layout_width="0dp"
+        android:layout_height="40dp"
+        android:layout_weight="1"
+        android:backgroundTint="#32251d"
+        android:text="Smart Home"
+        android:textAllCaps="false"
+        android:textColor="#f8eee5" />
+</LinearLayout>

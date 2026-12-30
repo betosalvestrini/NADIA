@@ -1,0 +1,13 @@
+{
+  "appId": "ai.nadia.companion",
+  "appName": "N.A.D.I.A.",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

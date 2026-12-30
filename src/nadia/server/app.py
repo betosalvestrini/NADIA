@@ -15,6 +15,7 @@ import anyio
 import httpx
 import psutil
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from nadia_memory import ClassLruTracker, KvSessionStore
 from nadia_profiler import HardwareProfile, compute_memory_budget, probe_hardware
@@ -149,6 +150,31 @@ def create_app(
     app.state.http_client = None
     if api_key:
         install_gateway_auth_middleware(app, api_key)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "tauri://localhost",
+            "http://tauri.localhost",
+            "https://tauri.localhost",
+            "capacitor://localhost",
+            "ionic://localhost",
+            "http://localhost",
+            "https://localhost",
+        ],
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-NADIA-Token",
+            "X-NADIA-Client-Caps",
+            "X-NADIA-Agent",
+            "X-NADIA-Profile",
+        ],
+        expose_headers=["X-NADIA-Client-Caps-Ack", "X-NADIA-Agent-Handoff"],
+    )
 
     register_multimodal_routes(
         app,
