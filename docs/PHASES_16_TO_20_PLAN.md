@@ -51,7 +51,7 @@ Approved roadmap expanding N.A.D.I.A. into a **self-learning, serve-only-capable
 - Linux `install-appliance.sh` (`systemd`, `vm.swappiness=10`, pairing QR on boot) + `build-appimage.sh` + `build-deb.sh` + `nadia installer status|validate|rescue-plan`.
 - Direct confirmation-gated **`Run App` / `Deploy (Up)` / `Down`** buttons on Docker catalog cards (`auto_draft=True`).
 
-### Phase 21 — Comprehensive Multi-Mode QA Guide & Manual Verification Playbook (`v1.6.0`)
+### Phase 21 — Comprehensive Multi-Mode QA Guide & Manual Verification Playbook (*Implemented — [`docs/QA_GUIDE.md`](QA_GUIDE.md)*)
 - Create `docs/QA_GUIDE.md` with step-by-step manual/real-world test scripts and pass/fail checklists covering:
   - **Every deployment mode:** All-in-One Desktop, Lite 4 GB UI, Full 8–16 GB UI, `--serve-only` Headless Appliance, Tauri v2 Desktop App (tray + `Ctrl+Space` floating Mochi), Android/iOS Companion App, Multi-Model Pool (`>= 32 GB`), and Cascadia LAN Peer-Pooling.
   - **Every feature:** Chat, Hot/Cold Tools, FTS5 RAG, Vision (`--mmproj` & OCR fallback), Voice (4/8/16 GB tiers, wake word, barge-in), Persona Agents & `@handoff`, Schedules, MCP Client/Server, Docker Ops & Safe Exposure Guide, Calendar/HA/Recipes/Budget/Connectors, Adaptive Memory (`Ask First`/`Auto`/`Off`, Core Card, aliases & transparency toggles), `a2ui/v1` interactive cards, Hot/Cold Web Cache (online + disconnected offline test), Offline Handbook, QR Pairing & `X-NADIA-Client-Caps`, Privacy/Profiles/PII Redactor/Encrypted Backup, Hibernate/Governor/Doctor, FIM/Packs/Eval, and One-Click Installers.

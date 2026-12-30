@@ -122,6 +122,7 @@ nadia installer rescue-plan
 
 ## Repository Docs & Skills
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting
+- [docs/QA_GUIDE.md](docs/QA_GUIDE.md) — Step-by-step multi-mode manual QA guide & hardware sign-off checklists (verified by `tests/test_phase21_qa_guide.py`)
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Reproducible real-world benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
 - [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md) — Deep dive into where all N.A.D.I.A. speed and memory gains come from (and honest trade-offs)
 - [docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md) — 20-case Golden Assistant Dataset & Hot/Cold tool calling (`81.5%` smaller prompt, `7` models `20/20`!)

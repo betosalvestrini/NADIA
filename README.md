@@ -113,8 +113,8 @@ Representative snapshot from the **14-model sweep** ([full table](docs/benchmark
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.5.0`):** Phases **1–5, 7, Pre-8, 8–20** (direct Docker `Run App` / `Deploy (Up)` + Simple Home Apps & Your Assistants views, fixed-preset responsive grid widgets, Phase 19 thin-client bridge/CORS/scaffolds, and Phase 20 zero-CLI Visual First-Run Setup Wizard + Windows/Linux one-click & old-hardware rescue installers + `nadia installer`). *(Native `.exe`/`.AppImage`/`.deb`/`.apk` compilation requires Inno Setup / Rust / Node / Android SDK on build host.)* Phase 6 & macOS layers implemented (`HW validation pending`).
-- **Planned:** **21** Full Multi-Mode QA Guide · **22** Frontier-Grade Small Models & Context-Drift Research · **23 (23.1–23.5)** Opt-In Pre-Built Agents & Matching Pixel-Art Mascots.
+- **Shipped (`v1.5.0`):** Phases **1–5, 7, Pre-8, 8–21** (direct Docker `Run App` / `Deploy (Up)`, Simple Home Apps & Your Assistants, fixed-preset responsive grid widgets, Phase 19 thin-client bridge/CORS/scaffolds, Phase 20 zero-CLI Visual First-Run Setup Wizard + Windows/Linux installers, and Phase 21 multi-mode **[QA_GUIDE.md](docs/QA_GUIDE.md)**). *(Native binary packaging requires Inno Setup / Rust / Node / Android SDK on build host.)* Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Planned:** **22** Frontier-Grade Small Models & Context-Drift Research · **23 (23.1–23.5)** Opt-In Pre-Built Agents & Matching Pixel-Art Mascots.
 
 ## Reference Specifications & Upstream Ecosystem
 
@@ -148,5 +148,5 @@ Representative snapshot from the **14-model sweep** ([full table](docs/benchmark
 | Text-to-Speech (TTS) & Suites | [Chotu-TTS](https://github.com/zhu-j-faceonlive/Chotu-TTS), [Paradee](https://github.com/sahilmahendrakar/paradee), [Piper TTS](https://github.com/OHF-Voice/piper1-gpl), [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), [speech.cpp](https://github.com/nyosegawa/speech.cpp), [Pipecat](https://github.com/pipecat-ai/pipecat) |
 
 ## Documentation & License
-- **[SETUP.md](docs/SETUP.md)** · **[BENCHMARKS.md](docs/BENCHMARKS.md)** · **[PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md)** · **[ROADMAP.md](docs/ROADMAP.md)** · **[PHASES_16_TO_20_PLAN.md](docs/PHASES_16_TO_20_PLAN.md)** · **[AGENTS.md](AGENTS.md)** · **[QUALITY.md](docs/benchmarks/QUALITY.md)** · **[Archive](docs/archive/README.md)**
+- **[SETUP.md](docs/SETUP.md)** · **[QA_GUIDE.md](docs/QA_GUIDE.md)** · **[BENCHMARKS.md](docs/BENCHMARKS.md)** · **[PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md)** · **[ROADMAP.md](docs/ROADMAP.md)** · **[PHASES_16_TO_20_PLAN.md](docs/PHASES_16_TO_20_PLAN.md)** · **[AGENTS.md](AGENTS.md)** · **[QUALITY.md](docs/benchmarks/QUALITY.md)** · **[Archive](docs/archive/README.md)**
 - MIT License — see [LICENSE](LICENSE).
