@@ -1,4 +1,4 @@
-# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.7.0`)
+# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.8.0`)
 
 Step-by-step manual and real-world verification scripts with pass/fail checklists for every deployment mode and feature in **N.A.D.I.A.** Always run manual QA against an **isolated temporary `NADIA_STATE_DIR`** so personal calendars, memories, and chats stay untouched.
 
@@ -219,6 +219,9 @@ nadia peer status
   - CLI: `nadia agents catalog` (lists 17 specialists across `23.1–23.5`, none auto-seeded) and `nadia agents install cooking-expert` (also installs `cook-researcher`).
   - Gateway: `GET /nadia/ui/agents/catalog` and `POST /nadia/ui/agents/catalog/{agent_id}/install` work cleanly.
   - UI: open `#viewAgents`, confirm crisp `56×56` pixel mascot canvases render, click `Enable (+Side)` on `Cooking & Meal Planner`, then `Use in Chat` and verify mascot swaps to `redpanda-chef`.
+- [ ] **Phase 24 Independent Honest Evaluation & Audit:**
+  - Read [HONEST_EVALUATION_REPORT.md](HONEST_EVALUATION_REPORT.md) and confirm A1–A7 trade-offs match target hardware expectations.
+  - Re-run subsets anytime via `benchmarks/run_honest_ablation_audit.py --sections a2,a3,a5` against an isolated temp state directory.
 
 ---
 
@@ -238,7 +241,7 @@ Record real-world test results per machine before release sign-off:
 
 ### Issue / Bug Report Template
 ```markdown
-- **N.A.D.I.A. Version / Commit:** v1.7.0 / <sha>
+- **N.A.D.I.A. Version / Commit:** v1.8.0 / <sha>
 - **OS / RAM / GPU / NPU:** (paste `nadia probe` summary)
 - **Deployment Mode:** (All-in-One Simple/Pro | Lite | Serve-Only | Desktop | Mobile | Pool | Peer)
 - **Model & Context:** (e.g. gemma-4-e2b @ 64K q4_0)

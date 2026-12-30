@@ -129,6 +129,7 @@ nadia frontier cross-check "<claim>"
 - [docs/SETUP.md](docs/SETUP.md) — Full installation, runtime setup, standalone layer adoption, and troubleshooting
 - [docs/QA_GUIDE.md](docs/QA_GUIDE.md) — Step-by-step multi-mode manual QA guide & hardware sign-off checklists (verified by `tests/test_phase21_qa_guide.py`)
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Reproducible real-world benchmarks vs. raw `llama.cpp` and `onnxruntime-genai`
+- [docs/HONEST_EVALUATION_REPORT.md](docs/HONEST_EVALUATION_REPORT.md) — Phase 24 independent honest evaluation, A1–A7 ablations, explicit trade-offs & limitations (`tests/test_phase24_honest_audit_integrity.py`)
 - [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md) — Deep dive into where all N.A.D.I.A. speed and memory gains come from (and honest trade-offs)
 - [docs/benchmarks/GOLDEN_DATASET.md](docs/benchmarks/GOLDEN_DATASET.md) — 20-case Golden Assistant Dataset & Hot/Cold tool calling (`81.5%` smaller prompt, `7` models `20/20`!)
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Phased roadmap covering Phases 1–7, Pre-Phase 8 polish, Phases 8–15 (incl. Independent Persona Agents & Guided Docker Services), and macOS
@@ -149,7 +150,7 @@ nadia frontier cross-check "<claim>"
   - `nadia-persona-agents` — Create/manage lightweight persona agents (`~1–2 KB` JSON manifests) from chat or the `Agents` UI tab
   - `nadia-docker-services` — Explain, draft (loopback/mem-capped), monitor & safely expose self-hosted Docker Compose services
 
-## Household Workspace UI Endpoints (`v1.7.0`)
+## Household Workspace UI Endpoints (`v1.8.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal with live mascot stage & color swatches)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
 - `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + categorized Home Assistant (`summarize_ha_entities`) & generic read-only `connector_widgets`

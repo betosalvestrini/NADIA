@@ -1,3 +1,3 @@
 """N.A.D.I.A. - Nano Assistant for Decentralized Intelligence and Autonomy."""
 
-__version__ = "1.7.0"
+__version__ = "1.8.0"

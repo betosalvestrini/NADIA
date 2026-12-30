@@ -118,8 +118,8 @@ Representative snapshot from the **14-model sweep** ([full table](docs/benchmark
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.7.0`):** Phases **1–5, 7, Pre-8, 8–23** (Phase 23 **17 On-Demand Specialist Agents & Bespoke `28×28` Pixel-Art Mascots** — `0 MB` idle, opt-in via Agents tab/CLI/chat; Phase 22 **Frontier Small Models & Hard-Ceiling Context Guard** w/ live `--ctx 4096` overflow proof & `36/36` Golden v3; direct Docker `Run App`; Phase 19 thin-client bridge/scaffolds; Phase 20 onboarding & installers; Phase 21 **[QA_GUIDE.md](docs/QA_GUIDE.md)**). *(Native binary packaging requires Inno Setup / Rust / Node / Android SDK on build host.)* Phase 6 & macOS layers implemented (`HW validation pending`).
-- **Next:** **24** Independent Honest Evaluation & Optimization Evidence Audit (`v1.8.0`).
+- **Shipped (`v1.8.0`):** Phases **1–5, 7, Pre-8, 8–24** — incl. **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)** (A1–A7 real ablations, explicit trade-offs & limitations), Phase 23 **17 On-Demand Specialist Agents & `28×28` Mascots** (`0 MB` idle), Phase 22 **Frontier Small Models & Hard-Ceiling Context Guard** (`36/36` Golden v3), Phase 21 **[QA_GUIDE.md](docs/QA_GUIDE.md)**, Phase 20 onboarding & installers, and Phase 19 thin-client bridge/scaffolds. *(Native binary builds require Inno Setup / Rust / Node / Android SDK.)* Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Next:** Evidence-backed tuning (MoE `-np 1` thread sweep, adaptive `--no-repack`, evicted-turn BM25 fallback) & deferred native binary / physical-HW acceptance runs.
 
 ## Reference Specifications & Upstream Ecosystem
 

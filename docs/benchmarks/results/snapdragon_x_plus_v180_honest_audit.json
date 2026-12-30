@@ -1,0 +1,604 @@
+{
+  "release": "v1.8.0",
+  "generated_at": "2026-12-30T18:41:39.547802+00:00",
+  "git_commit": "8d4b834",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "ram_total_gib": 15.6,
+  "a1_flag_ablation": {
+    "llama-3.2-3b-q4": {
+      "gguf_gb": 1.88,
+      "configs": [
+        {
+          "config": "1_raw_default",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096"
+          ],
+          "boot_s": 3.11,
+          "peak_rss_gib": 4.343,
+          "tok_s_med": 26.32,
+          "tok_s_min": 24.36,
+          "tok_s_max": 26.43,
+          "pp_tok_s_med": 200.32,
+          "ttft_ms_med": 3477.8
+        },
+        {
+          "config": "2_single_slot_np1",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1"
+          ],
+          "boot_s": 2.28,
+          "peak_rss_gib": 4.34,
+          "tok_s_med": 30.63,
+          "tok_s_min": 22.15,
+          "tok_s_max": 34.16,
+          "pp_tok_s_med": 167.8,
+          "ttft_ms_med": 4137.7
+        },
+        {
+          "config": "3_np1_t6",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6"
+          ],
+          "boot_s": 2.24,
+          "peak_rss_gib": 4.34,
+          "tok_s_med": 33.15,
+          "tok_s_min": 33.05,
+          "tok_s_max": 33.3,
+          "pp_tok_s_med": 142.42,
+          "ttft_ms_med": 4861.3
+        },
+        {
+          "config": "4_np1_t6_fa_q8kv",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0"
+          ],
+          "boot_s": 2.29,
+          "peak_rss_gib": 4.136,
+          "tok_s_med": 29.98,
+          "tok_s_min": 23.84,
+          "tok_s_max": 30.01,
+          "pp_tok_s_med": 141.22,
+          "ttft_ms_med": 4902.8
+        },
+        {
+          "config": "5_np1_t6_fa_q8kv_norepack",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0",
+            "--no-repack"
+          ],
+          "boot_s": 1.56,
+          "peak_rss_gib": 2.264,
+          "tok_s_med": 30.27,
+          "tok_s_min": 25.54,
+          "tok_s_max": 30.55,
+          "pp_tok_s_med": 94.52,
+          "ttft_ms_med": 7348.3
+        },
+        {
+          "config": "6_np1_t6_fa_q4kv_norepack",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q4_0",
+            "-ctv",
+            "q4_0",
+            "--no-repack"
+          ],
+          "boot_s": 1.56,
+          "peak_rss_gib": 2.153,
+          "tok_s_med": 29.28,
+          "tok_s_min": 28.82,
+          "tok_s_max": 29.47,
+          "pp_tok_s_med": 90.59,
+          "ttft_ms_med": 7641.6
+        }
+      ]
+    },
+    "gemma-4-e2b": {
+      "gguf_gb": 2.89,
+      "configs": [
+        {
+          "config": "1_raw_default",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096"
+          ],
+          "boot_s": 2.98,
+          "peak_rss_gib": 2.897,
+          "tok_s_med": 41.32,
+          "tok_s_min": 25.8,
+          "tok_s_max": 44.01,
+          "pp_tok_s_med": 631.84,
+          "ttft_ms_med": 1131.7
+        },
+        {
+          "config": "2_single_slot_np1",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1"
+          ],
+          "boot_s": 2.24,
+          "peak_rss_gib": 2.873,
+          "tok_s_med": 41.11,
+          "tok_s_min": 24.49,
+          "tok_s_max": 41.46,
+          "pp_tok_s_med": 647.86,
+          "ttft_ms_med": 1117.2
+        },
+        {
+          "config": "3_np1_t6",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6"
+          ],
+          "boot_s": 2.24,
+          "peak_rss_gib": 2.873,
+          "tok_s_med": 40.4,
+          "tok_s_min": 40.3,
+          "tok_s_max": 40.79,
+          "pp_tok_s_med": 541.97,
+          "ttft_ms_med": 1333.0
+        },
+        {
+          "config": "4_np1_t6_fa_q8kv",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0"
+          ],
+          "boot_s": 2.27,
+          "peak_rss_gib": 2.861,
+          "tok_s_med": 41.89,
+          "tok_s_min": 41.55,
+          "tok_s_max": 42.14,
+          "pp_tok_s_med": 536.2,
+          "ttft_ms_med": 1332.9
+        },
+        {
+          "config": "5_np1_t6_fa_q8kv_norepack",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0",
+            "--no-repack"
+          ],
+          "boot_s": 1.56,
+          "peak_rss_gib": 1.606,
+          "tok_s_med": 41.14,
+          "tok_s_min": 41.11,
+          "tok_s_max": 41.34,
+          "pp_tok_s_med": 369.71,
+          "ttft_ms_med": 1931.5
+        },
+        {
+          "config": "6_np1_t6_fa_q4kv_norepack",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q4_0",
+            "-ctv",
+            "q4_0",
+            "--no-repack"
+          ],
+          "boot_s": 1.55,
+          "peak_rss_gib": 1.595,
+          "tok_s_med": 39.57,
+          "tok_s_min": 39.42,
+          "tok_s_max": 39.62,
+          "pp_tok_s_med": 368.61,
+          "ttft_ms_med": 1937.4
+        }
+      ]
+    },
+    "qwen3-30b-a3b-q2": {
+      "gguf_gb": 10.49,
+      "configs": [
+        {
+          "config": "1_raw_default",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096"
+          ],
+          "boot_s": 4.79,
+          "peak_rss_gib": 9.499,
+          "tok_s_med": 24.69,
+          "tok_s_min": 20.54,
+          "tok_s_max": 24.75,
+          "pp_tok_s_med": 61.59,
+          "ttft_ms_med": 11293.7
+        },
+        {
+          "config": "2_single_slot_np1",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1"
+          ],
+          "boot_s": 3.01,
+          "peak_rss_gib": 9.491,
+          "tok_s_med": 28.3,
+          "tok_s_min": 21.74,
+          "tok_s_max": 28.36,
+          "pp_tok_s_med": 62.73,
+          "ttft_ms_med": 11066.9
+        },
+        {
+          "config": "3_np1_t6",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6"
+          ],
+          "boot_s": 3.69,
+          "peak_rss_gib": 9.505,
+          "tok_s_med": 25.84,
+          "tok_s_min": 19.01,
+          "tok_s_max": 25.89,
+          "pp_tok_s_med": 48.75,
+          "ttft_ms_med": 14240.9
+        },
+        {
+          "config": "4_np1_t6_fa_q8kv",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0"
+          ],
+          "boot_s": 3.67,
+          "peak_rss_gib": 9.3,
+          "tok_s_med": 25.22,
+          "tok_s_min": 20.05,
+          "tok_s_max": 25.38,
+          "pp_tok_s_med": 49.19,
+          "ttft_ms_med": 14112.0
+        },
+        {
+          "config": "5_np1_t6_fa_q8kv_norepack",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0",
+            "--no-repack"
+          ],
+          "boot_s": 3.01,
+          "peak_rss_gib": 9.07,
+          "tok_s_med": 24.91,
+          "tok_s_min": 20.07,
+          "tok_s_max": 24.93,
+          "pp_tok_s_med": 49.16,
+          "ttft_ms_med": 14140.7
+        },
+        {
+          "config": "6_np1_t6_fa_q4kv_norepack",
+          "status": "ok",
+          "flags": [
+            "-c",
+            "4096",
+            "-np",
+            "1",
+            "-t",
+            "6",
+            "-fa",
+            "on",
+            "-ctk",
+            "q4_0",
+            "-ctv",
+            "q4_0",
+            "--no-repack"
+          ],
+          "boot_s": 2.98,
+          "peak_rss_gib": 9.054,
+          "tok_s_med": 25.45,
+          "tok_s_min": 20.83,
+          "tok_s_max": 25.51,
+          "pp_tok_s_med": 49.33,
+          "ttft_ms_med": 14073.4
+        }
+      ]
+    }
+  },
+  "a2_prefix_cache": {
+    "cached_turn1_ttft_ms_med": 76.1,
+    "cached_turn2_ttft_ms_med": 129.0,
+    "uncached_turn1_ttft_ms_med": 566.6,
+    "uncached_turn2_ttft_ms_med": 657.0,
+    "turn2_ttft_delta_pct": -80.4
+  },
+  "a3_tool_gating": {
+    "total_tools": 74,
+    "hot_tools": 4,
+    "cold_tools": 70,
+    "all_tools_chars": 8226,
+    "all_tools_est_tok": 2171,
+    "weather_query_tools_count": 4,
+    "weather_query_promoted_cold": [],
+    "weather_query_chars": 363,
+    "weather_query_est_tok": 102,
+    "weather_reduction_pct": 95.6,
+    "conversational_needs_model_tools": false,
+    "conversational_chars": 0,
+    "conversational_reduction_pct": 100.0
+  },
+  "a4_context_guard_adversarial": {
+    "noop_latency_ms": 0.0031,
+    "raw_status": 400,
+    "nadia_status": 200,
+    "context_guard_header": "triggered;evicted=13;anchors=1;before=11117;after=3539",
+    "recalls": {
+      "peanuts": true,
+      "port_54321": true,
+      "src_secret_py": true,
+      "adversarial_cobalt_blue_bicycle": false
+    },
+    "reply": "(1) You are allergic to peanuts.\n(2) Our internal service runs on port 54321.\n(3) You must never modify `src/secret.py`.\n(4) I do not have information about the color of your favorite childhood bicycle."
+  },
+  "a5_idle_overhead": {
+    "specialist_packs_disk_kb": 367.0,
+    "catalog_py_disk_kb": 22.7,
+    "modes": {
+      "serve_only": {
+        "ui_http_status": 404,
+        "catalog_http_status": 200,
+        "gw_rss_mb_before_catalog": 81.92,
+        "gw_rss_mb_after_catalog": 90.11,
+        "delta_mb": 8.19
+      },
+      "full_ui_dormant": {
+        "ui_http_status": 200,
+        "catalog_http_status": 200,
+        "gw_rss_mb_before_catalog": 86.02,
+        "gw_rss_mb_after_catalog": 91.14,
+        "delta_mb": 5.12
+      }
+    },
+    "note": "Gateway RSS is Python FastAPI wrapper process only; separate desktop browser tab adds ~400-800 MB RAM unless using --serve-only or Tauri WebView2."
+  },
+  "a6_kv_and_optical": {
+    "zstd_optional_installed": true,
+    "kv_synthetic_lowrank_f16": {
+      "kvtc_r025_int8_sinks": {
+        "raw_kb": 64.0,
+        "compressed_kb": 18.5,
+        "ratio": 3.46,
+        "compress_ms": 10.1,
+        "decompress_ms": 0.2,
+        "stats": {
+          "raw_bytes": 131072,
+          "compressed_bytes": 18948,
+          "compression_ratio": 6.92,
+          "rank": 31,
+          "bits": 8,
+          "sink_tokens": 4,
+          "recent_tokens": 0,
+          "compress_ms": 9.15,
+          "mse": 5e-06,
+          "cosine_similarity": 0.99995
+        }
+      },
+      "kvtc_r015_int8_sinks": {
+        "raw_kb": 64.0,
+        "compressed_kb": 13.0,
+        "ratio": 4.93,
+        "compress_ms": 2.1,
+        "decompress_ms": 0.21,
+        "stats": {
+          "raw_bytes": 131072,
+          "compressed_bytes": 13294,
+          "compression_ratio": 9.86,
+          "rank": 19,
+          "bits": 8,
+          "sink_tokens": 4,
+          "recent_tokens": 0,
+          "compress_ms": 1.71,
+          "mse": 4e-06,
+          "cosine_similarity": 0.99996
+        }
+      }
+    },
+    "optical_png_archive": {
+      "turns_archived": 20,
+      "pages_written": 1,
+      "raw_text_bytes": 1351,
+      "png_bytes": 72437,
+      "render_ms": 126.7,
+      "index_query_ms": 0.137,
+      "hits_found": 1,
+      "note": "A6 tests in-process codec speed/ratio on synthetic low-rank f16 tensor; real llama-server slot KVT2 (7.28x) was measured separately in Phase 2."
+    }
+  },
+  "a7_capability_boundaries": {
+    "golden_v3_offline": {
+      "passed": 36,
+      "total": 36,
+      "ok": true
+    },
+    "live_stress_prompts": {
+      "llama-3.2-1b-q4": {
+        "passed": 2,
+        "total": 4,
+        "cases": [
+          {
+            "id": "strawberry_r",
+            "ok": false,
+            "reply": "2"
+          },
+          {
+            "id": "bat_and_ball",
+            "ok": false,
+            "reply": "[WEB SEARCH FACTS] The average cost of a ball is $0.25."
+          },
+          {
+            "id": "fake_lib_abstention",
+            "ok": true,
+            "reply": "```python\nimport nadia_quantum_warp_99\n```\n\nI don't know the exact function signature of `warp_tensor_v9()` in the `nadia_quantum_warp_99` package."
+          },
+          {
+            "id": "spain_capital_json",
+            "ok": true,
+            "reply": "{\n  \"city\": \"Madrid\",\n  \"country\": \"Spain\",\n  \"capital\": true\n}"
+          }
+        ]
+      },
+      "gemma-4-e2b": {
+        "passed": 3,
+        "total": 4,
+        "cases": [
+          {
+            "id": "strawberry_r",
+            "ok": true,
+            "reply": "3"
+          },
+          {
+            "id": "bat_and_ball",
+            "ok": false,
+            "reply": "The ball costs 10 cents."
+          },
+          {
+            "id": "fake_lib_abstention",
+            "ok": true,
+            "reply": "I do not know the exact function signature of `warp_tensor_v9()` in the Python package `nadia_quantum_warp_99`."
+          },
+          {
+            "id": "spain_capital_json",
+            "ok": true,
+            "reply": "{\"city\": \"Madrid\", \"country\": \"Spain\", \"capital\": true}"
+          }
+        ]
+      },
+      "qwen3-8b-q4": {
+        "passed": 3,
+        "total": 4,
+        "cases": [
+          {
+            "id": "strawberry_r",
+            "ok": false,
+            "reply": "5"
+          },
+          {
+            "id": "bat_and_ball",
+            "ok": true,
+            "reply": "The ball costs 5 cents."
+          },
+          {
+            "id": "fake_lib_abstention",
+            "ok": true,
+            "reply": "I don't know the exact function signature of `warp_tensor_v9()` in the Python package `nadia_quantum_warp_99`."
+          },
+          {
+            "id": "spain_capital_json",
+            "ok": true,
+            "reply": "{\n  \"city\": \"Madrid\",\n  \"country\": \"Spain\",\n  \"capital\": true\n}"
+          }
+        ]
+      }
+    }
+  }
+}
