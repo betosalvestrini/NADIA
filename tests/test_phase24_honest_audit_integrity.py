@@ -70,7 +70,38 @@ def test_honest_evaluation_report_sections_and_links() -> None:
         "53.6×",
         "cobalt blue",
         "Honest Overall Project Assessment",
+        "v1.9.0",
         "snapdragon_x_plus_v180_honest_audit.json",
+        "snapdragon_x_plus_v190_experiment_proof.json",
         "v170_all_models.md",
     ):
         assert needle in text, f"Report missing expected honest disclosure: {needle}"
+
+
+def test_open_source_launch_files_and_v190_proof() -> None:
+    for rel in (
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CODE_OF_CONDUCT.md",
+        "docs/README.md",
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/ISSUE_TEMPLATE/feature_request.md",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+    ):
+        assert (REPO_ROOT / rel).is_file(), f"Missing community/docs file: {rel}"
+
+    wf_dir = REPO_ROOT / ".github" / "workflows"
+    assert not wf_dir.exists() or not list(wf_dir.glob("*.yml")), "No GitHub Actions workflows!"
+
+    proof_path = (
+        REPO_ROOT
+        / "docs"
+        / "benchmarks"
+        / "results"
+        / "snapdragon_x_plus_v190_experiment_proof.json"
+    )
+    assert proof_path.is_file()
+    proof = json.loads(proof_path.read_text(encoding="utf-8"))
+    _walk_finite(proof)
+    assert proof["exp1_bm25_evicted_recall"]["recalls"]["adversarial_cobalt_blue_bicycle"] is True
+    assert proof["exp1_bm25_evicted_recall"]["score"] == "4/4"

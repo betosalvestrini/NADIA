@@ -1,4 +1,4 @@
-# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.8.0`)
+# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.9.0`)
 
 Step-by-step manual and real-world verification scripts with pass/fail checklists for every deployment mode and feature in **N.A.D.I.A.** Always run manual QA against an **isolated temporary `NADIA_STATE_DIR`** so personal calendars, memories, and chats stay untouched.
 
@@ -241,7 +241,7 @@ Record real-world test results per machine before release sign-off:
 
 ### Issue / Bug Report Template
 ```markdown
-- **N.A.D.I.A. Version / Commit:** v1.8.0 / <sha>
+- **N.A.D.I.A. Version / Commit:** v1.9.0 / <sha>
 - **OS / RAM / GPU / NPU:** (paste `nadia probe` summary)
 - **Deployment Mode:** (All-in-One Simple/Pro | Lite | Serve-Only | Desktop | Mobile | Pool | Peer)
 - **Model & Context:** (e.g. gemma-4-e2b @ 64K q4_0)

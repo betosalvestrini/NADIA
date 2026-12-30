@@ -141,3 +141,15 @@ Evaluating N.A.D.I.A. against its **true mission** — delivering a private, lig
   - **Context-guard casual-fact gap:** Explicit constraints/paths/secrets survive overflow `3/3`, while un-flagged casual facts (`cobalt blue bicycle`) still drop unless backed by evicted-turn BM25 recall or saved memory.
   - **Default flag tuning nuance:** A1 shows `-np 1` without `-t 6` beat `-t 6` on `30B MoE`, and `--no-repack` costs `-31%` to `-33%` prefill on hosts with spare RAM.
 - **Highest-ROI next phase:** Pause large feature expansion briefly, consolidate & dogfood what exists (`4 GB` / `8 GB` / mobile / voice), land the 2–3 small evidence-backed fixes (`evicted-turn BM25 fallback`, `adaptive --no-repack`, `MoE thread check`), and compile native desktop/mobile/installer artifacts once build-host disk space is ready.
+
+---
+
+## 5. `v1.9.0` Follow-Up Experiment Proof (Closing Phase 24 Action Items)
+
+Measured via [`benchmarks/run_v190_experiment_proof.py`](../benchmarks/run_v190_experiment_proof.py) → [`snapdragon_x_plus_v190_experiment_proof.json`](benchmarks/results/snapdragon_x_plus_v190_experiment_proof.json):
+
+| Phase 24 Finding | Change Tested in `v1.9.0` | Measured Before (`v1.8.0`) | Measured After (`v1.9.0`) | Decision |
+| :--- | :--- | :---: | :---: | :--- |
+| **Casual non-constraint fact dropped on 4K overflow** | Evicted-turn BM25 fallback in `context_guard.py` | Raw HTTP `400` · N.A.D.I.A. **`3/4`** (`cobalt blue`: `False`) | Raw HTTP `400` · N.A.D.I.A. **`4/4`** (`cobalt blue`: **`True`**) | **SHIPPED (`PROVEN`)** |
+| **Adaptive `--no-repack` cut prefill on roomy hosts** | Raise free-RAM trigger `2.5× → 2.0×` disk (`planner.py`) | `repack_off`: `281.84 pp tok/s`, `42.59 tg`, `1.590 GiB` | `repack_on`: **`542.37 pp tok/s` (`+92.4%`)**, **`44.63 tg`**, `2.846 GiB` | **SHIPPED (`PROVEN`)** |
+| **MoE thread cap (`-t 6` vs `-t 8`)** | Controlled sweep across all 3 MoEs (3 runs each) | `olmoe`: `58.74 tg` (`-t 6`) vs `49.12` (`-t 8`) · `26B`: `21.29` (`-t 6`) vs `14.87` (`-t 8`) · `30B`: `22.77` (`-t 6`) vs `27.80` (`-t 8`) | `-t 6` won **2 of 3 MoEs** (`+19.6%` `olmoe`, **`+43.2%`** `26B`!) | **KEPT `-t 6` (Evidence-gated)** |

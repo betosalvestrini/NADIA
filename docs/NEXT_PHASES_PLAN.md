@@ -1,5 +1,7 @@
 # N.A.D.I.A. — Next Phases Implementation Plan
 
+> **Historical Blueprint (`COMPLETED`):** All implementation phases below (6A–6C code, Pre-Phase 8, Phases 8–15) are complete. For current status (`v1.9.0`), see **[ROADMAP.md](ROADMAP.md)**, **[HONEST_EVALUATION_REPORT.md](HONEST_EVALUATION_REPORT.md)**, and **[docs/README.md](README.md)**.
+
 This document provides a concrete, engineering-ready blueprint for Phases **6A–6C** *(software implemented; hardware acceptance pending)*, **Pre-Phase 8** *(released `v0.8.0`)*, and **Phases 8–15** *(implemented & verified in **`v1.0.0`** — see [ROADMAP.md](ROADMAP.md) and [v100_all_models.md](benchmarks/v100_all_models.md))*.
 
 ---

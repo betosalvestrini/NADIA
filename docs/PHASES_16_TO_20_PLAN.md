@@ -1,5 +1,7 @@
 # N.A.D.I.A. Phases 16–20 Plan (`v1.1.0 → v1.5.0`)
 
+> **Completed Blueprint:** Phases 16–23 are shipped (`v1.2.0 → v1.7.0`). For current status (`v1.9.0`) and open physical-hardware items, see **[ROADMAP.md](ROADMAP.md)**, **[HONEST_EVALUATION_REPORT.md](HONEST_EVALUATION_REPORT.md)**, and **[docs/README.md](README.md)**.
+
 Approved roadmap expanding N.A.D.I.A. into a **self-learning, serve-only-capable, modern, cross-device, one-click installable local AI companion** designed to rescue old `4–16 GB` hardware from e-waste while keeping runtime overhead near zero.
 
 ## Locked Decisions & Non-Negotiable Principles

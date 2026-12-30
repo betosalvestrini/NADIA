@@ -127,7 +127,7 @@ def create_deployment_plan(
         disable_repack = True
     else:
         disable_repack = model.disk_gb > 1.25 and (
-            model.disk_gb * 2.5 > profile.available_ram_gb
+            model.disk_gb * 2.0 > profile.available_ram_gb
         )
     is_opencl_binary = bool(
         binary_path and "opencl" in Path(binary_path).as_posix().lower()

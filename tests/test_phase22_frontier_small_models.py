@@ -306,3 +306,39 @@ def test_context_guard_compresses_giant_single_turn_pasted_doc() -> None:
     final_user = str(guarded[-1]["content"])
     assert "ORION-9942" in final_user
     assert question in final_user
+
+
+def test_context_guard_recovers_casual_fact_via_evicted_bm25_fallback() -> None:
+    msgs: list[dict[str, Any]] = [
+        {"role": "system", "content": "SYS_PREFIX"},
+        {
+            "role": "user",
+            "content": (
+                "Remember: I am allergic to peanuts, service runs on port 54321, "
+                "and never modify src/secret.py. "
+                "By the way, my favorite childhood bicycle was painted cobalt blue."
+            ),
+        },
+        {"role": "assistant", "content": "Got it!"},
+    ]
+    filler = "Quarterly warehouse logistics, forklift battery logs, and dock inspections. " * 22
+    for i in range(6):
+        msgs.append({"role": "user", "content": f"Topic {i}: {filler}"})
+        msgs.append({"role": "assistant", "content": f"Summary {i}: {filler}"})
+    msgs.append(
+        {
+            "role": "user",
+            "content": (
+                "What am I allergic to, what port, what file, and what color was my "
+                "favorite childhood bicycle?"
+            ),
+        }
+    )
+
+    guarded, rep = apply_hierarchical_context_guard(msgs, max_ctx_tokens=4096, working_turns=4)
+    assert rep.triggered is True
+    last_user = str(guarded[-1]["content"])
+    assert "peanuts" in last_user.lower()
+    assert "54321" in last_user
+    assert "src/secret.py" in last_user
+    assert "cobalt blue" in last_user.lower()

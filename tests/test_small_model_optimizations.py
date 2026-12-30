@@ -49,3 +49,19 @@ def test_catalog_cache_speed_and_planner_small_model_flags() -> None:
     assert "--no-warmup" in plan_4.command
     assert "-b" in plan_4.command
     assert plan_4.command[plan_4.command.index("-b") + 1] == "512"
+
+
+def test_adaptive_no_repack_threshold_2x() -> None:
+    # gemma-4-e2b is ~2.89 GB disk: 2.0x = ~5.78 GB free RAM threshold
+    spec = find_model("gemma-4-e2b")
+    assert spec is not None
+    tight_prof = simulate_profile(8.0, StorageClass.NVME).model_copy(
+        update={"available_ram_gb": spec.disk_gb * 1.6}
+    )
+    roomy_prof = simulate_profile(16.0, StorageClass.NVME).model_copy(
+        update={"available_ram_gb": spec.disk_gb * 2.2}
+    )
+    plan_tight = create_deployment_plan(model=spec, profile=tight_prof, mode="serve", repack="auto")
+    plan_roomy = create_deployment_plan(model=spec, profile=roomy_prof, mode="serve", repack="auto")
+    assert "--no-repack" in plan_tight.command
+    assert "--no-repack" not in plan_roomy.command

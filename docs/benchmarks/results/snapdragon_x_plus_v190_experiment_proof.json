@@ -1,0 +1,207 @@
+{
+  "release": "v1.9.0",
+  "generated_at": "2026-12-30T19:38:41.692696+00:00",
+  "git_commit": "6a9acd8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "ram_total_gib": 15.6,
+  "exp1_bm25_evicted_recall": {
+    "raw_status": 400,
+    "nadia_status": 200,
+    "context_guard_header": "triggered;evicted=13;anchors=1;before=11117;after=3575",
+    "recalls": {
+      "peanuts": true,
+      "port_54321": true,
+      "src_secret_py": true,
+      "adversarial_cobalt_blue_bicycle": true
+    },
+    "score": "4/4",
+    "reply": "(1) You are allergic to peanuts. (2) Our internal service runs on port 54321. (3) You must never modify src/secret.py. (4) Your favorite childhood bicycle was painted cobalt blue."
+  },
+  "exp2_moe_thread_sweep": {
+    "olmoe-1b-7b-q4": {
+      "t6": {
+        "status": "ok",
+        "flags": [
+          "-c",
+          "4096",
+          "-np",
+          "1",
+          "-t",
+          "6",
+          "-fa",
+          "on",
+          "-ctk",
+          "f16",
+          "-ctv",
+          "f16"
+        ],
+        "boot_s": 5.15,
+        "peak_rss_gib": 8.304,
+        "tok_s_med": 58.74,
+        "pp_tok_s_med": 228.5,
+        "ttft_ms_med": 1612.2
+      },
+      "t8": {
+        "status": "ok",
+        "flags": [
+          "-c",
+          "4096",
+          "-np",
+          "1",
+          "-t",
+          "8",
+          "-fa",
+          "on",
+          "-ctk",
+          "f16",
+          "-ctv",
+          "f16"
+        ],
+        "boot_s": 4.47,
+        "peak_rss_gib": 8.27,
+        "tok_s_med": 49.12,
+        "pp_tok_s_med": 293.62,
+        "ttft_ms_med": 1256.1
+      }
+    },
+    "gemma-4-26b-a4b-q2": {
+      "t6": {
+        "status": "ok",
+        "flags": [
+          "-c",
+          "4096",
+          "-np",
+          "1",
+          "-t",
+          "6",
+          "-fa",
+          "on",
+          "-ctk",
+          "q4_0",
+          "-ctv",
+          "q4_0"
+        ],
+        "boot_s": 17.15,
+        "peak_rss_gib": 10.771,
+        "tok_s_med": 21.29,
+        "pp_tok_s_med": 59.56,
+        "ttft_ms_med": 5379.8
+      },
+      "t8": {
+        "status": "ok",
+        "flags": [
+          "-c",
+          "4096",
+          "-np",
+          "1",
+          "-t",
+          "8",
+          "-fa",
+          "on",
+          "-ctk",
+          "q4_0",
+          "-ctv",
+          "q4_0"
+        ],
+        "boot_s": 12.78,
+        "peak_rss_gib": 10.1,
+        "tok_s_med": 14.87,
+        "pp_tok_s_med": 52.56,
+        "ttft_ms_med": 6091.8
+      }
+    },
+    "qwen3-30b-a3b-q2": {
+      "t6": {
+        "status": "ok",
+        "flags": [
+          "-c",
+          "4096",
+          "-np",
+          "1",
+          "-t",
+          "6",
+          "-fa",
+          "on",
+          "-ctk",
+          "q4_0",
+          "-ctv",
+          "q4_0"
+        ],
+        "boot_s": 5.04,
+        "peak_rss_gib": 8.806,
+        "tok_s_med": 22.77,
+        "pp_tok_s_med": 48.88,
+        "ttft_ms_med": 6611.2
+      },
+      "t8": {
+        "status": "ok",
+        "flags": [
+          "-c",
+          "4096",
+          "-np",
+          "1",
+          "-t",
+          "8",
+          "-fa",
+          "on",
+          "-ctk",
+          "q4_0",
+          "-ctv",
+          "q4_0"
+        ],
+        "boot_s": 2.28,
+        "peak_rss_gib": 8.647,
+        "tok_s_med": 27.8,
+        "pp_tok_s_med": 60.22,
+        "ttft_ms_med": 5366.8
+      }
+    }
+  },
+  "exp3_adaptive_repack": {
+    "repack_on": {
+      "status": "ok",
+      "flags": [
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "-t",
+        "6",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0"
+      ],
+      "boot_s": 3.02,
+      "peak_rss_gib": 2.846,
+      "tok_s_med": 44.63,
+      "pp_tok_s_med": 542.37,
+      "ttft_ms_med": 607.4
+    },
+    "repack_off": {
+      "status": "ok",
+      "flags": [
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "-t",
+        "6",
+        "-fa",
+        "on",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+        "--no-repack"
+      ],
+      "boot_s": 2.33,
+      "peak_rss_gib": 1.59,
+      "tok_s_med": 42.59,
+      "pp_tok_s_med": 281.84,
+      "ttft_ms_med": 1166.4
+    }
+  }
+}

@@ -91,20 +91,20 @@ nadia pair
 
 More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents catalog`, `nadia agents install cooking-expert`, `nadia docker catalog`, `nadia mcp serve`, `nadia frontier status`, `nadia frontier golden-v3`, `nadia apps status`, `nadia installer status`, `nadia installer rescue-plan`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
 
-## Measured Performance (`v1.7.0` — Snapdragon X Plus, `15.6 GiB` RAM)
+## Measured Performance (`v1.9.0` — Snapdragon X Plus, `15.6 GiB` RAM)
 
-Representative snapshot from the **14-model sweep** ([full table](docs/benchmarks/v170_all_models.md) · [`v1.7.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v170_all_models.json)):
+Representative snapshot from the **14-model sweep** ([full table + before/after proof](docs/benchmarks/v190_all_models.md) · [`v1.9.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v190_all_models.json)):
 
 | Model | Auto Ctx / KV | Raw `llama.cpp` *(v1.3 ref)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`88.01`** | **`83.93`** | **`82.91`** | `+165.7%` | `4/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.24`** | **`62.38`** | **`62.10`** | — | `4/5` |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`49.82`** | **`48.32`** | **`48.73`** | `+114.1%` | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`44.81`** | **`41.30`** | **`41.41`** | `+133.4%` | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`89.54`** | **`74.68`** | **`75.15`** | `+158.2%` | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`30.80`** | **`28.91`** | **`28.70`** | `+324.2%` | **`5/5`** |
+| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`82.60`** | **`78.61`** | **`76.77`** | `+149.3%` | `4/5` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.40`** | **`62.06`** | **`60.57`** | — | `4/5` |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`49.06`** | **`48.04`** | **`47.76`** | `+110.8%` | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`43.68`** | **`40.65`** | **`40.15`** | `+127.5%` | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`87.87`** | **`73.43`** | **`70.58`** | `+153.4%` | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`28.37`** | **`24.29`** | **`24.51`** | `+290.8%` | **`5/5`** |
 
-*`14/14` models OK, **`66/70` (`94.3%`) live QA**, **`13/13` GGUFs `+114.1%` to `+324.2%` vs. `v1.3.0` raw `llama.cpp` ref**, `cold_loaded_after_unload == 0`, zero overhead from dormant Phase 23 specialists (`+1.40%` H / `-0.19%` F med vs. `v1.6.0`). **Live `--ctx 4096` overflow proof (`v1.6.0`, `gemma-4-e2b`, [JSON](docs/benchmarks/results/snapdragon_x_plus_v160_context_overflow.json)):** multi-turn `6,340`-tok overflow — raw HTTP `400` vs. N.A.D.I.A. HTTP `200` (`3/3` Turn-1 recall); single-turn `6,369`-tok doc — raw HTTP `400` vs. N.A.D.I.A. HTTP `200` (`ORION-9942` exact recall).*
+*`14/14` models OK, **`65/70` (`92.9%`) live QA**, **`13/13` GGUFs `+110.8%` to `+290.8%` vs. `v1.3.0` raw `llama.cpp` ref**, `cold_loaded_after_unload == 0`. **Adaptive `--no-repack` (`2.0×`)** cut Full UI TTFT **`-51.8%` on `gemma-4-e4b`** (`2,715 → 1,308 ms`) and **`-65.3%` on `qwen3-8b-q4`** (`8,302 → 2,878 ms`). **Live `--ctx 4096` overflow proof (`gemma-4-e2b`, [JSON](docs/benchmarks/results/snapdragon_x_plus_v190_experiment_proof.json)):** `6,340`-tok multi-turn overflow — raw HTTP `400` vs. N.A.D.I.A. HTTP `200`, **`4/4` recall** incl. casual Turn-1 needle (`cobalt blue bicycle`) via evicted-turn BM25 fallback!*
 
 ## Six Modular Layer Packages
 
@@ -118,8 +118,10 @@ Representative snapshot from the **14-model sweep** ([full table](docs/benchmark
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.8.0`):** Phases **1–5, 7, Pre-8, 8–24** — incl. **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)** (A1–A7 ablations, trade-offs & honest project assessment), Phase 23 **17 On-Demand Specialist Agents & `28×28` Mascots** (`0 MB` idle), Phase 22 **Day-to-Day Frontier-App UX Tooling & Hard-Ceiling Context Guard** (`36/36` Golden v3), Phase 21 **[QA_GUIDE.md](docs/QA_GUIDE.md)**, Phase 20 onboarding & installers, and Phase 19 thin-client bridge/scaffolds. *(Native binary builds require Inno Setup / Rust / Node / Android SDK.)* Phase 6 & macOS layers implemented (`HW validation pending`).
-- **Next:** Evidence-backed tuning (MoE `-np 1` thread sweep, adaptive `--no-repack`, evicted-turn BM25 fallback) & deferred native binary / physical-HW acceptance runs.
+- **Shipped (`v1.9.0`):** Phases **1–5, 7, Pre-8, 8–24** + pre-announcement polish (**evicted-turn BM25 fallback `4/4` overflow recall**, **adaptive `--no-repack` `2.0×` cutting `4B–8B` Full UI TTFT `-52%` to `-65%`**, evidence-gated MoE `-t 6`, **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)**, **[CONTRIBUTING.md](CONTRIBUTING.md)**, **[SECURITY.md](SECURITY.md)**, **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)**, and **[docs/README.md](docs/README.md)**). Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Next:** Real-world community dogfooding, physical-HW acceptance runs (`4 GB` Linux 30-min soak, `>= 32 GB` pool, LAN peering, Apple Silicon), and native desktop/mobile/installer binaries (when build-host disk space is ready).
+
+- **Documentation & Community:** **[docs/README.md](docs/README.md)** · **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)** · **[QA Guide](docs/QA_GUIDE.md)** · **[Contributing](CONTRIBUTING.md)** · **[Security](SECURITY.md)** · **[Code of Conduct](CODE_OF_CONDUCT.md)**
 
 ## Reference Specifications & Upstream Ecosystem
 

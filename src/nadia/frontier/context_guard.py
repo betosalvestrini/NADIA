@@ -283,12 +283,62 @@ def apply_hierarchical_context_guard(
     archived = False
     did_archive = False
 
+    def _extract_evicted_bm25(
+        evicted_turns: list[dict[str, Any]],
+        working_turns_list: list[dict[str, Any]],
+        existing_anchors: list[str],
+        *,
+        max_chars: int = 360,
+    ) -> str:
+        """Recover query-relevant sentences from evicted turns that lack constraint keywords."""
+        query = ""
+        for msg in reversed(working_turns_list):
+            if msg.get("role") == "user":
+                query = _msg_text(msg)
+                break
+        if not query or not evicted_turns:
+            return ""
+        pool_parts: list[str] = []
+        for msg in evicted_turns:
+            role = str(msg.get("role") or "").lower()
+            if role not in {"user", "assistant"}:
+                continue
+            txt = _msg_text(msg)
+            if txt:
+                pool_parts.append(txt)
+        if not pool_parts:
+            return ""
+        picked = bm25_extract_sentences(
+            query,
+            "\n".join(pool_parts),
+            max_sentences=4,
+            neighbor_window=0,
+            max_chars=max_chars,
+        ).strip()
+        if not picked:
+            return ""
+        anchor_low = " ".join(a.lower() for a in existing_anchors)
+        kept: list[str] = []
+        for sent in re.split(r"(?<=[.!?])\s+|\n+", picked):
+            s = sent.strip()
+            if not s or len(s) < 8:
+                continue
+            if s.lower() in anchor_low:
+                continue
+            kept.append(s)
+        return " ".join(kept)[:max_chars].strip()
+
     def _build_anchor_block(
-        anchors: list[str], summary: str, is_archived: bool
+        anchors: list[str],
+        summary: str,
+        is_archived: bool,
+        recalled_details: str = "",
     ) -> str:
         sections = ["[CONTEXT ANCHORS & EARLIER SUMMARY]"]
         if anchors:
             sections.append("Pinned constraints & facts:\n" + "\n".join(f"- {a}" for a in anchors))
+        if recalled_details:
+            sections.append("Relevant earlier details:\n" + recalled_details)
         if summary:
             sections.append("Earlier turns:\n" + summary)
         if is_archived:
@@ -307,6 +357,7 @@ def apply_hierarchical_context_guard(
 
         if evicted:
             anchors = extract_anchor_facts(evicted)
+            recalled_details = _extract_evicted_bm25(evicted, working, anchors)
             summary_cap = 700 if keep_n >= 4 else (420 if keep_n >= 2 else 280)
             summary = compress_episode_summary(evicted, max_chars=summary_cap)
             if optical_archive_fn is not None and not did_archive:
@@ -316,7 +367,7 @@ def apply_hierarchical_context_guard(
                     archived = True
                 except Exception:
                     archived = False
-            anchor_block = _build_anchor_block(anchors, summary, archived)
+            anchor_block = _build_anchor_block(anchors, summary, archived, recalled_details)
             guarded_working = _prepend_to_last_user(working, anchor_block)
         else:
             anchors = []
