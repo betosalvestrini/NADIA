@@ -2602,6 +2602,53 @@ body.hero-visible #mascotCard { display: none !important; }
   color: var(--text);
 }
 
+/* ================= Phase 20A Visual First-Run Onboarding Wizard ================= */
+.onboarding-modal {
+  max-width: 760px !important;
+  height: auto !important;
+  max-height: 88vh !important;
+}
+.onboarding-body {
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.onb-role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 680px) {
+  .onb-role-grid { grid-template-columns: 1fr; }
+}
+.onb-role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+}
+.onb-role-card:hover { border-color: var(--accent); }
+.onb-role-card[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.onb-role-card strong { font-size: 13.5px; color: var(--text); }
+.onb-role-card span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.onb-sub-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .ui-mode-seg {
   display: flex;
   padding: 3px;

@@ -120,6 +120,29 @@ window.NadiaAgentsDocker = (() => {
     card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
+  function armConfirm(btn, confirmLabel, onConfirmed) {
+    let armedTimer = null;
+    const origLabel = btn.textContent;
+    btn.addEventListener("click", async () => {
+      if (btn.dataset.armed === "1") {
+        btn.dataset.armed = "0";
+        if (armedTimer) clearTimeout(armedTimer);
+        btn.textContent = origLabel;
+        btn.classList.remove("danger-outline");
+        await onConfirmed();
+        return;
+      }
+      btn.dataset.armed = "1";
+      btn.textContent = confirmLabel;
+      btn.classList.add("danger-outline");
+      armedTimer = setTimeout(() => {
+        btn.dataset.armed = "0";
+        btn.textContent = origLabel;
+        btn.classList.remove("danger-outline");
+      }, 8000);
+    });
+  }
+
   async function loadDockerView({ onAskChat } = {}) {
     const statusBadge = $("dockerStatusBadge");
     const simpleStatus = $("dockerSimpleStatus");
@@ -129,9 +152,11 @@ window.NadiaAgentsDocker = (() => {
     const outBox = $("dockerDetailOut");
     if (!catBox) return;
 
+    let dockerRunning = false;
     try {
       const res = await (await fetch("/nadia/ui/docker/containers")).json();
       const dk = res.docker || {};
+      dockerRunning = Boolean(dk.running);
       if (statusBadge) {
         statusBadge.textContent = dk.running
           ? `Docker ${dk.server_version || ""} running`
@@ -272,9 +297,54 @@ window.NadiaAgentsDocker = (() => {
         const acts = document.createElement("div");
         acts.className = "connector-actions";
 
+        const runBtn = document.createElement("button");
+        runBtn.type = "button";
+        runBtn.className = "pill-btn primary-soft";
+        runBtn.setAttribute("data-simple-only", "1");
+        runBtn.textContent = "Run App";
+        if (!dockerRunning) {
+          runBtn.addEventListener("click", () => {
+            showSimpleGuide(
+              `Start Docker first to run ${s.name}`,
+              "Docker is currently offline on this computer.",
+              [
+                "Install or open Docker Desktop (Windows/macOS) or Docker Engine (Linux).",
+                "Wait until Docker finishes starting, then click Refresh at the top right.",
+                `Come back and click "Run App" on ${s.name} to launch it safely on your PC.`,
+              ],
+            );
+          });
+        } else {
+          armConfirm(runBtn, "Confirm Run?", async () => {
+            runBtn.disabled = true;
+            runBtn.textContent = "Starting…";
+            const r = await (await fetch("/nadia/ui/docker/action", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "up", target: s.id, confirm: true, auto_draft: true }),
+            })).json();
+            runBtn.disabled = false;
+            runBtn.textContent = "Run App";
+            if (r.ok) {
+              showSimpleGuide(
+                `${s.name} is starting!`,
+                r.compose_path ? `Setup file: ${r.compose_path}` : "",
+                s.manual_setup_steps || ["Give it a moment to download, then open its local link."],
+              );
+            } else {
+              showSimpleGuide(
+                `Could not start ${s.name}`,
+                String(r.error || r.output || "Docker returned an error."),
+                ["Check that Docker is running and port is free, or switch to Pro mode to inspect logs."],
+              );
+            }
+            loadDockerView({ onAskChat });
+          });
+        }
+
         const explainBtn = document.createElement("button");
         explainBtn.type = "button";
-        explainBtn.className = "pill-btn primary-soft";
+        explainBtn.className = "pill-btn";
         explainBtn.setAttribute("data-simple-only", "1");
         explainBtn.textContent = "Explain & Guide Me";
         explainBtn.addEventListener("click", () => {
@@ -301,9 +371,47 @@ window.NadiaAgentsDocker = (() => {
           );
         });
 
+        const deployBtn = document.createElement("button");
+        deployBtn.type = "button";
+        deployBtn.className = "pill-btn primary-soft";
+        deployBtn.setAttribute("data-pro-only", "1");
+        deployBtn.textContent = "Deploy (Up)";
+        armConfirm(deployBtn, "Confirm Up?", async () => {
+          const r = await (await fetch("/nadia/ui/docker/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "up", target: s.id, confirm: true, auto_draft: true }),
+          })).json();
+          if (outBox) {
+            outBox.textContent = r.ok
+              ? `Deployed ${s.id}${r.auto_drafted ? " (auto-drafted compose)" : ""}\n${r.compose_path || ""}\n\n${r.output || ""}`
+              : `Error deploying ${s.id}: ${r.error || r.output || JSON.stringify(r)}`;
+          }
+          loadDockerView({ onAskChat });
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "pill-btn";
+        downBtn.setAttribute("data-pro-only", "1");
+        downBtn.textContent = "Down";
+        armConfirm(downBtn, "Confirm Down?", async () => {
+          const r = await (await fetch("/nadia/ui/docker/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "down", target: s.id, confirm: true }),
+          })).json();
+          if (outBox) {
+            outBox.textContent = r.ok
+              ? `Stopped stack ${s.id}\n\n${r.output || ""}`
+              : `Error stopping ${s.id}: ${r.error || r.output || JSON.stringify(r)}`;
+          }
+          loadDockerView({ onAskChat });
+        });
+
         const draftBtn = document.createElement("button");
         draftBtn.type = "button";
-        draftBtn.className = "pill-btn primary-soft";
+        draftBtn.className = "pill-btn";
         draftBtn.setAttribute("data-pro-only", "1");
         draftBtn.textContent = "Draft Compose";
         draftBtn.addEventListener("click", async () => {
@@ -327,7 +435,7 @@ window.NadiaAgentsDocker = (() => {
             outBox.textContent = `WARNING: ${g.warning}\n\n` + (g.options || []).map((o) => `${o.title} (${o.binding})\n  ${o.summary}`).join("\n\n");
           }
         });
-        acts.append(explainBtn, simplePrepBtn, draftBtn, expBtn);
+        acts.append(runBtn, explainBtn, simplePrepBtn, deployBtn, downBtn, draftBtn, expBtn);
         card.append(head, desc, acts);
         catBox.appendChild(card);
       });

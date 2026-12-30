@@ -953,6 +953,9 @@
             <p class="hint">
               Customize Chat dock cards, deployment tier, voice auto-send timing, and location.
             </p>
+            <div class="cal-btn-row" style="margin-top: 6px;">
+              <button type="button" id="btnOpenOnboarding" class="pill-btn primary-soft">Run Setup Wizard</button>
+            </div>
           </div>
 
           <div class="settings-card">
@@ -1317,8 +1320,78 @@
   <script src="/ui/static/a2ui_renderer.js"></script>
   <script src="/ui/static/ui_memory_learn.js"></script>
   <script src="/ui/static/ui_modern_ux.js"></script>
+  <!-- Phase 20A Zero-CLI Visual First-Run Setup Wizard Modal -->
+  <section class="drawer settings-modal onboarding-modal hidden" id="onboardingModal" role="dialog" aria-label="First-run setup wizard">
+    <div class="drawer-head settings-modal-head">
+      <div class="settings-title-wrap">
+        <h2>Welcome to N.A.D.I.A.</h2>
+        <p class="settings-subtitle" id="onbHardwareSummary">Checking your hardware…</p>
+      </div>
+      <button type="button" id="btnCloseOnboarding" class="icon-btn" aria-label="Close setup wizard">✕</button>
+    </div>
+    <div class="onboarding-body">
+      <div class="settings-card">
+        <div class="settings-card-head"><span>1. How do you want to use this device?</span></div>
+        <div class="onb-role-grid" id="onboardingRoleGrid">
+          <button type="button" class="onb-role-card" data-role="companion" aria-pressed="true">
+            <strong>Everyday Companion</strong>
+            <span>Run Mochi &amp; the full cozy UI right on this PC.</span>
+          </button>
+          <button type="button" class="onb-role-card" data-role="rescue_serve_only" aria-pressed="false">
+            <strong>Rescue an Old Laptop</strong>
+            <span>Headless <code>--serve-only</code> host — frees ~774 MB browser RAM for the model.</span>
+          </button>
+          <button type="button" class="onb-role-card" data-role="remote_client" aria-pressed="false">
+            <strong>Connect to Another N.A.D.I.A.</strong>
+            <span>Thin client paired to a stronger PC or rescued laptop on your LAN.</span>
+          </button>
+        </div>
+        <div id="onbRescueBox" class="onb-sub-box hidden">
+          <p class="hint" id="onbInstallerScript"></p>
+          <pre id="onbServeOnlyCmd" class="docker-detail-out"></pre>
+          <div class="cal-btn-row">
+            <button type="button" id="btnOnbCopyCmd" class="pill-btn">Copy Command</button>
+          </div>
+        </div>
+        <div id="onbRemoteBox" class="onb-sub-box hidden">
+          <input type="text" id="inpOnbPairUri" class="search-input" placeholder="Paste nadia://pair?... URI from your host" />
+          <div class="cal-btn-row">
+            <button type="button" id="btnOnbPairRemote" class="pill-btn primary-soft">Pair Host</button>
+          </div>
+          <p class="hint" id="onbRemoteStatus"></p>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-card-head">
+          <span>2. Privacy &amp; Adaptive Memory (Zero Hidden Telemetry)</span>
+        </div>
+        <p class="hint">Everything stays 100% local. Optional learning features default to Off unless you turn them on.</p>
+        <div class="cal-btn-row">
+          <div class="segmented" id="onbLearningSeg" role="group" aria-label="Learning mode">
+            <button type="button" class="seg-btn" data-learn-mode="ask" aria-pressed="true">Ask First</button>
+            <button type="button" class="seg-btn" data-learn-mode="auto" aria-pressed="false">Auto</button>
+            <button type="button" class="seg-btn" data-learn-mode="off" aria-pressed="false">Off</button>
+          </div>
+        </div>
+        <div class="transparency-toggles">
+          <button type="button" class="pill-toggle" id="onbTogWebCache" aria-pressed="true">Offline Web Cache</button>
+          <button type="button" class="pill-toggle" id="onbTogFeedback" aria-pressed="false">Local Feedback (opt-in)</button>
+          <button type="button" class="pill-toggle" id="onbTogTools" aria-pressed="false">Adaptive Tool Promotion (opt-in)</button>
+          <button type="button" class="pill-toggle" id="onbTogIdle" aria-pressed="false">Idle Cleanup on AC (opt-in)</button>
+        </div>
+      </div>
+
+      <div class="cal-btn-row" style="justify-content: space-between;">
+        <p class="hint" id="onbStatus"></p>
+        <button type="button" id="btnFinishOnboarding" class="send-btn">Finish Setup</button>
+      </div>
+    </div>
+  </section>
+
   <script src="/ui/static/ui_agents_docker.js"></script>
   <script src="/ui/static/ui_client_bridge.js"></script>
+  <script src="/ui/static/ui_onboarding.js"></script>
   <script src="/ui/static/app.js"></script>
 </body>
 </html>

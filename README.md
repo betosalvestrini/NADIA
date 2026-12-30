@@ -36,7 +36,7 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
 </p>
 
 <details>
-<summary><strong>Explore more panels, modals &amp; themes (12 screenshots)</strong></summary>
+<summary><strong>Explore more panels, modals &amp; themes (13 screenshots)</strong></summary>
 
 <br/>
 
@@ -60,10 +60,10 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
 | <img src="assets/ui_models.png" alt="Models Cookbook Panel" width="460" /> | <img src="assets/ui_full_integrations.png" alt="Settings Integrations Modal" width="460" /> |
 | *Hardware-aware catalog filtering, sorting, context sizing &amp; hot-swap.* | *Connected services, LAN scan, calendars, Google OAuth &amp; opt-in cloud APIs.* |
 
-| Customize Companion | Mobile Chat (`390×844`) &amp; Themes |
+| First-Run Visual Setup Wizard (`?welcome=1`) | Mobile Chat (`390×844`) &amp; Themes |
 | :---: | :---: |
-| <img src="assets/ui_full_customize.png" alt="Customize Companion Modal" width="460" /> | <img src="assets/ui_mobile_chat.png" alt="Mobile Responsive Workspace" width="180" /> <img src="assets/accessories_showcase.png" alt="Mascot Accessories Showcase" width="135" /> <img src="assets/themes_showcase.png" alt="UI Theme Palettes Showcase" width="135" /> |
-| *Live mascot stage, animation previews, palette swatches &amp; accessories.* | *Dock auto-hides on small screens, plus fitted accessories &amp; 7 color themes.* |
+| <img src="assets/ui_onboarding_wizard.png" alt="Phase 20 Visual First-Run Setup Wizard" width="460" /> | <img src="assets/ui_mobile_chat.png" alt="Mobile Responsive Workspace" width="180" /> <img src="assets/accessories_showcase.png" alt="Mascot Accessories Showcase" width="135" /> <img src="assets/themes_showcase.png" alt="UI Theme Palettes Showcase" width="135" /> |
+| *Zero-CLI device role selector (Companion, Old-Laptop Rescue, Remote) &amp; privacy toggles.* | *Dock auto-hides on small screens, plus fitted accessories &amp; 7 color themes.* |
 
 </details>
 
@@ -84,22 +84,22 @@ nadia serve gemma-4-e2b --serve-only --host 0.0.0.0 --port 8080 --node-name "Liv
 nadia pair
 ```
 
-More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents list`, `nadia docker catalog`, `nadia mcp serve`, `nadia apps status`, `nadia apps sync`, `nadia apps validate`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
+More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents list`, `nadia docker catalog`, `nadia mcp serve`, `nadia apps status`, `nadia installer status`, `nadia installer rescue-plan`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
 
-## Measured Performance (`v1.4.0` — Snapdragon X Plus, `15.6 GiB` RAM)
+## Measured Performance (`v1.5.0` — Snapdragon X Plus, `15.6 GiB` RAM)
 
-Representative snapshot from the **14-model sweep** ([full table](docs/benchmarks/v140_all_models.md) · [`v1.4.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v140_all_models.json)):
+Representative snapshot from the **14-model sweep** ([full table](docs/benchmarks/v150_all_models.md) · [`v1.5.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v150_all_models.json)):
 
 | Model | Auto Ctx / KV | Raw `llama.cpp` *(v1.3 ref)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`76.31`** | **`85.86`** | **`82.52`** | `+130.3%` | `4/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.79`** | **`62.22`** | **`61.99`** | — | **`5/5`** |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`52.45`** | **`48.33`** | **`50.39`** | `+125.4%` | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`44.39`** | **`41.88`** | **`41.97`** | `+131.2%` | `4/5` |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`93.20`** | **`77.14`** | **`77.37`** | `+168.7%` | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`13.99`** | **`7.60`** | **`19.36`** | `+92.7%` | **`5/5`** |
+| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`88.71`** | **`57.49`** | **`80.94`** | `+167.8%` | `4/5` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.51`** | **`62.04`** | **`61.87`** | — | `4/5` |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`50.48`** | **`49.34`** | **`43.76`** | `+116.9%` | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`44.31`** | **`42.67`** | **`42.38`** | `+130.8%` | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`89.54`** | **`75.54`** | **`76.26`** | `+158.2%` | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`32.10`** | **`28.44`** | **`26.51`** | `+342.1%` | **`5/5`** |
 
-*`14/14` models OK, **`67/70` (`95.7%`) live QA** (tied all-time record!). `qwen3-30b-a3b-q2` saw end-of-sweep page-cache pressure after `26B` (`v1.2.0` standalone re-check: `30.34 tok/s`). **`--serve-only` vs. Full UI** ([JSON](docs/benchmarks/results/snapdragon_x_plus_v120_serve_only_compare.json)): lower gateway RSS on `14/14` models (`-3.27 MB` med / `-16.47 MB` max), parity decode (`+0.15%` med `tok/s` Δ), plus frees **`~774 MB`** local browser RAM when UI runs remotely.*
+*`14/14` models OK, **`66/70` (`94.3%`) live QA**, **`13/13` GGUFs `+116.9%` to `+342.1%` vs. `v1.3.0` raw `llama.cpp` ref** (`qwen3-30b-a3b-q2` all-time record **`32.10 tok/s`!**). **`--serve-only` vs. Full UI** ([JSON](docs/benchmarks/results/snapdragon_x_plus_v120_serve_only_compare.json)): lower gateway RSS on `14/14` models (`-3.27 MB` med / `-16.47 MB` max), parity decode (`+0.15%` med `tok/s` Δ), plus frees **`~774 MB`** local browser RAM when UI runs remotely.*
 
 ## Six Modular Layer Packages
 
@@ -113,8 +113,8 @@ Representative snapshot from the **14-model sweep** ([full table](docs/benchmark
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.4.0`):** Phases **1–5, 7, Pre-8, 8–19** (adaptive learning, `a2ui/v1`, Hot/Cold web cache, offline handbook, `--serve-only` & QR pairing, Modern Cozy UI, fixed-preset responsive grid widgets & mobile layout polish, plus Phase 19 thin-client bridge, CORS, `/nadia/client/bootstrap`, Tauri v2 Desktop & Capacitor Android-First scaffolds + `nadia apps`). *(Native `.exe`/`.AppImage`/`.apk` compilation requires Rust/Node/Android SDK on build host.)* Phase 6 & macOS layers implemented (`HW validation pending`).
-- **Planned:** **20** One-Click Rescue Installers · **21** Full Multi-Mode QA Guide · **22** Frontier-Grade Small Models & Context-Drift Research · **23 (23.1–23.5)** Opt-In Pre-Built Agents & Matching Pixel-Art Mascots.
+- **Shipped (`v1.5.0`):** Phases **1–5, 7, Pre-8, 8–20** (direct Docker `Run App` / `Deploy (Up)` + Simple Home Apps & Your Assistants views, fixed-preset responsive grid widgets, Phase 19 thin-client bridge/CORS/scaffolds, and Phase 20 zero-CLI Visual First-Run Setup Wizard + Windows/Linux one-click & old-hardware rescue installers + `nadia installer`). *(Native `.exe`/`.AppImage`/`.deb`/`.apk` compilation requires Inno Setup / Rust / Node / Android SDK on build host.)* Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Planned:** **21** Full Multi-Mode QA Guide · **22** Frontier-Grade Small Models & Context-Drift Research · **23 (23.1–23.5)** Opt-In Pre-Built Agents & Matching Pixel-Art Mascots.
 
 ## Reference Specifications & Upstream Ecosystem
 

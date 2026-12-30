@@ -907,6 +907,73 @@ def register_ui_routes(
             raise HTTPException(status_code=502, detail=f"Invalid tool draft: {exc}") from exc
         return {"status": "draft", "tool": draft.model_dump(mode="json")}
 
+    @app.get("/nadia/ui/onboarding/plan")
+    async def ui_onboarding_plan() -> dict[str, Any]:
+        """Return hardware-aware Phase 20 first-run wizard options & current prefs."""
+        from nadia.ops.installers import build_rescue_plan
+
+        pr = load_ui_prefs(nadia_home=nadia_home)
+        return {
+            "ok": True,
+            "rescue_plan": build_rescue_plan(host_profile),
+            "prefs": {
+                "onboarding_completed": pr.onboarding_completed,
+                "deployment_role": pr.deployment_role,
+                "learning_mode": pr.learning_mode,
+                "ui_mode": pr.ui_mode,
+                "web_cache_enabled": pr.web_cache_enabled,
+                "capture_local_feedback": pr.capture_local_feedback,
+                "adaptive_tool_promotion": pr.adaptive_tool_promotion,
+                "allow_idle_consolidation": pr.allow_idle_consolidation,
+                "mascot_id": pr.mascot_id,
+                "theme_id": pr.theme_id,
+            },
+        }
+
+    @app.post("/nadia/ui/onboarding/complete")
+    async def ui_onboarding_complete(request: Request) -> dict[str, Any]:
+        """Persist Phase 20 visual first-run wizard choices cleanly."""
+        from nadia.ops.installers import build_rescue_plan
+
+        body: dict[str, Any] = await request.json()
+        cur = load_ui_prefs(nadia_home=nadia_home)
+        role = str(body.get("deployment_role") or cur.deployment_role)
+        if role not in {"companion", "rescue_serve_only", "remote_client"}:
+            role = "companion"
+        learn = str(body.get("learning_mode") or cur.learning_mode)
+        if learn not in {"ask", "auto", "off"}:
+            learn = "ask"
+        ui_mode = str(body.get("ui_mode") or cur.ui_mode)
+        if ui_mode not in {"simple", "pro"}:
+            ui_mode = "simple"
+
+        updated = cur.model_copy(
+            update={
+                "deployment_role": role,
+                "learning_mode": learn,
+                "ui_mode": ui_mode,
+                "web_cache_enabled": bool(body.get("web_cache_enabled", cur.web_cache_enabled)),
+                "capture_local_feedback": bool(
+                    body.get("capture_local_feedback", cur.capture_local_feedback)
+                ),
+                "adaptive_tool_promotion": bool(
+                    body.get("adaptive_tool_promotion", cur.adaptive_tool_promotion)
+                ),
+                "allow_idle_consolidation": bool(
+                    body.get("allow_idle_consolidation", cur.allow_idle_consolidation)
+                ),
+                "mascot_id": str(body.get("mascot_id") or cur.mascot_id),
+                "theme_id": str(body.get("theme_id") or cur.theme_id),
+                "onboarding_completed": True,
+            }
+        )
+        save_ui_prefs(updated, nadia_home=nadia_home)
+        return {
+            "ok": True,
+            "prefs": updated.model_dump(mode="json"),
+            "rescue_plan": build_rescue_plan(host_profile),
+        }
+
     from nadia.server.routes_ui_voice import register_ui_voice_routes
 
     register_ui_voice_routes(

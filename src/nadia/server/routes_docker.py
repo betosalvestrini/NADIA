@@ -13,6 +13,7 @@ from nadia.docker_ops import (
     DOCKER_SERVICE_CATALOG,
     build_network_exposure_guide,
     check_host_fit,
+    default_stacks_dir,
     get_container_logs,
     get_service_blueprint,
     list_containers,
@@ -73,15 +74,32 @@ def register_docker_routes(
         action = str(body.get("action") or "").strip().lower()
         target = str(body.get("target") or "").strip()
         confirm = bool(body.get("confirm", False))
+        auto_draft = bool(body.get("auto_draft", False))
         if not confirm:
             return {
                 "ok": False,
                 "confirmation_required": True,
                 "message": f"Confirm running docker {action} on '{target}' before proceeding.",
             }
+        auto_drafted = False
+        compose_path: str | None = None
+        if action == "up" and auto_draft:
+            existing_compose = default_stacks_dir(nadia_home) / target / "docker-compose.yml"
+            if not existing_compose.is_file():
+                svc = get_service_blueprint(target)
+                if svc is not None:
+                    drafted = write_compose_draft(svc, nadia_home=nadia_home)
+                    auto_drafted = True
+                    compose_path = str(drafted)
+            else:
+                compose_path = str(existing_compose)
         res = await anyio.to_thread.run_sync(
             lambda: manage_docker_target(action, target, nadia_home=nadia_home)
         )
+        if auto_drafted:
+            res["auto_drafted"] = True
+        if compose_path:
+            res["compose_path"] = compose_path
         return res
 
     @app.get("/nadia/ui/docker/exposure-guide")

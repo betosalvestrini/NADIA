@@ -45,10 +45,11 @@ Approved roadmap expanding N.A.D.I.A. into a **self-learning, serve-only-capable
 - **19B. Capacitor Android-First Companion (`apps/mobile/`):** QR pairing, on-device SpeechRecognizer/TTS offload, Smart Home/Tasks bottom nav, Offline Cache toggle, and Android Home Screen widget (iOS-ready).
 - **Shared Bridge & Validation (`src/nadia/apps/`, `nadia apps status|sync|validate`, `ui_client_bridge.js`, `GET /nadia/client/bootstrap`):** DOM-safe text rendering, `CORSMiddleware`, and `15/15` automated workspace checks. *(Native `.exe`/`.AppImage`/`.apk` compilation requires Rust, Node.js, and Android SDK on the build host.)*
 
-### Phase 20 — One-Click Non-Technical Installers & Old-Hardware Rescue (`v1.5.0`)
-- Zero-CLI visual first-run wizard (Companion / Rescue Old Laptop Serve-Only / Connect to Another N.A.D.I.A.).
-- Windows `NadiaSetup.exe` (embedded Python + `nadia` + `llama-server` + Desktop App).
-- Linux `.AppImage` + `.deb` + one-line `install-appliance.sh` (`systemd`, `vm.swappiness=10`, pairing QR on boot).
+### Phase 20 — One-Click Non-Technical Installers & Old-Hardware Rescue (`v1.5.0` — *Wizard, Scripts, CLI & Direct Docker Run Implemented; Binary Builds Pending Toolchain*)
+- Zero-CLI visual first-run wizard (`#onboardingModal`, `?welcome=1`, `GET /nadia/ui/onboarding/plan`, `POST /nadia/ui/onboarding/complete`).
+- Windows `install-windows.ps1` (PS 5.1 safe) + `nadia_setup.iss` (`NadiaSetup.exe` Inno Setup 6 spec).
+- Linux `install-appliance.sh` (`systemd`, `vm.swappiness=10`, pairing QR on boot) + `build-appimage.sh` + `build-deb.sh` + `nadia installer status|validate|rescue-plan`.
+- Direct confirmation-gated **`Run App` / `Deploy (Up)` / `Down`** buttons on Docker catalog cards (`auto_draft=True`).
 
 ### Phase 21 — Comprehensive Multi-Mode QA Guide & Manual Verification Playbook (`v1.6.0`)
 - Create `docs/QA_GUIDE.md` with step-by-step manual/real-world test scripts and pass/fail checklists covering:

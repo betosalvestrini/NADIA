@@ -287,6 +287,8 @@ class UiPreferences(BaseModel):
     allow_idle_consolidation: bool = False
     web_cache_enabled: bool = True
     ui_mode: Literal["simple", "pro"] = "simple"
+    onboarding_completed: bool = False
+    deployment_role: Literal["companion", "rescue_serve_only", "remote_client"] = "companion"
 
 
 class CompanionUiGateResult(BaseModel):
