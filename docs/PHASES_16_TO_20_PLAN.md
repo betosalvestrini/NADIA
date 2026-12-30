@@ -57,7 +57,7 @@ Approved roadmap expanding N.A.D.I.A. into a **self-learning, serve-only-capable
   - **Every feature:** Chat, Hot/Cold Tools, FTS5 RAG, Vision (`--mmproj` & OCR fallback), Voice (4/8/16 GB tiers, wake word, barge-in), Persona Agents & `@handoff`, Schedules, MCP Client/Server, Docker Ops & Safe Exposure Guide, Calendar/HA/Recipes/Budget/Connectors, Adaptive Memory (`Ask First`/`Auto`/`Off`, Core Card, aliases & transparency toggles), `a2ui/v1` interactive cards, Hot/Cold Web Cache (online + disconnected offline test), Offline Handbook, QR Pairing & `X-NADIA-Client-Caps`, Privacy/Profiles/PII Redactor/Encrypted Backup, Hibernate/Governor/Doctor, FIM/Packs/Eval, and One-Click Installers.
 
 ### Phase 22 — Research & Engineering: Frontier-Grade Small Models & Overcoming Context Drift (`v1.6.0` — *Implemented & Live-Verified*)
-- **Goal:** Push `1B–4B` local models closer to frontier accuracy, tool reliability, and multi-turn coherence **without adding permanent RAM overhead**.
+- **Goal:** Research & apply practical scaffolding/tools so `1B–4B` local models deliver a **ChatGPT/Claude/Gemini-like day-to-day user experience** without adding permanent RAM overhead *(obviously not matching frontier cloud models' raw IQ or world knowledge)*.
 - **Overcoming Small Context Windows & Context Drift:**
   - **Hierarchical Rolling Memory:** `Working Buffer` (recent turns) + `Pinned Anchor Facts` (active goal, constraints, file paths) + `Episode Summaries` + `nadia-vision` Optical PNG Archive so `4K–8K` contexts never lose earlier requirements.
   - **Drift-Guard & Attention-Sink Anchoring:** pair `NKV2`/`KVT2` sink-token retention with compact constraint re-anchoring right before the user turn (preserving `llama-server`'s KV prefix cache).

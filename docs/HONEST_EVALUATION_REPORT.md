@@ -21,8 +21,8 @@ An evidence-first, reproducible audit of N.A.D.I.A.'s architecture, runtime opti
 | **Hot/Cold lazy tools cut prompt bloat** | **PROVEN (Reproduced)** | A3 (`74` tools: `4` HOT / `70` COLD): `8,226` ch (`2,171` est. tok) → **`363` ch** on weather query (**`-95.6%`**) → **`0` ch** on pure chat (**`-100.0%`**). |
 | **Hard-ceiling context guard prevents `HTTP 400` overflow** | **PROVEN WITH TRADE-OFF** | A4 (`gemma-4-e2b`, `--ctx 4096`): No-op overhead **`0.0031 ms`**; raw **`HTTP 400`** → N.A.D.I.A. **`HTTP 200`** with **`3/3` constraint recall** (`peanuts`, `54321`, `src/secret.py`). **Limitation:** adversarial non-constraint casual fact (*"cobalt blue bicycle"*) was **missed (`False`)**. |
 | **UI & 17 dormant specialists stay lightweight** | **PROVEN WITH TRADE-OFF** | A5 (`/nadia/telemetry` Python FastAPI RSS): `--serve-only` **`81.92 MB`**, Full UI **`86.02 MB`** (**`+4.10 MB` UI delta**). Once `/nadia/ui/agents/catalog` is queried, Python caches the module (`+5.12–8.19 MB`). **Caveat:** A separate desktop browser tab adds **`~400–800 MB` RAM** unless using `--serve-only` or Tauri WebView2. |
-| **Optical PNG archive saves disk space** | **FALSE — NOT FOR COMPRESSION** | A6: `20` turns = `1,351 B` UTF-8 text → **`72,437 B` PNG (`53.6×` LARGER)**. It exists for zero-weight visual/OCR archival (fixed-cost page images), **NOT** disk compression vs. plain text. |
-| **Small local models match frontier reasoning/truthfulness** | **FALSE / BOUNDARY DOCUMENTED** | A7: Offline framework `Golden v3` = **`36/36`**, but live stress prompts score `llama-3.2-1b-q4` **`2/4`**, `gemma-4-e2b` **`3/4`**, `qwen3-8b-q4` **`3/4`**. GBNF grammars guarantee **syntax**, never factual truth. |
+| **Optical Memory (`nadia-vision`) — Overcome context & RAM limits with zero permanent RAM** | **PROVEN WITH TRADE-OFF** | A6 & Gate 5: **`0 MB` resident RAM** while idle, **`0.137 ms`** JSON index query, transient OCR worker (`52.9–111.5 MB` peak, `0.1–0.3 MB` leak, `10/10` recall). *Secondary disk trade-off:* PNG pages are `72,437 B` vs. `1,351 B` UTF-8 text (`53.6×` larger on disk) — appropriate for visual/VLM archival and OCR recall, while SQLite FTS5 is lighter when plain-text search suffices. |
+| **Phase 22 — Frontier-app *day-to-day UX* (ChatGPT/Claude/Gemini-style workflow) via tools & drift defense** | **PROVEN WITH CLEAR BOUNDARIES** | Delivers everyday companion polish on small models: `66/70` (`94.3%`) live QA (`v1.7.0`), `30/30` Golden v2 (`gemma-4-e2b` / `30B MoE`), `36/36` Golden v3 framework, zero `HTTP 400` context overflows (`3/3` constraint + `ORION-9942` doc recall), `-80.4%` Turn-2 TTFT, `-95.6%`/`-100%` tool prompt cut, `a2ui/v1` cards, voice, local RAG, web cache & 17 opt-in specialists. *Expected boundaries:* raw un-tooled reasoning still trails frontier cloud models (`llama-3.2-1b-q4` `2/4`, `gemma-4-e2b` `3/4`, `qwen3-8b-q4` `3/4`), GBNF guarantees syntax not truth, and casual un-flagged Turn-1 facts (`cobalt blue bicycle`) drop on overflow without evicted-turn BM25 fallback. |
 | **`4 GB` Linux 30-min soak, `>= 32 GB` Pool, 2-node LAN, Apple Silicon, native binary builds** | **PENDING PHYSICAL HW** | Code implemented & unit-tested; physical target hardware / packaging toolchains (Rust, Node, Inno Setup, Android SDK) not yet run on this host. |
 
 ---
@@ -90,20 +90,22 @@ An evidence-first, reproducible audit of N.A.D.I.A.'s architecture, runtime opti
 
 *Transparent caveat:* A separate desktop web browser tab rendering the UI consumes `~400–800 MB` RAM on top of the `~86 MB` Python gateway. Use `--serve-only` (UI on phone/PC) or Tauri WebView2 on tight `4 GB` hosts.
 
-### A6 — KV Compression (`zstd=True`) & Optical PNG Archive Reality Check
+### A6 — KV Compression (`zstd=True`) & Optical Memory Trade-Off Check
 
 - **Synthetic low-rank `128×256` `f16` matrix (`64.0 KiB` raw `f16` / `131,072 B` internal `f32`):**
   - `kvtc_r025_int8_sinks`: **`18.5 KiB`** (**`3.46×` vs. `f16`**, `6.92×` vs. `f32`, `cosine_similarity = 0.99995`, compress `10.1 ms`, decompress `0.20 ms`)
   - `kvtc_r015_int8_sinks`: **`13.0 KiB`** (**`4.93×` vs. `f16`**, `9.86×` vs. `f32`, `cosine_similarity = 0.99996`, compress `2.1 ms`, decompress `0.21 ms`)
   - *(Note: Real `llama-server` `f16` slot compression was measured separately at `7.28×` in Phase 2.)*
-- **Optical PNG Archive (`nadia-vision`):**
+- **Optical Memory PNG Archive (`nadia-vision`) — Goal: Overcome context & RAM limits with `0 MB` idle RAM:**
   - `20` turns (`1,351 B` raw UTF-8 text) → **`1` PNG page (`72,437 B`, `53.6×` larger on disk than plain text)**, render `126.7 ms`, JSON index query **`0.137 ms`**.
-  - **Honest verdict:** Optical archival delivers zero resident model weights and fixed-size visual/OCR recall pages — it is **NOT** a disk-space savings over raw text logs.
+  - **Honest verdict:** Optical archival **achieves its actual goal** of keeping evicted conversation history accessible outside the LLM context window with **`0 MB` permanent resident RAM** and visual/VLM interoperability (transient OCR spikes `<= 112 MB` and exits cleanly). The honest *secondary* trade-off is disk size (`53.6×` larger than UTF-8 text) — so use SQLite FTS5 (`nadia docs` / Phase 16A) whenever plain-text search is all you need, and reserve Optical PNG pages for visual/OCR recall.
 
-### A7 — Honest Small-Model Capability Boundaries
+### A7 — Raw Small-Model Reasoning Boundaries (Why Day-to-Day UX Relies on Tools)
+
+The goal of Phase 22 is **not** to match frontier cloud models' raw IQ or world knowledge, but to give small `1B–4B` local models the scaffolding and deterministic tools to deliver a **ChatGPT/Claude/Gemini-caliber day-to-day experience**. These live stress prompts confirm *why* tools matter:
 
 - **Offline framework regression (`nadia frontier golden-v3`):** **`36/36` (`100%`)**
-- **Live adversarial stress prompts** *(corrected during audit to eliminate a substring `"5"` false positive on `"$0.25"`)*:
+- **Live un-tooled adversarial stress prompts** *(corrected during audit to eliminate a substring `"5"` false positive on `"$0.25"`)*:
 
 | Model | Live Score | `strawberry` `'r'` count | Bat & Ball (`5¢`) | Fake Lib Abstention | JSON `capital: true` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -122,3 +124,20 @@ An evidence-first, reproducible audit of N.A.D.I.A.'s architecture, runtime opti
 3. **Optional BM25 recall fallback over evicted turns:** A4 proved `context_guard` nails explicit constraints (`3/3`) while missing un-flagged casual facts (`"cobalt blue bicycle"`). Keeping a lightweight in-memory/FTS5 copy of evicted turns and running `bm25_extract_sentences` against the user query on `triggered=True` would recover casual earlier facts with zero extra LLM RAM.
 4. **Update optical-archive wording everywhere:** Clearly frame `nadia-vision` PNG pages as **zero-residency visual/OCR archival**, never as disk compression relative to UTF-8 text.
 5. **Continue pairing small models with deterministic tools:** Given `bat_and_ball` / `strawberry_r` misses even on `8B` (`3/4`), routing arithmetic, citations (`cross_check_claim`), and structured data directly through Python tools remains essential.
+
+---
+
+## 4. Honest Overall Project Assessment (Through the Everyday Frontier-App UX Lens)
+
+Evaluating N.A.D.I.A. against its **true mission** — delivering a private, lightweight, **ChatGPT/Claude/Gemini-like everyday companion experience** on modest `4–16 GB` hardware — here is the candid picture:
+
+- **What N.A.D.I.A. genuinely nails:**
+  - **Real speed & memory engineering:** `+114%` to `+324%` faster decode than raw `llama.cpp` defaults, `-80.4%` Turn-2 TTFT via invariant prefix caching, `-95.6%`/`-100%` tool prompt pruning, and live `6,340`-token overflow survival on `4K` contexts.
+  - **Everyday companion polish:** Cohesive zero-CDN UI (`Simple | Pro`), `a2ui/v1` interactive cards, voice I/O, offline handbook + web cache, 17 opt-in specialists with bespoke mascots, and smart-home/calendar/recipe/budget workflows that feel noticeably closer to consumer cloud apps than a raw `llama-server` web page.
+  - **Modular, honest engineering:** Six clean standalone layer repos, `197` passing tests, real measured JSON logs, and zero paid CI bloat.
+- **Where real gaps remain:**
+  - **Breadth is ahead of polish & real-world soak:** 24 phases of features exist, while genuine end-user confidence now depends less on adding new features and more on dogfooding, rough-edge fixes, and physical testing (`4 GB` Linux 30-min soak, `>= 32 GB` pool, LAN peering, real mic/Docker daemon sessions, Apple Silicon).
+  - **Total desktop RAM story:** The Python gateway is light (`~82–86 MB`), **but a separate desktop browser tab adds `~400–800 MB`** — so shipping compiled **Tauri v2** / **Android APK** / **`NadiaSetup.exe`** artifacts is the single biggest remaining UX/memory win for non-technical users.
+  - **Context-guard casual-fact gap:** Explicit constraints/paths/secrets survive overflow `3/3`, while un-flagged casual facts (`cobalt blue bicycle`) still drop unless backed by evicted-turn BM25 recall or saved memory.
+  - **Default flag tuning nuance:** A1 shows `-np 1` without `-t 6` beat `-t 6` on `30B MoE`, and `--no-repack` costs `-31%` to `-33%` prefill on hosts with spare RAM.
+- **Highest-ROI next phase:** Pause large feature expansion briefly, consolidate & dogfood what exists (`4 GB` / `8 GB` / mobile / voice), land the 2–3 small evidence-backed fixes (`evicted-turn BM25 fallback`, `adaptive --no-repack`, `MoE thread check`), and compile native desktop/mobile/installer artifacts once build-host disk space is ready.

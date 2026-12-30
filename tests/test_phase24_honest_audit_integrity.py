@@ -64,11 +64,12 @@ def test_honest_evaluation_report_sections_and_links() -> None:
     for needle in (
         "PROVEN (Reproduced)",
         "PROVEN WITH TRADE-OFF",
+        "PROVEN WITH CLEAR BOUNDARIES",
         "PARTIAL / HARDWARE-SCOPED",
         "PENDING PHYSICAL HW",
-        "FALSE — NOT FOR COMPRESSION",
         "53.6×",
         "cobalt blue",
+        "Honest Overall Project Assessment",
         "snapdragon_x_plus_v180_honest_audit.json",
         "v170_all_models.md",
     ):
