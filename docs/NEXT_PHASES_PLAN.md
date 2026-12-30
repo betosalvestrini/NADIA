@@ -267,6 +267,12 @@ flowchart LR
 
 ---
 
+## Phases 16–21 — Adaptive Learning, Serve-Only, Modern UI, Native Apps, One-Click Installers & QA Guide
+
+See **[PHASES_16_TO_20_PLAN.md](PHASES_16_TO_20_PLAN.md)** for the approved design, locked stack choices (`Tauri v2` + `Capacitor`, `Ask First` default, **Zero Hidden Telemetry** invariant, `a2ui/v1` declarative cards, Phase 21 `docs/QA_GUIDE.md`), and execution order (`16 → 17 → 18 → 19 → 20 → 21`).
+
+---
+
 ## Standing Release & Quality Checklist
 
 Before tagging any future release:

@@ -388,6 +388,12 @@
         wrap.appendChild(p);
       });
     }
+    if (Array.isArray(meta.handbook) && meta.handbook.length) {
+      const p = document.createElement("span");
+      p.className = "pill";
+      p.textContent = `offline handbook: ${meta.handbook.length}`;
+      wrap.appendChild(p);
+    }
     if (Array.isArray(meta.sources)) {
       meta.sources.slice(0, 3).forEach((s) => {
         const a = document.createElement("a");
@@ -397,6 +403,21 @@
         a.rel = "noopener noreferrer";
         a.textContent = s.title ? s.title.slice(0, 28) : "source";
         wrap.appendChild(a);
+      });
+    }
+    if (Array.isArray(meta.a2ui) && meta.a2ui.length && window.NadiaA2UI) {
+      meta.a2ui.forEach((surf) => {
+        const node = window.NadiaA2UI.renderSurface(surf, (s, act, inp, elRef) => {
+          window.NadiaA2UI.dispatchAction(s, act, inp, elRef, {
+            openTab: (tab) => { if (typeof switchView === "function") switchView(tab); },
+            sendPrompt: (txt) => {
+              const box = document.getElementById("inpMsg");
+              if (box) { box.value = txt; }
+            },
+            onUpdated: () => { if (window.NadiaMemoryUI) window.NadiaMemoryUI.refresh(); },
+          });
+        });
+        if (node) container.appendChild(node);
       });
     }
   };

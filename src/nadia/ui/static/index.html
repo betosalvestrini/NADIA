@@ -478,6 +478,36 @@
               <button type="button" id="btnMemArchive" class="pill-btn primary-soft">Archive Current Chat</button>
             </div>
           </div>
+          <div class="settings-card" id="learnedMemoryCard">
+            <div class="settings-card-head">
+              <span>Mochi's Learned Memory (100% Local)</span>
+              <select id="selLearningMode" class="pill-btn subtle" aria-label="Learning mode">
+                <option value="ask">Ask First (Default)</option>
+                <option value="auto">Auto</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <p class="hint">Zero hidden telemetry. Optional local feedback and tool promotion stay off unless you turn them on.</p>
+            <div class="inline-form">
+              <input type="text" id="inpCoreCard" class="search-input" maxlength="500" placeholder="Core profile (<=500 chars): name, units, tone, OS…" />
+              <button type="button" id="btnSaveCoreCard" class="pill-btn primary-soft">Save Card</button>
+            </div>
+            <div class="inline-form">
+              <input type="text" id="inpNewMemory" class="search-input" placeholder="Add a preference, fact, or alias…" />
+              <button type="button" id="btnAddMemory" class="pill-btn">Remember</button>
+            </div>
+            <div id="learnedMemoryList" class="view-list"></div>
+          </div>
+          <div class="settings-card" id="webCacheCard">
+            <div class="settings-card-head">
+              <span>Offline Web Knowledge Cache (Hot/Cold)</span>
+              <span class="mini-badge cold" id="webCacheStats">0 cached · 0 MB idle RAM</span>
+            </div>
+            <div class="inline-form">
+              <span class="hint">Caches web lookups locally so repeated and offline questions answer instantly.</span>
+              <button type="button" id="btnClearWebCache" class="pill-btn subtle">Clear Cache</button>
+            </div>
+          </div>
           <div class="settings-card" id="localDocsCard">
             <div class="settings-card-head">
               <span>Local Documents (FTS5 RAG)</span>
@@ -1177,6 +1207,8 @@
   <script src="/ui/static/mascot.js"></script>
   <script src="/ui/static/voice.js"></script>
   <script src="/ui/static/ui_weather.js"></script>
+  <script src="/ui/static/a2ui_renderer.js"></script>
+  <script src="/ui/static/ui_memory_learn.js"></script>
   <script src="/ui/static/ui_agents_docker.js"></script>
   <script src="/ui/static/app.js"></script>
 </body>

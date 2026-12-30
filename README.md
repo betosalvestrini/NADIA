@@ -8,7 +8,7 @@
 
 N.A.D.I.A. is a hardware-aware local AI inference orchestrator and CLI engineered to turn discarded, legacy, and edge hardware with **4 GB to 16 GB of system RAM** into self-sufficient, privacy-preserving, voice-capable intelligence nodes with expansive cross-conversation memory. It translates the [N.A.D.I.A. Hypothesis](docs/NADIA_HYPOTHESIS.md) and [Engineering Implementation Specification](docs/IMPLEMENTATION_SPEC.md) into a single Python orchestrator that profiles host hardware, recommends LLMs **and multimodal OCR/voice sidecars** tailored to actual RAM/bandwidth/storage limits, composes proven native C++/Rust inference runtimes, and exposes an OpenAI-compatible local API gateway.
 
-## Self-Hosted Household Workspace & Hardware-Tiered UI (`v1.0.0`)
+## Self-Hosted Household Workspace & Hardware-Tiered UI (`v1.2.0`)
 
 N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://127.0.0.1:8080/ui`) that automatically adapts to your hardware's RAM tier (`Auto | Lite | Full`):
 
@@ -224,28 +224,28 @@ nadia bench gemma-4-e2b --url http://127.0.0.1:8080 --duration-min 1
 nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 ```
 
-## Measured Benchmarks (`v1.0.0` — 14-Model Release Sweep + Ollama `0.40.26` Ref)
+## Measured Benchmarks (`v1.2.0` — 14-Model Release Sweep + `v1.0.0` Comparison)
 
-Fresh **`v1.0.0`** measurements with N.A.D.I.A.'s **auto-selected optimal context windows (`4K → 128K`)** using order-balanced `ABC / CBA / BAC` interleaved rounds across **Headless**, **Lite UI + Tools**, and **Full UI + Tools** ([docs/benchmarks/v100_all_models.md](docs/benchmarks/v100_all_models.md), [`v1.0.0` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v100_all_models.json)), alongside **Ollama `0.40.26` (`4K` default)** ref ([`v0.8.0` comparison JSON](docs/benchmarks/results/snapdragon_x_plus_v080_full_comparison.json)) and [docs/PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md).
+Fresh **`v1.2.0`** measurements ([docs/benchmarks/v120_all_models.md](docs/benchmarks/v120_all_models.md), [`v1.2.0` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v120_all_models.json), [`30B` re-check JSON](docs/benchmarks/results/snapdragon_x_plus_v120_30b_recheck.json)): **`14/14` models OK (`0` errors)**, **`67/70` (`95.7%`) live QA (new record — `11/14` at `5/5`)**, **`13/13` GGUFs `+112.4%` to `+347.3%` vs. raw `llama.cpp`**, and zero overhead from Phases 16–17 (`cold_loaded_after_unload == 0` on all 14).
 
-| Model | Auto Ctx / KV | Raw `llama.cpp` | Ollama `0.40.26` *(ref)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | `v0.8.0 → v1.0.0` Full UI | Live QA |
-| :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `32.24` | `54.03` | **`86.01`** | **`67.53`** | **`86.17`** | **`+166.8%`** | `81.8 → 86.2 (+5.4%)` | `4/5` |
-| **`qwen2.5-1.5b-q4`** | `32K / q8_0` | `26.66` | `42.90` | **`68.77`** | **`61.52`** | **`65.13`** | **`+157.9%`** | `62.3 → 65.1 (+4.6%)` | **`5/5`** |
-| **`deepseek-r1-1.5b-q4`** | `128K / q8_0` | `26.96` | `49.65` | **`66.41`** | **`63.00`** | **`61.19`** | **`+146.3%`** | `60.3 → 61.2 (+1.5%)` | `4/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | — | **`64.30`** | **`62.07`** | **`62.07`** | — | `62.4 → 62.1 (-0.5%)` | `4/5` |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.98` | `37.25` | **`49.44`** | **`50.10`** | **`47.06`** | **`+106.2%`** | `48.0 → 47.1 (-2.0%)` | **`5/5`** |
-| **`llama-3.2-3b-q4`** | `128K / q4_0` | `13.39` | `25.52` | **`36.62`** | **`32.58`** | **`32.73`** | **`+173.5%`** | `30.8 → 32.7 (+6.4%)` | `4/5` |
-| **`gemma-3-4b-q4`** | `64K / q4_0` | `8.50` | `20.47` | **`30.11`** | **`26.91`** | **`26.99`** | **`+254.2%`** | `25.2 → 27.0 (+7.2%)` | `4/5` |
-| **`qwen3-4b-q4`** | `32K / q4_0` | `11.29` | `20.34` | **`30.55`** | **`26.22`** | **`26.88`** | **`+170.6%`** | `25.0 → 26.9 (+7.6%)` | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.48` | `28.70` | **`44.02`** | **`41.81`** | **`42.09`** | **`+126.0%`** | `43.3 → 42.1 (-2.8%)` | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.25` | `56.73` | **`92.31`** | **`71.04`** | **`74.24`** | **`+161.9%`** | `67.4 → 74.2 (+10.1%)` | **`5/5`** |
-| **`gemma-4-e4b`** | `8K / q4_0` | `8.59` | `15.46` | **`26.14`** | **`24.07`** | **`24.12`** | **`+204.3%`** | `23.1 → 24.1 (+4.2%)` | **`5/5`** |
-| **`qwen3-8b-q4`** | `8K / q4_0` | `5.51` | `11.36` | **`18.01`** | **`16.73`** | **`16.58`** | **`+226.9%`** | `16.0 → 16.6 (+3.6%)` | `4/5` |
-| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `5.01` | `13.46` | **`21.33`** | **`19.92`** | **`19.65`** | **`+325.8%`** | `18.5 → 19.7 (+6.3%)` | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `3.04` | `16.54` | **`29.76`** | **`28.75`** | **`29.64`** | **`+879.0%`** | `29.3 → 29.6 (+1.1%)` | **`5/5`** |
+| Model | Auto Ctx / KV | Raw `llama.cpp` | Headless | Lite UI | Full UI | vs. Raw *(H)* | Live QA |
+| :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
+| **`llama-3.2-1b-q4`** | `128K / q4_0` | `30.80` | **`88.36`** | **`74.57`** | **`83.36`** | **`+186.9%`** | `4/5` |
+| **`qwen2.5-1.5b-q4`** | `32K / q8_0` | `26.34` | **`68.74`** | **`64.53`** | **`61.58`** | **`+161.0%`** | **`5/5`** |
+| **`deepseek-r1-1.5b-q4`** | `128K / q8_0` | `27.49` | **`70.93`** | **`64.59`** | **`64.90`** | **`+158.0%`** | `4/5` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.53`** | **`62.30`** | **`62.31`** | — | **`5/5`** |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.88` | **`50.73`** | **`48.82`** | **`49.50`** | **`+112.4%`** | **`5/5`** |
+| **`llama-3.2-3b-q4`** | `128K / q4_0` | `13.05` | **`36.54`** | **`32.20`** | **`32.49`** | **`+180.0%`** | **`5/5`** |
+| **`gemma-3-4b-q4`** | `64K / q4_0` | `8.50` | **`30.29`** | **`27.25`** | **`27.30`** | **`+256.4%`** | **`5/5`** |
+| **`qwen3-4b-q4`** | `32K / q4_0` | `11.29` | **`30.30`** | **`26.75`** | **`26.84`** | **`+168.4%`** | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.42` | **`46.29`** | **`42.96`** | **`43.23`** | **`+138.4%`** | `4/5` |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.30` | **`91.17`** | **`74.23`** | **`75.04`** | **`+158.3%`** | **`5/5`** |
+| **`gemma-4-e4b`** | `8K / q4_0` | `8.56` | **`25.87`** | **`23.84`** | **`23.76`** | **`+202.2%`** | **`5/5`** |
+| **`qwen3-8b-q4`** | `8K / q4_0` | `5.51` | **`18.19`** | **`16.75`** | **`16.83`** | **`+230.1%`** | **`5/5`** |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `4.74` | **`21.20`** | **`20.02`** | **`20.02`** | **`+347.3%`** | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)*\* | `4K / q4_0` | `8.19` | **`30.34`** | **`21.19`** | **`27.55`** | **`+270.4%`** | **`5/5`** |
 
-*\*`14/14` models completed with `0` errors (**`64/70` = `91.4%` live QA**, `56/56` on math/weather/note/coding, `cold_loaded_after_unload == 0` on all 14). Full UI TTFT dropped **`-32.0%` to `-54.6%`** across 11 models vs. `v0.8.0`. For `v0.8.0` results see [docs/benchmarks/v080_all_models.md](docs/benchmarks/v080_all_models.md).*
+*\*Clean single-model re-check after prior `26B` page-cache eviction in continuous sweep. For `v1.0.0` and `v0.8.0` results see [v100_all_models.md](docs/benchmarks/v100_all_models.md) and [v080_all_models.md](docs/benchmarks/v080_all_models.md).*
 
 - **Expanded Open-Weight Catalog (`46` models across `4 GB → 64 GB+`):** includes **DeepSeek-R1 Distill** (`1.5B`, `7B`, `14B`, `32B`, `70B`), **Moonshot Kimi** (`Kimi-VL A3B`, `Kimi K2`), **Qwen2.5-1M** (`7B`/`14B` native `1M` context), **Qwen3** (`4B`, `8B`, `14B`, `30B-A3B`, `32B`, `235B`), **Gemma 3/4**, **Mistral / Devstral 24B**, **Llama 3.2/3.3/4 Scout (`1M`)**, **Phi-4**, **GLM-4 9B**, **OLMoE**, and **BitNet/Bonsai**. `GET /nadia/ui/models` strictly filters to host-compatible models.
 - **Lite/Full UI Latency Optimization (`v0.7.1-opt`):** skipped unnecessary auto web searches on timeless conceptual prompts (`"Explain ..."`), offloaded `search_web_live()` to a worker thread, and added a 15s TTL cache on `calendar_next` polling — cutting Full UI TTFT by **`45–53%`** and boosting `llama-3.2-3b-q4` Lite UI from `16.12 → 27.77 tok/s` (`+72%`, **`5/5` QA**) and `qwen3.5-2b-mtp-q4` Lite UI from `31.62 → 47.58 tok/s` (`+50%`). See [v071_all_models.md](docs/benchmarks/v071_all_models.md).

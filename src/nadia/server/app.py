@@ -35,11 +35,14 @@ from nadia.server.chat_proxy import (
     read_rss_gb,
     strip_image_url_parts,
 )
+from nadia.server.pairing import parse_client_caps
 from nadia.server.routes_agents import register_agents_routes
+from nadia.server.routes_appliance import register_appliance_routes
 from nadia.server.routes_cluster import register_cluster_routes
 from nadia.server.routes_docker import register_docker_routes
 from nadia.server.routes_docs import register_docs_routes
 from nadia.server.routes_mcp import register_mcp_routes
+from nadia.server.routes_memory_learn import register_memory_learn_routes
 from nadia.server.routes_multimodal import register_multimodal_routes
 from nadia.server.routes_pool import register_pool_routes
 from nadia.server.routes_privacy import register_privacy_routes
@@ -83,6 +86,10 @@ def create_app(
     api_key: str | None = None,
     model_pool: Any = None,
     cluster_token: str | None = None,
+    serve_only: bool = False,
+    node_name: str | None = None,
+    advertised_host: str = "127.0.0.1",
+    advertised_port: int = 8080,
 ) -> FastAPI:
     """Create a FastAPI gateway wrapping a local N.A.D.I.A. backend or in-process QNN NPU."""
     host_profile = profile if profile is not None else probe_hardware()
@@ -213,18 +220,30 @@ def create_app(
     def _collect_telemetry() -> dict[str, Any]:
         return _build_telemetry_snapshot(full=False)
 
-    register_ui_routes(
+    if not serve_only:
+        register_ui_routes(
+            app,
+            host_profile=host_profile,
+            nadia_home=nadia_home,
+            telemetry_provider=_collect_telemetry,
+            model_switcher=model_switcher,
+            runtime_ctx=ctx,
+            optical_index=optical_index,
+            tool_policy=active_tool_policy,
+        )
+    register_appliance_routes(
         app,
         host_profile=host_profile,
-        nadia_home=nadia_home,
-        telemetry_provider=_collect_telemetry,
-        model_switcher=model_switcher,
         runtime_ctx=ctx,
-        optical_index=optical_index,
-        tool_policy=active_tool_policy,
+        serve_only=serve_only,
+        node_name=node_name,
+        advertised_host=advertised_host,
+        advertised_port=advertised_port,
+        gateway_token=api_key or "",
     )
     register_docs_routes(app)
     register_mcp_routes(app)
+    register_memory_learn_routes(app, nadia_home=nadia_home)
     register_agents_routes(app, nadia_home=nadia_home)
     register_docker_routes(app, host_profile=host_profile, nadia_home=nadia_home)
     register_privacy_routes(app, nadia_home=nadia_home)
@@ -247,6 +266,7 @@ def create_app(
             "status": "ok",
             "version": __version__,
             "ram_tier": host_profile.ram_tier.value,
+            "serve_only": bool(serve_only),
             "active_model": cur_plan.model.id if cur_plan else None,
             "active_backend": cur_plan.backend if cur_plan else None,
             "vision_ready": bool(cur_plan and getattr(cur_plan, "mmproj_path", None)),
@@ -382,12 +402,69 @@ def create_app(
         ui_prelude: list[dict[str, Any]] = []
         recalled_pages = []
         doc_hits = []
+        handbook_hits = []
         search_hits = []
+        a2ui_surfaces: list[dict[str, Any]] = []
         tool_result = None
         redacted_count = 0
         messages = list(payload.get("messages") or [])
         user_query = last_user_text(messages)
         context_blocks: list[str] = []
+
+        # Phase 16A: Adaptive user learning, invariant core card & <1 ms correction aliases
+        from nadia.memory_learn import (
+            LearnedMemoryStore,
+            detect_learning_candidate,
+            format_learned_memory_context,
+        )
+        from nadia.ui.a2ui import build_ask_remember_surface
+        from nadia.ui.mascots import load_ui_prefs
+
+        ui_prefs_turn = load_ui_prefs(nadia_home=nadia_home)
+        client_caps = parse_client_caps(request.headers.get("x-nadia-client-caps"))
+        learn_store: LearnedMemoryStore | None = None
+        core_card_text = ""
+        if ui_prefs_turn.learning_mode != "off" and user_query:
+            from nadia.memory_learn.store import default_learned_memory_db_path
+
+            if default_learned_memory_db_path(nadia_home).is_file():
+                learn_store = LearnedMemoryStore(nadia_home=nadia_home)
+                core_card_text = learn_store.get_core_card("admin").text
+                rewritten_q, rule_hints = learn_store.apply_correction_rules(user_query)
+                if rewritten_q != user_query:
+                    user_query = rewritten_q
+                ep_hits = learn_store.search_memories(
+                    user_query,
+                    profile_id="admin",
+                    agent_id=str(req_agent_id or ""),
+                    limit=2,
+                )
+                mem_block = format_learned_memory_context(ep_hits, rule_hints)
+                if mem_block:
+                    context_blocks.append(mem_block)
+            cand = detect_learning_candidate(user_query)
+            if cand is not None:
+                if ui_prefs_turn.learning_mode == "auto":
+                    if learn_store is None:
+                        learn_store = LearnedMemoryStore(nadia_home=nadia_home)
+                    if cand.rule_type and cand.trigger_phrase and cand.replacement:
+                        learn_store.add_correction_rule(
+                            cand.trigger_phrase,
+                            cand.replacement,
+                            rule_type=cand.rule_type,
+                        )
+                    else:
+                        learn_store.add_memory(cand.text, kind=cand.kind)
+                elif ui_prefs_turn.learning_mode == "ask":
+                    surf = build_ask_remember_surface(
+                        kind=cand.kind,
+                        text=cand.text,
+                        reason=cand.reason,
+                        trigger_phrase=cand.trigger_phrase,
+                        rule_type=cand.rule_type,
+                        replacement=cand.replacement,
+                    )
+                    a2ui_surfaces.append(surf.model_dump(mode="json"))
 
         # Phase 10: Independent Persona Agent resolution + bounded @mention handoff
         from nadia.agents.runtime import (
@@ -432,7 +509,7 @@ def create_app(
         # Vision handling: native --mmproj passthrough when loaded, else transient OCR fallback.
         attached_imgs = extract_data_url_images(messages)
         vision_ready = bool(cur_plan and getattr(cur_plan, "mmproj_path", None))
-        if attached_imgs and not vision_ready:
+        if attached_imgs and not vision_ready and client_caps.get("ocr") != "device":
             import base64 as _b64
             import tempfile as _tf
 
@@ -522,6 +599,9 @@ def create_app(
             )
             if tool_result is not None:
                 context_blocks.append(f"[TOOL RESULT - {tool_result.tool}]\n{tool_result.summary}")
+                t_data = getattr(tool_result, "data", None)
+                if isinstance(t_data, dict) and isinstance(t_data.get("a2ui"), dict):
+                    a2ui_surfaces.append(t_data["a2ui"])
 
         has_system = any(m.get("role") == "system" for m in messages)
         needs_model_tools = use_tools and not cur_qnn and (tool_result is None)
@@ -551,6 +631,8 @@ def create_app(
                 user_query=user_query,
                 tool_already_ran=(tool_result is not None),
             )
+            if core_card_text:
+                sys_prompt = f"{sys_prompt}\nUser profile: {core_card_text}"
             messages = [{"role": "system", "content": sys_prompt}, *messages]
             if turn_hint:
                 context_blocks.insert(0, turn_hint)
@@ -611,10 +693,24 @@ def create_app(
             if doc_hits:
                 context_blocks.append(format_doc_context_block(doc_hits))
 
+        # Phase 16C: Offline N.A.D.I.A. Handbook injection (zero web search needed)
+        from nadia.knowledge import (
+            NadiaHandbookIndex,
+            format_handbook_context,
+            is_nadia_self_help_query,
+        )
+
+        if user_query and is_nadia_self_help_query(user_query):
+            handbook_hits = await anyio.to_thread.run_sync(
+                lambda: NadiaHandbookIndex().search(user_query, limit=3)
+            )
+            if handbook_hits:
+                context_blocks.append(format_handbook_context(handbook_hits))
+
         if isinstance(req_ws, bool):
             do_search = req_ws
-        elif recalled_pages or doc_hits:
-            # Never pollute archived recall or local doc RAG with unrelated web results.
+        elif recalled_pages or doc_hits or handbook_hits:
+            # Never pollute archived recall, local doc RAG, or offline self-help with web hits.
             do_search = False
         elif isinstance(req_ws, str) and req_ws.strip().lower() in {"auto", "always", "off"}:
             mode = req_ws.strip().lower()
@@ -647,7 +743,11 @@ def create_app(
                 search_query = red.text
                 redacted_count += red.redacted_count
             search_hits = await anyio.to_thread.run_sync(
-                lambda: search_web_live(search_query, max_results=4)
+                lambda: search_web_live(
+                    search_query,
+                    max_results=4,
+                    use_cache=ui_prefs_turn.web_cache_enabled,
+                )
             )
             if search_hits:
                 context_blocks.append(
@@ -689,6 +789,8 @@ def create_app(
                 search_hits
                 or recalled_pages
                 or doc_hits
+                or handbook_hits
+                or a2ui_surfaces
                 or tool_result is not None
                 or redacted_count
             ):
@@ -701,6 +803,8 @@ def create_app(
                                 {"doc_id": h.doc_id, "citation": h.citation, "score": h.score}
                                 for h in doc_hits
                             ],
+                            "handbook": [h.section for h in handbook_hits],
+                            "a2ui": a2ui_surfaces,
                             "redacted_count": redacted_count,
                             "tool": tool_result.model_dump(mode="json") if tool_result else None,
                         }
@@ -823,6 +927,10 @@ def create_app(
             resp_obj.headers["X-NADIA-Agent"] = active_agent.id
             if _agent_handoff:
                 resp_obj.headers["X-NADIA-Agent-Handoff"] = "1"
+        if client_caps:
+            resp_obj.headers["X-NADIA-Client-Caps-Ack"] = ",".join(
+                f"{k}={v}" for k, v in sorted(client_caps.items())
+            )
         return resp_obj
 
     @app.get("/nadia/probe")

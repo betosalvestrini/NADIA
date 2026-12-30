@@ -281,6 +281,12 @@ class UiPreferences(BaseModel):
     barge_in_enabled: bool = True
     wake_word_phrase: str = "hey mochi"
     pii_redaction_enabled: bool = False
+    learning_mode: Literal["ask", "auto", "off"] = "ask"
+    capture_local_feedback: bool = False
+    adaptive_tool_promotion: bool = False
+    allow_idle_consolidation: bool = False
+    web_cache_enabled: bool = True
+    ui_mode: Literal["simple", "pro"] = "simple"
 
 
 class CompanionUiGateResult(BaseModel):

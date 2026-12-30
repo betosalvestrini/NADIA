@@ -33,6 +33,7 @@ from nadia.cli_docs import docs_app
 from nadia.cli_ecosystem import pack_app, register_ecosystem_commands
 from nadia.cli_forge import forge_app
 from nadia.cli_mcp import mcp_app
+from nadia.cli_memory import memory_app
 from nadia.cli_models import (
     models_app,
     sidecars_app,
@@ -73,6 +74,7 @@ app.add_typer(pool_app, name="pool")
 app.add_typer(peer_app, name="peer")
 app.add_typer(forge_app, name="forge")
 app.add_typer(mcp_app, name="mcp")
+app.add_typer(memory_app, name="memory")
 app.add_typer(agents_app, name="agents")
 app.add_typer(schedule_app, name="schedule")
 app.add_typer(docker_app, name="docker")
@@ -176,6 +178,9 @@ def _execute_serve(
     pool: str | None = None,
     rpc_peers: str | None = None,
     cluster_token: str | None = None,
+    serve_only: bool = False,
+    node_name: str | None = None,
+    mdns: bool = True,
 ) -> None:
     from nadia.deploy.pool import ModelPoolManager, parse_pool_spec
 
@@ -397,8 +402,39 @@ def _execute_serve(
                 "(stored in ~/.nadia/gateway_auth.json; override with NADIA_API_KEY)."
             )
 
+    from nadia.server.mdns import NadiaMdnsBeacon
+    from nadia.server.pairing import build_pairing_payload, render_pairing_terminal_box
+
+    beacon: NadiaMdnsBeacon | None = None
+    if serve_only:
+        pair_payload = build_pairing_payload(
+            host=host,
+            port=port,
+            token=resolved_api_key or "",
+            device_name=node_name,
+            serve_only=True,
+            model_id=plan.model.id,
+        )
+        console.print(
+            Panel(
+                render_pairing_terminal_box(pair_payload),
+                title="Serve-Only Mode — Thin-Client Pairing",
+                border_style="cyan",
+            )
+        )
+        if mdns and not is_loopback_host(host):
+            beacon = NadiaMdnsBeacon(
+                name=pair_payload.device_name,
+                port=port,
+                version=__version__,
+                serve_only=True,
+                model_id=plan.model.id,
+            )
+            beacon.start()
+
     if plan.backend == "qnn":
-        console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
+        if not serve_only:
+            console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
         fastapi_app = create_app(
             plan=plan,
             profile=profile,
@@ -413,10 +449,16 @@ def _execute_serve(
             runtime_ctx=runtime_ctx,
             api_key=resolved_api_key,
             cluster_token=cluster_token,
+            serve_only=serve_only,
+            node_name=node_name,
+            advertised_host=host,
+            advertised_port=port,
         )
         try:
             uvicorn.run(fastapi_app, host=host, port=port)
         finally:
+            if beacon is not None:
+                beacon.stop()
             _stop_current_proc()
         return
 
@@ -429,7 +471,8 @@ def _execute_serve(
     try:
         console.print(f"[cyan]Waiting for {plan.backend} backend on {upstream}...[/cyan]")
         _wait_for_backend(upstream, timeout_s=90.0)
-        console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
+        if not serve_only:
+            console.print(f"[bold green]Companion UI:[/bold green] http://{host}:{port}/ui")
         fastapi_app = create_app(
             plan=plan,
             profile=profile,
@@ -444,9 +487,15 @@ def _execute_serve(
             runtime_ctx=runtime_ctx,
             api_key=resolved_api_key,
             cluster_token=cluster_token,
+            serve_only=serve_only,
+            node_name=node_name,
+            advertised_host=host,
+            advertised_port=port,
         )
         uvicorn.run(fastapi_app, host=host, port=port)
     finally:
+        if beacon is not None:
+            beacon.stop()
         _stop_current_proc()
 
 
@@ -811,6 +860,21 @@ def serve(
         "--cluster-token",
         help="Optional Phase 6B cluster pairing token protecting /nadia/peer/*.",
     ),
+    serve_only: bool = typer.Option(
+        False,
+        "--serve-only",
+        help="Headless LLM + tools appliance mode (skips mounting UI routes & widget polling).",
+    ),
+    node_name: str | None = typer.Option(
+        None,
+        "--node-name",
+        help="Friendly device name advertised in /nadia/node/info, QR pairing & mDNS.",
+    ),
+    mdns: bool = typer.Option(
+        True,
+        "--mdns/--no-mdns",
+        help="Advertise _nadia._tcp.local. on LAN when running non-loopback --serve-only.",
+    ),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Start the OpenAI-compatible N.A.D.I.A. gateway supervising a native backend."""
@@ -843,7 +907,51 @@ def serve(
         pool=pool,
         rpc_peers=rpc_peers,
         cluster_token=cluster_token,
+        serve_only=serve_only,
+        node_name=node_name,
+        mdns=mdns,
     )
+
+
+@app.command("pair")
+def pair_cmd(
+    host: str = typer.Option("0.0.0.0", "--host", help="Bind/LAN host to embed in pairing URI."),
+    port: int = typer.Option(8080, "--port", help="Gateway port."),
+    name: str | None = typer.Option(None, "--name", help="Friendly node name."),
+    model_id: str = typer.Option("local", "--model", help="Model ID label."),
+    serve_only: bool = typer.Option(True, "--serve-only/--full"),
+    save_svg: str | None = typer.Option(None, "--save-svg", help="Optional path to save QR SVG."),
+) -> None:
+    """Print a 5-second pairing URI & token for Android/iOS or Desktop thin clients."""
+    from pathlib import Path
+
+    from nadia.server.auth import load_or_create_gateway_token
+    from nadia.server.pairing import (
+        build_pairing_payload,
+        render_pairing_svg,
+        render_pairing_terminal_box,
+    )
+
+    tok = load_or_create_gateway_token()
+    payload = build_pairing_payload(
+        host=host,
+        port=port,
+        token=tok,
+        device_name=name,
+        serve_only=serve_only,
+        model_id=model_id,
+    )
+    console.print(
+        Panel(
+            render_pairing_terminal_box(payload),
+            title="N.A.D.I.A. Thin-Client Pairing (5-Second Setup)",
+            border_style="cyan",
+        )
+    )
+    if save_svg:
+        out = Path(save_svg)
+        out.write_text(render_pairing_svg(payload), encoding="utf-8")
+        console.print(f"[green]Saved pairing SVG:[/green] {out}")
 
 
 

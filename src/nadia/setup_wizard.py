@@ -179,6 +179,10 @@ def apply_setup_choices(
     theme_id: str = "pumpkin-spice-mochi",
     persona_name: str = "Mochi",
     widget_location: str = "",
+    learning_mode: str = "ask",
+    capture_local_feedback: bool = False,
+    adaptive_tool_promotion: bool = False,
+    allow_idle_consolidation: bool = False,
     nadia_home: Path | None = None,
 ) -> dict[str, Any]:
     """Persist selected tool/skill packs, UI preferences, and setup_profile.json."""
@@ -202,6 +206,7 @@ def apply_setup_choices(
 
     prefs = load_ui_prefs(nadia_home=base)
     tier_norm = ui_tier if ui_tier in {"auto", "lite", "full"} else "auto"
+    learn_norm = learning_mode if learning_mode in {"ask", "auto", "off"} else "ask"
     updated = prefs.model_copy(
         update={
             "mascot_id": mascot_id,
@@ -210,6 +215,10 @@ def apply_setup_choices(
             "ui_tier": tier_norm,
             "widget_location": widget_location.strip(),
             "disabled_tools": sorted(set(disabled_tools)),
+            "learning_mode": learn_norm,
+            "capture_local_feedback": bool(capture_local_feedback),
+            "adaptive_tool_promotion": bool(adaptive_tool_promotion),
+            "allow_idle_consolidation": bool(allow_idle_consolidation),
         }
     )
     save_ui_prefs(updated, nadia_home=base)
@@ -225,6 +234,10 @@ def apply_setup_choices(
         "mascot_id": mascot_id,
         "theme_id": theme_id,
         "widget_location": widget_location.strip(),
+        "learning_mode": learn_norm,
+        "capture_local_feedback": bool(capture_local_feedback),
+        "adaptive_tool_promotion": bool(adaptive_tool_promotion),
+        "allow_idle_consolidation": bool(allow_idle_consolidation),
     }
     setup_file = base / "setup_profile.json"
     setup_file.write_text(json.dumps(profile_data, indent=2), encoding="utf-8")
@@ -392,6 +405,35 @@ def run_interactive_setup(
             "Optional weather/location city (Enter to skip)", default=""
         ).strip()
 
+    # Phase 16 transparency & adaptive learning opt-ins (zero hidden telemetry!)
+    if yes:
+        learning_mode = "ask"
+        capture_local_feedback = False
+        adaptive_tool_promotion = False
+        allow_idle_consolidation = False
+    else:
+        console.print(
+            "\n[bold]Privacy & Personalization (100% Local — Zero Cloud Telemetry)[/bold]"
+        )
+        learning_mode = typer.prompt(
+            "Adaptive learning mode (ask=Ask First [default] | auto | off)",
+            default="ask",
+        ).strip().lower()
+        if learning_mode not in {"ask", "auto", "off"}:
+            learning_mode = "ask"
+        capture_local_feedback = typer.confirm(
+            "Optional: Save local thumbs-up/down feedback on disk for future tuning?",
+            default=False,
+        )
+        adaptive_tool_promotion = typer.confirm(
+            "Optional: Promote your most-used COLD tools automatically from local history?",
+            default=False,
+        )
+        allow_idle_consolidation = typer.confirm(
+            "Optional: Prune expired memories while idle on AC power & cool thermals?",
+            default=False,
+        )
+
     # Runtime & model setup
     chosen_gpu = gpu_backend.strip().lower()
     if chosen_gpu == "auto":
@@ -462,6 +504,10 @@ def run_interactive_setup(
         theme_id=selected_theme,
         persona_name=selected_mascot.persona_name,
         widget_location=city,
+        learning_mode=learning_mode,
+        capture_local_feedback=capture_local_feedback,
+        adaptive_tool_promotion=adaptive_tool_promotion,
+        allow_idle_consolidation=allow_idle_consolidation,
         nadia_home=nadia_home,
     )
 

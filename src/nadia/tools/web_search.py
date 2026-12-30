@@ -342,11 +342,29 @@ def search_web_live(
     query: str,
     max_results: int = 4,
     timeout: float = 10.0,
+    use_cache: bool = True,
+    force_refresh: bool = False,
 ) -> list[SearchResult]:
-    """Run live internet search with DDG HTML -> DDG Lite -> GitHub -> DDG Instant -> Wiki."""
+    """Run live internet search with Hot/Cold cache, offline fallback & multi-engine cascade."""
     cleaned = query.strip()
     if not cleaned:
         return []
+
+    cache = None
+    if use_cache:
+        from nadia.tools.web_knowledge_cache import get_web_knowledge_cache
+
+        cache = get_web_knowledge_cache()
+        if not force_refresh:
+            hit = cache.lookup(cleaned, allow_stale_offline=False)
+            if hit is not None and hit.results:
+                out_cached: list[SearchResult] = []
+                for item in hit.results[:max_results]:
+                    sr = SearchResult.model_validate(item)
+                    out_cached.append(
+                        sr.model_copy(update={"source": f"cached_{hit.tier}:{sr.source}"})
+                    )
+                return out_cached
 
     results: list[SearchResult] = []
     with httpx.Client(timeout=timeout, follow_redirects=True) as client:
@@ -377,7 +395,22 @@ def search_web_live(
             if "en.wikipedia.org/wiki/" in item.url:
                 results[idx] = _enrich_wikipedia_hit(client, item, query=cleaned)
                 enriched_count += 1
-    return results[:max_results]
+
+    final = results[:max_results]
+    if cache is not None:
+        if final:
+            cache.store(cleaned, [r.model_dump() for r in final])
+        else:
+            # Offline or transient failure: fall back gracefully to stale Cold FTS5 hit.
+            stale = cache.lookup(cleaned, allow_stale_offline=True)
+            if stale is not None and stale.results:
+                return [
+                    SearchResult.model_validate(item).model_copy(
+                        update={"source": f"cached_offline:{item.get('source', 'web')}"}
+                    )
+                    for item in stale.results[:max_results]
+                ]
+    return final
 
 
 def format_search_context(query: str, results: list[SearchResult], voice_mode: bool = False) -> str:

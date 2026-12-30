@@ -2,10 +2,12 @@
 
 Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a committed, machine-readable JSON file so anyone can inspect, audit, or re-plot the exact raw runs — including historical failures and re-checks.
 
-## Active `v1.0.0` & Standing Reference Results
+## Active `v1.2.0` & Standing Reference Results
 
 | File | Script | Contents |
 | :--- | :--- | :--- |
+| [snapdragon_x_plus_v120_all_models.json](snapdragon_x_plus_v120_all_models.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **`v1.2.0` 14-Model Release Sweep** (`ABC/CBA/BAC` interleaved + raw `llama.cpp`; `14/14` ok, **`67/70` = `95.7%` QA**, zero Phase 16–17 overhead) |
+| [snapdragon_x_plus_v120_30b_recheck.json](snapdragon_x_plus_v120_30b_recheck.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **Clean `qwen3-30b-a3b-q2` Re-Check** (`30.34 / 21.19 / 27.55 tok/s`, `+270.4%` vs. raw `8.19`, `5/5` QA) |
 | [snapdragon_x_plus_v100_all_models.json](snapdragon_x_plus_v100_all_models.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **`v1.0.0` 14-Model Release Sweep** (`ABC/CBA/BAC` interleaved + raw `llama.cpp`; `14/14` ok, `11/14` Full UI faster than `v0.8.0`, Full UI TTFT `-32.0%` to `-54.6%`, `64/70` QA) |
 | [snapdragon_x_plus_v080_all_models.json](snapdragon_x_plus_v080_all_models.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **`v0.8.0` 14-Model Release Sweep** (`ABC/CBA/BAC` interleaved + raw `llama.cpp`; `14/14` ok, `qwen2.5-1.5b-qnn` fixed at `62.41 tok/s` Full UI, `qwen2.5-1.5b-q4` & `deepseek-r1-1.5b-q4` `5/5` QA) |
 | [snapdragon_x_plus_v080_fix_recheck.json](snapdragon_x_plus_v080_fix_recheck.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **Targeted `v0.8.0-fix` Re-Check** (`llama-3.2-1b-q4` **`91.18 / 80.09 / 81.79 tok/s`** after passive-keyword fix; `qwen3-30b-a3b-q2` **`31.71 / 28.49 / 29.32 tok/s`**, `5/5` QA) |

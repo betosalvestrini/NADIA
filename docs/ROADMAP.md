@@ -210,6 +210,15 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Live verified `POST /v1/completions` (`v1.0.0`) and `.nadia-pack` validation/round-trip unit tests (`tests/test_phases_9_to_15.py`).
 
+## Phases 16–20: Adaptive Personalization, Serve-Only Offload, Modern UX, Native Apps & One-Click Installers (`APPROVED — See [PHASES_16_TO_20_PLAN.md](PHASES_16_TO_20_PLAN.md)`)
+
+- **Phase 16 (`v1.2.0` — `IMPLEMENTED & E2E_VERIFIED`):** Two-tier adaptive user memory (`UserCoreCard` + `SQLite FTS5` episodic/procedure store + deterministic `< 1 ms` correction aliases, **`ask` default** / `auto` / `off`), strictly opt-in local feedback / adaptive tool promotion / idle consolidation (**zero hidden telemetry**), **declarative `a2ui/v1` interactive surface engine** (zero raw HTML/script execution, rendered in chat & floating window via `POST /nadia/ui/a2ui/action`), Hot/Cold online knowledge cache (`web_knowledge.sqlite3` with TTLs & offline fallback), and built-in offline N.A.D.I.A. Handbook (`ask_nadia_handbook`). Live verified `13/13` E2E on `gemma-4-e2b`.
+- **Phase 17 (`v1.2.0` — `IMPLEMENTED & E2E_VERIFIED`):** True `--serve-only` appliance mode (skips `/ui` routes & widget polling), `X-NADIA-Client-Caps` sidecar offload, 5-second QR pairing (`/nadia/pair/qr`, `nadia pair`), `/nadia/node/info`, and optional `_nadia._tcp.local.` mDNS LAN beacon. Live verified `9/9` E2E on `gemma-4-e2b`.
+- **Phase 18 (`v1.3.0` — `PLANNED`):** Modern Cozy UI overhaul (`Simple`/`Pro` toggle, inline `nadia_actions` chat cards, unified Floating Mochi Helper, Memory Inspector & Offline Cache card).
+- **Phase 19 (`v1.4.0` — `PLANNED`):** Lightweight **Tauri v2** Desktop App (`~35–60 MB`, tray + global `Ctrl+Space` floating Mochi) and **Capacitor** Android-first Mobile Companion (iOS-ready, shared UI, QR pairing, device STT/TTS offload).
+- **Phase 20 (`v1.5.0` — `PLANNED`):** One-click non-technical Windows (`NadiaSetup.exe`) & Linux (`.AppImage`, `.deb`, `install-appliance.sh`) old-hardware rescue installers with zero-CLI visual first-run onboarding.
+- **Phase 21 (`v1.6.0` — `PLANNED`):** Comprehensive step-by-step **Manual & Real-World QA Guide** (`docs/QA_GUIDE.md`) covering all deployment modes (All-in-One, Lite, Full, `--serve-only`, Desktop, Android/iOS, Pool, LAN Peers) and every feature with reproducible pass/fail verification checklists.
+
 ## Future Platform Milestone: macOS Support (`LAYER SUPPORT IMPLEMENTED & UNIT_TESTED` — Hardware Verification Pending)
 
 - [x] Add Apple Silicon (`arm64`) and Intel macOS hardware probing parsers (`parse_macos_sysctl`, `parse_macos_system_profiler_gpu`, `APPLE_METAL`/`APPLE_ANE`, unified-memory tuning skip) in `nadia-profiler`.
