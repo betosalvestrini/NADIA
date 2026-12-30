@@ -924,6 +924,17 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             keywords=["nadia handbook", "how does nadia", "about nadia", "serve-only"],
             idle_ttl_s=90.0,
         ),
+        LazyToolSpec(
+            name="cross_check_claim",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.frontier.citations",
+            attr_name="cross_check_claim_tool",
+            signature="cross_check_claim(claim: str, max_sources: int = 5)",
+            description="Cross-check a claim across multiple independent web sources.",
+            keywords=["fact check", "cross check", "is it true", "misleading", "verify news"],
+            idle_ttl_s=90.0,
+        ),
     ]
 
 
@@ -939,6 +950,7 @@ _TOOL_CATEGORIES: dict[str, str] = {
     "convert_currency": "Core & Web",
     "days_until": "Core & Web",
     "convert_timezone": "Core & Web",
+    "cross_check_claim": "Core & Web",
     "list_calendar_events": "Calendar & Schedule",
     "create_calendar_event": "Calendar & Schedule",
     "update_calendar_event": "Calendar & Schedule",

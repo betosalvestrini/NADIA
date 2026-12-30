@@ -56,7 +56,7 @@ Approved roadmap expanding N.A.D.I.A. into a **self-learning, serve-only-capable
   - **Every deployment mode:** All-in-One Desktop, Lite 4 GB UI, Full 8–16 GB UI, `--serve-only` Headless Appliance, Tauri v2 Desktop App (tray + `Ctrl+Space` floating Mochi), Android/iOS Companion App, Multi-Model Pool (`>= 32 GB`), and Cascadia LAN Peer-Pooling.
   - **Every feature:** Chat, Hot/Cold Tools, FTS5 RAG, Vision (`--mmproj` & OCR fallback), Voice (4/8/16 GB tiers, wake word, barge-in), Persona Agents & `@handoff`, Schedules, MCP Client/Server, Docker Ops & Safe Exposure Guide, Calendar/HA/Recipes/Budget/Connectors, Adaptive Memory (`Ask First`/`Auto`/`Off`, Core Card, aliases & transparency toggles), `a2ui/v1` interactive cards, Hot/Cold Web Cache (online + disconnected offline test), Offline Handbook, QR Pairing & `X-NADIA-Client-Caps`, Privacy/Profiles/PII Redactor/Encrypted Backup, Hibernate/Governor/Doctor, FIM/Packs/Eval, and One-Click Installers.
 
-### Phase 22 — Research & Engineering: Frontier-Grade Small Models & Overcoming Context Drift (`v1.7.0`)
+### Phase 22 — Research & Engineering: Frontier-Grade Small Models & Overcoming Context Drift (`v1.6.0` — *Implemented & Live-Verified*)
 - **Goal:** Push `1B–4B` local models closer to frontier accuracy, tool reliability, and multi-turn coherence **without adding permanent RAM overhead**.
 - **Overcoming Small Context Windows & Context Drift:**
   - **Hierarchical Rolling Memory:** `Working Buffer` (recent turns) + `Pinned Anchor Facts` (active goal, constraints, file paths) + `Episode Summaries` + `nadia-vision` Optical PNG Archive so `4K–8K` contexts never lose earlier requirements.
@@ -68,7 +68,7 @@ Approved roadmap expanding N.A.D.I.A. into a **self-learning, serve-only-capable
   - **Deterministic Multi-Source Citation & Cross-Check Engine:** scores agreement, contradictions, and missing primary sources across independent hits (also powering Phase 23.3's Journalist & Fact-Check agent).
   - **Task-Matched 1–2 Shot Micro-Exemplars + Opt-In `imatrix` Calibration (`Model Forge`, Phase 6C) + Golden Dataset v3 (`30–50` multi-turn drift & reasoning tests).**
 
-### Phase 23 — On-Demand Pre-Built Persona Agents & Matching `28×28` Pixel-Art Mascots (`v1.8.0`)
+### Phase 23 — On-Demand Pre-Built Persona Agents & Matching `28×28` Pixel-Art Mascots (`v1.7.0`)
 - **Strict Zero-Bloat Guarantee:** Every pre-built agent is **OFF / unloaded by default (`0 MB` idle RAM)** and enabled **only** when the user asks in chat or toggles it on in the **Agents** tab. Each ships as a `~1–2 KB` declarative manifest paired with its own bespoke `28×28` 6-state pixel-art mascot matching N.A.D.I.A.'s exact sprite style.
 - **Phase 23.1 — N.A.D.I.A. Core & Platform Specialists (Shiba Family):**
   - **N.A.D.I.A. Developer Expert** *(connectors, custom tools, widgets, `.nadia-pack`)* → Cyber/Cobalt Shiba Inu (`shiba-dev`)

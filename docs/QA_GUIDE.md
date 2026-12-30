@@ -1,4 +1,4 @@
-# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.5.0`)
+# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.6.0`)
 
 Step-by-step manual and real-world verification scripts with pass/fail checklists for every deployment mode and feature in **N.A.D.I.A.** Always run manual QA against an **isolated temporary `NADIA_STATE_DIR`** so personal calendars, memories, and chats stay untouched.
 
@@ -211,6 +211,10 @@ nadia peer status
   - Windows PowerShell: `powershell -ExecutionPolicy Bypass -File installers\windows\install-windows.ps1 -DryRun -RescueServeOnly`
   - Linux bash: `bash installers/linux/install-appliance.sh --dry-run --apply-sysctl`
   - CLI: `nadia installer status`, `nadia installer validate`, `nadia installer rescue-plan`.
+- [ ] **Phase 22 Frontier Small Models & Context-Drift Guard:**
+  - CLI: `nadia frontier status` and `nadia frontier golden-v3 --json` (`36/36` pass).
+  - Gateway: `GET /nadia/frontier/status` and `POST /nadia/frontier/cross-check` return deterministic verdicts.
+  - Live overflow proof: run `benchmarks/run_context_overflow_test.py` and confirm raw `llama-server` HTTP `400` vs. N.A.D.I.A. HTTP `200` with `X-NADIA-Context-Guard` header and Turn-1 / `ORION-9942` recall.
 
 ---
 
@@ -220,7 +224,7 @@ Record real-world test results per machine before release sign-off:
 
 | Platform / RAM Tier | Model Tested | Deployment Mode | `tok/s` / TTFT | Peak RSS | QA Pass / Fail | Tester / Date |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| Windows ARM64 · `16 GB` | `gemma-4-e2b` | Full UI + `--serve-only` | `44.31 tok/s` (`v1.5.0`) | — | ☐ Pass / ☐ Fail | — |
+| Windows ARM64 · `16 GB` | `gemma-4-e2b` | Full UI + `--serve-only` | `44.20 tok/s` (`v1.6.0`) | — | ☐ Pass / ☐ Fail | — |
 | Windows x64 · `8 GB` | `qwen3.5-2b-mtp-q4` | Companion | — | — | ☐ Pass / ☐ Fail | — |
 | Linux x64 · `4 GB` | `llama-3.2-1b-q4` | Lite UI / `--serve-only` | — | — | ☐ Pass / ☐ Fail | — |
 | Android Phone | paired via QR | Capacitor / PWA | — | — | ☐ Pass / ☐ Fail | — |
@@ -230,7 +234,7 @@ Record real-world test results per machine before release sign-off:
 
 ### Issue / Bug Report Template
 ```markdown
-- **N.A.D.I.A. Version / Commit:** v1.5.0 / <sha>
+- **N.A.D.I.A. Version / Commit:** v1.6.0 / <sha>
 - **OS / RAM / GPU / NPU:** (paste `nadia probe` summary)
 - **Deployment Mode:** (All-in-One Simple/Pro | Lite | Serve-Only | Desktop | Mobile | Pool | Peer)
 - **Model & Context:** (e.g. gemma-4-e2b @ 64K q4_0)

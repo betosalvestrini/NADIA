@@ -1,6 +1,6 @@
 {
   "name": "nadia-desktop",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Lightweight Tauri v2 desktop wrapper for N.A.D.I.A. (~35-60 MB RAM, tray + Ctrl+Space Quick Mochi).",
   "scripts": {

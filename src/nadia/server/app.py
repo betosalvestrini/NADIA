@@ -173,7 +173,11 @@ def create_app(
             "X-NADIA-Agent",
             "X-NADIA-Profile",
         ],
-        expose_headers=["X-NADIA-Client-Caps-Ack", "X-NADIA-Agent-Handoff"],
+        expose_headers=[
+            "X-NADIA-Client-Caps-Ack",
+            "X-NADIA-Agent-Handoff",
+            "X-NADIA-Context-Guard",
+        ],
     )
 
     register_multimodal_routes(
@@ -410,6 +414,11 @@ def create_app(
             )
 
         req_ws = payload.pop("web_search", None)
+        grammar_mode = payload.pop("grammar_mode", None)
+        verify_pass = bool(
+            payload.pop("verify_pass", False)
+            or request.headers.get("x-nadia-verify") == "1"
+        )
         use_tools = bool(payload.pop("assistant_tools", assistant_tools_enabled))
         use_default_prompt = bool(payload.pop("use_default_prompt", default_system_prompt))
         voice_mode = bool(payload.pop("voice_mode", False))
@@ -804,6 +813,15 @@ def create_app(
                 }
             else:
                 messages = [{"role": "system", "content": joined_ctx}, *messages]
+
+        from nadia.frontier.context_guard import apply_hierarchical_context_guard
+
+        ctx_cap = cur_plan.ctx_tokens if cur_plan is not None else 4096
+        messages, _guard_rep = apply_hierarchical_context_guard(
+            messages,
+            max_ctx_tokens=ctx_cap,
+            working_turns=6,
+        )
         payload["messages"] = messages
 
         if ui_events:
@@ -920,6 +938,19 @@ def create_app(
             ctk.setdefault("enable_thinking", False)
             payload["chat_template_kwargs"] = ctk
 
+        if (
+            isinstance(grammar_mode, str)
+            and grammar_mode.strip().lower() in {"tool_call", "json", "a2ui"}
+            and cur_plan is not None
+            and cur_plan.backend in {"ik_llama", "llama"}
+            and "grammar" not in payload
+        ):
+            from nadia.frontier.grammars import build_grammar_payload
+
+            payload["grammar"] = build_grammar_payload(grammar_mode.strip().lower())[
+                "grammar"
+            ]  # type: ignore[arg-type]
+
         assert cur_upstream is not None
         target = f"{str(cur_upstream).rstrip('/')}/v1/chat/completions"
         shared_client = getattr(app.state, "http_client", None)
@@ -958,6 +989,55 @@ def create_app(
                 tool_result=tool_result,
                 http_client=shared_client,
             )
+            if verify_pass and isinstance(resp_obj, JSONResponse) and resp_obj.status_code == 200:
+                import json as _json
+
+                from nadia.frontier.reflection import run_reflection_pass
+
+                raw_data = _json.loads(bytes(resp_obj.body).decode("utf-8"))
+                choices = raw_data.get("choices") or []
+                draft_txt = (
+                    str((choices[0].get("message") or {}).get("content") or "") if choices else ""
+                )
+                if draft_txt:
+                    async def _verify_call(v_msgs: list[dict[str, str]]) -> str:
+                        v_pay = {
+                            "model": payload.get("model", "local"),
+                            "messages": v_msgs,
+                            "stream": False,
+                            "temperature": 0.0,
+                        }
+                        v_resp = await proxy_chat_sync(
+                            target=target,
+                            payload=v_pay,
+                            use_tools=False,
+                            active_tool_policy=active_tool_policy_turn,
+                            metrics=metrics,
+                            search_hits=[],
+                            recalled_pages=[],
+                            tool_result=None,
+                            http_client=shared_client,
+                        )
+                        v_json = _json.loads(bytes(v_resp.body).decode("utf-8"))
+                        v_choices = v_json.get("choices") or []
+                        return (
+                            str((v_choices[0].get("message") or {}).get("content") or "")
+                            if v_choices
+                            else ""
+                        )
+
+                    ref = await run_reflection_pass(draft_txt, user_query, _verify_call)
+                    raw_data["choices"][0]["message"]["content"] = ref.final_answer
+                    raw_data["nadia_verified"] = True
+                    raw_data["nadia_verify_improved"] = ref.improved
+                    resp_obj = JSONResponse(raw_data, status_code=200)
+        if _guard_rep.triggered:
+            resp_obj.headers["X-NADIA-Context-Guard"] = (
+                f"triggered;evicted={_guard_rep.evicted_turns};"
+                f"anchors={len(_guard_rep.anchors_extracted)};"
+                f"before={_guard_rep.estimated_tokens_before};"
+                f"after={_guard_rep.estimated_tokens_after}"
+            )
         if selected_slot is not None:
             resp_obj.headers["X-NADIA-Slot-Model"] = selected_slot.model_id
             resp_obj.headers["X-NADIA-Slot-Role"] = selected_slot.role
@@ -970,6 +1050,48 @@ def create_app(
                 f"{k}={v}" for k, v in sorted(client_caps.items())
             )
         return resp_obj
+
+    @app.get("/nadia/frontier/status")
+    async def nadia_frontier_status() -> dict[str, Any]:
+        """Return Phase 22 frontier small-model capabilities & Golden v3 summary."""
+        from nadia.eval import GOLDEN_V3_CASES
+
+        return {
+            "ok": True,
+            "context_guard": True,
+            "prefilter": ["bm25_extract_sentences", "project_json_for_query"],
+            "grammar_modes": ["tool_call", "json", "a2ui"],
+            "reflection_loop": "opt-in (verify_pass / X-NADIA-Verify: 1)",
+            "citation_cross_checker": True,
+            "golden_v3_cases": len(GOLDEN_V3_CASES),
+            "imatrix_ready": True,
+        }
+
+    @app.post("/nadia/frontier/cross-check")
+    async def nadia_frontier_cross_check(request: Request) -> dict[str, Any]:
+        """Cross-check a claim across provided or live/cached independent sources."""
+        from nadia.frontier import cross_check_sources
+
+        body: dict[str, Any] = await request.json()
+        claim = str(body.get("claim") or "").strip()
+        if not claim:
+            raise HTTPException(status_code=400, detail="Provide a non-empty 'claim'.")
+        raw_sources = body.get("sources")
+        if isinstance(raw_sources, list) and raw_sources:
+            src_list = raw_sources
+        else:
+            hits = await anyio.to_thread.run_sync(
+                lambda: search_web_live(claim, max_results=5)
+            )
+            src_list = [
+                {
+                    "title": getattr(h, "title", ""),
+                    "url": getattr(h, "url", ""),
+                    "snippet": getattr(h, "snippet", ""),
+                }
+                for h in hits
+            ]
+        return cross_check_sources(claim, src_list).model_dump(mode="json")
 
     @app.get("/nadia/probe")
     async def nadia_probe() -> dict[str, Any]:

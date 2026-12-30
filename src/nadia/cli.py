@@ -33,6 +33,7 @@ from nadia.cli_docker import docker_app
 from nadia.cli_docs import docs_app
 from nadia.cli_ecosystem import pack_app, register_ecosystem_commands
 from nadia.cli_forge import forge_app
+from nadia.cli_frontier import frontier_app
 from nadia.cli_mcp import mcp_app
 from nadia.cli_memory import memory_app
 from nadia.cli_models import (
@@ -74,6 +75,7 @@ app.add_typer(connectors_app, name="connectors")
 app.add_typer(pool_app, name="pool")
 app.add_typer(peer_app, name="peer")
 app.add_typer(forge_app, name="forge")
+app.add_typer(frontier_app, name="frontier")
 app.add_typer(mcp_app, name="mcp")
 app.add_typer(memory_app, name="memory")
 app.add_typer(agents_app, name="agents")

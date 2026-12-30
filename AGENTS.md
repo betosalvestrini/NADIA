@@ -95,6 +95,9 @@ nadia apps validate
 nadia installer status
 nadia installer validate
 nadia installer rescue-plan
+nadia frontier status
+nadia frontier golden-v3
+nadia frontier cross-check "<claim>"
 ```
 
 ## Critical Engineering Invariants & Pitfalls
@@ -144,7 +147,7 @@ nadia installer rescue-plan
   - `nadia-persona-agents` — Create/manage lightweight persona agents (`~1–2 KB` JSON manifests) from chat or the `Agents` UI tab
   - `nadia-docker-services` — Explain, draft (loopback/mem-capped), monitor & safely expose self-hosted Docker Compose services
 
-## Household Workspace UI Endpoints (`v1.5.0`)
+## Household Workspace UI Endpoints (`v1.6.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal with live mascot stage & color swatches)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
 - `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + categorized Home Assistant (`summarize_ha_entities`) & generic read-only `connector_widgets`
@@ -173,3 +176,4 @@ nadia installer rescue-plan
 - `GET /nadia/node/info`, `GET /nadia/pair/qr` (`?format=json|svg`), `POST /nadia/pair/verify` — Phase 17 `--serve-only` appliance mode, `X-NADIA-Client-Caps` offload & 5-second QR pairing
 - `GET /nadia/client/bootstrap` — Phase 19 thin-client single-round-trip bootstrap for Tauri v2 Desktop & Capacitor Mobile (plus fixed preset grid widgets `1×1`/`2×1`/`2×2` and responsive small-screen dock hiding)
 - `GET /nadia/ui/onboarding/plan` & `POST /nadia/ui/onboarding/complete` — Phase 20 zero-CLI visual first-run setup wizard (`?welcome=1`) & old-hardware rescue planner; direct Docker `POST /nadia/ui/docker/action` supports `auto_draft=True` for `Run App` / `Deploy (Up)`
+- `GET /nadia/frontier/status`, `POST /nadia/frontier/cross-check`, & `X-NADIA-Context-Guard` — Phase 22 frontier small-model toolkit: unconditional hard-ceiling hierarchical context guard (progressive working-turn shrinking, `220`-char word-boundary anchors, BM25 single-turn doc compression), GBNF grammars (`grammar_mode=tool_call|json|a2ui`), opt-in 2-pass reflection (`verify_pass` / `X-NADIA-Verify: 1`), multi-source citation cross-checker (`cross_check_claim` COLD tool), and Golden v3 (`36/36`)

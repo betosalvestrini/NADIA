@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "target": "desktop",
   "files": [
     "a2ui_renderer.js",

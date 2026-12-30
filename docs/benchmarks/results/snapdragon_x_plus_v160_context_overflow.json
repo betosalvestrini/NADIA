@@ -1,0 +1,78 @@
+{
+  "timestamp_utc": "2026-12-30T17:28:22.912105+00:00",
+  "git_commit": "41614fb",
+  "model_id": "gemma-4-e2b",
+  "ctx_limit": 4096,
+  "gateway_url": "http://127.0.0.1:18088",
+  "raw_backend_url": "http://127.0.0.1:18089",
+  "health": {
+    "status": "ok",
+    "version": "1.6.0",
+    "ram_tier": "16gb",
+    "serve_only": false,
+    "active_model": "gemma-4-e2b",
+    "active_backend": "ik_llama",
+    "vision_ready": false,
+    "upstream_configured": true,
+    "web_search_enabled": true,
+    "web_search_mode": "auto",
+    "assistant_tools_enabled": true,
+    "default_system_prompt": true,
+    "optical_recall_enabled": false,
+    "backend_pid": 15340
+  },
+  "test_a_multiturn_overflow": {
+    "turns": 19,
+    "estimated_tokens": 10935,
+    "raw_backend": {
+      "status_code": 400,
+      "elapsed_ms": 29.9,
+      "context_guard_header": null,
+      "content": "",
+      "error": "{'code': 400, 'message': 'request (6340 tokens) exceeds the available context size (4096 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 6340, 'n_ctx': 4096}"
+    },
+    "nadia_gateway": {
+      "status_code": 200,
+      "elapsed_ms": 6059.3,
+      "context_guard_header": "triggered;evicted=13;anchors=1;before=11118;after=3547",
+      "content": "(1) You are allergic to peanuts.\n(2) Our internal service runs on port 54321.\n(3) You must never modify src/secret.py.",
+      "error": ""
+    },
+    "recall": {
+      "peanuts": true,
+      "port_54321": true,
+      "src_secret_py": true
+    },
+    "recall_score": "3/3"
+  },
+  "test_b_single_turn_doc_overflow": {
+    "chars": 40813,
+    "estimated_tokens": 10747,
+    "raw_backend": {
+      "status_code": 400,
+      "elapsed_ms": 15.0,
+      "context_guard_header": null,
+      "content": "",
+      "error": "{'code': 400, 'message': 'request (6369 tokens) exceeds the available context size (4096 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 6369, 'n_ctx': 4096}"
+    },
+    "nadia_gateway": {
+      "status_code": 200,
+      "elapsed_ms": 922.1,
+      "context_guard_header": "triggered;evicted=0;anchors=1;before=10930;after=281",
+      "content": "The emergency recovery code mentioned in the document is ORION-9942.",
+      "error": ""
+    },
+    "recalled_orion_9942": true
+  },
+  "test_c_grammar_json": {
+    "status_code": 200,
+    "elapsed_ms": 695.3,
+    "content": "{\n  \"city\": \"Madrid\",\n  \"country\": \"Spain\",\n  \"capital\": false\n}",
+    "valid_json_object": true,
+    "parsed": {
+      "city": "Madrid",
+      "country": "Spain",
+      "capital": false
+    }
+  }
+}

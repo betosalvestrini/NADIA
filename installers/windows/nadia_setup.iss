@@ -2,7 +2,7 @@
 ; Build on Windows with: ISCC.exe installers\windows\nadia_setup.iss
 
 #define MyAppName "N.A.D.I.A."
-#define MyAppVersion "1.5.0"
+#define MyAppVersion "1.6.0"
 #define MyAppPublisher "N.A.D.I.A. Contributors"
 #define MyAppURL "https://github.com/betosalvestrini/NADIA"
 
