@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, model_validator
 logger = logging.getLogger(__name__)
 
 _PACKS_DIR = Path(__file__).resolve().parent / "packs"
+_SPECIALIST_PACKS_DIR = _PACKS_DIR / "specialists"
 _ALLOWED_ASSET_EXTS: set[str] = {".png", ".webp", ".gif"}
 _SAFE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,48}$")
 
@@ -378,6 +379,7 @@ def discover_mascot_packs(
     mascots_dir: Path | None = None,
     *,
     nadia_home: Path | None = None,
+    include_specialists: bool = False,
 ) -> list[MascotPack]:
     """Load built-in packs plus user packs from ~/.nadia/mascots/*/mascot.{json,yaml,yml}."""
     packs: dict[str, MascotPack] = {}
@@ -388,6 +390,13 @@ def discover_mascot_packs(
                 packs[p.id] = p
             except Exception as exc:
                 logger.warning("Failed to load built-in mascot pack %s: %s", fp, exc)
+    if include_specialists and _SPECIALIST_PACKS_DIR.is_dir():
+        for fp in sorted(_SPECIALIST_PACKS_DIR.glob("*.json")):
+            try:
+                p = _parse_pack_file(fp, builtin=True)
+                packs[p.id] = p
+            except Exception as exc:
+                logger.warning("Failed to load specialist mascot pack %s: %s", fp, exc)
 
     user_dir = (
         Path(mascots_dir)
@@ -425,6 +434,19 @@ def discover_mascot_packs(
     return sorted(packs.values(), key=_sort_key)
 
 
+def discover_specialist_mascot_packs() -> list[MascotPack]:
+    """Load the 17 Phase 23 on-demand specialist mascot packs (never loaded at idle startup)."""
+    out: list[MascotPack] = []
+    if not _SPECIALIST_PACKS_DIR.is_dir():
+        return out
+    for fp in sorted(_SPECIALIST_PACKS_DIR.glob("*.json")):
+        try:
+            out.append(_parse_pack_file(fp, builtin=True))
+        except Exception as exc:
+            logger.warning("Failed to load specialist mascot pack %s: %s", fp, exc)
+    return out
+
+
 def load_mascot_pack(
     pack_id: str,
     mascots_dir: Path | None = None,
@@ -435,6 +457,13 @@ def load_mascot_pack(
     for p in discover_mascot_packs(mascots_dir=mascots_dir, nadia_home=nadia_home):
         if p.id == target:
             return p
+    if _SAFE_ID_RE.match(target):
+        spec_path = _SPECIALIST_PACKS_DIR / f"{target}.json"
+        if spec_path.is_file():
+            try:
+                return _parse_pack_file(spec_path, builtin=True)
+            except Exception as exc:
+                logger.warning("Failed to lazily load specialist pack %s: %s", spec_path, exc)
     return None
 
 

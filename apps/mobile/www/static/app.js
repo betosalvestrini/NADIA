@@ -530,9 +530,13 @@
       $("convTitle").textContent = "Persona Agents";
       if (window.NadiaAgentsDocker) {
         window.NadiaAgentsDocker.loadAgentsView({
-          onSelectAgent: (a) => {
+          onSelectAgent: async (a) => {
             state.activeAgentId = a.id;
-            if ($("activeAgentBadge")) $("activeAgentBadge").textContent = a.name;
+            if ($("activeAgentBadge")) {
+              $("activeAgentBadge").textContent = `${a.name} ×`;
+              $("activeAgentBadge").title = "Click to reset to default companion";
+            }
+            if (a.mascot_id) await loadPackAndApply(a.mascot_id);
             if (a.persona_name || a.name) setPersonaName(a.name);
             switchView("chat");
             addMessage("system-note", `Switched to persona agent: ${a.name} (${a.id}).`);
@@ -3211,6 +3215,20 @@
     $("btnSimpleAskBuildAgent").addEventListener("click", () => {
       switchView("chat");
       sendMessage("Help me design a custom friendly assistant for my daily tasks in plain English.");
+    });
+  }
+  if ($("activeAgentBadge")) {
+    $("activeAgentBadge").style.cursor = "pointer";
+    $("activeAgentBadge").addEventListener("click", async () => {
+      if (!state.activeAgentId) return;
+      state.activeAgentId = null;
+      $("activeAgentBadge").textContent = "Default";
+      $("activeAgentBadge").title = "";
+      const defMascot = (state.prefs && state.prefs.mascot_id) || "shiba-default";
+      const defName = (state.prefs && state.prefs.persona_name) || "Mochi";
+      await loadPackAndApply(defMascot);
+      setPersonaName(defName);
+      addMessage("system-note", `Returned to default companion: ${defName}.`);
     });
   }
   if ($("btnCreateAgent")) {

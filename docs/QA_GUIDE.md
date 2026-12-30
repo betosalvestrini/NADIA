@@ -1,4 +1,4 @@
-# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.6.0`)
+# N.A.D.I.A. Multi-Mode QA Guide & Manual Verification Playbook (`v1.7.0`)
 
 Step-by-step manual and real-world verification scripts with pass/fail checklists for every deployment mode and feature in **N.A.D.I.A.** Always run manual QA against an **isolated temporary `NADIA_STATE_DIR`** so personal calendars, memories, and chats stay untouched.
 
@@ -215,6 +215,10 @@ nadia peer status
   - CLI: `nadia frontier status` and `nadia frontier golden-v3 --json` (`36/36` pass).
   - Gateway: `GET /nadia/frontier/status` and `POST /nadia/frontier/cross-check` return deterministic verdicts.
   - Live overflow proof: run `benchmarks/run_context_overflow_test.py` and confirm raw `llama-server` HTTP `400` vs. N.A.D.I.A. HTTP `200` with `X-NADIA-Context-Guard` header and Turn-1 / `ORION-9942` recall.
+- [ ] **Phase 23 On-Demand Specialist Agents & Mascots (`0 MB` idle):**
+  - CLI: `nadia agents catalog` (lists 17 specialists across `23.1–23.5`, none auto-seeded) and `nadia agents install cooking-expert` (also installs `cook-researcher`).
+  - Gateway: `GET /nadia/ui/agents/catalog` and `POST /nadia/ui/agents/catalog/{agent_id}/install` work cleanly.
+  - UI: open `#viewAgents`, confirm crisp `56×56` pixel mascot canvases render, click `Enable (+Side)` on `Cooking & Meal Planner`, then `Use in Chat` and verify mascot swaps to `redpanda-chef`.
 
 ---
 
@@ -224,7 +228,7 @@ Record real-world test results per machine before release sign-off:
 
 | Platform / RAM Tier | Model Tested | Deployment Mode | `tok/s` / TTFT | Peak RSS | QA Pass / Fail | Tester / Date |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| Windows ARM64 · `16 GB` | `gemma-4-e2b` | Full UI + `--serve-only` | `44.20 tok/s` (`v1.6.0`) | — | ☐ Pass / ☐ Fail | — |
+| Windows ARM64 · `16 GB` | `gemma-4-e2b` | Full UI + `--serve-only` | `44.81 tok/s` (`v1.7.0`) | — | ☐ Pass / ☐ Fail | — |
 | Windows x64 · `8 GB` | `qwen3.5-2b-mtp-q4` | Companion | — | — | ☐ Pass / ☐ Fail | — |
 | Linux x64 · `4 GB` | `llama-3.2-1b-q4` | Lite UI / `--serve-only` | — | — | ☐ Pass / ☐ Fail | — |
 | Android Phone | paired via QR | Capacitor / PWA | — | — | ☐ Pass / ☐ Fail | — |
@@ -234,7 +238,7 @@ Record real-world test results per machine before release sign-off:
 
 ### Issue / Bug Report Template
 ```markdown
-- **N.A.D.I.A. Version / Commit:** v1.6.0 / <sha>
+- **N.A.D.I.A. Version / Commit:** v1.7.0 / <sha>
 - **OS / RAM / GPU / NPU:** (paste `nadia probe` summary)
 - **Deployment Mode:** (All-in-One Simple/Pro | Lite | Serve-Only | Desktop | Mobile | Pool | Peer)
 - **Model & Context:** (e.g. gemma-4-e2b @ 64K q4_0)

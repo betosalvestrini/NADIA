@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nadia-ai"
-version = "1.6.0"
+version = "1.7.0"
 description = "N.A.D.I.A. - Nano Assistant for Decentralized Intelligence and Autonomy: hardware-aware local LLM inference across 4-16 GB systems."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -67,7 +67,7 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-nadia = ["catalog/*.yaml", "bench/*.yaml", "knowledge/handbook/*.md", "ui/packs/*.json", "ui/static/*"]
+nadia = ["catalog/*.yaml", "bench/*.yaml", "knowledge/handbook/*.md", "ui/packs/*.json", "ui/packs/specialists/*.json", "ui/static/*"]
 
 [tool.ruff]
 line-length = 100

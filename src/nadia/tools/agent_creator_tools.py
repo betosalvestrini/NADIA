@@ -162,3 +162,48 @@ def delete_agent_persona(agent_id: str, confirm: bool = False) -> ToolExecutionR
         summary=f"Deleted persona agent '{agent_id}'.",
         data={"deleted": agent_id},
     )
+
+
+def list_prebuilt_agents_tool(group: str = "") -> ToolExecutionResult:
+    """List N.A.D.I.A.'s 17 opt-in Phase 23 specialist agents (0 MB idle until enabled)."""
+    from nadia.agents.catalog import catalog_status_payload
+
+    payload = catalog_status_payload(group=group or None)
+    lines = [
+        f"- {s['name']} (`{s['id']}`, {s['group_label']}, "
+        f"{'installed' if s['installed'] else 'available'}) — {s['tagline']}"
+        for s in payload["specialists"]
+    ]
+    return ToolExecutionResult(
+        tool="list_prebuilt_agents",
+        summary=f"{payload['count']} pre-built specialist(s):\n" + "\n".join(lines),
+        data=payload,
+    )
+
+
+def install_prebuilt_agent_tool(
+    agent_id: str,
+    include_side_agents: bool = True,
+) -> ToolExecutionResult:
+    """Enable an opt-in Phase 23 specialist persona agent (and optional side agents)."""
+    from nadia.agents.catalog import install_prebuilt_agent
+
+    try:
+        installed = install_prebuilt_agent(
+            agent_id, include_side_agents=bool(include_side_agents)
+        )
+    except ValueError as exc:
+        return ToolExecutionResult(
+            tool="install_prebuilt_agent",
+            summary=str(exc),
+            ok=False,
+        )
+    names = ", ".join(f"{a.name} (`{a.id}`)" for a in installed)
+    return ToolExecutionResult(
+        tool="install_prebuilt_agent",
+        summary=(
+            f"Enabled {len(installed)} specialist agent(s): {names}. "
+            "Switch to it in the Agents tab or mention @agent-id in chat."
+        ),
+        data={"installed": [a.model_dump(mode="json") for a in installed]},
+    )

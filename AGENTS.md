@@ -74,6 +74,8 @@ nadia docs stats
 nadia mcp list
 nadia mcp serve
 nadia agents list
+nadia agents catalog
+nadia agents install cooking-expert
 nadia schedule list
 nadia docker catalog
 nadia docker expose homeassistant
@@ -147,7 +149,7 @@ nadia frontier cross-check "<claim>"
   - `nadia-persona-agents` — Create/manage lightweight persona agents (`~1–2 KB` JSON manifests) from chat or the `Agents` UI tab
   - `nadia-docker-services` — Explain, draft (loopback/mem-capped), monitor & safely expose self-hosted Docker Compose services
 
-## Household Workspace UI Endpoints (`v1.6.0`)
+## Household Workspace UI Endpoints (`v1.7.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal with live mascot stage & color swatches)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
 - `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + categorized Home Assistant (`summarize_ha_entities`) & generic read-only `connector_widgets`
@@ -177,3 +179,4 @@ nadia frontier cross-check "<claim>"
 - `GET /nadia/client/bootstrap` — Phase 19 thin-client single-round-trip bootstrap for Tauri v2 Desktop & Capacitor Mobile (plus fixed preset grid widgets `1×1`/`2×1`/`2×2` and responsive small-screen dock hiding)
 - `GET /nadia/ui/onboarding/plan` & `POST /nadia/ui/onboarding/complete` — Phase 20 zero-CLI visual first-run setup wizard (`?welcome=1`) & old-hardware rescue planner; direct Docker `POST /nadia/ui/docker/action` supports `auto_draft=True` for `Run App` / `Deploy (Up)`
 - `GET /nadia/frontier/status`, `POST /nadia/frontier/cross-check`, & `X-NADIA-Context-Guard` — Phase 22 frontier small-model toolkit: unconditional hard-ceiling hierarchical context guard (progressive working-turn shrinking, `220`-char word-boundary anchors, BM25 single-turn doc compression), GBNF grammars (`grammar_mode=tool_call|json|a2ui`), opt-in 2-pass reflection (`verify_pass` / `X-NADIA-Verify: 1`), multi-source citation cross-checker (`cross_check_claim` COLD tool), and Golden v3 (`36/36`)
+- `GET /nadia/ui/agents/catalog` & `POST /nadia/ui/agents/catalog/{agent_id}/install` — Phase 23 opt-in catalog of 17 specialist persona agents (`0 MB` idle, lazy `28×28` 6-state pixel-art mascots under `src/nadia/ui/packs/specialists/*.json`, `?include_specialists=1` on `/nadia/ui/mascots`, COLD tools `list_prebuilt_agents`/`install_prebuilt_agent`)

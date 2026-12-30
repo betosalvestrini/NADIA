@@ -5,7 +5,144 @@
 window.NadiaAgentsDocker = (() => {
   const $ = (id) => document.getElementById(id);
 
+  const _mascotPreviewCache = new Map();
+  let _activeSpecGroup = "all";
+
+  async function drawSpecialistMascot(canvas, packId) {
+    if (!canvas || !packId) return;
+    let pack = _mascotPreviewCache.get(packId);
+    if (!pack) {
+      try {
+        const r = await fetch(`/nadia/ui/mascots/${encodeURIComponent(packId)}`);
+        if (!r.ok) return;
+        pack = await r.json();
+        _mascotPreviewCache.set(packId, pack);
+      } catch (_) {
+        return;
+      }
+    }
+    const grid = pack && pack.pixel_grid;
+    const frame = grid && grid.frames && grid.frames.idle && grid.frames.idle[0];
+    if (!frame) return;
+    const w = grid.width || 28;
+    const h = grid.height || 28;
+    const pal = grid.palette || {};
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const sx = canvas.width / w;
+    const sy = canvas.height / h;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    for (let y = 0; y < frame.length; y += 1) {
+      const row = frame[y];
+      for (let x = 0; x < row.length; x += 1) {
+        const col = pal[row[x]];
+        if (!col || col === "transparent") continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.floor(x * sx), Math.floor(y * sy), Math.ceil(sx), Math.ceil(sy));
+      }
+    }
+  }
+
+  async function loadSpecialistCatalog({ onSelectAgent, group } = {}) {
+    const grid = $("specialistCatalogGrid");
+    if (!grid) return;
+    if (group) _activeSpecGroup = group;
+    const filters = $("specialistGroupFilters");
+    if (filters && !filters.dataset.wired) {
+      filters.dataset.wired = "1";
+      filters.querySelectorAll("button[data-sp-group]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const g = btn.dataset.spGroup || "all";
+          filters.querySelectorAll("button[data-sp-group]").forEach((b) => {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          loadSpecialistCatalog({ onSelectAgent, group: g });
+        });
+      });
+    }
+    try {
+      const q = _activeSpecGroup && _activeSpecGroup !== "all"
+        ? `?group=${encodeURIComponent(_activeSpecGroup)}`
+        : "";
+      const data = await (await fetch(`/nadia/ui/agents/catalog${q}`)).json();
+      const specs = data.specialists || [];
+      const badge = $("specialistCountBadge");
+      if (badge) badge.textContent = `${specs.length} shown`;
+      grid.textContent = "";
+      specs.forEach((s) => {
+        const card = document.createElement("div");
+        card.className = "specialist-card";
+
+        const head = document.createElement("div");
+        head.className = "specialist-head";
+        const cvs = document.createElement("canvas");
+        cvs.width = 56;
+        cvs.height = 56;
+        cvs.className = "specialist-canvas";
+        cvs.setAttribute("aria-label", `${s.name} mascot`);
+
+        const meta = document.createElement("div");
+        meta.className = "specialist-body";
+        const ti = document.createElement("div");
+        ti.className = "specialist-title";
+        ti.textContent = s.name;
+        const sub = document.createElement("div");
+        sub.className = "specialist-sub";
+        sub.textContent = s.group_label;
+        const proId = document.createElement("div");
+        proId.className = "specialist-sub";
+        proId.setAttribute("data-pro-only", "1");
+        proId.textContent = `${s.id} · ${(s.allowed_tools || []).length} tools · ${s.mascot_id}`;
+        meta.append(ti, sub, proId);
+        head.append(cvs, meta);
+
+        const tag = document.createElement("div");
+        tag.className = "connector-desc";
+        tag.textContent = s.tagline;
+
+        const acts = document.createElement("div");
+        acts.className = "connector-actions";
+        if (s.installed) {
+          const useBtn = document.createElement("button");
+          useBtn.type = "button";
+          useBtn.className = "pill-btn primary-soft";
+          useBtn.textContent = "Use in Chat";
+          useBtn.addEventListener("click", () => {
+            if (onSelectAgent) onSelectAgent(s);
+          });
+          const instBadge = document.createElement("span");
+          instBadge.className = "mini-badge ok";
+          instBadge.textContent = "Enabled ✓";
+          acts.append(useBtn, instBadge);
+        } else {
+          const enBtn = document.createElement("button");
+          enBtn.type = "button";
+          enBtn.className = "pill-btn primary-soft";
+          enBtn.textContent = s.side_agents && s.side_agents.length ? "Enable (+Side)" : "Enable";
+          enBtn.addEventListener("click", async () => {
+            enBtn.disabled = true;
+            enBtn.textContent = "Enabling…";
+            await fetch(`/nadia/ui/agents/catalog/${encodeURIComponent(s.id)}/install`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ include_side_agents: true }),
+            });
+            await loadAgentsView({ onSelectAgent });
+          });
+          acts.appendChild(enBtn);
+        }
+        card.append(head, tag, acts);
+        grid.appendChild(card);
+        drawSpecialistMascot(cvs, s.mascot_id);
+      });
+    } catch (_) {
+      grid.textContent = "Could not load specialist library.";
+    }
+  }
+
   async function loadAgentsView({ onSelectAgent } = {}) {
+    loadSpecialistCatalog({ onSelectAgent });
     const box = $("viewAgentsList");
     if (!box) return;
     box.textContent = "Loading assistants…";

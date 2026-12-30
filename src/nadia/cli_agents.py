@@ -93,6 +93,46 @@ def agents_delete(agent_id: str = typer.Argument(...)) -> None:
         raise typer.Exit(code=1)
 
 
+@agents_app.command("catalog")
+def agents_catalog(
+    group: str = typer.Option("", "--group", "-g", help="Filter by group: 23.1..23.5."),
+) -> None:
+    """List the 17 opt-in Phase 23 pre-built specialist persona agents."""
+    from nadia.agents.catalog import catalog_status_payload
+
+    payload = catalog_status_payload(group=group or None)
+    tbl = Table(title="Pre-Built Specialist Catalog (0 MB idle until enabled)")
+    tbl.add_column("Group", style="dim")
+    tbl.add_column("ID", style="cyan")
+    tbl.add_column("Name")
+    tbl.add_column("Mascot")
+    tbl.add_column("Status")
+    tbl.add_column("Tagline")
+    for s in payload["specialists"]:
+        status = "installed" if s["installed"] else "available"
+        tbl.add_row(s["group"], s["id"], s["name"], s["mascot_id"], status, s["tagline"])
+    _console.print(tbl)
+
+
+@agents_app.command("install")
+def agents_install(
+    agent_id: str = typer.Argument(..., help="Specialist ID (e.g. cooking-expert, docker-expert)."),
+    side_agents: bool = typer.Option(True, "--side-agents/--no-side-agents"),
+) -> None:
+    """Enable an opt-in Phase 23 pre-built specialist persona agent."""
+    from nadia.agents.catalog import install_prebuilt_agent
+
+    try:
+        installed = install_prebuilt_agent(agent_id, include_side_agents=side_agents)
+    except ValueError as exc:
+        _console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    for a in installed:
+        _console.print(
+            f"Enabled [cyan]{a.id}[/cyan] ({a.name}) · mascot=[green]{a.mascot_id}[/green]"
+        )
+
+
 @agents_app.command("run")
 def agents_run(
     agent_id: str = typer.Argument(...),

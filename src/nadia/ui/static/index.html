@@ -608,6 +608,24 @@
             </div>
           </div>
           <div id="viewAgentsList" class="view-list"></div>
+          <div class="settings-card" id="specialistLibraryCard">
+            <div class="settings-card-head">
+              <span data-simple-only="1">Specialist Helpers Library</span>
+              <span data-pro-only="1">Pre-Built Specialist Catalog (0 MB idle · opt-in)</span>
+              <span class="mini-badge ok" id="specialistCountBadge">17 available</span>
+            </div>
+            <p class="hint" data-simple-only="1">Turn on only the specialists you want — each has its own cute pixel mascot and uses zero extra memory when off.</p>
+            <p class="hint" data-pro-only="1">17 declarative ~1–2 KB manifests sharing one local LLM. Never auto-seeded; click Enable to install (or ask in chat via <code>install_prebuilt_agent</code>).</p>
+            <div class="picker-pills" id="specialistGroupFilters">
+              <button type="button" class="mini-btn" data-sp-group="all" aria-pressed="true">All</button>
+              <button type="button" class="mini-btn" data-sp-group="23.1" aria-pressed="false">Core</button>
+              <button type="button" class="mini-btn" data-sp-group="23.2" aria-pressed="false">DevOps</button>
+              <button type="button" class="mini-btn" data-sp-group="23.3" aria-pressed="false">Research</button>
+              <button type="button" class="mini-btn" data-sp-group="23.4" aria-pressed="false">Teachers</button>
+              <button type="button" class="mini-btn" data-sp-group="23.5" aria-pressed="false">Household</button>
+            </div>
+            <div id="specialistCatalogGrid" class="specialist-grid"></div>
+          </div>
         </div>
       </section>
 

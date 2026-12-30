@@ -228,8 +228,10 @@ def register_ui_routes(
         )
 
     @app.get("/nadia/ui/mascots")
-    async def ui_mascots_list() -> dict[str, Any]:
-        packs = discover_mascot_packs(nadia_home=nadia_home)
+    async def ui_mascots_list(include_specialists: bool = False) -> dict[str, Any]:
+        packs = discover_mascot_packs(
+            nadia_home=nadia_home, include_specialists=bool(include_specialists)
+        )
         items = [
             {
                 "id": p.id,

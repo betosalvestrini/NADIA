@@ -765,6 +765,49 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             idle_ttl_s=90.0,
         ),
         LazyToolSpec(
+            name="list_prebuilt_agents",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.agent_creator_tools",
+            attr_name="list_prebuilt_agents_tool",
+            signature="list_prebuilt_agents(group: str = '')",
+            description="List the 17 opt-in pre-built specialist persona agents.",
+            keywords=[
+                "prebuilt agent",
+                "pre-built agent",
+                "specialist catalog",
+                "available agents",
+                "available specialists",
+                "built-in agents",
+            ],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="install_prebuilt_agent",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.agent_creator_tools",
+            attr_name="install_prebuilt_agent_tool",
+            signature=(
+                "install_prebuilt_agent(agent_id: str, include_side_agents: bool = True)"
+            ),
+            description=(
+                "Enable an opt-in pre-built specialist agent (e.g. docker-expert, "
+                "cooking-expert, journalist-factcheck, coding-teacher)."
+            ),
+            keywords=[
+                "enable specialist",
+                "install specialist",
+                "enable cooking",
+                "enable docker expert",
+                "enable journalist",
+                "enable teacher",
+                "add specialist",
+                "turn on agent",
+            ],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
             name="docker_list_catalog",
             risk_tier=ToolRiskTier.READ_ONLY,
             temperature=ToolTemperature.COLD,
@@ -985,6 +1028,8 @@ _TOOL_CATEGORIES: dict[str, str] = {
     "create_agent_persona": "Agents & Automation",
     "update_agent_persona": "Agents & Automation",
     "delete_agent_persona": "Agents & Automation",
+    "list_prebuilt_agents": "Agents & Automation",
+    "install_prebuilt_agent": "Agents & Automation",
     "docker_list_catalog": "Docker & Services",
     "docker_explain_service": "Docker & Services",
     "docker_draft_compose": "Docker & Services",

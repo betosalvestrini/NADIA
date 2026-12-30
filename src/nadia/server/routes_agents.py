@@ -41,6 +41,36 @@ def register_agents_routes(app: FastAPI, *, nadia_home: Path | None = None) -> N
         items = [a.model_dump(mode="json") for a in list_agents(nadia_home)]
         return {"count": len(items), "agents": items}
 
+    @app.get("/nadia/ui/agents/catalog")
+    async def ui_agents_catalog(group: str = "") -> dict[str, Any]:
+        from nadia.agents.catalog import catalog_status_payload
+
+        return catalog_status_payload(group=group or None, nadia_home=nadia_home)
+
+    @app.post("/nadia/ui/agents/catalog/{agent_id}/install")
+    async def ui_agents_catalog_install(agent_id: str, request: Request) -> dict[str, Any]:
+        from nadia.agents.catalog import install_prebuilt_agent
+
+        include_side = True
+        try:
+            body: dict[str, Any] = await request.json()
+            include_side = bool(body.get("include_side_agents", True))
+        except Exception:
+            include_side = True
+        try:
+            installed = install_prebuilt_agent(
+                agent_id,
+                include_side_agents=include_side,
+                nadia_home=nadia_home,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return {
+            "status": "installed",
+            "count": len(installed),
+            "installed": [a.model_dump(mode="json") for a in installed],
+        }
+
     @app.post("/nadia/ui/agents")
     async def ui_agents_create(request: Request) -> dict[str, Any]:
         body: dict[str, Any] = await request.json()

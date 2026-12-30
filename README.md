@@ -32,7 +32,12 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
 
 <p align="center">
   <img src="assets/mascots_showcase.png" alt="N.A.D.I.A. 10 Built-In Animated Pixel-Art Mascots" width="820" /><br/>
-  <sub>10 built-in 28×28 animated pixel-art mascots, fitted accessories &amp; 7 themes — drop custom packs in <code>~/.nadia/mascots/</code>.</sub>
+  <sub>10 core animated 28×28 pixel-art mascots, fitted accessories &amp; 7 themes — drop custom packs in <code>~/.nadia/mascots/</code>.</sub>
+</p>
+
+<p align="center">
+  <img src="assets/specialist_mascots_showcase.png" alt="N.A.D.I.A. Phase 23 — 17 On-Demand Specialist Pixel-Art Mascots" width="820" /><br/>
+  <sub>17 opt-in Phase 23 specialist agents &amp; bespoke 28×28 pixel-art mascots (<code>0 MB</code> idle until enabled in the Agents tab or chat).</sub>
 </p>
 
 <details>
@@ -84,22 +89,22 @@ nadia serve gemma-4-e2b --serve-only --host 0.0.0.0 --port 8080 --node-name "Liv
 nadia pair
 ```
 
-More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents list`, `nadia docker catalog`, `nadia mcp serve`, `nadia frontier status`, `nadia frontier golden-v3`, `nadia apps status`, `nadia installer status`, `nadia installer rescue-plan`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
+More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents catalog`, `nadia agents install cooking-expert`, `nadia docker catalog`, `nadia mcp serve`, `nadia frontier status`, `nadia frontier golden-v3`, `nadia apps status`, `nadia installer status`, `nadia installer rescue-plan`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
 
-## Measured Performance (`v1.6.0` — Snapdragon X Plus, `15.6 GiB` RAM)
+## Measured Performance (`v1.7.0` — Snapdragon X Plus, `15.6 GiB` RAM)
 
-Representative snapshot from the **14-model sweep** ([full table + live 4K overflow proof](docs/benchmarks/v160_all_models.md) · [`v1.6.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v160_all_models.json)):
+Representative snapshot from the **14-model sweep** ([full table](docs/benchmarks/v170_all_models.md) · [`v1.7.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v170_all_models.json)):
 
 | Model | Auto Ctx / KV | Raw `llama.cpp` *(v1.3 ref)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`77.63`** | **`82.64`** | **`75.67`** | `+134.3%` | `4/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.78`** | **`62.29`** | **`62.14`** | — | `4/5` |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`50.63`** | **`49.14`** | **`49.16`** | `+117.6%` | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`44.20`** | **`42.35`** | **`41.89`** | `+130.2%` | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`87.96`** | **`75.24`** | **`75.10`** | `+153.6%` | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`28.39`** | **`28.54`** | **`28.49`** | `+291.0%` | **`5/5`** |
+| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`88.01`** | **`83.93`** | **`82.91`** | `+165.7%` | `4/5` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.24`** | **`62.38`** | **`62.10`** | — | `4/5` |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`49.82`** | **`48.32`** | **`48.73`** | `+114.1%` | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`44.81`** | **`41.30`** | **`41.41`** | `+133.4%` | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`89.54`** | **`74.68`** | **`75.15`** | `+158.2%` | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`30.80`** | **`28.91`** | **`28.70`** | `+324.2%` | **`5/5`** |
 
-*`14/14` models OK, **`64/70` (`91.4%`) live QA**, **`13/13` GGUFs `+117.6%` to `+291.0%` vs. `v1.3.0` raw `llama.cpp` ref**, `cold_loaded_after_unload == 0`. **Live `--ctx 4096` overflow proof (`gemma-4-e2b`, [JSON](docs/benchmarks/results/snapdragon_x_plus_v160_context_overflow.json)):** multi-turn `6,340`-tok overflow — raw HTTP `400` vs. N.A.D.I.A. HTTP `200` (`3/3` Turn-1 recall: `peanuts`, `54321`, `src/secret.py`); single-turn `6,369`-tok doc — raw HTTP `400` vs. N.A.D.I.A. HTTP `200` (`ORION-9942` exact recall).*
+*`14/14` models OK, **`66/70` (`94.3%`) live QA**, **`13/13` GGUFs `+114.1%` to `+324.2%` vs. `v1.3.0` raw `llama.cpp` ref**, `cold_loaded_after_unload == 0`, zero overhead from dormant Phase 23 specialists (`+1.40%` H / `-0.19%` F med vs. `v1.6.0`). **Live `--ctx 4096` overflow proof (`v1.6.0`, `gemma-4-e2b`, [JSON](docs/benchmarks/results/snapdragon_x_plus_v160_context_overflow.json)):** multi-turn `6,340`-tok overflow — raw HTTP `400` vs. N.A.D.I.A. HTTP `200` (`3/3` Turn-1 recall); single-turn `6,369`-tok doc — raw HTTP `400` vs. N.A.D.I.A. HTTP `200` (`ORION-9942` exact recall).*
 
 ## Six Modular Layer Packages
 
@@ -113,8 +118,8 @@ Representative snapshot from the **14-model sweep** ([full table + live 4K overf
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.6.0`):** Phases **1–5, 7, Pre-8, 8–22** (Phase 22 **Frontier-Grade Small Models & Hard-Ceiling Context-Drift Guard** with live `--ctx 4096` overflow proof, BM25 pre-filtering, GBNF grammars, opt-in reflection pass, citation cross-checker, and **`36/36` Golden v3**; plus direct Docker `Run App`, Simple Home Apps & Your Assistants, fixed-preset grid widgets, Phase 19 thin-client bridge/scaffolds, Phase 20 zero-CLI onboarding & installers, and Phase 21 **[QA_GUIDE.md](docs/QA_GUIDE.md)**). *(Native binary packaging requires Inno Setup / Rust / Node / Android SDK on build host.)* Phase 6 & macOS layers implemented (`HW validation pending`).
-- **Planned:** **23 (23.1–23.5)** Opt-In Pre-Built Agents & Matching Pixel-Art Mascots.
+- **Shipped (`v1.7.0`):** Phases **1–5, 7, Pre-8, 8–23** (Phase 23 **17 On-Demand Specialist Agents & Bespoke `28×28` Pixel-Art Mascots** — `0 MB` idle, opt-in via Agents tab/CLI/chat; Phase 22 **Frontier Small Models & Hard-Ceiling Context Guard** w/ live `--ctx 4096` overflow proof & `36/36` Golden v3; direct Docker `Run App`; Phase 19 thin-client bridge/scaffolds; Phase 20 onboarding & installers; Phase 21 **[QA_GUIDE.md](docs/QA_GUIDE.md)**). *(Native binary packaging requires Inno Setup / Rust / Node / Android SDK on build host.)* Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Next:** **24** Independent Honest Evaluation & Optimization Evidence Audit (`v1.8.0`).
 
 ## Reference Specifications & Upstream Ecosystem
 
