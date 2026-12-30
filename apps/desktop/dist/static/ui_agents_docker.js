@@ -1,6 +1,6 @@
 /**
  * Dedicated Agents (Phase 10) & Self-Hosted Docker Services Monitor (Phase 11) UI views.
- * Zero bundlers, zero CDNs, zero polling while state.busy.
+ * Supports both Simple (non-technical) and Pro modes via data-simple-only / data-pro-only.
  */
 window.NadiaAgentsDocker = (() => {
   const $ = (id) => document.getElementById(id);
@@ -8,13 +8,16 @@ window.NadiaAgentsDocker = (() => {
   async function loadAgentsView({ onSelectAgent } = {}) {
     const box = $("viewAgentsList");
     if (!box) return;
-    box.innerHTML = "<p class='hint'>Loading persona agents…</p>";
+    box.textContent = "Loading assistants…";
     try {
       const data = await (await fetch("/nadia/ui/agents")).json();
       const agents = data.agents || [];
-      box.innerHTML = "";
+      box.textContent = "";
       if (!agents.length) {
-        box.innerHTML = "<p class='hint'>No persona agents yet. Create one below or ask N.A.D.I.A. in chat!</p>";
+        const empty = document.createElement("p");
+        empty.className = "hint";
+        empty.textContent = "No assistants yet. Create one above or ask Mochi in chat!";
+        box.appendChild(empty);
         return;
       }
       agents.forEach((a) => {
@@ -24,17 +27,23 @@ window.NadiaAgentsDocker = (() => {
         head.className = "connector-head";
         const ti = document.createElement("div");
         ti.className = "connector-title";
-        ti.textContent = `${a.name} (${a.id})`;
+        ti.appendChild(document.createTextNode(a.name));
+        const idSpan = document.createElement("span");
+        idSpan.setAttribute("data-pro-only", "1");
+        idSpan.textContent = ` (${a.id})`;
+        ti.appendChild(idSpan);
+
         const badges = document.createElement("div");
         badges.className = "connector-badges";
         [
-          a.enabled ? "Enabled" : "Disabled",
-          `${a.voice_gender || "female"} voice`,
-          `${(a.allowed_tools || []).length} tools`,
-          a.allow_writes ? "Writes On" : "Read-Only",
-        ].forEach((lbl) => {
+          { lbl: a.enabled ? "Enabled" : "Disabled", pro: false },
+          { lbl: `${a.voice_gender || "female"} voice`, pro: false },
+          { lbl: `${(a.allowed_tools || []).length} tools`, pro: true },
+          { lbl: a.allow_writes ? "Writes On" : "Read-Only", pro: true },
+        ].forEach(({ lbl, pro }) => {
           const b = document.createElement("span");
           b.className = "mini-badge";
+          if (pro) b.setAttribute("data-pro-only", "1");
           b.textContent = lbl;
           badges.appendChild(b);
         });
@@ -65,6 +74,7 @@ window.NadiaAgentsDocker = (() => {
         const cloneBtn = document.createElement("button");
         cloneBtn.type = "button";
         cloneBtn.className = "pill-btn";
+        cloneBtn.setAttribute("data-pro-only", "1");
         cloneBtn.textContent = "Clone";
         cloneBtn.addEventListener("click", async () => {
           const newId = `${a.id}-${Math.floor(Math.random() * 900 + 100)}`;
@@ -88,32 +98,60 @@ window.NadiaAgentsDocker = (() => {
         box.appendChild(card);
       });
     } catch (_) {
-      box.innerHTML = "<p class='hint'>Could not load persona agents.</p>";
+      box.textContent = "Could not load assistants.";
     }
   }
 
-  async function loadDockerView() {
+  function showSimpleGuide(title, pathText, steps) {
+    const card = $("dockerSimpleGuide");
+    const ti = $("dockerSimpleGuideTitle");
+    const pa = $("dockerSimpleGuidePath");
+    const list = $("dockerSimpleGuideSteps");
+    if (!card || !list) return;
+    if (ti) ti.textContent = title || "Setup Steps";
+    if (pa) pa.textContent = pathText || "";
+    list.textContent = "";
+    (steps || []).forEach((step) => {
+      const li = document.createElement("li");
+      li.textContent = String(step);
+      list.appendChild(li);
+    });
+    card.classList.remove("hidden");
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function loadDockerView({ onAskChat } = {}) {
     const statusBadge = $("dockerStatusBadge");
+    const simpleStatus = $("dockerSimpleStatus");
+    const simpleRunning = $("dockerSimpleRunning");
     const cBox = $("dockerContainersList");
     const catBox = $("dockerCatalogList");
     const outBox = $("dockerDetailOut");
     if (!catBox) return;
 
-    if (cBox) {
-      try {
-        const res = await (await fetch("/nadia/ui/docker/containers")).json();
-        const dk = res.docker || {};
-        if (statusBadge) {
-          statusBadge.textContent = dk.running
-            ? `Docker ${dk.server_version || ""} running`
-            : "Docker offline";
-          statusBadge.classList.toggle("ok", Boolean(dk.running));
-          statusBadge.classList.toggle("cold", !dk.running);
-        }
-        cBox.innerHTML = "";
-        const containers = res.containers || [];
+    try {
+      const res = await (await fetch("/nadia/ui/docker/containers")).json();
+      const dk = res.docker || {};
+      if (statusBadge) {
+        statusBadge.textContent = dk.running
+          ? `Docker ${dk.server_version || ""} running`
+          : "Docker offline";
+        statusBadge.classList.toggle("ok", Boolean(dk.running));
+        statusBadge.classList.toggle("cold", !dk.running);
+      }
+      if (simpleStatus) {
+        simpleStatus.textContent = dk.running
+          ? "Ready! You can manage your home apps below or ask Mochi to explain any app."
+          : "Docker is not installed or running yet. You can still browse apps, ask Mochi to explain them, or prepare a setup checklist.";
+      }
+      const containers = res.containers || [];
+      if (cBox) {
+        cBox.textContent = "";
         if (!containers.length) {
-          cBox.innerHTML = `<p class='hint'>${dk.message || "No containers found."}</p>`;
+          const hint = document.createElement("p");
+          hint.className = "hint";
+          hint.textContent = dk.message || "No containers found.";
+          cBox.appendChild(hint);
         } else {
           containers.forEach((c) => {
             const card = document.createElement("div");
@@ -144,7 +182,7 @@ window.NadiaAgentsDocker = (() => {
                   body: JSON.stringify({ action: act, target: c.name, confirm: true }),
                 })).json();
                 if (outBox) outBox.textContent = r.output || r.error || JSON.stringify(r);
-                loadDockerView();
+                loadDockerView({ onAskChat });
               });
               acts.appendChild(btn);
             });
@@ -161,14 +199,50 @@ window.NadiaAgentsDocker = (() => {
             cBox.appendChild(card);
           });
         }
-      } catch (_) {
-        cBox.innerHTML = "<p class='hint'>Could not query Docker status.</p>";
       }
+      if (simpleRunning) {
+        simpleRunning.textContent = "";
+        simpleRunning.classList.toggle("hidden", !containers.length);
+        containers.forEach((c) => {
+          const card = document.createElement("div");
+          card.className = "connector-card";
+          const head = document.createElement("div");
+          head.className = "connector-head";
+          const ti = document.createElement("div");
+          ti.className = "connector-title";
+          ti.textContent = c.name;
+          const badge = document.createElement("span");
+          badge.className = "mini-badge " + (String(c.state).toLowerCase() === "running" ? "ok" : "cold");
+          badge.textContent = String(c.state).toLowerCase() === "running" ? "Running" : "Stopped";
+          head.append(ti, badge);
+          const acts = document.createElement("div");
+          acts.className = "connector-actions";
+          const isRunning = String(c.state).toLowerCase() === "running";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill-btn";
+          btn.textContent = isRunning ? "Stop" : "Start";
+          btn.addEventListener("click", async () => {
+            await fetch("/nadia/ui/docker/action", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: isRunning ? "stop" : "start", target: c.name, confirm: true }),
+            });
+            loadDockerView({ onAskChat });
+          });
+          acts.appendChild(btn);
+          card.append(head, acts);
+          simpleRunning.appendChild(card);
+        });
+      }
+    } catch (_) {
+      if (cBox) cBox.textContent = "Could not query Docker status.";
+      if (simpleStatus) simpleStatus.textContent = "Could not check app runner status right now.";
     }
 
     try {
       const data = await (await fetch("/nadia/ui/docker/catalog")).json();
-      catBox.innerHTML = "";
+      catBox.textContent = "";
       (data.services || []).forEach((s) => {
         const card = document.createElement("div");
         card.className = "connector-card";
@@ -177,18 +251,60 @@ window.NadiaAgentsDocker = (() => {
         const ti = document.createElement("div");
         ti.className = "connector-title";
         ti.textContent = `${s.name} · ${s.category}`;
-        const badge = document.createElement("span");
-        badge.className = "mini-badge";
-        badge.textContent = `~${s.min_ram_mb} MB · ${s.fit ? s.fit.verdict : "ok"}`;
-        head.append(ti, badge);
+        const badges = document.createElement("div");
+        badges.className = "connector-badges";
+
+        const simpleBadge = document.createElement("span");
+        simpleBadge.className = "mini-badge " + (s.fit && s.fit.verdict === "tight" ? "cold" : "ok");
+        simpleBadge.setAttribute("data-simple-only", "1");
+        simpleBadge.textContent = s.fit && s.fit.verdict === "tight" ? "Needs more RAM" : "Fits this PC ✓";
+
+        const proBadge = document.createElement("span");
+        proBadge.className = "mini-badge";
+        proBadge.setAttribute("data-pro-only", "1");
+        proBadge.textContent = `~${s.min_ram_mb} MB · ${s.fit ? s.fit.verdict : "ok"}`;
+
+        badges.append(simpleBadge, proBadge);
+        head.append(ti, badges);
         const desc = document.createElement("div");
         desc.className = "connector-desc";
         desc.textContent = s.what_it_does;
         const acts = document.createElement("div");
         acts.className = "connector-actions";
+
+        const explainBtn = document.createElement("button");
+        explainBtn.type = "button";
+        explainBtn.className = "pill-btn primary-soft";
+        explainBtn.setAttribute("data-simple-only", "1");
+        explainBtn.textContent = "Explain & Guide Me";
+        explainBtn.addEventListener("click", () => {
+          if (onAskChat) {
+            onAskChat(`Explain what ${s.name} does in plain English and walk me through setting it up safely step by step.`);
+          }
+        });
+
+        const simplePrepBtn = document.createElement("button");
+        simplePrepBtn.type = "button";
+        simplePrepBtn.className = "pill-btn";
+        simplePrepBtn.setAttribute("data-simple-only", "1");
+        simplePrepBtn.textContent = "Prepare Setup File";
+        simplePrepBtn.addEventListener("click", async () => {
+          const r = await (await fetch("/nadia/ui/docker/draft", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ service_id: s.id }),
+          })).json();
+          showSimpleGuide(
+            `${s.name} Setup Checklist`,
+            r.compose_path ? `Saved safe setup file at: ${r.compose_path}` : "",
+            r.manual_setup_steps || ["Open your Docker app and start this prepared file."],
+          );
+        });
+
         const draftBtn = document.createElement("button");
         draftBtn.type = "button";
         draftBtn.className = "pill-btn primary-soft";
+        draftBtn.setAttribute("data-pro-only", "1");
         draftBtn.textContent = "Draft Compose";
         draftBtn.addEventListener("click", async () => {
           const r = await (await fetch("/nadia/ui/docker/draft", {
@@ -203,6 +319,7 @@ window.NadiaAgentsDocker = (() => {
         const expBtn = document.createElement("button");
         expBtn.type = "button";
         expBtn.className = "pill-btn";
+        expBtn.setAttribute("data-pro-only", "1");
         expBtn.textContent = "Exposure Guide";
         expBtn.addEventListener("click", async () => {
           const g = await (await fetch(`/nadia/ui/docker/exposure-guide?service=${encodeURIComponent(s.id)}`)).json();
@@ -210,12 +327,12 @@ window.NadiaAgentsDocker = (() => {
             outBox.textContent = `WARNING: ${g.warning}\n\n` + (g.options || []).map((o) => `${o.title} (${o.binding})\n  ${o.summary}`).join("\n\n");
           }
         });
-        acts.append(draftBtn, expBtn);
+        acts.append(explainBtn, simplePrepBtn, draftBtn, expBtn);
         card.append(head, desc, acts);
         catBox.appendChild(card);
       });
     } catch (_) {
-      catBox.innerHTML = "<p class='hint'>Could not load service catalog.</p>";
+      catBox.textContent = "Could not load service catalog.";
     }
   }
 

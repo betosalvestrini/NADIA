@@ -2579,7 +2579,28 @@ button:active { transform: scale(0.97); }
 
 /* ================= Phase 18 Modern Cozy UI & Simple/Pro Mode ================= */
 body.ui-simple [data-pro-only="1"] { display: none !important; }
+body.ui-pro [data-simple-only="1"] { display: none !important; }
 body.hero-visible #mascotCard { display: none !important; }
+
+.simple-helper-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.simple-template-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.simple-guide-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--text);
+}
 
 .ui-mode-seg {
   display: flex;

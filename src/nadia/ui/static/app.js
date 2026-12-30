@@ -540,8 +540,15 @@
         });
       }
     } else if (target === "docker") {
-      $("convTitle").textContent = "Services (Docker)";
-      if (window.NadiaAgentsDocker) window.NadiaAgentsDocker.loadDockerView();
+      $("convTitle").textContent = document.body.classList.contains("ui-pro") ? "Services (Docker)" : "Home Apps";
+      if (window.NadiaAgentsDocker) {
+        window.NadiaAgentsDocker.loadDockerView({
+          onAskChat: (prompt) => {
+            switchView("chat");
+            sendMessage(prompt);
+          },
+        });
+      }
     }
     applyLayoutState();
     mascot.render();
@@ -3145,7 +3152,65 @@
   }
   if ($("btnRefreshDocker")) {
     $("btnRefreshDocker").addEventListener("click", () => {
-      if (window.NadiaAgentsDocker) window.NadiaAgentsDocker.loadDockerView();
+      if (window.NadiaAgentsDocker) {
+        window.NadiaAgentsDocker.loadDockerView({
+          onAskChat: (prompt) => {
+            switchView("chat");
+            sendMessage(prompt);
+          },
+        });
+      }
+    });
+  }
+  if ($("btnDockerSimpleSetup")) {
+    $("btnDockerSimpleSetup").addEventListener("click", () => {
+      switchView("chat");
+      sendMessage("Explain Docker and home apps in plain English and walk me through setting it up safely step by step.");
+    });
+  }
+  if ($("simpleAgentTemplates")) {
+    let selectedSimpleTools = "";
+    $("simpleAgentTemplates").querySelectorAll("button[data-tpl-name]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if ($("inpSimpleAgentName")) $("inpSimpleAgentName").value = btn.dataset.tplName || "";
+        if ($("inpSimpleAgentGoal")) $("inpSimpleAgentGoal").value = btn.dataset.tplGoal || "";
+        if ($("selSimpleAgentGender")) $("selSimpleAgentGender").value = btn.dataset.tplGender || "female";
+        selectedSimpleTools = btn.dataset.tplTools || "";
+      });
+    });
+    if ($("btnSimpleCreateAgent")) {
+      $("btnSimpleCreateAgent").addEventListener("click", async () => {
+        const name = ($("inpSimpleAgentName").value || "").trim();
+        const goal = ($("inpSimpleAgentGoal").value || "").trim();
+        const status = $("simpleAgentStatus");
+        if (!name) {
+          if (status) status.textContent = "Please give your helper a name first.";
+          return;
+        }
+        const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `helper-${Date.now()}`;
+        const tools = selectedSimpleTools.split(",").map((s) => s.trim()).filter(Boolean);
+        const sys = goal ? `You are ${name}. ${goal}` : `You are ${name}, a friendly, plain-English local helper.`;
+        const gender = ($("selSimpleAgentGender") && $("selSimpleAgentGender").value) || "female";
+        const r = await fetch("/nadia/ui/agents", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, name, description: goal, system_prompt: sys, allowed_tools: tools, voice_gender: gender }),
+        });
+        if (r.ok) {
+          $("inpSimpleAgentName").value = "";
+          $("inpSimpleAgentGoal").value = "";
+          selectedSimpleTools = "";
+          if (status) status.textContent = `Created helper "${name}"! Tap "Use in Chat" below.`;
+          if (window.NadiaAgentsDocker) window.NadiaAgentsDocker.loadAgentsView();
+        } else if (status) {
+          status.textContent = "Could not create helper. Try a different name.";
+        }
+      });
+    }
+  }
+  if ($("btnSimpleAskBuildAgent")) {
+    $("btnSimpleAskBuildAgent").addEventListener("click", () => {
+      switchView("chat");
+      sendMessage("Help me design a custom friendly assistant for my daily tasks in plain English.");
     });
   }
   if ($("btnCreateAgent")) {

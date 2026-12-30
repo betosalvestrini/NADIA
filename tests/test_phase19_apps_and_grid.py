@@ -133,3 +133,18 @@ def test_apps_sync_validate_and_cli() -> None:
     r_val = runner.invoke(cli_app, ["apps", "validate"])
     assert r_val.exit_code == 0
     assert "PASS" in r_val.stdout
+
+
+def test_simple_mode_agents_and_docker_ui_and_screenshot_rule() -> None:
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    css = (STATIC_DIR / "style.css").read_text(encoding="utf-8")
+    ad_js = (STATIC_DIR / "ui_agents_docker.js").read_text(encoding="utf-8")
+    agents_md = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+
+    assert 'body.ui-pro [data-simple-only="1"]' in css
+    assert 'type="checkbox"' not in html
+    assert 'id="simpleAgentCard" data-simple-only="1"' in html
+    assert 'id="dockerSimpleBanner" data-simple-only="1"' in html
+    assert 'id="dockerSimpleGuide" data-simple-only="1"' in html
+    assert ".innerHTML" not in ad_js
+    assert "UI Screenshot Refresh Rule" in agents_md

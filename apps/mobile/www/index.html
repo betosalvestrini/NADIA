@@ -556,13 +556,40 @@
       <section class="workspace-view hidden" id="viewAgents" aria-label="Persona agents view">
         <div class="view-inner">
           <div class="view-header">
-            <div>
+            <div data-simple-only="1">
+              <h2>Your Assistants</h2>
+              <p class="hint">Pick a friendly helper to chat with, or describe what you want in plain English.</p>
+            </div>
+            <div data-pro-only="1">
               <h2>Persona Agents</h2>
               <p class="hint">Lightweight ~1–2 KB manifests sharing your local LLM. Use <code>@agent-id</code> in chat or ask N.A.D.I.A. to create one.</p>
             </div>
             <span class="mini-badge" id="activeAgentBadge">Default</span>
           </div>
-          <div class="settings-card">
+          <div class="settings-card simple-helper-banner" id="simpleAgentCard" data-simple-only="1">
+            <div class="settings-card-head"><span>Create a Friendly Helper</span></div>
+            <p class="hint">Tap a starter idea or write your own — no technical setup needed.</p>
+            <div class="picker-pills simple-template-row" id="simpleAgentTemplates">
+              <button type="button" class="mini-btn" data-tpl-name="Meal Planner" data-tpl-goal="Help me plan weekly meals, save recipes, and build shopping lists." data-tpl-tools="save_recipe,manage_checklist" data-tpl-gender="female">Meal Planner</button>
+              <button type="button" class="mini-btn" data-tpl-name="Study Buddy" data-tpl-goal="Explain topics simply, quiz me with flashcards, and help me take notes." data-tpl-tools="manage_checklist,convert_timezone" data-tpl-gender="female">Study Buddy</button>
+              <button type="button" class="mini-btn" data-tpl-name="Daily Organizer" data-tpl-goal="Keep track of my schedule, reminders, and morning briefings." data-tpl-tools="morning_briefing,manage_checklist" data-tpl-gender="male">Daily Organizer</button>
+              <button type="button" class="mini-btn" data-tpl-name="Tech Explainer" data-tpl-goal="Answer technology questions in plain, jargon-free English." data-tpl-tools="" data-tpl-gender="male">Tech Explainer</button>
+            </div>
+            <div class="cal-connect-form">
+              <input type="text" id="inpSimpleAgentName" class="search-input" placeholder="Helper name (e.g. Meal Planner)" />
+              <textarea id="inpSimpleAgentGoal" rows="2" placeholder="What should this helper do for you?"></textarea>
+              <div class="cal-btn-row">
+                <select id="selSimpleAgentGender" class="search-input" style="max-width: 140px;">
+                  <option value="female">Female voice</option>
+                  <option value="male">Male voice</option>
+                </select>
+                <button type="button" id="btnSimpleCreateAgent" class="pill-btn primary-soft">Create Helper</button>
+                <button type="button" id="btnSimpleAskBuildAgent" class="pill-btn">Ask Mochi to Help</button>
+              </div>
+              <p class="hint" id="simpleAgentStatus"></p>
+            </div>
+          </div>
+          <div class="settings-card" data-pro-only="1">
             <div class="settings-card-head"><span>Create Persona Agent</span></div>
             <div class="cal-connect-form">
               <div class="two-col">
@@ -588,7 +615,11 @@
       <section class="workspace-view hidden" id="viewDocker" aria-label="Docker services view">
         <div class="view-inner">
           <div class="view-header">
-            <div>
+            <div data-simple-only="1">
+              <h2>Home Apps</h2>
+              <p class="hint">Run private apps on your own PC (Smart Home, Recipes, Budget, Photos). Mochi explains every app in plain English.</p>
+            </div>
+            <div data-pro-only="1">
               <h2>Self-Hosted Services (Docker)</h2>
               <p class="hint">Explain, draft loopback-safe Compose files, monitor containers &amp; review safe network exposure.</p>
             </div>
@@ -597,10 +628,23 @@
               <button type="button" id="btnRefreshDocker" class="pill-btn">Refresh</button>
             </div>
           </div>
-          <div class="group-header">Containers Monitor</div>
-          <div id="dockerContainersList" class="view-list"></div>
-          <div class="group-header">Draft / Exposure Guide / Logs Output</div>
-          <pre id="dockerDetailOut" class="docker-detail-out">Click "Draft Compose", "Exposure Guide", or "Logs" to view details here.</pre>
+          <div class="settings-card simple-helper-banner" id="dockerSimpleBanner" data-simple-only="1">
+            <div class="settings-card-head"><span>App Runner Status</span></div>
+            <p class="hint" id="dockerSimpleStatus">Checking whether Docker is ready on this computer…</p>
+            <div class="cal-btn-row">
+              <button type="button" id="btnDockerSimpleSetup" class="pill-btn primary-soft">Walk Me Through Setup</button>
+            </div>
+          </div>
+          <div class="settings-card hidden" id="dockerSimpleGuide" data-simple-only="1">
+            <div class="settings-card-head"><span id="dockerSimpleGuideTitle">Setup Steps</span></div>
+            <p class="hint" id="dockerSimpleGuidePath"></p>
+            <ol class="simple-guide-list" id="dockerSimpleGuideSteps"></ol>
+          </div>
+          <div id="dockerSimpleRunning" class="view-list hidden" data-simple-only="1"></div>
+          <div class="group-header" data-pro-only="1">Containers Monitor</div>
+          <div id="dockerContainersList" class="view-list" data-pro-only="1"></div>
+          <div class="group-header" data-pro-only="1">Draft / Exposure Guide / Logs Output</div>
+          <pre id="dockerDetailOut" class="docker-detail-out" data-pro-only="1">Click "Draft Compose", "Exposure Guide", or "Logs" to view details here.</pre>
           <div class="group-header">Curated Lightweight Services Catalog</div>
           <div id="dockerCatalogList" class="view-list"></div>
         </div>
