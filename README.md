@@ -35,6 +35,38 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
   <sub>10 built-in 28×28 animated pixel-art mascots, fitted accessories &amp; 7 themes — drop custom packs in <code>~/.nadia/mascots/</code>.</sub>
 </p>
 
+<details>
+<summary><strong>Explore more panels, modals &amp; themes (11 screenshots)</strong></summary>
+
+<br/>
+
+| Calendar (`Month / Week / Day / Schedule`) | Tasks, Recipes &amp; Budget Hub |
+| :---: | :---: |
+| <img src="assets/ui_full_calendar.png" alt="Calendar View" width="460" /> | <img src="assets/ui_full_tasks.png" alt="Tasks, Recipes and Budget Hub" width="460" /> |
+| *Local, ICS, Google OAuth &amp; CalDAV calendars with live write guardrails.* | *Lightweight checklists, structured recipes &amp; household expense ledger.* |
+
+| Persona Agents | Self-Hosted Services (Docker) |
+| :---: | :---: |
+| <img src="assets/ui_agents.png" alt="Persona Agents View" width="460" /> | <img src="assets/ui_docker_services.png" alt="Docker Services Monitor and Catalog" width="460" /> |
+| *~1–2 KB JSON persona manifests sharing one local LLM with `@agent-id`.* | *Loopback-safe Compose drafts, container monitor &amp; exposure guides.* |
+
+| Floating Mochi Concierge (`Ctrl+K` / `Alt+Space`) | Hot / Cold Tools (`Pro` Mode) |
+| :---: | :---: |
+| <img src="assets/ui_full_quickchat.png" alt="Floating Mochi Concierge Popover" width="460" /> | <img src="assets/ui_full_tools.png" alt="Hot and Cold Tools Panel" width="460" /> |
+| *Quick Ask popover with `Setup`, `QR`, `Full Chat`, and voice input.* | *66 guardrailed tools split between always-ready HOT and lazy COLD.* |
+
+| Models Cookbook (`Pro` Mode) | Settings → Integrations |
+| :---: | :---: |
+| <img src="assets/ui_models.png" alt="Models Cookbook Panel" width="460" /> | <img src="assets/ui_full_integrations.png" alt="Settings Integrations Modal" width="460" /> |
+| *Hardware-aware catalog filtering, sorting, context sizing &amp; hot-swap.* | *Connected services, LAN scan, calendars, Google OAuth &amp; opt-in cloud APIs.* |
+
+| Customize Companion | Accessories &amp; Color Themes |
+| :---: | :---: |
+| <img src="assets/ui_full_customize.png" alt="Customize Companion Modal" width="460" /> | <img src="assets/accessories_showcase.png" alt="Mascot Accessories Showcase" width="225" /> <img src="assets/themes_showcase.png" alt="UI Theme Palettes Showcase" width="225" /> |
+| *Live mascot stage, animation previews, palette swatches &amp; accessories.* | *Fitted pixel-art accessories and 7 cohesive offline color themes.* |
+
+</details>
+
 ## Quickstart
 
 ```bash
@@ -83,6 +115,37 @@ Representative snapshot from the **14-model sweep** ([full table](docs/benchmark
 ## Roadmap Snapshot
 - **Shipped (`v1.3.0`):** Phases **1–5, 7, Pre-8, 8–18** (adaptive learning, `a2ui/v1`, Hot/Cold web cache, offline handbook, `--serve-only` & QR pairing, Modern Cozy UI). Phase 6 & macOS layers implemented (`HW validation pending`).
 - **Planned:** **19** Tauri v2 Desktop & Capacitor Android-First App · **20** One-Click Rescue Installers · **21** Full Multi-Mode QA Guide · **22** Frontier-Grade Small Models & Context-Drift Research · **23 (23.1–23.5)** Opt-In Pre-Built Agents & Matching Pixel-Art Mascots.
+
+## Reference Specifications & Upstream Ecosystem
+
+- [docs/NADIA_HYPOTHESIS.md](docs/NADIA_HYPOTHESIS.md) — Updated hypothesis with Optical Recall & Voice I/O
+- [docs/IMPLEMENTATION_SPEC.md](docs/IMPLEMENTATION_SPEC.md) — Engineering implementation specification
+- [docs/reviews/README.md](docs/reviews/README.md) — External reviews & prioritized action tracker
+- [docs/archive/reviews/SERVICE_ARCHITECTURE_REVIEW.md](docs/archive/reviews/SERVICE_ARCHITECTURE_REVIEW.md) — Service-Oriented Architecture Review
+- [docs/archive/reviews/FINDINGS_AND_SUGGESTIONS.md](docs/archive/reviews/FINDINGS_AND_SUGGESTIONS.md) — Code & Design Findings and Suggestions
+
+### Core Inference, Chipset Backends, & MoE Streamers
+
+| Subsystem | Upstream Repositories |
+| :--- | :--- |
+| Core Runtime & API Server | [ik_llama.cpp](https://github.com/ikawrakow/ik_llama.cpp), [llama.cpp](https://github.com/ggml-org/llama.cpp), [openset-llm](https://github.com/opensetlabs/openset-llm), [BeeBit](https://github.com/layer8labs8/beebit), [Frink](https://github.com/antonellof/frink), [MemVanta](https://github.com/sauravsingla/MemVanta) |
+| LUT & Ternary Kernels | [microsoft/T-MAC](https://github.com/microsoft/T-MAC), [microsoft/BitNet](https://github.com/microsoft/BitNet), [OxiBonsai](https://github.com/cool-japan/oxibonsai), [HyMT2Sharp](https://github.com/sdcb/HyMT2Sharp) |
+| Unified Speculation | [llama-modchip](https://github.com/synchopate/llama-modchip), SubTernary (`arXiv:2610.28671v1`) |
+| MoE Expert Streaming | [Janas](https://github.com/prabanta-dev/janas), [Colibri](https://github.com/JustVugg/colibri), [BigMoeOnEdge](https://github.com/Helldez/BigMoeOnEdge) |
+| Chipset Offload & Pooling | [ToRc](https://github.com/Rendeverance/ToRc), [ExecuTorch](https://github.com/pytorch/executorch) |
+| KV Compression & Persistence | [kvtc-poc](https://github.com/bet0x/kvtc-poc), [quant.cpp](https://github.com/quantumaikr/quant.cpp) |
+| Edge Serialization & QAT | [CTranslate2](https://github.com/OpenNMT/CTranslate2), [Alibaba MNN](https://github.com/alibaba/MNN), [BitDistiller](https://github.com/DD-DuDa/BitDistiller), [EfficientQAT](https://github.com/OpenGVLab/EfficientQAT) |
+| Workspace UI Inspiration | [Odysseus](https://github.com/odysseus-dev/odysseus) *(inspired the 3-pane workspace layout; re-implemented from scratch in lightweight MIT vanilla HTML/CSS/JS)* |
+| Agent-to-UI Protocol | [A2UI](https://a2ui.org/) *(inspired N.A.D.I.A.'s safe declarative `a2ui/v1` interactive card protocol with zero raw HTML/JS execution)* |
+
+### Dynamic Optical Recall (OCR) & Voice Interaction (VAD / STT / TTS)
+
+| Role | Upstream Repositories |
+| :--- | :--- |
+| On-Disk OCR Recall | [Indra OCR](https://github.com/datalab-to/indra), [Myna OCR](https://github.com/BevinV/myna-ocr), [franken_ocr](https://github.com/Dicklesworthstone/franken_ocr), [RapidOCR](https://github.com/RapidAI/RapidOCR), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) |
+| Voice Activity Detection | [silero-vad](https://github.com/snakers4/silero-vad) |
+| Speech-to-Text (STT) | [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Faster Whisper](https://github.com/SYSTRAN/faster-whisper), [Moonshine](https://github.com/moonshine-ai/moonshine), [tstt](https://github.com/spelabs-ai/tstt), [VibeVoice](https://github.com/microsoft/VibeVoice) |
+| Text-to-Speech (TTS) & Suites | [Chotu-TTS](https://github.com/zhu-j-faceonlive/Chotu-TTS), [Paradee](https://github.com/sahilmahendrakar/paradee), [Piper TTS](https://github.com/OHF-Voice/piper1-gpl), [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), [speech.cpp](https://github.com/nyosegawa/speech.cpp), [Pipecat](https://github.com/pipecat-ai/pipecat) |
 
 ## Documentation & License
 - **[SETUP.md](docs/SETUP.md)** · **[BENCHMARKS.md](docs/BENCHMARKS.md)** · **[PERFORMANCE_ARCHITECTURE.md](docs/PERFORMANCE_ARCHITECTURE.md)** · **[ROADMAP.md](docs/ROADMAP.md)** · **[PHASES_16_TO_20_PLAN.md](docs/PHASES_16_TO_20_PLAN.md)** · **[AGENTS.md](AGENTS.md)** · **[QUALITY.md](docs/benchmarks/QUALITY.md)** · **[Archive](docs/archive/README.md)**
