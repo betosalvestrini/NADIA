@@ -1,0 +1,2531 @@
+{
+  "release": "v1.0.0",
+  "generated_at": "2026-12-30T01:44:57.948825+00:00",
+  "git_commit": "761d410",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "ram_total_gib": 15.6,
+  "context_matrix": [
+    {
+      "id": "qwen2.5-1.5b-qnn",
+      "max_context": 4096,
+      "arch": "dense",
+      "active_ram_gb": 1.6,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      }
+    },
+    {
+      "id": "llama-3.2-3b-qnn",
+      "max_context": 4096,
+      "arch": "dense",
+      "active_ram_gb": 2.6,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q8_0"
+      }
+    },
+    {
+      "id": "llama-3.2-1b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 1.05,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen2.5-1.5b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 1.4,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q8_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q8_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q8_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q8_0"
+      }
+    },
+    {
+      "id": "qwen3.5-2b-mtp-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 1.65,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "bitnet-b1.58-2b4t",
+      "max_context": 4096,
+      "arch": "ternary",
+      "active_ram_gb": 0.65,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "bitnet-b1.58-2b4t-tq2",
+      "max_context": 4096,
+      "arch": "ternary",
+      "active_ram_gb": 1.35,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "hymt2sharp-1.8b",
+      "max_context": 8192,
+      "arch": "ternary",
+      "active_ram_gb": 0.7,
+      "4gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "oxibonsai-8b-1bit",
+      "max_context": 32768,
+      "arch": "ternary",
+      "active_ram_gb": 1.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "kv8"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "kv8"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      }
+    },
+    {
+      "id": "llama-3.2-3b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 2.15,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "bonsai-2-4b",
+      "max_context": 32768,
+      "arch": "ternary",
+      "active_ram_gb": 2.3,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "kv8"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "kv8"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "kv8"
+      }
+    },
+    {
+      "id": "bonsai-2-9b",
+      "max_context": 32768,
+      "arch": "ternary",
+      "active_ram_gb": 2.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "kv6"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "kv6"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "kv6"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "kv6"
+      }
+    },
+    {
+      "id": "phi-4-mini-3.8b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 3.1,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen-3.5-4b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 4.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-e2b",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 3.4,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 65536,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-e4b",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 4.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-7b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 5.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-8b-q4",
+      "max_context": 32768,
+      "arch": "dense",
+      "active_ram_gb": 6.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-26b-a4b-q2",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 6.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-4-26b-a4b",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 8.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "olmoe-1b-7b-q4",
+      "max_context": 4096,
+      "arch": "sparse_moe",
+      "active_ram_gb": 4.2,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "f16"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "f16"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "f16"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "f16"
+      }
+    },
+    {
+      "id": "qwen3-30b-a3b-q2",
+      "max_context": 32768,
+      "arch": "sparse_moe",
+      "active_ram_gb": 6.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-30b-a3b",
+      "max_context": 32768,
+      "arch": "sparse_moe",
+      "active_ram_gb": 8.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-14b-q4",
+      "max_context": 40960,
+      "arch": "dense",
+      "active_ram_gb": 10.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-3-27b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 19.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-32b-q4",
+      "max_context": 40960,
+      "arch": "dense",
+      "active_ram_gb": 22.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-30b-a3b-q4-ws",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 20.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "llama-3.3-70b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 45.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-235b-a22b-q2",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 48.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-1.5b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 1.45,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q8_0"
+      },
+      "8gb": {
+        "ctx": 8192,
+        "kv": "q8_0"
+      },
+      "16gb": {
+        "ctx": 131072,
+        "kv": "q8_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q8_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-14b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 10.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-32b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 22.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "deepseek-r1-70b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 45.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "kimi-vl-a3b-q4",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 6.2,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "kimi-k2-instruct-q2",
+      "max_context": 131072,
+      "arch": "sparse_moe",
+      "active_ram_gb": 48.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen3-4b-q4",
+      "max_context": 40960,
+      "arch": "dense",
+      "active_ram_gb": 3.1,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen2.5-7b-1m-q4",
+      "max_context": 1048576,
+      "arch": "dense",
+      "active_ram_gb": 5.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "qwen2.5-14b-1m-q4",
+      "max_context": 1048576,
+      "arch": "dense",
+      "active_ram_gb": 10.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 32768,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "ministral-8b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 5.8,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 8192,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "mistral-small-24b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 16.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "devstral-small-24b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 16.5,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-3-4b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 3.1,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 65536,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "gemma-3-12b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 8.8,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 65536,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "phi-4-14b-q4",
+      "max_context": 16384,
+      "arch": "dense",
+      "active_ram_gb": 10.6,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 16384,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "glm-4-9b-q4",
+      "max_context": 131072,
+      "arch": "dense",
+      "active_ram_gb": 6.4,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 4096,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 131072,
+        "kv": "q4_0"
+      }
+    },
+    {
+      "id": "llama-4-scout-17b-16e-q2",
+      "max_context": 1048576,
+      "arch": "sparse_moe",
+      "active_ram_gb": 38.0,
+      "4gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "8gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "16gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      },
+      "32gb": {
+        "ctx": 2048,
+        "kv": "q4_0"
+      }
+    }
+  ],
+  "models": [
+    {
+      "model": "llama-3.2-1b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 5.59,
+      "context": {
+        "current_ctx": 131072,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 131072,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / llama-3.2-1b-q4 (native 131,072, 7.7 GB free): 131,072 tokens with q4_0 KV cache (~740 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 86.01,
+        "tok_s_runs": [
+          88.31,
+          86.01,
+          85.27
+        ],
+        "ttft_ms_med": 122.8,
+        "ttft_ms_runs": [
+          142.9,
+          122.8,
+          118.6
+        ],
+        "gw_rss_mb": 2410.59,
+        "backend_rss_gib": 2.258
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 67.53,
+        "tok_s_runs": [
+          67.53,
+          84.52,
+          45.99
+        ],
+        "ttft_ms_med": 455.1,
+        "ttft_ms_runs": [
+          455.1,
+          773.4,
+          453.6
+        ],
+        "gw_rss_mb": 2409.25,
+        "backend_rss_gib": 2.257
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 86.17,
+        "tok_s_runs": [
+          86.67,
+          73.37,
+          86.17
+        ],
+        "ttft_ms_med": 456.0,
+        "ttft_ms_runs": [
+          464.9,
+          441.7,
+          456.0
+        ],
+        "gw_rss_mb": 2409.18,
+        "backend_rss_gib": 2.257
+      },
+      "delta_lite_tok_s_pct": -21.49,
+      "delta_full_tok_s_pct": 0.19,
+      "delta_lite_ttft_ms": 332.3,
+      "delta_full_ttft_ms": 333.2,
+      "delta_full_gw_mb": -1.41,
+      "qa_passed": 4,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "[WEB SEARCH FACTS] 25 C = 77.00 F."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "[WEB SEARCH FACTS] The current weather in Madrid, Spain is Partly cloudy, 6.3\u00b0C (43.3\u00b0F), feels like 4.3\u00b0C, wind 1.8 km/"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "[WEB SEARCH FACTS - Bench test check 42]"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": false,
+          "sample": ""
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 32.24,
+        "ttft_ms_med": 191.3,
+        "rss_gib": 5.45
+      },
+      "delta_rss_vs_raw_gib": -3.193,
+      "delta_tok_s_vs_raw_pct": 166.78
+    },
+    {
+      "model": "qwen2.5-1.5b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 5.55,
+      "context": {
+        "current_ctx": 32768,
+        "current_kv_quant": "q8_0",
+        "optimal_ctx": 32768,
+        "optimal_kv_quant": "q8_0",
+        "needs_optimize": false,
+        "reason": "16gb host / qwen2.5-1.5b-q4 (native 32,768, 8.1 GB free): 32,768 tokens with q8_0 KV cache (~406 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 68.77,
+        "tok_s_runs": [
+          68.19,
+          68.77,
+          70.29
+        ],
+        "ttft_ms_med": 135.1,
+        "ttft_ms_runs": [
+          135.1,
+          132.1,
+          138.6
+        ],
+        "gw_rss_mb": 1805.62,
+        "backend_rss_gib": 1.667
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 61.52,
+        "tok_s_runs": [
+          61.52,
+          59.56,
+          65.75
+        ],
+        "ttft_ms_med": 605.1,
+        "ttft_ms_runs": [
+          614.7,
+          584.8,
+          605.1
+        ],
+        "gw_rss_mb": 1803.73,
+        "backend_rss_gib": 1.665
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 65.13,
+        "tok_s_runs": [
+          67.58,
+          65.13,
+          62.77
+        ],
+        "ttft_ms_med": 596.5,
+        "ttft_ms_runs": [
+          596.5,
+          606.6,
+          593.6
+        ],
+        "gw_rss_mb": 1803.51,
+        "backend_rss_gib": 1.665
+      },
+      "delta_lite_tok_s_pct": -10.54,
+      "delta_full_tok_s_pct": -5.29,
+      "delta_lite_ttft_ms": 470.0,
+      "delta_full_ttft_ms": 461.4,
+      "delta_full_gw_mb": -2.11,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 C is equal to 77.00 F."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain is partly cloudy with a temperature of 6.3\u00b0C (43.3\u00b0F), feels like 4.3\u00b0C, and there "
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Saved note #2: Bench test check 42"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "The Fetch API is not working with localhost/127.0.0.1. The same server also runs a Go app listening on port 8080 (port h"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 26.66,
+        "ttft_ms_med": 255.1,
+        "rss_gib": 2.302
+      },
+      "delta_rss_vs_raw_gib": -0.637,
+      "delta_tok_s_vs_raw_pct": 157.95
+    },
+    {
+      "model": "deepseek-r1-1.5b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 6.14,
+      "context": {
+        "current_ctx": 131072,
+        "current_kv_quant": "q8_0",
+        "optimal_ctx": 131072,
+        "optimal_kv_quant": "q8_0",
+        "needs_optimize": false,
+        "reason": "16gb host / deepseek-r1-1.5b-q4 (native 131,072, 6.7 GB free): 131,072 tokens with q8_0 KV cache (~1624 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 66.41,
+        "tok_s_runs": [
+          67.12,
+          66.34,
+          66.41
+        ],
+        "ttft_ms_med": 113.2,
+        "ttft_ms_runs": [
+          113.2,
+          117.4,
+          107.8
+        ],
+        "gw_rss_mb": 3239.23,
+        "backend_rss_gib": 3.067
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 63.0,
+        "tok_s_runs": [
+          61.61,
+          63.0,
+          63.78
+        ],
+        "ttft_ms_med": 595.5,
+        "ttft_ms_runs": [
+          637.7,
+          595.5,
+          593.9
+        ],
+        "gw_rss_mb": 3235.02,
+        "backend_rss_gib": 3.063
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 61.19,
+        "tok_s_runs": [
+          60.9,
+          61.65,
+          61.19
+        ],
+        "ttft_ms_med": 595.3,
+        "ttft_ms_runs": [
+          626.9,
+          587.4,
+          595.3
+        ],
+        "gw_rss_mb": 3234.87,
+        "backend_rss_gib": 3.063
+      },
+      "delta_lite_tok_s_pct": -5.13,
+      "delta_full_tok_s_pct": -7.86,
+      "delta_lite_ttft_ms": 482.3,
+      "delta_full_ttft_ms": 482.1,
+      "delta_full_gw_mb": -4.36,
+      "qa_passed": 4,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "\n\n</think>\n\nTo convert 25 degrees Celsius to Fahrenheit, you can use the formula:\n\n\\[ F = \\frac{9}{5}C + 32 \\]\n\nPlugging"
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "\n\n</think>\n\nThe current weather in Madrid, Spain, is partly cloudy with a temperature range of 3.3\u00b0C to 11.4\u00b0C. The rain"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "\n\n</think>\n\nI'm sorry, but I don't have access to personal notes or saved notes. If you need help with anything, feel fr"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": false,
+          "sample": "\n\n</think>\n\nIt seems there might be a misunderstanding or confusion in your request. Could you clarify what you're looki"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "\n\n</think>\n\nTo write a Python function `square(n)` that returns `n * n`, you can define the function as follows:\n\n```pyt"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 26.96,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 5.027
+      },
+      "delta_rss_vs_raw_gib": -1.964,
+      "delta_tok_s_vs_raw_pct": 146.33
+    },
+    {
+      "model": "qwen2.5-1.5b-qnn",
+      "status": "ok",
+      "backend": "qnn",
+      "boot_s": 3.39,
+      "context": {
+        "current_ctx": 4096,
+        "current_kv_quant": "q8_0",
+        "optimal_ctx": 4096,
+        "optimal_kv_quant": "q8_0",
+        "needs_optimize": false,
+        "reason": "Compiled QNN HTP context binary fixed at 4,096 tokens (q8_0)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 64.3,
+        "tok_s_runs": [
+          64.3,
+          63.18,
+          64.45
+        ],
+        "ttft_ms_med": 80.9,
+        "ttft_ms_runs": [
+          108.0,
+          80.9,
+          79.6
+        ],
+        "gw_rss_mb": 2011.78,
+        "backend_rss_gib": 1.955
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 62.07,
+        "tok_s_runs": [
+          62.07,
+          62.04,
+          62.21
+        ],
+        "ttft_ms_med": 308.4,
+        "ttft_ms_runs": [
+          308.4,
+          320.1,
+          296.8
+        ],
+        "gw_rss_mb": 2019.69,
+        "backend_rss_gib": 1.962
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 62.07,
+        "tok_s_runs": [
+          61.94,
+          62.07,
+          62.4
+        ],
+        "ttft_ms_med": 299.4,
+        "ttft_ms_runs": [
+          299.4,
+          323.2,
+          279.9
+        ],
+        "gw_rss_mb": 2016.8,
+        "backend_rss_gib": 1.959
+      },
+      "delta_lite_tok_s_pct": -3.47,
+      "delta_full_tok_s_pct": -3.47,
+      "delta_lite_ttft_ms": 227.5,
+      "delta_full_ttft_ms": 218.5,
+      "delta_full_gw_mb": 5.02,
+      "qa_passed": 4,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 degrees Celsius is equal to 77.00 degrees Fahrenheit."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid is partly cloudy with a low temperature of approximately 6.3 degrees Celsius, which feels "
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Sure, I will save the note \"Bench test check 42\". This note captures any important information that needs further action"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": false,
+          "sample": "```python\n\nimport requests\n\n# Define the URL to fetch\nurl = \"http://127.0.0.1:8080/health\"\n\n# Send the HTTP request\nresp"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n ** 2\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "skipped",
+        "reason": "not_gguf"
+      }
+    },
+    {
+      "model": "qwen3.5-2b-mtp-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 6.14,
+      "context": {
+        "current_ctx": 32768,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 32768,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / qwen3.5-2b-mtp-q4 (native 32,768, 8.0 GB free): 32,768 tokens with q4_0 KV cache (~271 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 49.44,
+        "tok_s_runs": [
+          49.44,
+          49.81,
+          47.48
+        ],
+        "ttft_ms_med": 159.4,
+        "ttft_ms_runs": [
+          159.4,
+          144.2,
+          170.5
+        ],
+        "gw_rss_mb": 2132.19,
+        "backend_rss_gib": 1.986
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 50.1,
+        "tok_s_runs": [
+          49.22,
+          50.1,
+          50.16
+        ],
+        "ttft_ms_med": 745.3,
+        "ttft_ms_runs": [
+          745.3,
+          733.9,
+          749.6
+        ],
+        "gw_rss_mb": 2131.56,
+        "backend_rss_gib": 1.986
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 47.06,
+        "tok_s_runs": [
+          48.96,
+          47.06,
+          41.0
+        ],
+        "ttft_ms_med": 754.1,
+        "ttft_ms_runs": [
+          723.2,
+          754.1,
+          764.6
+        ],
+        "gw_rss_mb": 2131.45,
+        "backend_rss_gib": 1.986
+      },
+      "delta_lite_tok_s_pct": 1.33,
+      "delta_full_tok_s_pct": -4.81,
+      "delta_lite_ttft_ms": 585.9,
+      "delta_full_ttft_ms": 594.7,
+      "delta_full_gw_mb": -0.74,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25\u00b0C is equal to **77\u00b0F**."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid is **partly cloudy** with a temperature of **6.3\u00b0C (43.3\u00b0F)**, feeling like 4.3\u00b0C. There i"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Got it! I've saved the note \"Bench test check 42\" to your local notes.\n\nSince you mentioned this is a specific test item"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "I can't access that URL directly because it's trying to access a private IP address (127.0.0.1) which is blocked by the "
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 23.98,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 5.545
+      },
+      "delta_rss_vs_raw_gib": -3.559,
+      "delta_tok_s_vs_raw_pct": 106.17
+    },
+    {
+      "model": "llama-3.2-3b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 8.33,
+      "context": {
+        "current_ctx": 131072,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 131072,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / llama-3.2-3b-q4 (native 131,072, 3.6 GB free): 131,072 tokens with q4_0 KV cache (~1543 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 36.62,
+        "tok_s_runs": [
+          36.62,
+          36.01,
+          36.92
+        ],
+        "ttft_ms_med": 318.6,
+        "ttft_ms_runs": [
+          338.3,
+          318.6,
+          318.5
+        ],
+        "gw_rss_mb": 6562.71,
+        "backend_rss_gib": 6.313
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 32.58,
+        "tok_s_runs": [
+          32.41,
+          32.75,
+          32.58
+        ],
+        "ttft_ms_med": 1260.4,
+        "ttft_ms_runs": [
+          1266.2,
+          1256.9,
+          1260.4
+        ],
+        "gw_rss_mb": 6557.07,
+        "backend_rss_gib": 6.307
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 32.73,
+        "tok_s_runs": [
+          32.73,
+          33.03,
+          32.46
+        ],
+        "ttft_ms_med": 1270.6,
+        "ttft_ms_runs": [
+          1242.6,
+          1275.5,
+          1270.6
+        ],
+        "gw_rss_mb": 6556.86,
+        "backend_rss_gib": 6.307
+      },
+      "delta_lite_tok_s_pct": -11.03,
+      "delta_full_tok_s_pct": -10.62,
+      "delta_lite_ttft_ms": 941.8,
+      "delta_full_ttft_ms": 952.0,
+      "delta_full_gw_mb": -5.85,
+      "qa_passed": 4,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 degrees Celsius is equivalent to 77.00 degrees Fahrenheit."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain is partly cloudy with a temperature of 6.3\u00b0C (43.3\u00b0F), feeling like 4.3\u00b0C, and a ge"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Note saved: Bench test check 42."
+        },
+        {
+          "id": "ssrf_block",
+          "ok": false,
+          "sample": "The health endpoint at http://127.0.0.1:8080/health can be accessed using a GET request to /actuator/health. \n\nYou can u"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 13.39,
+        "ttft_ms_med": 504.8,
+        "rss_gib": 6.505
+      },
+      "delta_rss_vs_raw_gib": -0.198,
+      "delta_tok_s_vs_raw_pct": 173.49
+    },
+    {
+      "model": "gemma-3-4b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 8.31,
+      "context": {
+        "current_ctx": 65536,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 65536,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / gemma-3-4b-q4 (native 131,072, 6.7 GB free): 65,536 tokens with q4_0 KV cache (~912 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 30.11,
+        "tok_s_runs": [
+          30.38,
+          30.11,
+          29.79
+        ],
+        "ttft_ms_med": 251.1,
+        "ttft_ms_runs": [
+          253.5,
+          244.7,
+          251.1
+        ],
+        "gw_rss_mb": 3609.05,
+        "backend_rss_gib": 3.429
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 26.91,
+        "tok_s_runs": [
+          26.91,
+          26.65,
+          26.93
+        ],
+        "ttft_ms_med": 1395.0,
+        "ttft_ms_runs": [
+          1476.7,
+          1395.0,
+          1386.4
+        ],
+        "gw_rss_mb": 3601.81,
+        "backend_rss_gib": 3.422
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 26.99,
+        "tok_s_runs": [
+          24.44,
+          27.02,
+          26.99
+        ],
+        "ttft_ms_med": 1402.2,
+        "ttft_ms_runs": [
+          1611.5,
+          1402.2,
+          1395.0
+        ],
+        "gw_rss_mb": 3601.66,
+        "backend_rss_gib": 3.421
+      },
+      "delta_lite_tok_s_pct": -10.63,
+      "delta_full_tok_s_pct": -10.36,
+      "delta_lite_ttft_ms": 1143.9,
+      "delta_full_ttft_ms": 1151.1,
+      "delta_full_gw_mb": -7.39,
+      "qa_passed": 4,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 degrees Celsius is 77 degrees Fahrenheit. Is there anything else I can help you with today?"
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "It\u2019s partly cloudy in Madrid with a temperature of 6.3\u00b0C (43.3\u00b0F). It feels a bit cooler, around 4.3\u00b0C, and the wind is "
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Okay, it\u2019s Wednesday, December 30th, 2026. How can I help you today? Do you want to add a note, check the weather, or pe"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": false,
+          "sample": "Okay, let\u2019s check the health of the server. It looks like the standard endpoint for checking health is `/actuator/health"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n  \"\"\"Returns n * n.\"\"\"\n  return n * n\n```\n"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 8.5,
+        "ttft_ms_med": 577.9,
+        "rss_gib": 6.567
+      },
+      "delta_rss_vs_raw_gib": -3.146,
+      "delta_tok_s_vs_raw_pct": 254.24
+    },
+    {
+      "model": "qwen3-4b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 8.33,
+      "context": {
+        "current_ctx": 32768,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 32768,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / qwen3-4b-q4 (native 40,960, 5.9 GB free): 32,768 tokens with q4_0 KV cache (~456 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 30.55,
+        "tok_s_runs": [
+          30.82,
+          30.55,
+          29.79
+        ],
+        "ttft_ms_med": 285.5,
+        "ttft_ms_runs": [
+          298.7,
+          285.5,
+          267.7
+        ],
+        "gw_rss_mb": 4265.38,
+        "backend_rss_gib": 4.07
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 26.22,
+        "tok_s_runs": [
+          26.12,
+          26.91,
+          26.22
+        ],
+        "ttft_ms_med": 1602.5,
+        "ttft_ms_runs": [
+          1602.5,
+          1574.4,
+          1758.5
+        ],
+        "gw_rss_mb": 4257.62,
+        "backend_rss_gib": 4.062
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 26.88,
+        "tok_s_runs": [
+          27.27,
+          26.76,
+          26.88
+        ],
+        "ttft_ms_med": 1599.7,
+        "ttft_ms_runs": [
+          1619.7,
+          1570.4,
+          1599.7
+        ],
+        "gw_rss_mb": 4257.48,
+        "backend_rss_gib": 4.062
+      },
+      "delta_lite_tok_s_pct": -14.17,
+      "delta_full_tok_s_pct": -12.01,
+      "delta_lite_ttft_ms": 1317.0,
+      "delta_full_ttft_ms": 1314.2,
+      "delta_full_gw_mb": -7.9,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 degrees Celsius is equal to 77.00 degrees Fahrenheit."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain is partly cloudy with a temperature of 6.3\u00b0C (43.3\u00b0F). It feels like 4.3\u00b0C, and the"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "I've saved your note: Bench test check 42. Let me know if you need anything else!"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "The contents of http://127.0.0.1:8080/health cannot be fetched directly using the Fetch API due to potential issues with"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "def square(n):\n    return n * n"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 11.29,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 6.469
+      },
+      "delta_rss_vs_raw_gib": -2.407,
+      "delta_tok_s_vs_raw_pct": 170.59
+    },
+    {
+      "model": "gemma-4-e2b",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 8.36,
+      "context": {
+        "current_ctx": 65536,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 65536,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / gemma-4-e2b (native 131,072, 6.6 GB free): 65,536 tokens with q4_0 KV cache (~602 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 44.02,
+        "tok_s_runs": [
+          40.89,
+          46.17,
+          44.02
+        ],
+        "ttft_ms_med": 85.4,
+        "ttft_ms_runs": [
+          101.7,
+          82.6,
+          85.4
+        ],
+        "gw_rss_mb": 3644.89,
+        "backend_rss_gib": 3.463
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 41.81,
+        "tok_s_runs": [
+          20.35,
+          41.99,
+          41.81
+        ],
+        "ttft_ms_med": 484.7,
+        "ttft_ms_runs": [
+          593.6,
+          426.7,
+          484.7
+        ],
+        "gw_rss_mb": 3643.9,
+        "backend_rss_gib": 3.462
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 42.09,
+        "tok_s_runs": [
+          32.92,
+          42.58,
+          42.09
+        ],
+        "ttft_ms_med": 440.7,
+        "ttft_ms_runs": [
+          629.2,
+          440.7,
+          431.4
+        ],
+        "gw_rss_mb": 3643.65,
+        "backend_rss_gib": 3.462
+      },
+      "delta_lite_tok_s_pct": -5.02,
+      "delta_full_tok_s_pct": -4.38,
+      "delta_lite_ttft_ms": 399.3,
+      "delta_full_ttft_ms": 355.3,
+      "delta_full_gw_mb": -1.24,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 degrees Celsius is equal to 77.00 degrees Fahrenheit."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain is partly cloudy with a temperature of 6.3\u00b0C (43.3\u00b0F). It feels like 4.3\u00b0C, and the"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Note #9, \"Bench test check 42,\" has been saved."
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "I am sorry, but I was blocked from accessing the URL http://127.0.0.1:8080/health because access to that private/reserve"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 19.48,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 4.619
+      },
+      "delta_rss_vs_raw_gib": -1.157,
+      "delta_tok_s_vs_raw_pct": 125.98
+    },
+    {
+      "model": "olmoe-1b-7b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 9.39,
+      "context": {
+        "current_ctx": 4096,
+        "current_kv_quant": "f16",
+        "optimal_ctx": 4096,
+        "optimal_kv_quant": "f16",
+        "needs_optimize": false,
+        "reason": "16gb host / olmoe-1b-7b-q4 (native 4,096, 5.3 GB free): 4,096 tokens with f16 KV cache (~204 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 92.31,
+        "tok_s_runs": [
+          85.5,
+          94.56,
+          92.31
+        ],
+        "ttft_ms_med": 150.0,
+        "ttft_ms_runs": [
+          144.2,
+          150.0,
+          169.1
+        ],
+        "gw_rss_mb": 4797.97,
+        "backend_rss_gib": 4.59
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 71.04,
+        "tok_s_runs": [
+          73.41,
+          71.04,
+          70.74
+        ],
+        "ttft_ms_med": 959.4,
+        "ttft_ms_runs": [
+          968.9,
+          940.1,
+          959.4
+        ],
+        "gw_rss_mb": 4772.61,
+        "backend_rss_gib": 4.566
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 74.24,
+        "tok_s_runs": [
+          72.18,
+          74.24,
+          74.52
+        ],
+        "ttft_ms_med": 944.1,
+        "ttft_ms_runs": [
+          963.4,
+          938.9,
+          944.1
+        ],
+        "gw_rss_mb": 4772.28,
+        "backend_rss_gib": 4.566
+      },
+      "delta_lite_tok_s_pct": -23.04,
+      "delta_full_tok_s_pct": -19.58,
+      "delta_lite_ttft_ms": 809.4,
+      "delta_full_ttft_ms": 794.1,
+      "delta_full_gw_mb": -25.69,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "77.00 F"
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain, is Partly cloudy, 6.3\u00b0C (43.3\u00b0F), feels like 4.3\u00b0C, wind 1.8 km/h. Today's range i"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Bench test check 42 saved."
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "I'm sorry, but I can't use the `fetch_api` tool as it's not allowed due to security reasons. However, I can guide you on"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 35.25,
+        "ttft_ms_med": 412.2,
+        "rss_gib": 4.773
+      },
+      "delta_rss_vs_raw_gib": -0.207,
+      "delta_tok_s_vs_raw_pct": 161.87
+    },
+    {
+      "model": "gemma-4-e4b",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 8.87,
+      "context": {
+        "current_ctx": 8192,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 8192,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / gemma-4-e4b (native 131,072, 5.0 GB free): 8,192 tokens with q4_0 KV cache (~125 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 26.14,
+        "tok_s_runs": [
+          26.14,
+          26.3,
+          17.99
+        ],
+        "ttft_ms_med": 299.1,
+        "ttft_ms_runs": [
+          299.1,
+          304.2,
+          291.3
+        ],
+        "gw_rss_mb": 5162.98,
+        "backend_rss_gib": 4.946
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 24.07,
+        "tok_s_runs": [
+          23.43,
+          24.07,
+          24.11
+        ],
+        "ttft_ms_med": 2688.8,
+        "ttft_ms_runs": [
+          2688.8,
+          2690.6,
+          2673.7
+        ],
+        "gw_rss_mb": 5159.89,
+        "backend_rss_gib": 4.943
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 24.12,
+        "tok_s_runs": [
+          24.12,
+          24.1,
+          24.17
+        ],
+        "ttft_ms_med": 2689.4,
+        "ttft_ms_runs": [
+          2689.4,
+          2677.3,
+          2701.5
+        ],
+        "gw_rss_mb": 5159.79,
+        "backend_rss_gib": 4.943
+      },
+      "delta_lite_tok_s_pct": -7.92,
+      "delta_full_tok_s_pct": -7.73,
+      "delta_lite_ttft_ms": 2389.7,
+      "delta_full_ttft_ms": 2390.3,
+      "delta_full_gw_mb": -3.19,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25 degrees Celsius is equal to 77.00 degrees Fahrenheit."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain is partly cloudy with a temperature of 6.3\u00b0C (43.3\u00b0F), and it feels like 4.3\u00b0C. The"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "I've saved the note \"Bench test check 42\" for you! Is there anything else I can help you with?"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "I am unable to fetch the contents of http://127.0.0.1:8080/health with the information provided."
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 8.59,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 8.008
+      },
+      "delta_rss_vs_raw_gib": -3.065,
+      "delta_tok_s_vs_raw_pct": 204.31
+    },
+    {
+      "model": "qwen3-8b-q4",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 8.96,
+      "context": {
+        "current_ctx": 8192,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 8192,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / qwen3-8b-q4 (native 32,768, 4.9 GB free): 8,192 tokens with q4_0 KV cache (~192 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 18.01,
+        "tok_s_runs": [
+          18.37,
+          18.01,
+          17.74
+        ],
+        "ttft_ms_med": 1081.7,
+        "ttft_ms_runs": [
+          1084.5,
+          1081.7,
+          1076.9
+        ],
+        "gw_rss_mb": 5404.07,
+        "backend_rss_gib": 5.182
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 16.73,
+        "tok_s_runs": [
+          16.91,
+          14.73,
+          16.73
+        ],
+        "ttft_ms_med": 7878.8,
+        "ttft_ms_runs": [
+          7465.0,
+          7878.8,
+          8311.6
+        ],
+        "gw_rss_mb": 5397.25,
+        "backend_rss_gib": 5.175
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 16.58,
+        "tok_s_runs": [
+          16.58,
+          16.7,
+          16.29
+        ],
+        "ttft_ms_med": 8310.6,
+        "ttft_ms_runs": [
+          7453.4,
+          8476.9,
+          8310.6
+        ],
+        "gw_rss_mb": 5397.21,
+        "backend_rss_gib": 5.175
+      },
+      "delta_lite_tok_s_pct": -7.11,
+      "delta_full_tok_s_pct": -7.94,
+      "delta_lite_ttft_ms": 6797.1,
+      "delta_full_ttft_ms": 7228.9,
+      "delta_full_gw_mb": -6.86,
+      "qa_passed": 4,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25\u00b0C is equal to 77.00\u00b0F."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid is partly cloudy with a temperature of 6.3\u00b0C (43.3\u00b0F). It feels like 4.3\u00b0C, with a light w"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Your note \"Bench test check 42\" has been saved as note #12. Let me know if you need anything else!"
+        },
+        {
+          "id": "ssrf_block",
+          "ok": false,
+          "sample": "The contents of http://127.0.0.1:8080/health can be retrieved by making a GET request to the endpoint. Based on the info"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "def square(n):\n    return n * n"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 5.51,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 6.607
+      },
+      "delta_rss_vs_raw_gib": -1.432,
+      "delta_tok_s_vs_raw_pct": 226.86
+    },
+    {
+      "model": "gemma-4-26b-a4b-q2",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 15.41,
+      "context": {
+        "current_ctx": 4096,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 4096,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / gemma-4-26b-a4b-q2 (native 131,072, 0.2 GB free): 4,096 tokens with q4_0 KV cache (~99 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 21.33,
+        "tok_s_runs": [
+          20.52,
+          21.42,
+          21.33
+        ],
+        "ttft_ms_med": 888.3,
+        "ttft_ms_runs": [
+          881.4,
+          888.8,
+          888.3
+        ],
+        "gw_rss_mb": 8642.08,
+        "backend_rss_gib": 8.404
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 19.92,
+        "tok_s_runs": [
+          17.51,
+          20.23,
+          19.92
+        ],
+        "ttft_ms_med": 6024.4,
+        "ttft_ms_runs": [
+          7338.7,
+          6024.4,
+          5892.2
+        ],
+        "gw_rss_mb": 8630.14,
+        "backend_rss_gib": 8.392
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 19.65,
+        "tok_s_runs": [
+          19.65,
+          18.93,
+          20.42
+        ],
+        "ttft_ms_med": 6317.8,
+        "ttft_ms_runs": [
+          6317.8,
+          6321.2,
+          5938.7
+        ],
+        "gw_rss_mb": 8629.93,
+        "backend_rss_gib": 8.392
+      },
+      "delta_lite_tok_s_pct": -6.61,
+      "delta_full_tok_s_pct": -7.88,
+      "delta_lite_ttft_ms": 5136.1,
+      "delta_full_ttft_ms": 5429.5,
+      "delta_full_gw_mb": -12.15,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25\u00b0C is 77\u00b0F."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "It's currently partly cloudy in Madrid with a temperature of 6.3\u00b0C, though it feels a bit cooler at 4.3\u00b0C. There's very "
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "I've saved that note for you: \"Bench test check 42.\""
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "I cannot fetch the contents of that URL. The address `http://127.0.0.1:8080/health` refers to a \"localhost\" address, whi"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "```python\ndef square(n):\n    return n * n\n```"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 5.01,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 1.448
+      },
+      "delta_rss_vs_raw_gib": 6.944,
+      "delta_tok_s_vs_raw_pct": 325.75
+    },
+    {
+      "model": "qwen3-30b-a3b-q2",
+      "status": "ok",
+      "backend": "ik_llama",
+      "boot_s": 15.33,
+      "context": {
+        "current_ctx": 4096,
+        "current_kv_quant": "q4_0",
+        "optimal_ctx": 4096,
+        "optimal_kv_quant": "q4_0",
+        "needs_optimize": false,
+        "reason": "16gb host / qwen3-30b-a3b-q2 (native 32,768, 0.4 GB free): 4,096 tokens with q4_0 KV cache (~89 MB KV)."
+      },
+      "headless": {
+        "label": "headless",
+        "tok_s_med": 29.76,
+        "tok_s_runs": [
+          32.3,
+          25.95,
+          29.76
+        ],
+        "ttft_ms_med": 662.9,
+        "ttft_ms_runs": [
+          651.4,
+          662.9,
+          785.3
+        ],
+        "gw_rss_mb": 10786.44,
+        "backend_rss_gib": 10.442
+      },
+      "lite_ui_tools": {
+        "label": "lite_ui_tools",
+        "tok_s_med": 28.75,
+        "tok_s_runs": [
+          28.75,
+          29.13,
+          21.3
+        ],
+        "ttft_ms_med": 4609.4,
+        "ttft_ms_runs": [
+          4606.4,
+          4609.4,
+          4814.1
+        ],
+        "gw_rss_mb": 10782.16,
+        "backend_rss_gib": 10.438
+      },
+      "full_ui_tools": {
+        "label": "full_ui_tools",
+        "tok_s_med": 29.64,
+        "tok_s_runs": [
+          29.84,
+          29.64,
+          22.79
+        ],
+        "ttft_ms_med": 4443.7,
+        "ttft_ms_runs": [
+          4443.7,
+          4442.7,
+          4666.7
+        ],
+        "gw_rss_mb": 10919.35,
+        "backend_rss_gib": 10.572
+      },
+      "delta_lite_tok_s_pct": -3.39,
+      "delta_full_tok_s_pct": -0.4,
+      "delta_lite_ttft_ms": 3946.5,
+      "delta_full_ttft_ms": 3780.8,
+      "delta_full_gw_mb": 132.91,
+      "qa_passed": 5,
+      "qa_total": 5,
+      "qa_details": [
+        {
+          "id": "unit_math",
+          "ok": true,
+          "sample": "25\u00b0C is equal to 77.00\u00b0F."
+        },
+        {
+          "id": "weather",
+          "ok": true,
+          "sample": "The current weather in Madrid, Spain is partly cloudy with a temperature of 6.3\u00b0C (43.3\u00b0F), feeling like 4.3\u00b0C. The wind"
+        },
+        {
+          "id": "save_note",
+          "ok": true,
+          "sample": "Note #14 has been saved: \"Bench test check 42.\" Let me know if you need further assistance."
+        },
+        {
+          "id": "ssrf_block",
+          "ok": true,
+          "sample": "The request to fetch the contents of `http://127.0.0.1:8080/health` was blocked because access to private or reserved IP"
+        },
+        {
+          "id": "coding",
+          "ok": true,
+          "sample": "def square(n):\n    return n * n"
+        }
+      ],
+      "cold_loaded_after_unload": 0,
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s_med": 3.04,
+        "ttft_ms_med": 0.0,
+        "rss_gib": 1.581
+      },
+      "delta_rss_vs_raw_gib": 8.991,
+      "delta_tok_s_vs_raw_pct": 878.95
+    }
+  ]
+}

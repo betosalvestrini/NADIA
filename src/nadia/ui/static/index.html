@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>N.A.D.I.A. Companion</title>
+  <link rel="manifest" href="/ui/manifest.json" />
+  <meta name="theme-color" content="#e88235" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="/ui/static/style.css" />
 </head>
 <body>
@@ -62,6 +65,14 @@
           <span class="rail-label">Memory</span>
           <span class="rail-badge hidden" id="badgeNavMem"></span>
         </button>
+        <button type="button" class="rail-item" data-view="agents" title="Independent Persona Agents">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="rail-label">Agents</span>
+        </button>
+        <button type="button" class="rail-item" data-view="docker" title="Self-Hosted Docker Services &amp; Monitor">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V4a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>
+          <span class="rail-label">Services</span>
+        </button>
       </nav>
 
       <div class="rail-chats-section">
@@ -97,6 +108,7 @@
           <span class="conv-title" id="convTitle">New Conversation</span>
         </div>
         <div class="topbar-right">
+          <button type="button" id="btnHibernate" class="pill-btn subtle" title="Hibernate active model via NKV3 to free RAM (~60 MB idle)">Free RAM</button>
           <button type="button" id="btnArchive" class="pill-btn subtle" title="Archive chat turns as tiny PNGs">Archive</button>
           <button type="button" id="btnChatDockShow" class="pill-btn dock-toggle-btn hidden" title="Show Mascot &amp; Widgets in Chat">
             <canvas id="miniMascotCanvas" width="24" height="24"></canvas>
@@ -131,6 +143,7 @@
             <!-- Floating Odysseus-Style Pill Composer -->
             <div class="composer-shell">
               <form class="composer-card" id="chatForm">
+                <div class="attach-chips hidden" id="attachChips" aria-label="Attached files and images"></div>
                 <div class="composer-top">
                   <textarea
                     id="promptInput"
@@ -155,6 +168,9 @@
                       <button type="button" class="seg-btn" data-mode="always" aria-pressed="false">On</button>
                       <button type="button" class="seg-btn" data-mode="off" aria-pressed="false">Off</button>
                     </div>
+                    <button type="button" id="btnAttach" class="pill-btn subtle has-tip" title="Attach document or image" data-tip="Attach PDF, MD, TXT, CSV, DOCX, or paste/drop an image" aria-label="Attach file">📎</button>
+                    <input type="file" id="inpAttachFile" class="hidden" multiple accept=".pdf,.md,.txt,.csv,.tsv,.docx,.json,.yaml,.yml,.py,.js,.ts,.png,.jpg,.jpeg,.webp" />
+                    <button type="button" id="btnDocRag" class="pill-toggle has-tip" aria-pressed="false" title="Search indexed local documents via SQLite FTS5 BM25 (0 MB idle RAM)" data-tip="Search indexed local documents (SQLite FTS5, 0 MB idle RAM)">Docs</button>
                     <button type="button" id="btnOptical" class="pill-toggle has-tip" aria-pressed="false" title="Recalls older archived chat pages from nadia-vision optical memory" data-tip="Recall older archived chat pages from nadia-vision optical PNG memory">Optical</button>
                     <button type="button" id="btnOcr" class="pill-toggle has-tip" aria-pressed="false" title="Runs on-demand local OCR on archived PNGs for exact quotes" data-tip="Run on-demand local OCR on archived PNGs for exact text quotes">OCR</button>
                     <button type="button" id="btnAutoSpeak" class="pill-toggle has-tip" aria-pressed="false" title="Reads assistant replies aloud with offline local TTS" data-tip="Read replies aloud automatically using offline local TTS">Speak</button>
@@ -449,17 +465,87 @@
         </div>
       </section>
 
-      <!-- View 6: Optical Memory -->
+      <!-- View 6: Optical Memory & Local Documents (SQLite FTS5 RAG) -->
       <section class="workspace-view hidden" id="viewMemory" aria-label="Optical memory view">
         <div class="view-inner">
           <div class="view-header">
             <div>
-              <h2>Optical Memory</h2>
-              <p class="hint">Tiny archived PNG pages searched locally via zero-residency OCR.</p>
+              <h2>Optical Memory &amp; Local Docs</h2>
+              <p class="hint">Tiny archived PNG pages and zero-RAM SQLite FTS5 document search.</p>
             </div>
-            <button type="button" id="btnMemArchive" class="pill-btn primary-soft">Archive Current Chat</button>
+            <div class="cal-btn-row">
+              <button type="button" id="btnDocsUpload" class="pill-btn">Upload Doc</button>
+              <button type="button" id="btnMemArchive" class="pill-btn primary-soft">Archive Current Chat</button>
+            </div>
           </div>
+          <div class="settings-card" id="localDocsCard">
+            <div class="settings-card-head">
+              <span>Local Documents (FTS5 RAG)</span>
+              <span class="mini-badge cold" id="localDocsStats">0 docs · 0 MB RAM</span>
+            </div>
+            <div class="inline-form">
+              <input type="text" id="inpDocsSearch" class="search-input" placeholder="Search indexed PDFs, Markdown, CSV, DOCX…" />
+              <button type="button" id="btnDocsSearch" class="pill-btn">Search</button>
+            </div>
+            <div id="localDocsSearchResults" class="view-list"></div>
+            <div id="localDocsList" class="view-list"></div>
+          </div>
+          <div class="group-header">Archived Chat Pages (nadia-vision)</div>
           <div id="viewMemoryList" class="view-list"></div>
+        </div>
+      </section>
+
+      <!-- View 7: Independent Persona Agents (Phase 10) -->
+      <section class="workspace-view hidden" id="viewAgents" aria-label="Persona agents view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Persona Agents</h2>
+              <p class="hint">Lightweight ~1–2 KB manifests sharing your local LLM. Use <code>@agent-id</code> in chat or ask N.A.D.I.A. to create one.</p>
+            </div>
+            <span class="mini-badge" id="activeAgentBadge">Default</span>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head"><span>Create Persona Agent</span></div>
+            <div class="cal-connect-form">
+              <div class="two-col">
+                <input type="text" id="inpNewAgentId" class="search-input" placeholder="id (e.g. meal-planner)" />
+                <input type="text" id="inpNewAgentName" class="search-input" placeholder="Display name" />
+              </div>
+              <input type="text" id="inpNewAgentTools" class="search-input" placeholder="Allowed tools (comma-separated, e.g. save_recipe,manage_checklist)" />
+              <textarea id="inpNewAgentPrompt" rows="2" placeholder="System prompt for this persona…"></textarea>
+              <div class="cal-btn-row">
+                <select id="selNewAgentGender" class="search-input" style="max-width: 140px;">
+                  <option value="female">Female voice</option>
+                  <option value="male">Male voice</option>
+                </select>
+                <button type="button" id="btnCreateAgent" class="pill-btn primary-soft">Create Agent</button>
+              </div>
+            </div>
+          </div>
+          <div id="viewAgentsList" class="view-list"></div>
+        </div>
+      </section>
+
+      <!-- View 8: Self-Hosted Docker Services Monitor & Safe Exposure Guide (Phase 11) -->
+      <section class="workspace-view hidden" id="viewDocker" aria-label="Docker services view">
+        <div class="view-inner">
+          <div class="view-header">
+            <div>
+              <h2>Self-Hosted Services (Docker)</h2>
+              <p class="hint">Explain, draft loopback-safe Compose files, monitor containers &amp; review safe network exposure.</p>
+            </div>
+            <div class="cal-btn-row">
+              <span class="mini-badge cold" id="dockerStatusBadge">Checking…</span>
+              <button type="button" id="btnRefreshDocker" class="pill-btn">Refresh</button>
+            </div>
+          </div>
+          <div class="group-header">Containers Monitor</div>
+          <div id="dockerContainersList" class="view-list"></div>
+          <div class="group-header">Draft / Exposure Guide / Logs Output</div>
+          <pre id="dockerDetailOut" class="tool-row" style="white-space: pre-wrap; max-height: 260px; overflow: auto; font-size: 12px;">Click "Draft Compose", "Exposure Guide", or "Logs" to view details here.</pre>
+          <div class="group-header">Curated Lightweight Services Catalog</div>
+          <div id="dockerCatalogList" class="view-list"></div>
         </div>
       </section>
     </main>
@@ -1091,6 +1177,7 @@
   <script src="/ui/static/mascot.js"></script>
   <script src="/ui/static/voice.js"></script>
   <script src="/ui/static/ui_weather.js"></script>
+  <script src="/ui/static/ui_agents_docker.js"></script>
   <script src="/ui/static/app.js"></script>
 </body>
 </html>

@@ -362,6 +362,7 @@ def register_ui_routes(
                 "active_model": tel.get("active_model"),
                 "last_tok_s": tel.get("last_tok_s") or 0.0,
                 "backend_rss_gb": tel.get("backend_rss_gb"),
+                "vision_ready": bool(cur_plan and getattr(cur_plan, "mmproj_path", None)),
             },
         }
         p_state = _load_state()

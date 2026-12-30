@@ -2394,3 +2394,47 @@ button:active { transform: scale(0.97); }
 .connector-actions .pill-btn {
   white-space: nowrap;
 }
+
+/* ---------- Phase 8 Attachments & Local Doc Citations ---------- */
+.attach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px 2px;
+}
+.attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--text);
+  font-size: 12px;
+  max-width: 240px;
+}
+.attach-chip img {
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.attach-chip .chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attach-chip button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 13px;
+}
+.attach-chip button:hover { color: var(--text); }
+.composer-card.drag-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: -3px;
+}

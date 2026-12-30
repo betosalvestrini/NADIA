@@ -67,6 +67,23 @@ nadia voice voices
 nadia pool status
 nadia peer status
 nadia forge recipes
+nadia docs add <file>
+nadia docs list
+nadia docs search "<query>"
+nadia docs stats
+nadia mcp list
+nadia mcp serve
+nadia agents list
+nadia schedule list
+nadia docker catalog
+nadia docker expose homeassistant
+nadia profiles list
+nadia backup export <out.nbak>
+nadia doctor
+nadia service generate
+nadia pack init <name>
+nadia ide-config
+nadia eval <model-a> <model-b>
 ```
 
 ## Critical Engineering Invariants & Pitfalls
@@ -109,8 +126,11 @@ nadia forge recipes
   - `nadia-custom-tools-and-widgets` — Create safe custom tools (`formula`/`http_get`/`text_template`) & smart dense grid widgets
   - `nadia-integrate-your-service` — 3-layer endpoint discovery & least-privilege self-hosted connector creation (`sure.am`, Firefly III, Mealie, n8n, OpenAPI)
   - `nadia-smart-home-and-household` — Home Assistant guardrails, LAN discovery, Recipes Hub, Budgeting, opt-in Cloud APIs & `nadia bench-ctx`
+  - `nadia-local-docs-and-vision` — Zero-RAM SQLite FTS5 RAG (`nadia docs`) & native `--mmproj` vision chat with transient OCR fallback
+  - `nadia-persona-agents` — Create/manage lightweight persona agents (`~1–2 KB` JSON manifests) from chat or the `Agents` UI tab
+  - `nadia-docker-services` — Explain, draft (loopback/mem-capped), monitor & safely expose self-hosted Docker Compose services
 
-## Household Workspace UI Endpoints (`v0.8.0`)
+## Household Workspace UI Endpoints (`v1.0.0`)
 - `GET /ui` — Offline zero-CDN workspace (`Auto | Lite | Full` RAM-tiered UI; supports `?settings=<tab>` for the two-pane Settings modal and `?customize=1` for the two-pane Customize Companion modal with live mascot stage & color swatches)
 - `GET / POST /nadia/ui/prefs` — Persists mascot, theme, widgets, `widget_sizes`, `auto_sort_widgets`, `ui_tier`, `voice_silence_s`, `auto_compact_pct`, `allow_calendar_writes`
 - `GET /nadia/ui/widgets` — Live RAM/CPU/Model/Location/Weather (5-day forecast)/Calendar/Tasks/Tools + Context Window telemetry + categorized Home Assistant (`summarize_ha_entities`) & generic read-only `connector_widgets`
@@ -128,3 +148,10 @@ nadia forge recipes
 - `GET / POST / DELETE /nadia/ui/recipes` — Recipes Hub (`/{id}/scale`, `/{id}/to-shopping`)
 - `GET / POST / DELETE /nadia/ui/budget` — Household expense ledger (`/summary`)
 - `GET / POST / DELETE /nadia/ui/cloud-providers` — Opt-in Cloud Frontier LLM API providers (`cloud:<provider>/<model>`)
+- `GET / POST / DELETE /nadia/ui/docs` — Phase 8 SQLite FTS5 Local Document RAG (`/upload`, `/search`) & transient OCR fallback / `--mmproj` vision chat
+- `GET / POST / DELETE /nadia/ui/mcp` — Phase 9 MCP server registry (`/{id}/test`)
+- `GET / POST / PUT / DELETE /nadia/ui/agents` & `/nadia/ui/schedules` — Phase 10 persona agents (`/{id}/clone`, `/{id}/toggle`), `X-NADIA-Agent`/`X-NADIA-Agent-Handoff` headers & PWA (`/ui/manifest.json`, `/ui/sw.js`)
+- `GET / POST /nadia/ui/docker/*` — Phase 11 Docker catalog, container monitor (`/containers`), loopback Compose draft (`/draft`), confirmation-gated `/action`, and `/exposure-guide`
+- `GET / POST / DELETE /nadia/ui/profiles` & `POST /nadia/ui/privacy/redact-preview` — Phase 13 household member profiles & outbound PII/secret redactor
+- `POST /nadia/hibernate`, `/nadia/wake`, `GET /nadia/hibernate/status`, `/nadia/governor`, `/nadia/doctor` — Phase 14 edge appliance controls
+- `POST /v1/completions` — Phase 15 OpenAI-compatible FIM autocomplete bridge

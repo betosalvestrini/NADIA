@@ -278,6 +278,9 @@ class UiPreferences(BaseModel):
     voice_silence_s: int = Field(default=5, ge=2, le=30)
     auto_compact_pct: int = Field(default=82, ge=50, le=95)
     allow_calendar_writes: bool = False
+    barge_in_enabled: bool = True
+    wake_word_phrase: str = "hey mochi"
+    pii_redaction_enabled: bool = False
 
 
 class CompanionUiGateResult(BaseModel):

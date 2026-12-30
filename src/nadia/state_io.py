@@ -46,6 +46,12 @@ def read_json_file(path: Path, default: Any) -> Any:
         return default
 
 
+def read_json_dict(path: Path, default: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Read a JSON object from disk, falling back to `default` (or `{}`)."""
+    val = read_json_file(path, default if default is not None else {})
+    return val if isinstance(val, dict) else (dict(default) if default is not None else {})
+
+
 def atomic_write_json(path: Path, data: Any, *, chmod_0600: bool = False) -> None:
     """Concurrency-safe atomic JSON write with optional 0600 permissions for secrets."""
     path.parent.mkdir(parents=True, exist_ok=True)

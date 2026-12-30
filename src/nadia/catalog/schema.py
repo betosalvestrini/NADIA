@@ -51,6 +51,9 @@ class ModelSpec(BaseModel):
     requires_mmap: bool = False
     requires_moe_streaming: bool = False
     supports_thinking_toggle: bool = False
+    supports_vision: bool = False
+    mmproj_hf_repo: str | None = None
+    mmproj_hf_filename: str | None = None
     kv_quant_default: str = "q8_0"
     max_context: int = Field(default=32768, ge=512)
     kv_mb_per_1k_f16: float | None = Field(default=None, gt=0)

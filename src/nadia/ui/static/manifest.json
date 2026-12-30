@@ -1,0 +1,10 @@
+{
+  "name": "N.A.D.I.A. Companion",
+  "short_name": "N.A.D.I.A.",
+  "description": "Privacy-first local AI assistant, smart home workspace, and persona agents.",
+  "start_url": "/ui",
+  "display": "standalone",
+  "background_color": "#1b1410",
+  "theme_color": "#e88235",
+  "icons": []
+}

@@ -50,6 +50,8 @@
     tools: "viewTools",
     models: "viewModels",
     memory: "viewMemory",
+    agents: "viewAgents",
+    docker: "viewDocker",
   };
 
   const state = {
@@ -66,6 +68,11 @@
     autoSpeak: false,
     opticalRecall: false,
     opticalOcr: false,
+    docRag: false,
+    pendingImages: [],
+    pendingDocs: [],
+    visionReady: false,
+    activeAgentId: null,
     widgets: ["model_speed", "ram", "cpu", "calendar_next"],
     widgetSizes: {},
     autoSortWidgets: true,
@@ -373,6 +380,14 @@
       p.textContent = `optical: ${meta.recalled_pages.length} page(s)`;
       wrap.appendChild(p);
     }
+    if (Array.isArray(meta.docs) && meta.docs.length) {
+      meta.docs.slice(0, 4).forEach((d) => {
+        const p = document.createElement("span");
+        p.className = "pill";
+        p.textContent = `doc: ${d.citation || d.doc_id}`;
+        wrap.appendChild(p);
+      });
+    }
     if (Array.isArray(meta.sources)) {
       meta.sources.slice(0, 3).forEach((s) => {
         const a = document.createElement("a");
@@ -478,6 +493,23 @@
     else if (target === "tools") { $("convTitle").textContent = "Hot / Cold Tools"; renderToolsInto($("viewToolsList"), state.viewToolsFilter, state.viewToolsQuery, $("viewToolsCount"), true); }
     else if (target === "models") { $("convTitle").textContent = "Models Cookbook"; loadModelsInto($("viewModelsList"), $("viewModelsNote"), "view"); }
     else if (target === "memory") { $("convTitle").textContent = "Optical Memory"; loadMemoryView(); }
+    else if (target === "agents") {
+      $("convTitle").textContent = "Persona Agents";
+      if (window.NadiaAgentsDocker) {
+        window.NadiaAgentsDocker.loadAgentsView({
+          onSelectAgent: (a) => {
+            state.activeAgentId = a.id;
+            if ($("activeAgentBadge")) $("activeAgentBadge").textContent = a.name;
+            if (a.persona_name || a.name) setPersonaName(a.name);
+            switchView("chat");
+            addMessage("system-note", `Switched to persona agent: ${a.name} (${a.id}).`);
+          },
+        });
+      }
+    } else if (target === "docker") {
+      $("convTitle").textContent = "Services (Docker)";
+      if (window.NadiaAgentsDocker) window.NadiaAgentsDocker.loadDockerView();
+    }
     applyLayoutState();
   };
 
@@ -1612,7 +1644,149 @@
     } catch (_) { tList.innerHTML = "<p class='hint'>Could not load tasks.</p>"; }
   };
 
+  const renderAttachChips = () => {
+    const wrap = $("attachChips");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    const hasAny = state.pendingImages.length > 0 || state.pendingDocs.length > 0;
+    wrap.classList.toggle("hidden", !hasAny);
+    state.pendingImages.forEach((img, i) => {
+      const chip = document.createElement("span");
+      chip.className = "attach-chip";
+      const el = document.createElement("img");
+      el.src = img.dataUrl;
+      el.alt = img.name || "image";
+      const nm = document.createElement("span");
+      nm.className = "chip-name";
+      nm.textContent = img.name || "image";
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "×";
+      rm.addEventListener("click", () => { state.pendingImages.splice(i, 1); renderAttachChips(); });
+      chip.appendChild(el); chip.appendChild(nm); chip.appendChild(rm);
+      wrap.appendChild(chip);
+    });
+    state.pendingDocs.forEach((d, i) => {
+      const chip = document.createElement("span");
+      chip.className = "attach-chip";
+      const nm = document.createElement("span");
+      nm.className = "chip-name";
+      nm.textContent = `Doc: ${d.filename} (${d.chunk_count})`;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "×";
+      rm.addEventListener("click", () => { state.pendingDocs.splice(i, 1); renderAttachChips(); });
+      chip.appendChild(nm); chip.appendChild(rm);
+      wrap.appendChild(chip);
+    });
+  };
+
+  const readImageResized = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result));
+      img.onload = () => {
+        const maxEdge = 1024;
+        const scale = Math.min(1, maxEdge / Math.max(img.width || 1, img.height || 1));
+        if (scale >= 1 && file.size <= 1.5 * 1024 * 1024) {
+          resolve(String(reader.result));
+          return;
+        }
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width * scale));
+        cv.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL("image/png"));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const handleAttachedFiles = async (fileList, { addChip = true } = {}) => {
+    const files = Array.from(fileList || []);
+    for (const file of files) {
+      if (file.type && file.type.startsWith("image/") && addChip) {
+        try {
+          const dataUrl = await readImageResized(file);
+          state.pendingImages.push({ name: file.name || "pasted.png", dataUrl });
+          renderAttachChips();
+        } catch (err) {
+          addMessage("system-note", `Image attach error: ${err.message}`);
+        }
+        continue;
+      }
+      if (file.size > 12 * 1024 * 1024) {
+        addMessage("system-note", `${file.name} exceeds the 12 MB upload cap.`);
+        continue;
+      }
+      try {
+        const b64 = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onerror = () => reject(new Error("Read failed"));
+          r.onload = () => resolve(String(r.result || ""));
+          r.readAsDataURL(file);
+        });
+        const resp = await fetch("/nadia/ui/docs/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content_b64: b64, ocr: true }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) {
+          addMessage("system-note", `Upload error (${file.name}): ${d.detail || resp.status}`);
+          continue;
+        }
+        if (addChip && d.document) {
+          state.pendingDocs.push(d.document);
+          state.docRag = true;
+          setPressed($("btnDocRag"), true);
+          renderAttachChips();
+        }
+        if (state.activeView === "memory") loadLocalDocsPanel();
+      } catch (err) {
+        addMessage("system-note", `Upload failed (${file.name}): ${err.message}`);
+      }
+    }
+  };
+
+  const loadLocalDocsPanel = async () => {
+    const listBox = $("localDocsList");
+    const statsEl = $("localDocsStats");
+    if (!listBox) return;
+    try {
+      const data = await (await fetch("/nadia/ui/docs")).json();
+      const st = data.stats || {};
+      if (statsEl) statsEl.textContent = `${st.total_docs || 0} doc(s) · ${st.total_chunks || 0} chunks · ${st.db_size_kb || 0} KB · 0 MB RAM`;
+      listBox.innerHTML = "";
+      const docs = data.documents || [];
+      if (!docs.length) {
+        listBox.innerHTML = "<p class='hint'>No indexed documents yet. Upload a PDF, Markdown, CSV, DOCX, or image.</p>";
+        return;
+      }
+      docs.forEach((doc) => {
+        const card = document.createElement("div"); card.className = "mem-card";
+        const main = document.createElement("div"); main.className = "mem-main";
+        const ti = document.createElement("div"); ti.className = "mem-title";
+        ti.textContent = `${doc.filename} [${doc.doc_id}]`;
+        const sub = document.createElement("div"); sub.className = "tool-row-desc";
+        sub.textContent = `${doc.chunk_count} chunks · ${(Number(doc.size_bytes || 0) / 1024).toFixed(1)} KB · ${doc.collection}`;
+        main.appendChild(ti); main.appendChild(sub);
+        const del = document.createElement("button"); del.type = "button"; del.className = "widget-mini-btn"; del.textContent = "Delete";
+        del.addEventListener("click", async () => {
+          await fetch(`/nadia/ui/docs/${encodeURIComponent(doc.doc_id)}`, { method: "DELETE" });
+          loadLocalDocsPanel();
+        });
+        card.appendChild(main); card.appendChild(del); listBox.appendChild(card);
+      });
+    } catch (_) { listBox.innerHTML = "<p class='hint'>Could not load local documents.</p>"; }
+  };
+
   const loadMemoryView = async () => {
+    loadLocalDocsPanel();
     const box = $("viewMemoryList");
     box.innerHTML = "<p class='hint'>Loading archived optical memory…</p>";
     try {
@@ -2284,7 +2458,9 @@
   // --- Chat Send ---
   const sendMessage = async (rawText) => {
     const text = (rawText || "").trim();
-    if (!text || state.busy) return;
+    const pendingImgs = state.pendingImages.slice();
+    const docIds = state.pendingDocs.map((d) => d.doc_id).filter(Boolean);
+    if ((!text && !pendingImgs.length) || state.busy) return;
     if (state.activeView !== "chat") switchView("chat");
     const preCtx = updateCtxMeter(text);
     if (preCtx.pct >= state.autoCompactPct && state.messages.length >= 6) {
@@ -2293,9 +2469,19 @@
     state.lastActivity = Date.now(); state.previewing = false; state.busy = true;
     speech.stop(); $("btnStop").classList.remove("hidden"); $("btnSend").disabled = true;
 
-    addMessage("user", text);
-    const msgsToSend = [...state.messages, { role: "user", content: text }];
-    state.messages.push({ role: "user", content: text });
+    const displayLabel = pendingImgs.length
+      ? `${text || "Analyze attached image(s)."} [${pendingImgs.length} image(s)]`
+      : text;
+    addMessage("user", displayLabel);
+    const userMsgContent = pendingImgs.length
+      ? [
+          { type: "text", text: text || "Describe and read any text in the attached image(s)." },
+          ...pendingImgs.map((im) => ({ type: "image_url", image_url: { url: im.dataUrl } })),
+        ]
+      : text;
+    const msgsToSend = [...state.messages, { role: "user", content: userMsgContent }];
+    state.messages.push({ role: "user", content: displayLabel });
+    if (pendingImgs.length) { state.pendingImages = []; renderAttachChips(); }
 
     const assistantEl = addMessage("assistant", "");
     const textNode = document.createTextNode("");
@@ -2314,7 +2500,8 @@
           model: ($("telModel") && $("telModel").textContent) || state.activeModel || "local",
           messages: apiMessages, stream: true, web_search: state.searchMode, assistant_tools: true,
           use_default_prompt: !addon, optical_recall: state.opticalRecall, optical_ocr: state.opticalOcr,
-          optical_session_id: "companion", nadia_ui_events: true,
+          optical_session_id: "companion", doc_rag: state.docRag || docIds.length > 0,
+          doc_ids: docIds, nadia_agent: state.activeAgentId || undefined, nadia_ui_events: true,
         }),
       });
       if (!resp.ok || !resp.body) { textNode.nodeValue = `Error (${resp.status}): ${(await resp.text()).slice(0, 240)}`; return; }
@@ -2934,7 +3121,107 @@
     });
   }
 
+  if ($("btnHibernate")) {
+    $("btnHibernate").addEventListener("click", async () => {
+      try {
+        const r = await (await fetch("/nadia/hibernate", { method: "POST" })).json();
+        addMessage("system-note", `Hibernate status: ${r.status} (est. idle RAM ~${r.est_idle_ram_mb || 60} MB).`);
+        setMascotState("sleep", "Hibernated to free RAM.");
+      } catch (err) { addMessage("system-note", `Hibernate error: ${err.message}`); }
+    });
+  }
+  if ($("btnRefreshDocker")) {
+    $("btnRefreshDocker").addEventListener("click", () => {
+      if (window.NadiaAgentsDocker) window.NadiaAgentsDocker.loadDockerView();
+    });
+  }
+  if ($("btnCreateAgent")) {
+    $("btnCreateAgent").addEventListener("click", async () => {
+      const id = ($("inpNewAgentId").value || "").trim().toLowerCase();
+      const name = ($("inpNewAgentName").value || "").trim() || id;
+      const tools = ($("inpNewAgentTools").value || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const sys = ($("inpNewAgentPrompt").value || "").trim() || `You are ${name}, a helpful local assistant.`;
+      const gender = ($("selNewAgentGender") && $("selNewAgentGender").value) || "female";
+      if (!id) return addMessage("system-note", "Provide an agent ID (e.g. meal-planner).");
+      const r = await fetch("/nadia/ui/agents", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, name, system_prompt: sys, allowed_tools: tools, voice_gender: gender }),
+      });
+      if (r.ok) {
+        $("inpNewAgentId").value = ""; $("inpNewAgentName").value = "";
+        $("inpNewAgentTools").value = ""; $("inpNewAgentPrompt").value = "";
+        if (window.NadiaAgentsDocker) window.NadiaAgentsDocker.loadAgentsView();
+      }
+    });
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/ui/sw.js").catch(() => {});
+  }
   $("btnAutoSpeak").addEventListener("click", () => { state.autoSpeak = !state.autoSpeak; setPressed($("btnAutoSpeak"), state.autoSpeak); });
+  if ($("btnDocRag")) $("btnDocRag").addEventListener("click", () => { state.docRag = !state.docRag; setPressed($("btnDocRag"), state.docRag); });
+  if ($("btnAttach") && $("inpAttachFile")) {
+    $("btnAttach").addEventListener("click", () => $("inpAttachFile").click());
+    $("inpAttachFile").addEventListener("change", (e) => {
+      handleAttachedFiles(e.target.files, { addChip: state.activeView !== "memory" });
+      e.target.value = "";
+    });
+  }
+  if ($("btnDocsUpload") && $("inpAttachFile")) {
+    $("btnDocsUpload").addEventListener("click", () => $("inpAttachFile").click());
+  }
+  if ($("btnDocsSearch") && $("inpDocsSearch")) {
+    const runDocSearch = async () => {
+      const q = ($("inpDocsSearch").value || "").trim();
+      const box = $("localDocsSearchResults");
+      if (!q || !box) return;
+      box.innerHTML = "<p class='hint'>Searching…</p>";
+      try {
+        const res = await (await fetch("/nadia/ui/docs/search", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q, limit: 5 }),
+        })).json();
+        box.innerHTML = "";
+        if (!res.hits || !res.hits.length) {
+          box.innerHTML = "<p class='hint'>No matching passages.</p>";
+          return;
+        }
+        res.hits.forEach((h) => {
+          const card = document.createElement("div"); card.className = "mem-card";
+          const main = document.createElement("div"); main.className = "mem-main";
+          const ti = document.createElement("div"); ti.className = "mem-title"; ti.textContent = h.citation;
+          const body = document.createElement("div"); body.className = "tool-row-desc"; body.textContent = h.content.slice(0, 320);
+          main.appendChild(ti); main.appendChild(body); card.appendChild(main); box.appendChild(card);
+        });
+      } catch (_) { box.innerHTML = "<p class='hint'>Search failed.</p>"; }
+    };
+    $("btnDocsSearch").addEventListener("click", runDocSearch);
+    $("inpDocsSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runDocSearch(); } });
+  }
+  const composerCard = $("chatForm");
+  if (composerCard) {
+    composerCard.addEventListener("dragover", (e) => { e.preventDefault(); composerCard.classList.add("drag-over"); });
+    composerCard.addEventListener("dragleave", () => composerCard.classList.remove("drag-over"));
+    composerCard.addEventListener("drop", (e) => {
+      e.preventDefault();
+      composerCard.classList.remove("drag-over");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        handleAttachedFiles(e.dataTransfer.files, { addChip: true });
+      }
+    });
+  }
+  if ($("promptInput")) {
+    $("promptInput").addEventListener("paste", (e) => {
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      const imgFiles = [];
+      for (const it of items) {
+        if (it.kind === "file" && it.type && it.type.startsWith("image/")) {
+          const f = it.getAsFile();
+          if (f) imgFiles.push(f);
+        }
+      }
+      if (imgFiles.length) handleAttachedFiles(imgFiles, { addChip: true });
+    });
+  }
   $("btnOptical").addEventListener("click", () => { state.opticalRecall = !state.opticalRecall; setPressed($("btnOptical"), state.opticalRecall); });
   $("btnOcr").addEventListener("click", () => { state.opticalOcr = !state.opticalOcr; setPressed($("btnOcr"), state.opticalOcr); });
   $("segSearch").querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => setSearchMode(b.dataset.mode)));

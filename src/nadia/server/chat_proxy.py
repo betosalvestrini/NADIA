@@ -30,10 +30,23 @@ def read_rss_gb(pid: int | None) -> float | None:
         return None
 
 
+def _content_to_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = [
+            str(item.get("text") or "")
+            for item in content
+            if isinstance(item, dict) and item.get("type") == "text"
+        ]
+        return " ".join(p for p in parts if p)
+    return str(content or "")
+
+
 def last_user_text(messages: list[dict[str, Any]]) -> str:
     for msg in reversed(messages):
         if msg.get("role") == "user":
-            return str(msg.get("content") or "").strip()
+            return _content_to_text(msg.get("content")).strip()
     return ""
 
 
@@ -41,10 +54,64 @@ def inject_before_last_user(messages: list[dict[str, Any]], block: str) -> list[
     updated = list(messages)
     for i in range(len(updated) - 1, -1, -1):
         if updated[i].get("role") == "user":
-            orig = str(updated[i].get("content") or "")
-            updated[i] = {**updated[i], "content": f"{block}\n\n{orig}"}
+            orig = updated[i].get("content")
+            if isinstance(orig, list):
+                new_parts = list(orig)
+                for j, item in enumerate(new_parts):
+                    if isinstance(item, dict) and item.get("type") == "text":
+                        txt = str(item.get("text") or "")
+                        new_parts[j] = {**item, "text": f"{block}\n\n{txt}"}
+                        break
+                else:
+                    new_parts.insert(0, {"type": "text", "text": block})
+                updated[i] = {**updated[i], "content": new_parts}
+            else:
+                orig_str = str(orig or "")
+                updated[i] = {**updated[i], "content": f"{block}\n\n{orig_str}"}
             break
     return updated
+
+
+def extract_data_url_images(messages: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """Return list of (mime_subtype, base64_data) from image_url parts in the last user msg."""
+    for msg in reversed(messages):
+        if msg.get("role") != "user":
+            continue
+        content = msg.get("content")
+        if not isinstance(content, list):
+            return []
+        out: list[tuple[str, str]] = []
+        for item in content:
+            if not isinstance(item, dict) or item.get("type") != "image_url":
+                continue
+            url_obj = item.get("image_url")
+            url = str(url_obj.get("url") if isinstance(url_obj, dict) else url_obj or "")
+            if url.startswith("data:image/") and ";base64," in url:
+                header, b64 = url.split(",", 1)
+                mime_sub = header[len("data:image/") :].split(";", 1)[0].strip().lower() or "png"
+                out.append((mime_sub, b64))
+        return out
+    return []
+
+
+def strip_image_url_parts(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remove image_url content items so non-VLM llama-server instances never return HTTP 400."""
+    cleaned: list[dict[str, Any]] = []
+    for msg in messages:
+        content = msg.get("content")
+        if isinstance(content, list):
+            kept = [
+                it
+                for it in content
+                if not (isinstance(it, dict) and it.get("type") == "image_url")
+            ]
+            if len(kept) == 1 and isinstance(kept[0], dict) and kept[0].get("type") == "text":
+                cleaned.append({**msg, "content": str(kept[0].get("text") or "")})
+            else:
+                cleaned.append({**msg, "content": _content_to_text(kept)})
+        else:
+            cleaned.append(msg)
+    return cleaned
 
 
 def _extract_sse_line_delta(line_str: str) -> tuple[bool, bool, str]:

@@ -319,6 +319,7 @@ models:
     requires_mmap: true
     requires_moe_streaming: false
     supports_thinking_toggle: true
+    supports_vision: true
     kv_quant_default: q8_0
     max_context: 131072
     hf_repo: unsloth/gemma-4-E2B-it-GGUF
@@ -341,6 +342,7 @@ models:
     requires_mmap: true
     requires_moe_streaming: false
     supports_thinking_toggle: true
+    supports_vision: true
     kv_quant_default: q8_0
     max_context: 131072
     hf_repo: unsloth/gemma-4-E4B-it-GGUF
@@ -405,6 +407,7 @@ models:
     requires_mmap: true
     requires_moe_streaming: true
     supports_thinking_toggle: true
+    supports_vision: true
     kv_quant_default: q8_0
     max_context: 131072
     hf_repo: unsloth/gemma-4-26B-A4B-it-GGUF
@@ -427,6 +430,7 @@ models:
     requires_mmap: true
     requires_moe_streaming: true
     supports_thinking_toggle: true
+    supports_vision: true
     kv_quant_default: q8_0
     max_context: 131072
     hf_repo: unsloth/gemma-4-26B-A4B-it-GGUF
@@ -735,6 +739,7 @@ models:
     requires_mmap: true
     requires_moe_streaming: true
     supports_thinking_toggle: false
+    supports_vision: true
     kv_quant_default: q8_0
     max_context: 131072
     hf_repo: bartowski/moonshotai_Kimi-VL-A3B-Instruct-GGUF
@@ -911,6 +916,7 @@ models:
     requires_mmap: true
     requires_moe_streaming: false
     supports_thinking_toggle: false
+    supports_vision: true
     kv_quant_default: q8_0
     max_context: 131072
     hf_repo: bartowski/google_gemma-3-4b-it-GGUF

@@ -24,9 +24,15 @@ from rich.table import Table
 
 from nadia import __version__
 from nadia.catalog.recommender import find_model, load_catalog
+from nadia.cli_agents import agents_app, schedule_app
+from nadia.cli_appliance import register_appliance_commands, service_app
 from nadia.cli_calendar import calendar_app
 from nadia.cli_connectors import connectors_app
+from nadia.cli_docker import docker_app
+from nadia.cli_docs import docs_app
+from nadia.cli_ecosystem import pack_app, register_ecosystem_commands
 from nadia.cli_forge import forge_app
+from nadia.cli_mcp import mcp_app
 from nadia.cli_models import (
     models_app,
     sidecars_app,
@@ -35,6 +41,7 @@ from nadia.cli_models import resolve_profile as _resolve_profile
 from nadia.cli_ops import backend_app, register_ops_commands, sessions_app
 from nadia.cli_peer import peer_app
 from nadia.cli_pool import pool_app
+from nadia.cli_privacy import backup_app, profiles_app
 from nadia.cli_tools import tools_app
 from nadia.cli_ui import ui_app
 from nadia.cli_vision import vision_app
@@ -57,6 +64,7 @@ app.add_typer(sidecars_app, name="sidecars")
 app.add_typer(backend_app, name="backend")
 app.add_typer(sessions_app, name="sessions")
 app.add_typer(vision_app, name="vision")
+app.add_typer(docs_app, name="docs")
 app.add_typer(voice_app, name="voice")
 app.add_typer(tools_app, name="tools")
 app.add_typer(calendar_app, name="calendar")
@@ -64,8 +72,18 @@ app.add_typer(connectors_app, name="connectors")
 app.add_typer(pool_app, name="pool")
 app.add_typer(peer_app, name="peer")
 app.add_typer(forge_app, name="forge")
+app.add_typer(mcp_app, name="mcp")
+app.add_typer(agents_app, name="agents")
+app.add_typer(schedule_app, name="schedule")
+app.add_typer(docker_app, name="docker")
+app.add_typer(profiles_app, name="profiles")
+app.add_typer(backup_app, name="backup")
+app.add_typer(service_app, name="service")
+app.add_typer(pack_app, name="pack")
 app.add_typer(ui_app, name="ui")
 register_ops_commands(app)
+register_appliance_commands(app)
+register_ecosystem_commands(app)
 
 console = Console()
 
@@ -152,6 +170,7 @@ def _execute_serve(
     draft_model: str | None = None,
     draft_max: int = 8,
     kv_quant: str = "auto",
+    mmproj: str | None = None,
     api_key: str | None = None,
     allow_unauthenticated_lan: bool = False,
     pool: str | None = None,
@@ -241,6 +260,7 @@ def _execute_serve(
         draft_max=draft_max,
         slot_save_path=slot_dir,
         kv_quant=kv_quant,
+        mmproj_path=mmproj,
         rpc_peers=rpc_list,
     )
 
@@ -451,6 +471,7 @@ def _execute_deploy(
     gpu_layers: int | None = None,
     repack: str = "auto",
     kv_quant: str = "auto",
+    mmproj: str | None = None,
 ) -> None:
     spec = find_model(model_id)
     if spec is None:
@@ -500,6 +521,7 @@ def _execute_deploy(
         gpu_layers=gpu_layers,
         repack=repack,  # type: ignore[arg-type]
         kv_quant=kv_quant,
+        mmproj_path=mmproj,
     )
 
     console.print(
@@ -681,6 +703,9 @@ def run(
     kv_quant: str = typer.Option(
         "auto", "--kv-quant", help="KV cache quantization: auto|q8_0|q4_0|f16."
     ),
+    mmproj: str | None = typer.Option(
+        None, "--mmproj", help="Optional vision projector GGUF path for native multimodal chat."
+    ),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     """Launch an interactive chat session or single-shot prompt."""
@@ -700,6 +725,7 @@ def run(
         gpu_layers=gpu_layers,
         repack=repack,
         kv_quant=kv_quant,
+        mmproj=mmproj,
     )
 
 
@@ -752,6 +778,9 @@ def serve(
     ),
     kv_quant: str = typer.Option(
         "auto", "--kv-quant", help="KV cache quantization: auto|q8_0|q4_0|f16."
+    ),
+    mmproj: str | None = typer.Option(
+        None, "--mmproj", help="Optional vision projector GGUF path for native multimodal chat."
     ),
     draft_model: str | None = typer.Option(
         None, "--draft-model", help="Draft model ID for --spec-type draft-simple."
@@ -808,6 +837,7 @@ def serve(
         draft_model=draft_model,
         draft_max=draft_max,
         kv_quant=kv_quant,
+        mmproj=mmproj,
         api_key=api_key,
         allow_unauthenticated_lan=allow_unauthenticated_lan,
         pool=pool,

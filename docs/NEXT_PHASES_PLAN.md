@@ -1,6 +1,6 @@
 # N.A.D.I.A. — Next Phases Implementation Plan
 
-This document provides a concrete, engineering-ready blueprint for Phases **6A–6C** *(software implemented; hardware acceptance pending)*, **Pre-Phase 8** cleanup & UI `tok/s` optimization, and **Phases 8–15** (including **Independent Persona Agents** in Phase 10 and **Guided Self-Hosted Docker Services** in Phase 11).
+This document provides a concrete, engineering-ready blueprint for Phases **6A–6C** *(software implemented; hardware acceptance pending)*, **Pre-Phase 8** *(released `v0.8.0`)*, and **Phases 8–15** *(implemented & verified in **`v1.0.0`** — see [ROADMAP.md](ROADMAP.md) and [v100_all_models.md](benchmarks/v100_all_models.md))*.
 
 ---
 
@@ -11,15 +11,15 @@ flowchart LR
     V072["v0.7.2 (Released)<br/>Smart Home, UI & 46 Models"]
     P6["Phase 6A/6B/6C (Code Done)<br/>Pool, Cascadia, Forge<br/>(HW Validation Pending)"]
     MAC["macOS Layers (Code Done)<br/>Apple Silicon / Metal<br/>(HW Validation Pending)"]
-    PRE8["Pre-Phase 8<br/>UI tok/s, KV Prefix Cache,<br/>Cleanup & v0.8.0 Align"]
-    P8["Phase 8<br/>SQLite FTS5 RAG &<br/>--mmproj Vision Chat"]
-    P9["Phase 9<br/>MCP Client & Server"]
-    P10["Phase 10<br/>Persona Agents, Schedules,<br/>Agents Tab & Mobile PWA"]
-    P11["Phase 11<br/>Guided Docker Setup,<br/>Monitor & Exposure Coach"]
-    P12["Phase 12<br/>Wake Word & Barge-In"]
-    P13["Phase 13<br/>Multi-User, PII Redactor<br/>& Encrypted Backups"]
-    P14["Phase 14<br/>NKV3 Hibernate, Governor,<br/>Doctor & Packaging"]
-    P15["Phase 15<br/>FIM Bridge, .nadia-pack<br/>& Local A/B Eval Lab"]
+    PRE8["Pre-Phase 8 (v0.8.0 Done)<br/>UI tok/s, KV Prefix Cache,<br/>Cleanup & v0.8.0 Align"]
+    P8["Phase 8 (v1.0.0 Done)<br/>SQLite FTS5 RAG &<br/>--mmproj Vision Chat"]
+    P9["Phase 9 (v1.0.0 Done)<br/>MCP Client & Server"]
+    P10["Phase 10 (v1.0.0 Done)<br/>Persona Agents, Schedules,<br/>Agents Tab & Mobile PWA"]
+    P11["Phase 11 (v1.0.0 Done)<br/>Guided Docker Setup,<br/>Monitor & Exposure Coach"]
+    P12["Phase 12 (v1.0.0 Unit Done)<br/>Wake Word & Barge-In"]
+    P13["Phase 13 (v1.0.0 Done)<br/>Multi-User, PII Redactor<br/>& Encrypted Backups"]
+    P14["Phase 14 (v1.0.0 Done)<br/>NKV3 Hibernate, Governor,<br/>Doctor & Service Installer"]
+    P15["Phase 15 (v1.0.0 Done)<br/>FIM Bridge, .nadia-pack<br/>& Local A/B Eval Lab"]
 
     V072 --> P6
     P6 --> MAC

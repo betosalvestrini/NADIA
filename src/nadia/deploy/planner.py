@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from nadia.catalog.recommender import compute_optimal_context, evaluate_model
 from nadia.catalog.schema import ModelArch, ModelSpec
-from nadia.deploy.downloader import resolve_model_path
+from nadia.deploy.downloader import resolve_mmproj_path, resolve_model_path
 
 
 class DeploymentPlan(BaseModel):
@@ -35,6 +35,7 @@ class DeploymentPlan(BaseModel):
     est_tok_s: float
     spec_type: str = "none"
     slot_save_path: Path | None = None
+    mmproj_path: Path | None = None
     mode: Literal["serve", "chat"] = "serve"
     warnings: list[str] = Field(default_factory=list)
 
@@ -63,6 +64,7 @@ def create_deployment_plan(
     draft_max: int = 8,
     slot_save_path: Path | None = None,
     kv_quant: str | None = None,
+    mmproj_path: Path | str | None = None,
     rpc_peers: list[str] | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
@@ -207,6 +209,8 @@ def create_deployment_plan(
             f"Install via 'nadia backend install {adapter.name} --prebuilt' or register a binary."
         )
 
+    resolved_mmproj = resolve_mmproj_path(model, override=mmproj_path)
+
     launch_spec = BackendLaunchSpec(
         model_id=model.id,
         model_path=resolved_model_path,
@@ -224,6 +228,7 @@ def create_deployment_plan(
         batch_size=512 if profile.ram_tier in {RamTier.TIER_4GB, RamTier.TIER_8GB} else None,
         speculation=spec_cfg,
         slot_save_path=slot_save_path,
+        mmproj_path=resolved_mmproj,
         rpc_peers=list(rpc_peers or []),
         threads=threads,
         prompt=prompt,
@@ -254,6 +259,7 @@ def create_deployment_plan(
         est_tok_s=rec.est_tok_s,
         spec_type=effective_spec,
         slot_save_path=slot_save_path,
+        mmproj_path=resolved_mmproj,
         mode=mode,
         warnings=warnings,
     )

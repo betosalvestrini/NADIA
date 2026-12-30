@@ -24,6 +24,28 @@ def resolve_model_path(model: ModelSpec, models_dir: Path | None = None) -> Path
     return base / model.id / filename
 
 
+def resolve_mmproj_path(
+    model: ModelSpec,
+    models_dir: Path | None = None,
+    override: Path | str | None = None,
+) -> Path | None:
+    """Resolve an optional vision projector (--mmproj) GGUF path if present locally."""
+    if override:
+        cand = Path(override).expanduser()
+        return cand if cand.is_file() else None
+    model_path = resolve_model_path(model, models_dir)
+    model_dir = model_path if model_path.is_dir() else model_path.parent
+    if model.mmproj_hf_filename:
+        cand = model_dir / model.mmproj_hf_filename
+        if cand.is_file():
+            return cand
+    if model_dir.is_dir():
+        matches = sorted(model_dir.glob("*mmproj*.gguf"))
+        if matches:
+            return matches[0]
+    return None
+
+
 def ensure_model_downloaded(
     model: ModelSpec,
     models_dir: Path | None = None,

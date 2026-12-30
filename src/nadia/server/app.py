@@ -26,16 +26,23 @@ from nadia.catalog.sidecars import SidecarKind, recommend_full_stack, recommend_
 from nadia.deploy.planner import DeploymentPlan
 from nadia.server.auth import install_gateway_auth_middleware
 from nadia.server.chat_proxy import (
+    extract_data_url_images,
     handle_qnn_chat,
     inject_before_last_user,
     last_user_text,
     proxy_chat_stream,
     proxy_chat_sync,
     read_rss_gb,
+    strip_image_url_parts,
 )
+from nadia.server.routes_agents import register_agents_routes
 from nadia.server.routes_cluster import register_cluster_routes
+from nadia.server.routes_docker import register_docker_routes
+from nadia.server.routes_docs import register_docs_routes
+from nadia.server.routes_mcp import register_mcp_routes
 from nadia.server.routes_multimodal import register_multimodal_routes
 from nadia.server.routes_pool import register_pool_routes
+from nadia.server.routes_privacy import register_privacy_routes
 from nadia.server.routes_sessions import register_session_routes
 from nadia.server.routes_ui import register_ui_routes
 from nadia.tools.assistant_prompt import (
@@ -216,6 +223,20 @@ def create_app(
         optical_index=optical_index,
         tool_policy=active_tool_policy,
     )
+    register_docs_routes(app)
+    register_mcp_routes(app)
+    register_agents_routes(app, nadia_home=nadia_home)
+    register_docker_routes(app, host_profile=host_profile, nadia_home=nadia_home)
+    register_privacy_routes(app, nadia_home=nadia_home)
+
+    from nadia.ops import HibernateController
+
+    hibernate_ctrl = HibernateController(
+        on_save_kv=None,
+        on_stop_backend=None,
+        on_wake_backend=None,
+    )
+    app.state.hibernate_ctrl = hibernate_ctrl
 
     @app.get("/health")
     async def health() -> dict[str, Any]:
@@ -228,6 +249,7 @@ def create_app(
             "ram_tier": host_profile.ram_tier.value,
             "active_model": cur_plan.model.id if cur_plan else None,
             "active_backend": cur_plan.backend if cur_plan else None,
+            "vision_ready": bool(cur_plan and getattr(cur_plan, "mmproj_path", None)),
             "upstream_configured": cur_upstream is not None or cur_qnn,
             "web_search_enabled": resolved_search_mode != "off",
             "web_search_mode": resolved_search_mode,
@@ -342,14 +364,105 @@ def create_app(
         use_optical = bool(payload.pop("optical_recall", optical_recall_enabled))
         use_optical_ocr = bool(payload.pop("optical_ocr", False))
         optical_session_id = payload.pop("optical_session_id", None)
+        raw_doc_rag = payload.pop("doc_rag", False)
+        use_doc_rag = (
+            raw_doc_rag
+            if isinstance(raw_doc_rag, bool)
+            else str(raw_doc_rag or "").strip().lower() in {"true", "1", "on", "always"}
+        )
+        raw_doc_ids = payload.pop("doc_ids", None)
+        doc_ids_filter = (
+            [str(d) for d in raw_doc_ids if str(d).strip()]
+            if isinstance(raw_doc_ids, list)
+            else None
+        )
         ui_events = bool(payload.pop("nadia_ui_events", False))
+        req_agent_id = payload.pop("nadia_agent", None)
+        req_pii_redact = bool(payload.pop("pii_redaction", False))
         ui_prelude: list[dict[str, Any]] = []
         recalled_pages = []
+        doc_hits = []
         search_hits = []
         tool_result = None
+        redacted_count = 0
         messages = list(payload.get("messages") or [])
         user_query = last_user_text(messages)
         context_blocks: list[str] = []
+
+        # Phase 10: Independent Persona Agent resolution + bounded @mention handoff
+        from nadia.agents.runtime import (
+            build_agent_system_prompt,
+            resolve_active_agent,
+            scope_tool_policy_for_agent,
+        )
+
+        active_agent, cleaned_agent_query, _agent_handoff = resolve_active_agent(
+            str(req_agent_id) if req_agent_id else None,
+            user_query,
+            nadia_home=nadia_home,
+            audit_path=active_tool_policy.resolved_audit_path(),
+        )
+        effective_policy = active_tool_policy
+        if active_agent is not None:
+            effective_policy = scope_tool_policy_for_agent(active_agent, active_tool_policy)
+            if not optical_session_id:
+                optical_session_id = active_agent.resolved_optical_namespace()
+            if _agent_handoff and cleaned_agent_query != user_query:
+                user_query = cleaned_agent_query
+            if not any(m.get("role") == "system" for m in messages):
+                messages = [
+                    {"role": "system", "content": build_agent_system_prompt(active_agent)},
+                    *messages,
+                ]
+            if ui_events:
+                ui_prelude.append(
+                    {
+                        "nadia_meta": {
+                            "agent": {
+                                "id": active_agent.id,
+                                "name": active_agent.name,
+                                "handoff": _agent_handoff,
+                            }
+                        }
+                    }
+                )
+        # Ensure downstream tool/prompt code respects agent policy ceiling
+        active_tool_policy_turn = effective_policy
+
+        # Vision handling: native --mmproj passthrough when loaded, else transient OCR fallback.
+        attached_imgs = extract_data_url_images(messages)
+        vision_ready = bool(cur_plan and getattr(cur_plan, "mmproj_path", None))
+        if attached_imgs and not vision_ready:
+            import base64 as _b64
+            import tempfile as _tf
+
+            from nadia.rag.extractors import extract_image_ocr_text
+
+            ocr_texts: list[str] = []
+            max_img_bytes = 8 * 1024 * 1024
+            for idx_img, (ext_sub, b64_str) in enumerate(attached_imgs[:4], start=1):
+                try:
+                    raw_img = _b64.b64decode(b64_str, validate=False)
+                except Exception:
+                    continue
+                if len(raw_img) > max_img_bytes:
+                    continue
+                suffix = f".{ext_sub if ext_sub in {'png', 'jpg', 'jpeg', 'webp'} else 'png'}"
+                with _tf.TemporaryDirectory(prefix="nadia_chat_img_") as td_img:
+                    img_p = Path(td_img) / f"img_{idx_img}{suffix}"
+                    img_p.write_bytes(raw_img)
+                    txt = await anyio.to_thread.run_sync(lambda p=img_p: extract_image_ocr_text(p))
+                    if txt:
+                        ocr_texts.append(f"Image {idx_img}:\n{txt}")
+            messages = strip_image_url_parts(messages)
+            if ocr_texts:
+                context_blocks.append("[ATTACHED IMAGE OCR]\n" + "\n\n".join(ocr_texts))
+            else:
+                context_blocks.append(
+                    "[ATTACHED IMAGE NOTICE]\nNo readable text was detected by local OCR. "
+                    "Pass --mmproj <projector.gguf> to 'nadia serve' with a vision-capable model "
+                    "for full visual understanding."
+                )
 
         def _ha_llm_resolver(
             target_name: str, entities: list[dict[str, Any]]
@@ -403,7 +516,7 @@ def create_app(
                 lambda: route_assistant_tool(
                     tool_query,
                     messages=messages,
-                    policy=active_tool_policy,
+                    policy=active_tool_policy_turn,
                     llm_resolver=_ha_llm_resolver if cur_upstream else None,
                 )
             )
@@ -416,7 +529,7 @@ def create_app(
             promoted_cold: list[str] = []
             if use_tools and not cur_qnn and tool_result is None:
                 _, promoted_cold = DEFAULT_TOOL_MANAGER.select_prompt_specs(
-                    user_query, active_tool_policy
+                    user_query, active_tool_policy_turn
                 )
             needs_model_tools = (
                 use_tools
@@ -434,7 +547,7 @@ def create_app(
                 tools_enabled=use_tools,
                 model_id=cur_plan.model.id if cur_plan else None,
                 enable_model_tool_calls=needs_model_tools,
-                tool_policy=active_tool_policy,
+                tool_policy=active_tool_policy_turn,
                 user_query=user_query,
                 tool_already_ran=(tool_result is not None),
             )
@@ -487,10 +600,21 @@ def create_app(
                     messages, "Archived snippets:\n" + "\n".join(snippet_lines)
                 )
 
+        if (use_doc_rag or doc_ids_filter) and user_query:
+            from nadia.rag.store import LocalDocIndex, format_doc_context_block
+
+            doc_hits = await anyio.to_thread.run_sync(
+                lambda: LocalDocIndex().search(
+                    user_query, limit=4, doc_ids=doc_ids_filter or None
+                )
+            )
+            if doc_hits:
+                context_blocks.append(format_doc_context_block(doc_hits))
+
         if isinstance(req_ws, bool):
             do_search = req_ws
-        elif recalled_pages:
-            # Never pollute archived conversation recall with unrelated DuckDuckGo results.
+        elif recalled_pages or doc_hits:
+            # Never pollute archived recall or local doc RAG with unrelated web results.
             do_search = False
         elif isinstance(req_ws, str) and req_ws.strip().lower() in {"auto", "always", "off"}:
             mode = req_ws.strip().lower()
@@ -516,6 +640,12 @@ def create_app(
 
         if do_search and user_query:
             search_query = resolve_followup_search_query(messages, user_query)
+            if req_pii_redact:
+                from nadia.privacy.redactor import redact_outbound_text
+
+                red = redact_outbound_text(search_query)
+                search_query = red.text
+                redacted_count += red.redacted_count
             search_hits = await anyio.to_thread.run_sync(
                 lambda: search_web_live(search_query, max_results=4)
             )
@@ -539,7 +669,11 @@ def create_app(
         payload["messages"] = messages
 
         if ui_events:
-            if recalled_pages:
+            if doc_hits:
+                ui_prelude.append(
+                    {"nadia_state": "searching", "detail": "Searching local documents..."}
+                )
+            elif recalled_pages:
                 ui_prelude.append(
                     {"nadia_state": "searching", "detail": "Recalling archived optical memory..."}
                 )
@@ -551,12 +685,23 @@ def create_app(
                 ui_prelude.append(
                     {"nadia_state": "searching", "detail": "Searching the live web..."}
                 )
-            if search_hits or recalled_pages or tool_result is not None:
+            if (
+                search_hits
+                or recalled_pages
+                or doc_hits
+                or tool_result is not None
+                or redacted_count
+            ):
                 ui_prelude.append(
                     {
                         "nadia_meta": {
                             "sources": [r.model_dump() for r in search_hits],
                             "recalled_pages": [p.model_dump(mode="json") for p in recalled_pages],
+                            "docs": [
+                                {"doc_id": h.doc_id, "citation": h.citation, "score": h.score}
+                                for h in doc_hits
+                            ],
+                            "redacted_count": redacted_count,
                             "tool": tool_result.model_dump(mode="json") if tool_result else None,
                         }
                     }
@@ -652,7 +797,7 @@ def create_app(
                     else (cur_plan.model.id if cur_plan else "local")
                 ),
                 use_tools=stream_use_tools,
-                active_tool_policy=active_tool_policy,
+                active_tool_policy=active_tool_policy_turn,
                 metrics=metrics,
                 ui_events=ui_events,
                 ui_prelude=ui_prelude,
@@ -664,7 +809,7 @@ def create_app(
                 target=target,
                 payload=payload,
                 use_tools=stream_use_tools,
-                active_tool_policy=active_tool_policy,
+                active_tool_policy=active_tool_policy_turn,
                 metrics=metrics,
                 search_hits=search_hits,
                 recalled_pages=recalled_pages,
@@ -674,6 +819,10 @@ def create_app(
         if selected_slot is not None:
             resp_obj.headers["X-NADIA-Slot-Model"] = selected_slot.model_id
             resp_obj.headers["X-NADIA-Slot-Role"] = selected_slot.role
+        if active_agent is not None:
+            resp_obj.headers["X-NADIA-Agent"] = active_agent.id
+            if _agent_handoff:
+                resp_obj.headers["X-NADIA-Agent-Handoff"] = "1"
         return resp_obj
 
     @app.get("/nadia/probe")
@@ -731,5 +880,58 @@ def create_app(
     @app.get("/nadia/telemetry")
     async def nadia_telemetry() -> dict[str, Any]:
         return _build_telemetry_snapshot(full=True)
+
+    @app.post("/v1/completions")
+    async def fim_completions(request: Request) -> Any:
+        """Phase 15 OpenAI-compatible FIM autocomplete bridge forwarding to llama-server."""
+        cur_upstream = ctx.get("upstream_url")
+        if not cur_upstream:
+            raise HTTPException(status_code=503, detail="No upstream inference backend attached.")
+        body: dict[str, Any] = await request.json()
+        body.setdefault("cache_prompt", True)
+        target = f"{str(cur_upstream).rstrip('/')}/v1/completions"
+        client = getattr(app.state, "http_client", None)
+        try:
+            if client is not None:
+                resp = await client.post(target, json=body)
+            else:
+                async with httpx.AsyncClient(timeout=60.0) as tmp_c:
+                    resp = await tmp_c.post(target, json=body)
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"Upstream FIM failed: {exc}") from exc
+        return JSONResponse(status_code=resp.status_code, content=resp.json())
+
+    @app.get("/nadia/hibernate/status")
+    async def nadia_hibernate_status() -> dict[str, Any]:
+        return hibernate_ctrl.status()
+
+    @app.post("/nadia/hibernate")
+    async def nadia_hibernate(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = {}
+        try:
+            body = await request.json()
+        except Exception:
+            pass
+        sid = str(body.get("session_id") or "hibernate-last").strip() or "hibernate-last"
+        return hibernate_ctrl.hibernate(session_id=sid)
+
+    @app.post("/nadia/wake")
+    async def nadia_wake() -> dict[str, Any]:
+        return hibernate_ctrl.wake()
+
+    @app.get("/nadia/governor")
+    async def nadia_governor() -> dict[str, Any]:
+        from nadia_profiler import read_power_thermal
+
+        from nadia.ops import evaluate_power_thermal_policy
+
+        snap = read_power_thermal()
+        return evaluate_power_thermal_policy(host_profile, snap)
+
+    @app.get("/nadia/doctor")
+    async def nadia_doctor_endpoint() -> dict[str, Any]:
+        from nadia.ops import run_doctor
+
+        return await anyio.to_thread.run_sync(lambda: run_doctor(nadia_home=nadia_home))
 
     return app
