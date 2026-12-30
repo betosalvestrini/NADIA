@@ -2568,7 +2568,9 @@
       if (autoSpeak && speakBuf.trim()) speech.enqueue(speakBuf.trim());
       if (full) {
         const metaEl = assistantEl.querySelector(".msg-meta");
+        const a2uiEls = Array.from(assistantEl.querySelectorAll(".a2ui-surface"));
         renderMessageText(assistantEl, full);
+        a2uiEls.forEach((n) => assistantEl.appendChild(n));
         if (metaEl) assistantEl.appendChild(metaEl);
         state.messages.push({ role: "assistant", content: full });
         await persistCurrentConversation(); updateCtxMeter(); pollWidgets();
@@ -2783,7 +2785,9 @@
       }
       if (full) {
         const metaEl = aEl.querySelector(".msg-meta");
+        const a2uiEls = Array.from(aEl.querySelectorAll(".a2ui-surface"));
         renderMessageText(aEl, full);
+        a2uiEls.forEach((n) => aEl.appendChild(n));
         if (metaEl) aEl.appendChild(metaEl);
         state.messages.push({ role: "assistant", content: full });
         await persistCurrentConversation();

@@ -267,9 +267,9 @@ flowchart LR
 
 ---
 
-## Phases 16–21 — Adaptive Learning, Serve-Only, Modern UI, Native Apps, One-Click Installers & QA Guide
+## Phases 16–23 — Adaptive Learning, Serve-Only, Modern UI, Native Apps, Installers, QA Guide, Small-Model Research & Pre-Built Agents
 
-See **[PHASES_16_TO_20_PLAN.md](PHASES_16_TO_20_PLAN.md)** for the approved design, locked stack choices (`Tauri v2` + `Capacitor`, `Ask First` default, **Zero Hidden Telemetry** invariant, `a2ui/v1` declarative cards, Phase 21 `docs/QA_GUIDE.md`), and execution order (`16 → 17 → 18 → 19 → 20 → 21`).
+See **[PHASES_16_TO_20_PLAN.md](PHASES_16_TO_20_PLAN.md)** for the approved design, locked stack choices (`Tauri v2` + `Capacitor`, `Ask First` default, **Zero Hidden Telemetry** invariant, `a2ui/v1` declarative cards, Phase 21 `docs/QA_GUIDE.md`, Phase 22 small-model & context-drift research, Phase 23.1–23.5 opt-in pre-built agents with custom mascots), and execution order (`16 → 17 → 18 → 19 → 20 → 21 → 22 → 23`).
 
 ---
 
