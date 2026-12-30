@@ -2,10 +2,11 @@
 
 Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a committed, machine-readable JSON file so anyone can inspect, audit, or re-plot the exact raw runs — including historical failures and re-checks.
 
-## Active `v1.2.0` & Standing Reference Results
+## Active `v1.3.0` & Standing Reference Results
 
 | File | Script | Contents |
 | :--- | :--- | :--- |
+| [snapdragon_x_plus_v130_all_models.json](snapdragon_x_plus_v130_all_models.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **`v1.3.0` 14-Model Release Sweep** (Phase 18 Modern Cozy UI; `14/14` ok, `64/70` QA, `+111.0%` to `+308.8%` vs. raw `llama.cpp`) |
 | [snapdragon_x_plus_v120_all_models.json](snapdragon_x_plus_v120_all_models.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **`v1.2.0` 14-Model Release Sweep** (`ABC/CBA/BAC` interleaved + raw `llama.cpp`; `14/14` ok, **`67/70` = `95.7%` QA**, zero Phase 16–17 overhead) |
 | [snapdragon_x_plus_v120_30b_recheck.json](snapdragon_x_plus_v120_30b_recheck.json) | [run_v05_tiered_ui_context.py](../../../benchmarks/run_v05_tiered_ui_context.py) | **Clean `qwen3-30b-a3b-q2` Re-Check** (`30.34 / 21.19 / 27.55 tok/s`, `+270.4%` vs. raw `8.19`, `5/5` QA) |
 | [snapdragon_x_plus_v120_serve_only_compare.json](snapdragon_x_plus_v120_serve_only_compare.json) | [run_serve_only_compare.py](../../../benchmarks/run_serve_only_compare.py) | **14-Model `--serve-only` vs. Full UI Comparison** (`14/14` lower gateway RSS: `-3.27 MB` med / `-16.47 MB` max; `+0.15%` med `tok/s` Δ; `/ui -> 404` & `X-NADIA-Client-Caps-Ack` verified) |

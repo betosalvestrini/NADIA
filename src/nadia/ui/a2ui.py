@@ -221,7 +221,7 @@ def build_setup_concierge_surface(
             A2UIComponent(
                 id="root",
                 type="card",
-                children=["intro", "row_cal", "row_cache", "row_learn", "row_docker"],
+                children=["intro", "row_cal", "row_cache", "row_qr", "row_learn", "row_docker"],
             ),
             A2UIComponent(
                 id="intro",
@@ -264,6 +264,23 @@ def build_setup_concierge_surface(
                     name="prefs.toggle_web_cache",
                     payload={"enabled": not bool(web_cache_enabled)},
                 ),
+            ),
+            A2UIComponent(
+                id="row_qr",
+                type="row",
+                props={"justify": "between"},
+                children=["lbl_qr", "btn_qr"],
+            ),
+            A2UIComponent(
+                id="lbl_qr",
+                type="text",
+                props={"text": "Connect Phone App (QR)", "variant": "body"},
+            ),
+            A2UIComponent(
+                id="btn_qr",
+                type="button",
+                props={"label": "Show QR", "variant": "primary"},
+                action=A2UIAction(name="setup.show_qr", payload={}),
             ),
             A2UIComponent(
                 id="row_learn",

@@ -50,12 +50,12 @@
           <span class="rail-label">Tasks &amp; Notes</span>
           <span class="rail-badge hidden" id="badgeNavTasks"></span>
         </button>
-        <button type="button" class="rail-item" data-view="tools" title="Hot / Cold Tools">
+        <button type="button" class="rail-item" data-view="tools" data-pro-only="1" title="Hot / Cold Tools">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
           <span class="rail-label">Tools</span>
           <span class="rail-badge hidden" id="badgeNavTools"></span>
         </button>
-        <button type="button" class="rail-item" data-view="models" title="Local Models Cookbook">
+        <button type="button" class="rail-item" data-view="models" data-pro-only="1" title="Local Models Cookbook">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span class="rail-label">Models</span>
           <span class="rail-dot-wrap"><span class="rail-live-dot" id="dotNavModels"></span></span>
@@ -96,6 +96,10 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
           <span class="rail-label" id="quickThemeLabel">Theme</span>
         </button>
+        <div class="ui-mode-seg" id="segUiMode" role="group" aria-label="UI complexity mode">
+          <button type="button" class="ui-mode-btn" data-ui-mode="simple" aria-pressed="true">Simple</button>
+          <button type="button" class="ui-mode-btn" data-ui-mode="pro" aria-pressed="false">Pro</button>
+        </div>
       </div>
     </aside>
 
@@ -108,8 +112,9 @@
           <span class="conv-title" id="convTitle">New Conversation</span>
         </div>
         <div class="topbar-right">
+          <button type="button" id="btnPairTop" class="pill-btn subtle" title="Pair Android/iOS or Desktop via QR">Pair Phone</button>
           <button type="button" id="btnHibernate" class="pill-btn subtle" title="Hibernate active model via NKV3 to free RAM (~60 MB idle)">Free RAM</button>
-          <button type="button" id="btnArchive" class="pill-btn subtle" title="Archive chat turns as tiny PNGs">Archive</button>
+          <button type="button" id="btnArchive" class="pill-btn subtle" data-pro-only="1" title="Archive chat turns as tiny PNGs">Archive</button>
           <button type="button" id="btnChatDockShow" class="pill-btn dock-toggle-btn hidden" title="Show Mascot &amp; Widgets in Chat">
             <canvas id="miniMascotCanvas" width="24" height="24"></canvas>
             <span class="dock-toggle-label">Show Mascot</span>
@@ -126,14 +131,22 @@
               <div class="chat-hero" id="chatHero">
                 <div class="hero-glow"></div>
                 <canvas id="heroMascotCanvas" width="160" height="160" title="Click to pet or wake!"></canvas>
-                <h2 class="hero-title" id="heroTitle">Mochi</h2>
-                <p class="hero-subtitle">Local-first · Private · Running on your device</p>
+                <h2 class="hero-title" id="heroGreeting">Good morning! How can I help today?</h2>
+                <p class="hero-subtitle" id="heroTitle">Mochi · Local-first · Private on your device</p>
                 <div class="hero-status-pill" id="heroModelPill">Checking local model…</div>
-                <div class="starter-grid">
-                  <button type="button" class="starter-chip" data-prompt="What's the weather in Madrid right now?">Check Madrid weather</button>
-                  <button type="button" class="starter-chip" data-prompt="What is on my calendar this week?">What's on my calendar?</button>
-                  <button type="button" class="starter-chip" data-prompt="Create a task to order food for my dog">Create a task</button>
-                  <button type="button" class="starter-chip" data-prompt="Can you help connect you to my google calendar?">Connect Google Calendar</button>
+                <div class="starter-grid modern-starter-grid">
+                  <button type="button" class="starter-chip modern-starter-card" data-prompt="What is on my calendar and tasks today?">
+                    <strong>Plan my day</strong>
+                    <span>Review tasks &amp; schedule</span>
+                  </button>
+                  <button type="button" class="starter-chip modern-starter-card" data-prompt="Help me set up N.A.D.I.A.">
+                    <strong>Set up N.A.D.I.A.</strong>
+                    <span>Calendar, offline cache, phone QR &amp; services</span>
+                  </button>
+                  <button type="button" class="starter-chip modern-starter-card" data-prompt="What do you remember about me?">
+                    <strong>What do you remember?</strong>
+                    <span>Review learned preferences</span>
+                  </button>
                 </div>
               </div>
 
@@ -171,10 +184,10 @@
                     <button type="button" id="btnAttach" class="pill-btn subtle has-tip" title="Attach document or image" data-tip="Attach PDF, MD, TXT, CSV, DOCX, or paste/drop an image" aria-label="Attach file">📎</button>
                     <input type="file" id="inpAttachFile" class="hidden" multiple accept=".pdf,.md,.txt,.csv,.tsv,.docx,.json,.yaml,.yml,.py,.js,.ts,.png,.jpg,.jpeg,.webp" />
                     <button type="button" id="btnDocRag" class="pill-toggle has-tip" aria-pressed="false" title="Search indexed local documents via SQLite FTS5 BM25 (0 MB idle RAM)" data-tip="Search indexed local documents (SQLite FTS5, 0 MB idle RAM)">Docs</button>
-                    <button type="button" id="btnOptical" class="pill-toggle has-tip" aria-pressed="false" title="Recalls older archived chat pages from nadia-vision optical memory" data-tip="Recall older archived chat pages from nadia-vision optical PNG memory">Optical</button>
-                    <button type="button" id="btnOcr" class="pill-toggle has-tip" aria-pressed="false" title="Runs on-demand local OCR on archived PNGs for exact quotes" data-tip="Run on-demand local OCR on archived PNGs for exact text quotes">OCR</button>
+                    <button type="button" id="btnOptical" class="pill-toggle has-tip" data-pro-only="1" aria-pressed="false" title="Recalls older archived chat pages from nadia-vision optical memory" data-tip="Recall older archived chat pages from nadia-vision optical PNG memory">Optical</button>
+                    <button type="button" id="btnOcr" class="pill-toggle has-tip" data-pro-only="1" aria-pressed="false" title="Runs on-demand local OCR on archived PNGs for exact quotes" data-tip="Run on-demand local OCR on archived PNGs for exact text quotes">OCR</button>
                     <button type="button" id="btnAutoSpeak" class="pill-toggle has-tip" aria-pressed="false" title="Reads assistant replies aloud with offline local TTS" data-tip="Read replies aloud automatically using offline local TTS">Speak</button>
-                    <div class="ctx-picker-wrap">
+                    <div class="ctx-picker-wrap" data-pro-only="1">
                       <button type="button" id="btnCtxPill" class="ctx-pill has-tip" title="Context window usage &amp; optimizer" data-tip="Context window usage. Auto-compacts older turns into nadia-vision at 82%">
                         <span class="ctx-pill-fill" id="ctxPillFill"></span>
                         <span class="ctx-pill-text" id="ctxPillText">Ctx —</span>
@@ -232,6 +245,14 @@
             <section class="widget-dock" id="widgetDock" aria-label="Companion widgets">
               <span id="telModel" class="hidden">…</span>
             </section>
+
+            <div class="mochi-memory-bento" id="mochiMemoryBento">
+              <div class="mochi-memory-bento-head">
+                <strong>Mochi's Memory</strong>
+                <button type="button" id="btnOpenMemoryBento" class="widget-mini-btn">Manage →</button>
+              </div>
+              <div class="hint" id="mochiMemoryBentoSub">Ask First · Offline Ready</div>
+            </div>
 
             <div class="quick-actions">
               <button type="button" id="btnCustomizeDock" class="chip-btn accent-outline" title="Customize mascot &amp; theme">Customize</button>
@@ -496,6 +517,12 @@
               <input type="text" id="inpNewMemory" class="search-input" placeholder="Add a preference, fact, or alias…" />
               <button type="button" id="btnAddMemory" class="pill-btn">Remember</button>
             </div>
+            <div class="transparency-toggles" id="transparencyToggles">
+              <button type="button" class="pill-toggle" id="chkWebCache" aria-pressed="true">Offline Web Cache</button>
+              <button type="button" class="pill-toggle" id="chkLocalFeedback" aria-pressed="false">Local Feedback (opt-in)</button>
+              <button type="button" class="pill-toggle" id="chkAdaptiveTools" aria-pressed="false">Adaptive Tool Promotion (opt-in)</button>
+              <button type="button" class="pill-toggle" id="chkIdleConsolidate" aria-pressed="false">Idle Cleanup on AC (opt-in)</button>
+            </div>
             <div id="learnedMemoryList" class="view-list"></div>
           </div>
           <div class="settings-card" id="webCacheCard">
@@ -593,6 +620,8 @@
     <div class="float-chat-head">
       <strong id="floatChatTitle">Quick Ask · Mochi</strong>
       <div class="head-actions">
+        <button type="button" id="btnFloatSetup" class="widget-mini-btn" title="Show guided setup cards">Setup</button>
+        <button type="button" id="btnFloatQr" class="widget-mini-btn" title="Pair phone via QR">QR</button>
         <button type="button" id="btnFloatOpenFullChat" class="widget-mini-btn" title="Open full Chat tab">Full Chat ↗</button>
         <button type="button" id="btnCloseFloatChat" class="icon-btn" aria-label="Close quick chat">✕</button>
       </div>
@@ -1207,8 +1236,25 @@
   <script src="/ui/static/mascot.js"></script>
   <script src="/ui/static/voice.js"></script>
   <script src="/ui/static/ui_weather.js"></script>
+  <!-- Phone Pairing QR Modal (Phase 17/18) -->
+  <section class="floating-modal hidden pair-qr-modal" id="pairQrModal" role="dialog" aria-label="Pair phone or desktop">
+    <div class="drawer-head">
+      <h2>Connect Phone or Desktop</h2>
+      <button type="button" id="btnClosePairQr" class="icon-btn" aria-label="Close pairing">✕</button>
+    </div>
+    <div class="pair-qr-body">
+      <p class="hint">Scan or copy this pairing link in your Android, iOS, or Desktop N.A.D.I.A. app.</p>
+      <img id="pairQrImg" src="" alt="N.A.D.I.A. pairing QR code" class="pair-qr-img" />
+      <div class="hint" id="pairQrMeta">Loading pairing info…</div>
+      <div class="cal-btn-row">
+        <button type="button" id="btnCopyPairUri" class="pill-btn primary-soft">Copy Pairing URI</button>
+      </div>
+    </div>
+  </section>
+
   <script src="/ui/static/a2ui_renderer.js"></script>
   <script src="/ui/static/ui_memory_learn.js"></script>
+  <script src="/ui/static/ui_modern_ux.js"></script>
   <script src="/ui/static/ui_agents_docker.js"></script>
   <script src="/ui/static/app.js"></script>
 </body>

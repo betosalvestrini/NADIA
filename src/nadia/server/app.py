@@ -59,6 +59,12 @@ from nadia.tools.assistant_tools import route_assistant_tool
 from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER, ToolPolicy
 from nadia.tools.web_search import format_search_context, search_web_live
 
+_SETUP_CONCIERGE_RE = re.compile(
+    r"\b(?:help me set ?up|setup options|configure nadia|connect my phone|pair my phone|"
+    r"show qr code|phone pairing)\b",
+    flags=re.I,
+)
+
 # Re-export helpers for backward compatibility
 _read_rss_gb = read_rss_gb
 _last_user_text = last_user_text
@@ -417,7 +423,7 @@ def create_app(
             detect_learning_candidate,
             format_learned_memory_context,
         )
-        from nadia.ui.a2ui import build_ask_remember_surface
+        from nadia.ui.a2ui import build_ask_remember_surface, build_setup_concierge_surface
         from nadia.ui.mascots import load_ui_prefs
 
         ui_prefs_turn = load_ui_prefs(nadia_home=nadia_home)
@@ -465,6 +471,12 @@ def create_app(
                         replacement=cand.replacement,
                     )
                     a2ui_surfaces.append(surf.model_dump(mode="json"))
+        if user_query and _SETUP_CONCIERGE_RE.search(user_query):
+            setup_surf = build_setup_concierge_surface(
+                web_cache_enabled=ui_prefs_turn.web_cache_enabled,
+                learning_mode=ui_prefs_turn.learning_mode,
+            )
+            a2ui_surfaces.append(setup_surf.model_dump(mode="json"))
 
         # Phase 10: Independent Persona Agent resolution + bounded @mention handoff
         from nadia.agents.runtime import (

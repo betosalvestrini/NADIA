@@ -8,7 +8,7 @@
 
 N.A.D.I.A. is a hardware-aware local AI inference orchestrator and CLI engineered to turn discarded, legacy, and edge hardware with **4 GB to 16 GB of system RAM** into self-sufficient, privacy-preserving, voice-capable intelligence nodes with expansive cross-conversation memory. It translates the [N.A.D.I.A. Hypothesis](docs/NADIA_HYPOTHESIS.md) and [Engineering Implementation Specification](docs/IMPLEMENTATION_SPEC.md) into a single Python orchestrator that profiles host hardware, recommends LLMs **and multimodal OCR/voice sidecars** tailored to actual RAM/bandwidth/storage limits, composes proven native C++/Rust inference runtimes, and exposes an OpenAI-compatible local API gateway.
 
-## Self-Hosted Household Workspace & Hardware-Tiered UI (`v1.2.0`)
+## Self-Hosted Household Workspace & Hardware-Tiered UI (`v1.3.0`)
 
 N.A.D.I.A. ships with a **zero-npm, zero-CDN offline web workspace** (`http://127.0.0.1:8080/ui`) that automatically adapts to your hardware's RAM tier (`Auto | Lite | Full`):
 
@@ -224,26 +224,26 @@ nadia bench gemma-4-e2b --url http://127.0.0.1:8080 --duration-min 1
 nadia golden gemma-4-e2b --url http://127.0.0.1:8080
 ```
 
-## Measured Benchmarks (`v1.2.0` — 14-Model Release Sweep + `v1.0.0` Comparison)
+## Measured Benchmarks (`v1.3.0` — 14-Model Release Sweep + `v1.2.0` Serve-Only Comparison)
 
-Fresh **`v1.2.0`** measurements ([docs/benchmarks/v120_all_models.md](docs/benchmarks/v120_all_models.md), [`v1.2.0` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v120_all_models.json), [`30B` re-check JSON](docs/benchmarks/results/snapdragon_x_plus_v120_30b_recheck.json)): **`14/14` models OK (`0` errors)**, **`67/70` (`95.7%`) live QA (new record — `11/14` at `5/5`)**, **`13/13` GGUFs `+112.4%` to `+347.3%` vs. raw `llama.cpp`**, and zero overhead from Phases 16–17 (`cold_loaded_after_unload == 0` on all 14).
+Latest **`v1.3.0`** measurements ([docs/benchmarks/v130_all_models.md](docs/benchmarks/v130_all_models.md), [`v1.3.0` raw JSON](docs/benchmarks/results/snapdragon_x_plus_v130_all_models.json)): **`14/14` models OK (`0` errors, `cold_loaded_after_unload == 0`)**, **`64/70` (`91.4%`) live QA**, **`13/13` GGUFs `+111.0%` to `+308.8%` vs. raw `llama.cpp`**. Previous **`v1.2.0`** record sweep (`67/70` = `95.7%` QA) and **14-model `--serve-only` vs. Full UI comparison** (`14/14` lower GW RSS: `-3.27 MB` med / `-16.47 MB` max; `+0.15%` med `tok/s` Δ) are archived in [v120_all_models.md](docs/benchmarks/v120_all_models.md).
 
 | Model | Auto Ctx / KV | Raw `llama.cpp` | Headless | Lite UI | Full UI | vs. Raw *(H)* | Live QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `30.80` | **`88.36`** | **`74.57`** | **`83.36`** | **`+186.9%`** | `4/5` |
-| **`qwen2.5-1.5b-q4`** | `32K / q8_0` | `26.34` | **`68.74`** | **`64.53`** | **`61.58`** | **`+161.0%`** | **`5/5`** |
-| **`deepseek-r1-1.5b-q4`** | `128K / q8_0` | `27.49` | **`70.93`** | **`64.59`** | **`64.90`** | **`+158.0%`** | `4/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.53`** | **`62.30`** | **`62.31`** | — | **`5/5`** |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.88` | **`50.73`** | **`48.82`** | **`49.50`** | **`+112.4%`** | **`5/5`** |
-| **`llama-3.2-3b-q4`** | `128K / q4_0` | `13.05` | **`36.54`** | **`32.20`** | **`32.49`** | **`+180.0%`** | **`5/5`** |
-| **`gemma-3-4b-q4`** | `64K / q4_0` | `8.50` | **`30.29`** | **`27.25`** | **`27.30`** | **`+256.4%`** | **`5/5`** |
-| **`qwen3-4b-q4`** | `32K / q4_0` | `11.29` | **`30.30`** | **`26.75`** | **`26.84`** | **`+168.4%`** | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.42` | **`46.29`** | **`42.96`** | **`43.23`** | **`+138.4%`** | `4/5` |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `35.30` | **`91.17`** | **`74.23`** | **`75.04`** | **`+158.3%`** | **`5/5`** |
-| **`gemma-4-e4b`** | `8K / q4_0` | `8.56` | **`25.87`** | **`23.84`** | **`23.76`** | **`+202.2%`** | **`5/5`** |
-| **`qwen3-8b-q4`** | `8K / q4_0` | `5.51` | **`18.19`** | **`16.75`** | **`16.83`** | **`+230.1%`** | **`5/5`** |
-| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `4.74` | **`21.20`** | **`20.02`** | **`20.02`** | **`+347.3%`** | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)*\* | `4K / q4_0` | `8.19` | **`30.34`** | **`21.19`** | **`27.55`** | **`+270.4%`** | **`5/5`** |
+| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`71.11`** | **`76.83`** | **`79.73`** | **`+114.6%`** | `4/5` |
+| **`qwen2.5-1.5b-q4`** | `32K / q8_0` | `26.79` | **`65.58`** | **`59.60`** | **`59.87`** | **`+144.8%`** | **`5/5`** |
+| **`deepseek-r1-1.5b-q4`** | `128K / q8_0` | `26.91` | **`64.64`** | **`60.13`** | **`60.85`** | **`+140.2%`** | `4/5` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`63.93`** | **`61.89`** | **`61.67`** | — | `4/5` |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`49.09`** | **`46.22`** | **`47.07`** | **`+111.0%`** | **`5/5`** |
+| **`llama-3.2-3b-q4`** | `128K / q4_0` | `13.73` | **`35.02`** | **`31.08`** | **`30.80`** | **`+155.1%`** | `4/5` |
+| **`gemma-3-4b-q4`** | `64K / q4_0` | `8.49` | **`28.31`** | **`25.70`** | **`25.84`** | **`+233.4%`** | `4/5` |
+| **`qwen3-4b-q4`** | `32K / q4_0` | `11.14` | **`28.86`** | **`25.22`** | **`25.26`** | **`+159.1%`** | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`43.24`** | **`40.61`** | **`39.85`** | **`+125.2%`** | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`80.53`** | **`73.15`** | **`70.06`** | **`+132.2%`** | **`5/5`** |
+| **`gemma-4-e4b`** | `8K / q4_0` | `8.52` | **`24.56`** | **`22.73`** | **`22.83`** | **`+188.3%`** | **`5/5`** |
+| **`qwen3-8b-q4`** | `8K / q4_0` | `5.51` | **`17.12`** | **`15.93`** | **`15.97`** | **`+210.7%`** | `4/5` |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | `6.41` | **`18.70`** | **`17.56`** | **`18.81`** | **`+191.7%`** | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`29.68`** | **`27.77`** | **`22.21`** | **`+308.8%`** | **`5/5`** |
 
 *\*Clean single-model re-check after prior `26B` page-cache eviction in continuous sweep. Dedicated **14-model `--serve-only` vs. Full UI comparison** ([raw JSON](docs/benchmarks/results/snapdragon_x_plus_v120_serve_only_compare.json)): lower gateway RSS on `14/14` models (**`-3.27 MB` med / `-16.47 MB` max**), parity decode (`+0.15%` med `tok/s` Δ), plus frees **`~774 MB`** local browser RAM when UI runs remotely. For `v1.0.0` and `v0.8.0` results see [v100_all_models.md](docs/benchmarks/v100_all_models.md) and [v080_all_models.md](docs/benchmarks/v080_all_models.md).*
 

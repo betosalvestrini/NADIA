@@ -20,8 +20,8 @@ When N.A.D.I.A. looks something up online, it stores cited snippets in a two-tie
 - **Cold cache:** `SQLite FTS5` on disk (`0 MB` idle RAM, `20 MiB` cap) with freshness TTLs (`volatile`: 15 min for weather/news, `semi_fresh`: 7 days for releases/versions, `evergreen`: 90 days for facts/guides).
 If you go offline or ask the same question again, N.A.D.I.A. answers from the cached cited snippets.
 
-## Interactive A2UI Cards (`a2ui/v1`)
-N.A.D.I.A. can display safe declarative interactive cards inside chat and the floating quick-chat window—multiple-choice questions, "Remember this?" cards, toggles, setup buttons, and confirmations—with **zero arbitrary HTML or JavaScript execution**.
+## Interactive A2UI Cards (`a2ui/v1`) & Simple / Pro Mode
+N.A.D.I.A. can display safe declarative interactive cards inside chat and the floating quick-chat window—multiple-choice questions, "Remember this?" cards, toggles, phone QR pairing, setup buttons, and confirmations—with **zero arbitrary HTML or JavaScript execution**. The bottom-left **Simple | Pro** toggle keeps everyday use clean and jargon-free in `Simple` mode (default) while unlocking `Tools`, `Models`, `Optical`, `OCR`, `Ctx`, and `Archive` in `Pro` mode. Press `Ctrl+K` or `Alt+Space` anytime to toggle the Floating Mochi Concierge.
 
 ## Local Document RAG & Vision Chat (Phase 8)
 - **Local Docs (`nadia docs`):** Drop PDF, Markdown, TXT, CSV, or DOCX files into `#viewMemory` (SQLite FTS5 + BM25, `0 MB` embedding RAM, exact file/page citations).

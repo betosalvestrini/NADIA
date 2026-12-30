@@ -240,6 +240,13 @@ def register_memory_learn_routes(app: FastAPI, *, nadia_home: Path | None = None
             tab = str(p.get("tab") or "chat").strip().lower()
             return {"ok": True, "open_tab": tab}
 
+        if name == "setup.show_qr":
+            return {
+                "ok": True,
+                "open_qr": True,
+                "message": "Opening phone pairing QR code…",
+            }
+
         if name == "question.submit":
             ans = ev.inputs.get("answer")
             if isinstance(ans, list):

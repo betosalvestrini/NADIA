@@ -410,11 +410,15 @@
         const node = window.NadiaA2UI.renderSurface(surf, (s, act, inp, elRef) => {
           window.NadiaA2UI.dispatchAction(s, act, inp, elRef, {
             openTab: (tab) => { if (typeof switchView === "function") switchView(tab); },
+            openQr: () => { if (window.NadiaModernUX) window.NadiaModernUX.openPairQr(); },
             sendPrompt: (txt) => {
-              const box = document.getElementById("inpMsg");
-              if (box) { box.value = txt; }
+              const box = document.getElementById("promptInput") || document.getElementById("inpMsg");
+              if (box) { box.value = txt; box.focus(); }
             },
-            onUpdated: () => { if (window.NadiaMemoryUI) window.NadiaMemoryUI.refresh(); },
+            onUpdated: () => {
+              if (window.NadiaMemoryUI) window.NadiaMemoryUI.refresh();
+              if (window.NadiaModernUX) window.NadiaModernUX.refreshMemoryBadge();
+            },
           });
         });
         if (node) container.appendChild(node);

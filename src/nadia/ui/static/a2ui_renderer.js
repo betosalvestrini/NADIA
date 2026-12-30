@@ -166,6 +166,9 @@
     if (data.open_tab && hooks && typeof hooks.openTab === "function") {
       hooks.openTab(data.open_tab);
     }
+    if (data.open_qr && hooks && typeof hooks.openQr === "function") {
+      hooks.openQr();
+    }
     if (data.send_prompt && hooks && typeof hooks.sendPrompt === "function") {
       hooks.sendPrompt(data.send_prompt);
     }
