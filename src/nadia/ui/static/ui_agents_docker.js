@@ -107,6 +107,8 @@ window.NadiaAgentsDocker = (() => {
           statusBadge.textContent = dk.running
             ? `Docker ${dk.server_version || ""} running`
             : "Docker offline";
+          statusBadge.classList.toggle("ok", Boolean(dk.running));
+          statusBadge.classList.toggle("cold", !dk.running);
         }
         cBox.innerHTML = "";
         const containers = res.containers || [];

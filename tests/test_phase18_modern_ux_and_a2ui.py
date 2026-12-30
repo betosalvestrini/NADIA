@@ -116,3 +116,24 @@ async def test_phase18_prefs_and_show_qr_action(
     )
     assert qr_act["ok"] is True
     assert qr_act["open_qr"] is True
+
+
+def test_docker_services_layout_and_customize_mascot_render_regression() -> None:
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    css = (STATIC_DIR / "style.css").read_text(encoding="utf-8")
+    app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    mascot_js = (STATIC_DIR / "mascot.js").read_text(encoding="utf-8")
+
+    # Docker detail output must use dedicated non-shrinking block styling, not .tool-row
+    assert 'id="dockerDetailOut" class="docker-detail-out"' in html
+    assert 'id="dockerDetailOut" class="tool-row"' not in html
+    assert ".view-inner > * { flex-shrink: 0; }" in css
+    assert ".docker-detail-out {" in css
+    assert "flex-shrink: 0;" in css.split(".docker-detail-out {", 1)[1].split("}", 1)[0]
+    assert "align-items: center;" in css.split(".cal-btn-row {", 1)[1].split("}", 1)[0]
+
+    # Customize modal mascot preview must render immediately on open and handle mirror visibility
+    open_block = app_js.split("const openCustomize = () => {", 1)[1].split("};", 1)[0]
+    assert "mascot.render();" in open_block
+    assert "_isCanvasVisible(" in mascot_js
+    assert "getBoundingClientRect" in mascot_js

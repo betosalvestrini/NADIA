@@ -416,10 +416,29 @@ button:active { transform: scale(0.97); }
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
-  padding: 24px 24px 36px;
+  padding: 24px 24px 96px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.view-inner > * { flex-shrink: 0; }
+.docker-detail-out {
+  flex-shrink: 0;
+  display: block;
+  margin: 0;
+  padding: 12px 14px;
+  min-height: 68px;
+  max-height: 260px;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
 }
 .view-header {
   display: flex;
@@ -1707,7 +1726,7 @@ button:active { transform: scale(0.97); }
   font-size: 12px;
 }
 .cal-connect-form { display: flex; flex-direction: column; gap: 7px; }
-.cal-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.cal-btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .inline-row { display: flex; gap: 6px; align-items: center; }
 .inline-row input { flex: 1 1 auto; min-width: 0; }
 .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -1765,12 +1784,15 @@ button:active { transform: scale(0.97); }
 .tool-row-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .tool-row-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .mini-badge {
+  display: inline-flex;
+  align-items: center;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
+  line-height: 1.35;
   border-radius: 999px;
-  padding: 1px 6px;
+  padding: 3px 8px;
   border: 1px solid var(--border);
   color: var(--muted);
 }

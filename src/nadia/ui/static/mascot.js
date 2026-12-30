@@ -119,11 +119,21 @@ class MascotCanvas {
     this._scheduleNext();
   }
 
+  _isCanvasVisible(el) {
+    if (!el) return false;
+    if (el.offsetParent !== null) return true;
+    if (typeof el.getBoundingClientRect === "function") {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }
+    return false;
+  }
+
   render() {
     if (typeof document !== "undefined" && document.hidden) return;
     const { ctx, canvas, pack } = this;
-    const mainVisible = canvas && canvas.offsetParent !== null;
-    const visibleMirrors = this.mirrors.filter((m) => m && m.offsetParent !== null);
+    const mainVisible = this._isCanvasVisible(canvas);
+    const visibleMirrors = this.mirrors.filter((m) => this._isCanvasVisible(m));
     if (!mainVisible && !visibleMirrors.length) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;

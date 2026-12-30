@@ -536,6 +536,7 @@
       if (window.NadiaAgentsDocker) window.NadiaAgentsDocker.loadDockerView();
     }
     applyLayoutState();
+    mascot.render();
   };
 
   // --- Conversations ---
@@ -3528,6 +3529,10 @@
     loadVoicePresets();
     $("drawer").classList.remove("hidden");
     $("drawerBackdrop").classList.remove("hidden");
+    mascot.render();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => mascot.render());
+    }
   };
   if ($("btnVoiceFemale")) $("btnVoiceFemale").addEventListener("click", () => {
     state.voiceGender = "female"; state.voiceId = "auto";
