@@ -6,6 +6,7 @@ Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a co
 
 | File | Contents |
 | :--- | :--- |
+| [linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json](linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json) | **`v1.9.1-linux` Post-Vulkan & `nadia-compute v0.5.4` Verification Sweep** (confirms CPU/GPU binary separation; `11/11` OK, Headless vs Raw **`-1.7%` to `+2.6%`** across all 10 completed pairs, `Serve-Only`/`Lite UI`/`Full UI` within **`±0.25 tok/s`**) |
 | [linux_ryzen5_8600g_v191_cpu_vs_vulkan.json](linux_ryzen5_8600g_v191_cpu_vs_vulkan.json) | **`v1.9.1-linux` CPU vs. AMD Radeon 760M Vulkan iGPU** ([`run_linux_vulkan_compare.py`](../../../benchmarks/run_linux_vulkan_compare.py): `cpu` vs `igpu` vs `mixed` across `11/11` GGUFs; `igpu` wins `8/10` dense up to **`+35.3%` tg / `+55.0%` pp**, MoE `olmoe` stays faster on CPU **`+33.6%`**) |
 | [linux_ryzen5_8600g_v191_exact_all_modes.json](linux_ryzen5_8600g_v191_exact_all_modes.json) | **`v1.9.1-linux` Exact-Timing 5-Mode Sweep** ([`run_linux_exact_compare.py`](../../../benchmarks/run_linux_exact_compare.py): Raw `llama.cpp` vs. Headless / `--serve-only` / Lite UI / Full UI using exact `timings.predicted_per_second`, `11/11` OK, `3` skipped) |
 | [linux_ryzen5_8600g_v190_all_models.json](linux_ryzen5_8600g_v190_all_models.json) | *Superseded initial streamed sweep* (`11/14` GGUF, `0` errors) |

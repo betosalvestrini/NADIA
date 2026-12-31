@@ -1,0 +1,701 @@
+{
+  "release": "v1.9.1-linux-exact",
+  "metric": "llama-server exact timings.predicted_per_second (1 warmup + 2 measured)",
+  "timestamp_utc": "2026-12-31T14:23:12+00:00",
+  "host": {
+    "hostname": "fracesco",
+    "os": "Linux-7.3.11-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics (6c/12t, AVX-512)",
+    "total_ram_gb": 13.25,
+    "ollama_installed": false
+  },
+  "models": [
+    {
+      "model_id": "llama-3.2-1b-q4",
+      "raw_flags": [],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 46.24,
+        "pp_tok_s": 45.27,
+        "elapsed_ms": 1737.3,
+        "prompt_tokens": 54,
+        "completion_tokens": 80,
+        "content_chars": 479,
+        "reasoning_chars": 0,
+        "rss_gib": 5.292
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 45.47,
+        "pp_tok_s": 45.64,
+        "elapsed_ms": 1768.4,
+        "prompt_tokens": 54,
+        "completion_tokens": 80,
+        "content_chars": 467,
+        "reasoning_chars": 0,
+        "rss_gib": 2.491
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 43.19,
+        "pp_tok_s": 43.41,
+        "elapsed_ms": 1861.4,
+        "prompt_tokens": 288,
+        "completion_tokens": 80,
+        "content_chars": 417,
+        "reasoning_chars": 0,
+        "rss_gib": 2.512
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 43.21,
+        "pp_tok_s": 43.36,
+        "elapsed_ms": 1860.5,
+        "prompt_tokens": 288,
+        "completion_tokens": 80,
+        "content_chars": 417,
+        "reasoning_chars": 0,
+        "rss_gib": 2.514
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 42.92,
+        "pp_tok_s": 43.23,
+        "elapsed_ms": 1871.7,
+        "prompt_tokens": 288,
+        "completion_tokens": 80,
+        "content_chars": 417,
+        "reasoning_chars": 0,
+        "rss_gib": 2.513
+      },
+      "headless_vs_raw_pct": -1.7
+    },
+    {
+      "model_id": "qwen2.5-1.5b-q4",
+      "raw_flags": [],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 37.08,
+        "pp_tok_s": 37.45,
+        "elapsed_ms": 2163.0,
+        "prompt_tokens": 48,
+        "completion_tokens": 80,
+        "content_chars": 383,
+        "reasoning_chars": 0,
+        "rss_gib": 2.582
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 37.44,
+        "pp_tok_s": 37.09,
+        "elapsed_ms": 784.1,
+        "prompt_tokens": 48,
+        "completion_tokens": 29,
+        "content_chars": 156,
+        "reasoning_chars": 0,
+        "rss_gib": 2.253
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 36.41,
+        "pp_tok_s": 36.38,
+        "elapsed_ms": 2205.6,
+        "prompt_tokens": 271,
+        "completion_tokens": 80,
+        "content_chars": 405,
+        "reasoning_chars": 0,
+        "rss_gib": 2.272
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 36.16,
+        "pp_tok_s": 36.55,
+        "elapsed_ms": 2220.8,
+        "prompt_tokens": 271,
+        "completion_tokens": 80,
+        "content_chars": 405,
+        "reasoning_chars": 0,
+        "rss_gib": 2.273
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 36.41,
+        "pp_tok_s": 36.59,
+        "elapsed_ms": 2207.0,
+        "prompt_tokens": 271,
+        "completion_tokens": 80,
+        "content_chars": 405,
+        "reasoning_chars": 0,
+        "rss_gib": 2.274
+      },
+      "headless_vs_raw_pct": 1.0
+    },
+    {
+      "model_id": "deepseek-r1-1.5b-q4",
+      "raw_flags": [
+        "--reasoning-budget",
+        "0"
+      ],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 37.16,
+        "pp_tok_s": 37.26,
+        "elapsed_ms": 2158.6,
+        "prompt_tokens": 22,
+        "completion_tokens": 80,
+        "content_chars": 420,
+        "reasoning_chars": 0,
+        "rss_gib": 5.206
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 36.97,
+        "pp_tok_s": 37.28,
+        "elapsed_ms": 2173.8,
+        "prompt_tokens": 22,
+        "completion_tokens": 80,
+        "content_chars": 430,
+        "reasoning_chars": 0,
+        "rss_gib": 3.646
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 36.42,
+        "pp_tok_s": 36.43,
+        "elapsed_ms": 1985.8,
+        "prompt_tokens": 260,
+        "completion_tokens": 72,
+        "content_chars": 339,
+        "reasoning_chars": 0,
+        "rss_gib": 3.666
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 36.38,
+        "pp_tok_s": 36.44,
+        "elapsed_ms": 1988.2,
+        "prompt_tokens": 260,
+        "completion_tokens": 72,
+        "content_chars": 339,
+        "reasoning_chars": 0,
+        "rss_gib": 3.668
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 36.28,
+        "pp_tok_s": 36.13,
+        "elapsed_ms": 1992.7,
+        "prompt_tokens": 260,
+        "completion_tokens": 72,
+        "content_chars": 339,
+        "reasoning_chars": 0,
+        "rss_gib": 3.668
+      },
+      "headless_vs_raw_pct": -0.5
+    },
+    {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "raw_flags": [
+        "--reasoning-budget",
+        "0"
+      ],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 26.66,
+        "pp_tok_s": 73.91,
+        "elapsed_ms": 3026.9,
+        "prompt_tokens": 29,
+        "completion_tokens": 80,
+        "content_chars": 451,
+        "reasoning_chars": 0,
+        "rss_gib": 5.004
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 26.73,
+        "pp_tok_s": 76.1,
+        "elapsed_ms": 3022.9,
+        "prompt_tokens": 31,
+        "completion_tokens": 80,
+        "content_chars": 472,
+        "reasoning_chars": 0,
+        "rss_gib": 2.119
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 26.07,
+        "pp_tok_s": 82.41,
+        "elapsed_ms": 3088.7,
+        "prompt_tokens": 275,
+        "completion_tokens": 80,
+        "content_chars": 435,
+        "reasoning_chars": 0,
+        "rss_gib": 2.117
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 26.2,
+        "pp_tok_s": 75.05,
+        "elapsed_ms": 3079.9,
+        "prompt_tokens": 275,
+        "completion_tokens": 80,
+        "content_chars": 435,
+        "reasoning_chars": 0,
+        "rss_gib": 2.119
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 26.11,
+        "pp_tok_s": 78.91,
+        "elapsed_ms": 3085.9,
+        "prompt_tokens": 275,
+        "completion_tokens": 80,
+        "content_chars": 435,
+        "reasoning_chars": 0,
+        "rss_gib": 2.118
+      },
+      "headless_vs_raw_pct": 0.3
+    },
+    {
+      "model_id": "llama-3.2-3b-q4",
+      "raw_flags": [],
+      "raw_llama_cpp": {
+        "status": "timeout",
+        "reason": "load_model exceeded 45.0s"
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 18.35,
+        "pp_tok_s": 18.41,
+        "elapsed_ms": 4370.8,
+        "prompt_tokens": 54,
+        "completion_tokens": 80,
+        "content_chars": 442,
+        "reasoning_chars": 0,
+        "rss_gib": 7.282
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 17.5,
+        "pp_tok_s": 17.69,
+        "elapsed_ms": 4580.6,
+        "prompt_tokens": 288,
+        "completion_tokens": 80,
+        "content_chars": 433,
+        "reasoning_chars": 0,
+        "rss_gib": 7.299
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 17.46,
+        "pp_tok_s": 17.68,
+        "elapsed_ms": 4589.6,
+        "prompt_tokens": 288,
+        "completion_tokens": 80,
+        "content_chars": 433,
+        "reasoning_chars": 0,
+        "rss_gib": 7.299
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 17.48,
+        "pp_tok_s": 17.57,
+        "elapsed_ms": 4584.0,
+        "prompt_tokens": 288,
+        "completion_tokens": 80,
+        "content_chars": 433,
+        "reasoning_chars": 0,
+        "rss_gib": 7.3
+      },
+      "headless_vs_raw_pct": null
+    },
+    {
+      "model_id": "gemma-3-4b-q4",
+      "raw_flags": [],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 14.6,
+        "pp_tok_s": 37.84,
+        "elapsed_ms": 5007.9,
+        "prompt_tokens": 27,
+        "completion_tokens": 72,
+        "content_chars": 405,
+        "reasoning_chars": 0,
+        "rss_gib": 6.883
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 14.54,
+        "pp_tok_s": 39.91,
+        "elapsed_ms": 5501.5,
+        "prompt_tokens": 27,
+        "completion_tokens": 79,
+        "content_chars": 444,
+        "reasoning_chars": 0,
+        "rss_gib": 4.329
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 14.0,
+        "pp_tok_s": 36.34,
+        "elapsed_ms": 5791.0,
+        "prompt_tokens": 267,
+        "completion_tokens": 80,
+        "content_chars": 354,
+        "reasoning_chars": 0,
+        "rss_gib": 4.373
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 14.11,
+        "pp_tok_s": 35.88,
+        "elapsed_ms": 5750.9,
+        "prompt_tokens": 267,
+        "completion_tokens": 80,
+        "content_chars": 354,
+        "reasoning_chars": 0,
+        "rss_gib": 4.381
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 14.09,
+        "pp_tok_s": 36.27,
+        "elapsed_ms": 5756.9,
+        "prompt_tokens": 267,
+        "completion_tokens": 80,
+        "content_chars": 354,
+        "reasoning_chars": 0,
+        "rss_gib": 4.381
+      },
+      "headless_vs_raw_pct": -0.4
+    },
+    {
+      "model_id": "qwen3-4b-q4",
+      "raw_flags": [
+        "--reasoning-budget",
+        "0"
+      ],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 14.79,
+        "pp_tok_s": 15.05,
+        "elapsed_ms": 5414.6,
+        "prompt_tokens": 27,
+        "completion_tokens": 80,
+        "content_chars": 360,
+        "reasoning_chars": 0,
+        "rss_gib": 8.432
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 14.75,
+        "pp_tok_s": 14.92,
+        "elapsed_ms": 4754.1,
+        "prompt_tokens": 31,
+        "completion_tokens": 70,
+        "content_chars": 378,
+        "reasoning_chars": 0,
+        "rss_gib": 5.4
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 13.55,
+        "pp_tok_s": 13.62,
+        "elapsed_ms": 4660.0,
+        "prompt_tokens": 271,
+        "completion_tokens": 63,
+        "content_chars": 348,
+        "reasoning_chars": 0,
+        "rss_gib": 5.421
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 13.75,
+        "pp_tok_s": 13.73,
+        "elapsed_ms": 4589.9,
+        "prompt_tokens": 271,
+        "completion_tokens": 63,
+        "content_chars": 348,
+        "reasoning_chars": 0,
+        "rss_gib": 5.422
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 13.78,
+        "pp_tok_s": 13.92,
+        "elapsed_ms": 4579.9,
+        "prompt_tokens": 271,
+        "completion_tokens": 63,
+        "content_chars": 348,
+        "reasoning_chars": 0,
+        "rss_gib": 5.422
+      },
+      "headless_vs_raw_pct": -0.3
+    },
+    {
+      "model_id": "gemma-4-e2b",
+      "raw_flags": [
+        "--reasoning-budget",
+        "0"
+      ],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 22.88,
+        "pp_tok_s": 84.8,
+        "elapsed_ms": 3519.2,
+        "prompt_tokens": 34,
+        "completion_tokens": 80,
+        "content_chars": 339,
+        "reasoning_chars": 0,
+        "rss_gib": 4.651
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 22.71,
+        "pp_tok_s": 87.28,
+        "elapsed_ms": 2974.4,
+        "prompt_tokens": 27,
+        "completion_tokens": 67,
+        "content_chars": 412,
+        "reasoning_chars": 0,
+        "rss_gib": 4.28
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 21.87,
+        "pp_tok_s": 76.33,
+        "elapsed_ms": 3688.1,
+        "prompt_tokens": 269,
+        "completion_tokens": 80,
+        "content_chars": 456,
+        "reasoning_chars": 0,
+        "rss_gib": 4.323
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 21.84,
+        "pp_tok_s": 79.19,
+        "elapsed_ms": 3689.2,
+        "prompt_tokens": 269,
+        "completion_tokens": 80,
+        "content_chars": 456,
+        "reasoning_chars": 0,
+        "rss_gib": 4.324
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 21.8,
+        "pp_tok_s": 76.0,
+        "elapsed_ms": 3698.7,
+        "prompt_tokens": 269,
+        "completion_tokens": 80,
+        "content_chars": 456,
+        "reasoning_chars": 0,
+        "rss_gib": 4.325
+      },
+      "headless_vs_raw_pct": -0.7
+    },
+    {
+      "model_id": "olmoe-1b-7b-q4",
+      "raw_flags": [],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 48.55,
+        "pp_tok_s": 47.49,
+        "elapsed_ms": 1657.8,
+        "prompt_tokens": 32,
+        "completion_tokens": 80,
+        "content_chars": 469,
+        "reasoning_chars": 0,
+        "rss_gib": 7.123
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 48.56,
+        "pp_tok_s": 47.42,
+        "elapsed_ms": 1661.6,
+        "prompt_tokens": 32,
+        "completion_tokens": 80,
+        "content_chars": 469,
+        "reasoning_chars": 0,
+        "rss_gib": 7.449
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 45.42,
+        "pp_tok_s": 44.75,
+        "elapsed_ms": 1682.5,
+        "prompt_tokens": 292,
+        "completion_tokens": 76,
+        "content_chars": 461,
+        "reasoning_chars": 0,
+        "rss_gib": 7.454
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 45.59,
+        "pp_tok_s": 45.72,
+        "elapsed_ms": 1675.8,
+        "prompt_tokens": 292,
+        "completion_tokens": 76,
+        "content_chars": 461,
+        "reasoning_chars": 0,
+        "rss_gib": 7.456
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 45.89,
+        "pp_tok_s": 45.76,
+        "elapsed_ms": 1664.6,
+        "prompt_tokens": 292,
+        "completion_tokens": 76,
+        "content_chars": 461,
+        "reasoning_chars": 0,
+        "rss_gib": 7.456
+      },
+      "headless_vs_raw_pct": 0.0
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "raw_flags": [
+        "--reasoning-budget",
+        "0"
+      ],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 11.75,
+        "pp_tok_s": 38.03,
+        "elapsed_ms": 6863.6,
+        "prompt_tokens": 34,
+        "completion_tokens": 80,
+        "content_chars": 308,
+        "reasoning_chars": 0,
+        "rss_gib": 8.417
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 11.79,
+        "pp_tok_s": 38.19,
+        "elapsed_ms": 5228.1,
+        "prompt_tokens": 27,
+        "completion_tokens": 61,
+        "content_chars": 345,
+        "reasoning_chars": 0,
+        "rss_gib": 6.801
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 11.61,
+        "pp_tok_s": 34.56,
+        "elapsed_ms": 5924.2,
+        "prompt_tokens": 269,
+        "completion_tokens": 68,
+        "content_chars": 411,
+        "reasoning_chars": 0,
+        "rss_gib": 4.972
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 11.62,
+        "pp_tok_s": 34.59,
+        "elapsed_ms": 5919.4,
+        "prompt_tokens": 269,
+        "completion_tokens": 68,
+        "content_chars": 411,
+        "reasoning_chars": 0,
+        "rss_gib": 4.973
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 11.59,
+        "pp_tok_s": 33.95,
+        "elapsed_ms": 5937.4,
+        "prompt_tokens": 269,
+        "completion_tokens": 68,
+        "content_chars": 411,
+        "reasoning_chars": 0,
+        "rss_gib": 4.973
+      },
+      "headless_vs_raw_pct": 0.3
+    },
+    {
+      "model_id": "qwen3-8b-q4",
+      "raw_flags": [
+        "--reasoning-budget",
+        "0"
+      ],
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tg_tok_s": 7.99,
+        "pp_tok_s": 8.09,
+        "elapsed_ms": 9398.9,
+        "prompt_tokens": 27,
+        "completion_tokens": 75,
+        "content_chars": 410,
+        "reasoning_chars": 0,
+        "rss_gib": 8.917
+      },
+      "headless": {
+        "status": "ok",
+        "tg_tok_s": 8.2,
+        "pp_tok_s": 8.25,
+        "elapsed_ms": 8676.4,
+        "prompt_tokens": 31,
+        "completion_tokens": 71,
+        "content_chars": 399,
+        "reasoning_chars": 0,
+        "rss_gib": 5.017
+      },
+      "serve_only": {
+        "status": "ok",
+        "tg_tok_s": 7.91,
+        "pp_tok_s": 7.98,
+        "elapsed_ms": 8988.8,
+        "prompt_tokens": 271,
+        "completion_tokens": 71,
+        "content_chars": 387,
+        "reasoning_chars": 0,
+        "rss_gib": 5.202
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tg_tok_s": 7.9,
+        "pp_tok_s": 7.94,
+        "elapsed_ms": 8999.8,
+        "prompt_tokens": 271,
+        "completion_tokens": 71,
+        "content_chars": 387,
+        "reasoning_chars": 0,
+        "rss_gib": 5.203
+      },
+      "full_ui": {
+        "status": "ok",
+        "tg_tok_s": 7.89,
+        "pp_tok_s": 7.88,
+        "elapsed_ms": 8998.9,
+        "prompt_tokens": 271,
+        "completion_tokens": 71,
+        "content_chars": 387,
+        "reasoning_chars": 0,
+        "rss_gib": 5.202
+      },
+      "headless_vs_raw_pct": 2.6
+    },
+    {
+      "model_id": "qwen2.5-1.5b-qnn",
+      "status": "skipped",
+      "reason": "Requires Qualcomm Hexagon NPU (Windows ARM64)"
+    },
+    {
+      "model_id": "gemma-4-26b-a4b-q2",
+      "status": "skipped",
+      "reason": "Exceeds 13.25 GiB host RAM budget with Docker services running"
+    },
+    {
+      "model_id": "qwen3-30b-a3b-q2",
+      "status": "skipped",
+      "reason": "Exceeds 13.25 GiB host RAM budget with Docker services running"
+    }
+  ]
+}
