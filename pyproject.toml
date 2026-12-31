@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nadia-ai"
-version = "1.9.1"
+version = "1.9.2"
 description = "N.A.D.I.A. - Nano Assistant for Decentralized Intelligence and Autonomy: hardware-aware local LLM inference across 4-16 GB systems."
 readme = "README.md"
 license = { file = "LICENSE" }

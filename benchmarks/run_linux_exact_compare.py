@@ -264,10 +264,15 @@ def bench_nadia_mode(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
+        "--release",
+        default="v1.9.2-linux-exact",
+        help="Release label written into the output JSON payload.",
+    )
+    parser.add_argument(
         "--out",
         default=str(
             REPO_ROOT / "docs" / "benchmarks" / "results"
-            / "linux_ryzen5_8600g_v191_exact_all_modes.json"
+            / "linux_ryzen5_8600g_v192_exact_all_modes.json"
         ),
     )
     args = parser.parse_args()
@@ -330,7 +335,7 @@ def main() -> None:
         shutil.rmtree(tmp_state, ignore_errors=True)
 
     payload = {
-        "release": "v1.9.1-linux-exact",
+        "release": args.release,
         "metric": "llama-server exact timings.predicted_per_second (1 warmup + 2 measured)",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "host": {

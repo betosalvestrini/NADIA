@@ -6,6 +6,8 @@ Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a co
 
 | File | Contents |
 | :--- | :--- |
+| [snapdragon_x_plus_v192_all_models.json](snapdragon_x_plus_v192_all_models.json) | **`v1.9.2` Snapdragon X Plus 14-Model Sweep** (`14/14` OK, `63/70` QA, `cold_loaded_after_unload == 0`, PLE RSS `-40.4%` to `-43.0%`; battery `41%` / `4.2 GB` free RAM note documented) |
+| [linux_ryzen5_8600g_v192_exact_all_modes.json](linux_ryzen5_8600g_v192_exact_all_modes.json) | **`v1.9.2-linux` 11-Model 5-Mode Exact Sweep** (Phase 25: `11/11` OK, Headless vs. raw `-1.3%` to `+3.0%`, `gemma-4-e2b` RSS `-34.7%`, `gemma-4-e4b` RSS `-54.5%` / `+3.0%` vs. raw) |
 | [linux_ryzen5_8600g_phase25_proof.json](linux_ryzen5_8600g_phase25_proof.json) | **Phase 25 Linux Edge Optimizations Proof** (`nadia-profiler v0.5.3` + `nadia-compute v0.5.6`: `gemma-4-e2b` RSS **`-34.4%`**, `gemma-4-e4b` RSS **`-22.9%`** / **`+1.6%` tok/s**, `allow_mlock=False`, `cpu governor`/`zram` audits) |
 | [linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json](linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json) | **`v1.9.1-linux` Post-Vulkan & `nadia-compute v0.5.4` Verification Sweep** (confirms CPU/GPU binary separation; `11/11` OK, Headless vs Raw **`-1.7%` to `+2.6%`** across all 10 completed pairs, `Serve-Only`/`Lite UI`/`Full UI` within **`±0.25 tok/s`**) |
 | [linux_ryzen5_8600g_v191_cpu_vs_vulkan.json](linux_ryzen5_8600g_v191_cpu_vs_vulkan.json) | **`v1.9.1-linux` AMD Radeon 760M Vulkan iGPU Sweep** (note: `cpu` column ran pre-`v0.5.4` Vulkan binary w/ `-ngl 0`; vs. true pure-CPU AVX-512 in `post_vulkan_exact_all_modes.json`, CPU wins `11/11` prefill, `10/11` decode & MoE `olmoe` `+31.4%`, while Vulkan wins `gemma-4-e2b` decode `+4.6%`) |

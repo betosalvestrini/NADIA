@@ -91,38 +91,38 @@ nadia pair
 
 More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents catalog`, `nadia agents install cooking-expert`, `nadia docker catalog`, `nadia mcp serve`, `nadia frontier status`, `nadia frontier golden-v3`, `nadia apps status`, `nadia installer status`, `nadia installer rescue-plan`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
 
-## Measured Performance (`v1.9.0` — Snapdragon X Plus, `15.6 GiB` RAM)
+## Measured Performance (`v1.9.2` — Snapdragon X Plus, `15.6 GiB` RAM)
 
-Representative snapshot from the **14-model sweep** ([full table + before/after proof](docs/benchmarks/v190_all_models.md) · [`v1.9.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v190_all_models.json)):
+Representative snapshot from the **14-model sweep** ([`v1.9.2` JSON](docs/benchmarks/results/snapdragon_x_plus_v192_all_models.json) · [`v1.9.0` AC baseline](docs/benchmarks/v190_all_models.md)):
 
 | Model | Auto Ctx / KV | Raw `llama.cpp` *(v1.3 ref)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`82.60`** | **`78.61`** | **`76.77`** | `+149.3%` | `4/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`64.40`** | **`62.06`** | **`60.57`** | — | `4/5` |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`49.06`** | **`48.04`** | **`47.76`** | `+110.8%` | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`43.68`** | **`40.65`** | **`40.15`** | `+127.5%` | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`87.87`** | **`73.43`** | **`70.58`** | `+153.4%` | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | **`28.37`** | **`24.29`** | **`24.51`** | `+290.8%` | **`5/5`** |
+| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`77.80`** | **`77.52`** | **`73.94`** | `+134.8%` | `3/5` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`62.61`** | **`59.89`** | **`59.22`** | — | **`5/5`** |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`41.77`** | **`39.17`** | **`40.81`** | `+79.5%` | `4/5` |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`41.48`** | **`39.01`** | **`37.17`** | `+116.0%` | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`81.55`** | **`64.41`** | **`64.76`** | `+135.1%` | **`5/5`** |
+| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | `6.89`\* | `5.18`\* | `6.34`\* | `-5.1%`\* | **`5/5`** |
 
-*`14/14` models OK, **`65/70` (`92.9%`) live QA**, **`13/13` GGUFs `+110.8%` to `+290.8%` vs. `v1.3.0` raw `llama.cpp` ref**, `cold_loaded_after_unload == 0`. **Adaptive `--no-repack` (`2.0×`)** cut Full UI TTFT **`-51.8%` on `gemma-4-e4b`** (`2,715 → 1,308 ms`) and **`-65.3%` on `qwen3-8b-q4`** (`8,302 → 2,878 ms`). **Live `--ctx 4096` overflow proof (`gemma-4-e2b`, [JSON](docs/benchmarks/results/snapdragon_x_plus_v190_experiment_proof.json)):** `6,340`-tok multi-turn overflow — raw HTTP `400` vs. N.A.D.I.A. HTTP `200`, **`4/4` recall** incl. casual Turn-1 needle (`cobalt blue bicycle`) via evicted-turn BM25 fallback!*
+*`14/14` models OK, **`63/70` (`90.0%`) live QA**, `cold_loaded_after_unload == 0`. **Phase 25 `--lazy-mode on`** cut **`gemma-4-e2b` RSS `3.46 → 1.97 GiB` (`-43.0%`)** and **`gemma-4-e4b` RSS `5.30 → 3.16 GiB` (`-40.4%`)**. \*Transparent host note: this `v1.9.2` sweep ran on **battery (`41%`) with `4.2 GB` free RAM** (`0.1 GB` free during `26B/30B` MoE, triggering Windows SSD working-set trim `8.67 → 3.75 GiB` vs. `v1.9.0` AC `8.5 GB` free where `qwen3-30b-a3b-q2` ran at `28.37 tok/s`). Controlled post-sweep A/B on the same battery host confirmed Phase 25 flags **improved** Snapdragon speed (`-tb 8` on `qwen3.5-2b-mtp-q4`: `45.98 → 47.66 tok/s` decode, `82.20 → 103.45 tok/s` prefill; `-tb 8 --lazy-mode on` on `gemma-4-e2b`: `43.01 → 47.18 tok/s` decode).*
 
-### Linux x86_64 (`v1.9.1` — AMD Ryzen 5 8600G, AVX-512, `13.25 GiB` RAM, Fedora 45)
+### Linux x86_64 (`v1.9.2` — AMD Ryzen 5 8600G, AVX-512, `13.25 GiB` RAM, Fedora 45)
 
-Controlled **exact-timing 5-mode comparison** across **11/14 GGUFs** ([`run_linux_exact_compare.py`](benchmarks/run_linux_exact_compare.py) · [post-`v0.5.4` exact JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json) · [`--serve-only` & anomaly proof](docs/benchmarks/results/linux_ryzen5_8600g_v191_serve_only_and_proof.json)):
+Controlled **exact-timing 5-mode comparison** across **11/14 GGUFs** ([`run_linux_exact_compare.py`](benchmarks/run_linux_exact_compare.py) · [`v1.9.2` exact JSON](docs/benchmarks/results/linux_ryzen5_8600g_v192_exact_all_modes.json) · [Phase 25 proof JSON](docs/benchmarks/results/linux_ryzen5_8600g_phase25_proof.json)):
 
 | Model | Raw `llama.cpp` *(RSS)* | Headless *(RSS)* | Serve-Only | Lite UI | Full UI | vs. Raw *(H)* |
 | :--- | :---: | :---: | ---: | ---: | ---: | :---: |
-| **`llama-3.2-1b-q4`** | `46.24` (`5.29 GiB`) | **`45.47`** (`2.49 GiB`) | `43.19` | `43.21` | `42.92` | `-1.7%` |
-| **`qwen2.5-1.5b-q4`** | `37.08` (`2.58 GiB`) | **`37.44`** (`2.25 GiB`) | `36.41` | `36.16` | `36.41` | **`+1.0%`** |
-| **`deepseek-r1-1.5b-q4`**† | `37.16` (`5.21 GiB`) | **`36.97`** (`3.65 GiB`) | `36.42` | `36.38` | `36.28` | `-0.5%` |
-| **`qwen3.5-2b-mtp-q4`**† | `26.66` (`5.00 GiB`) | **`26.73`** (`2.12 GiB`) | `26.07` | `26.20` | `26.11` | **`+0.3%`** |
-| **`llama-3.2-3b-q4`** | *timeout* | **`18.35`** (`7.28 GiB`) | `17.50` | `17.46` | `17.48` | *No stall* |
-| **`gemma-3-4b-q4`** | `14.60` (`6.88 GiB`) | **`14.54`** (`4.33 GiB`) | `14.00` | `14.11` | `14.09` | `-0.4%` |
-| **`qwen3-4b-q4`**† | `14.79` (`8.43 GiB`) | **`14.75`** (`5.40 GiB`) | `13.55` | `13.75` | `13.78` | `-0.3%` |
-| **`gemma-4-e2b`**† | `22.88` (`4.65 GiB`) | **`22.71`** (`4.28 GiB`) | `21.87` | `21.84` | `21.80` | `-0.7%` |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `48.55` (`7.12 GiB`) | **`48.56`** (`7.45 GiB`) | `45.42` | `45.59` | `45.89` | `0.0%` |
-| **`gemma-4-e4b`**† | `11.75` (`8.42 GiB`) | **`11.79`** (`6.80 GiB`) | `11.61` | `11.62` | `11.59` | **`+0.3%`** |
-| **`qwen3-8b-q4`**† | `7.99` (`8.92 GiB`) | **`8.20`** (`5.02 GiB`) | `7.91` | `7.90` | `7.89` | **`+2.6%`** |
+| **`llama-3.2-1b-q4`** | `46.05` (`5.29 GiB`) | **`45.45`** (`2.49 GiB`) | `43.09` | `43.20` | `43.10` | `-1.3%` |
+| **`qwen2.5-1.5b-q4`** | `37.05` (`2.53 GiB`) | **`37.25`** (`2.26 GiB`) | `36.28` | `34.75` | `36.33` | **`+0.5%`** |
+| **`deepseek-r1-1.5b-q4`**† | `36.42` (`4.82 GiB`) | **`36.81`** (`3.60 GiB`) | `36.11` | `36.50` | `36.45` | **`+1.1%`** |
+| **`qwen3.5-2b-mtp-q4`**† | `26.52` (`5.00 GiB`) | **`26.68`** (`2.12 GiB`) | `26.41` | `26.41` | `26.37` | **`+0.6%`** |
+| **`llama-3.2-3b-q4`** | *timeout* | **`18.28`** (`7.09 GiB`) | `17.38` | `17.44` | `17.46` | *No stall* |
+| **`gemma-3-4b-q4`** | `14.55` (`6.49 GiB`) | **`14.43`** (`4.33 GiB`) | `14.04` | `14.00` | `14.01` | `-0.8%` |
+| **`qwen3-4b-q4`**† | `14.84` (`9.18 GiB`) | **`14.77`** (`5.40 GiB`) | `13.82` | `13.79` | `13.83` | `-0.5%` |
+| **`gemma-4-e2b`**† | `23.02` (`3.67 GiB`) | **`23.14`** (`2.80 GiB`) | `21.75` | `21.79` | `21.80` | **`+0.5%`** *(RSS `-34.7%` vs `v1.9.1`)* |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `48.52` (`6.83 GiB`) | **`47.98`** (`7.42 GiB`) | `45.36` | `45.72` | `44.89` | `-1.1%` |
+| **`gemma-4-e4b`**† | `11.54` (`7.23 GiB`) | **`11.89`** (`3.10 GiB`) | `11.61` | `11.63` | `11.65` | **`+3.0%`** *(RSS `-54.5%` vs `v1.9.1`)* |
+| **`qwen3-8b-q4`**† | `8.03` (`9.27 GiB`) | **`8.16`** (`4.78 GiB`) | `7.90` | `7.90` | `7.91` | **`+1.6%`** |
 
 *Exact `llama-server` `timings.predicted_per_second` (`1` warmup + `2` measured runs, `11/11` runnable GGUFs OK, `0` errors; `3` skipped: `qwen2.5-1.5b-qnn` NPU-only, `gemma-4-26b-a4b-q2` & `qwen3-30b-a3b-q2` exceed RAM budget with Docker running; Ollama not installed on host). †Raw `llama-server` passed `--reasoning-budget 0` for fair apples-to-apples speed comparison (without it, raw emitted `0` visible `content` chars and spent all 80 tokens on hidden `reasoning_content`). **`Serve-Only` / `Lite UI` / `Full UI` are within `±0.25 tok/s` of each other**, while N.A.D.I.A. cuts RSS **`-36.8%` to `-57.6%`** on dense `1B–8B` models and validates `-t 6` on Zen 4 AVX-512 (SMT `-t 12` dropped `1B` by `-6.9%` and `OLMoE` by `-21.0%` vs `-t 6`).*
 
@@ -143,7 +143,7 @@ With `vulkan-loader` + `mesa-vulkan-drivers` and `nadia backend install ik_llama
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.9.1`):** Phases **1–5, 7, Pre-8, 8–24** (**Phase 2 closed** on shipped `ngram-mod` & `KV` `7.28×` results; optional C++ `SubTernary` moved to Future R&D) + **LLM-first `web_search` in `auto` mode**, **dynamic COLD tool index w/ hints**, **offline `05_connections_reference.md` + `a2ui/v1` guided connection cards**, **Settings → Models Download button**, **live CPU/RAM telemetry during inference**, **calendar month-day/apostrophe & learned-memory fixes**, and **Linux x86_64 Ryzen 5 8600G benchmarks**. Companion release: `nadia-compute v0.5.1`. Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Shipped (`v1.9.2`):** Phases **1–5, 7, Pre-8, 8–25** (**Phase 25** Linux edge optimizations: `--lazy-mode on` cutting PLE RSS **`-34.7%` to `-54.5%`** on Linux and **`-40.4%` to `-43.0%`** on Snapdragon X Plus, `-t`/`-tb` SMT split, `RLIMIT_MEMLOCK` guard, and `cpu governor` / `zram` audits; **Phases 26–27** planned). Companion releases: **`nadia-profiler v0.5.3`**, **`nadia-compute v0.5.6`**. Phase 6 & macOS layers implemented (`HW validation pending`).
 - **Next:** Real-world community dogfooding, physical-HW acceptance runs (`4 GB` Linux 30-min soak, `>= 32 GB` pool, LAN peering, Apple Silicon), and native desktop/mobile/installer binaries (when build-host disk space is ready).
 
 - **Documentation & Community:** **[docs/README.md](docs/README.md)** · **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)** · **[QA Guide](docs/QA_GUIDE.md)** · **[Contributing](CONTRIBUTING.md)** · **[Security](SECURITY.md)** · **[Code of Conduct](CODE_OF_CONDUCT.md)**
