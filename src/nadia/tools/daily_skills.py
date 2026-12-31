@@ -397,54 +397,113 @@ def integration_setup_guide(
     connected_line = "Currently connected: " + ", ".join(connected) + "."
     svc = (service or "all").strip().lower()
 
+    from nadia.ui.a2ui import build_connection_guide_surface
+
     if any(k in svc for k in ("google", "gmail")):
         guide = (
-            "I can help you connect Google Calendar right here in chat — no terminal needed!\n"
+            "Google Calendar connection options (no terminal needed):\n"
             f"({connected_line})\n\n"
-            "Fastest way (read-only, ~15 seconds):\n"
+            "IMPORTANT: An .ics secret address is strictly READ-ONLY. It lets me view events, "
+            "but it CANNOT add, edit, or delete events on Google Calendar.\n\n"
+            "Option 1 — Read-Only (.ics, ~15 seconds):\n"
             "1. Open https://calendar.google.com/calendar/u/0/r/settings\n"
             "2. Click your calendar on the left under 'Settings for my calendars'.\n"
             "3. Scroll to 'Integrate calendar' and copy your 'Secret address in iCal format' "
             "(it ends in /basic.ics).\n"
-            "4. Paste that link right here in chat and I will connect it automatically!\n\n"
-            "Want me to also ADD/EDIT events on Google Calendar?\n"
+            "4. Paste that link right here in chat and I will connect it as read-only.\n\n"
+            "Option 2 — Read + Write (Google OAuth):\n"
             "1. Enable the API at "
             "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com\n"
             "2. Create a Desktop OAuth Client ID at "
             "https://console.cloud.google.com/apis/credentials\n"
-            "3. Share your Client ID here and I will walk you through authorizing securely."
+            "3. Complete the wizard in Settings -> Integrations -> Google Calendar and enable "
+            "'Allow Connected Calendar Writes'."
+        )
+        surface = build_connection_guide_surface(
+            service="Google Calendar",
+            title="Connect Google Calendar",
+            access_label="ICS: Read-Only · OAuth: Read+Write",
+            summary="An .ics link only reads events. Use Google OAuth to add/edit events.",
+            steps=[
+                "1. Read-Only: copy /basic.ics from Google Calendar Settings and paste in chat.",
+                "2. Read+Write: open Settings → Integrations → Google Calendar (OAuth wizard).",
+                "3. Enable 'Allow Connected Calendar Writes' to allow event creation.",
+            ],
+            allow_local_fallback=True,
         )
     elif any(k in svc for k in ("icloud", "apple", "nextcloud", "fastmail", "caldav")):
         guide = (
             "I can help you connect Apple iCloud or CalDAV right here in chat.\n"
             f"({connected_line})\n\n"
             "1. Open https://www.icloud.com/calendar and click the share icon beside a calendar.\n"
-            "2. Enable 'Public Calendar' to copy its link, OR create an app-specific password at "
-            "https://appleid.apple.com/account/manage for CalDAV (https://caldav.icloud.com).\n"
-            "3. Paste the calendar link right here and I will connect it for you!"
+            "2. Public Calendar links are READ-ONLY. For Read+Write, create an app-specific "
+            "password at https://appleid.apple.com/account/manage for CalDAV "
+            "(https://caldav.icloud.com) and enable 'Allow Connected Calendar Writes'.\n"
+            "3. Paste the calendar link or configure CalDAV in Settings -> Integrations."
+        )
+        surface = build_connection_guide_surface(
+            service="Apple iCloud / CalDAV",
+            title="Connect CalDAV Calendar",
+            access_label="CalDAV: Read+Write · Public: Read-Only",
+            summary="Public links are read-only; CalDAV with an app password supports writes.",
+            steps=[
+                "1. Create an app-specific password at appleid.apple.com/account/manage.",
+                "2. Enter CalDAV URL (https://caldav.icloud.com) in Settings → Integrations.",
+                "3. Enable 'Allow Connected Calendar Writes' only if you want edits.",
+            ],
+            allow_local_fallback=True,
         )
     elif any(k in svc for k in ("outlook", "ics", "ical")):
         guide = (
-            "I can connect Outlook or any ICS calendar right here in chat.\n"
+            "I can connect Outlook or any ICS calendar right here in chat (READ-ONLY).\n"
             f"({connected_line})\n\n"
+            "IMPORTANT: Published .ics links are strictly READ-ONLY (cannot add or edit events).\n"
             "1. Open https://outlook.live.com/calendar/0/options/calendar/SharedCalendars\n"
             "2. Under 'Publish a calendar', copy the ICS link.\n"
             "3. Paste that link right here and I will connect it automatically!"
         )
+        surface = build_connection_guide_surface(
+            service="Outlook Calendar",
+            title="Connect Outlook (.ics)",
+            access_label="Read-Only (.ics)",
+            summary="Published .ics feeds only let N.A.D.I.A. read events.",
+            steps=[
+                "1. Open Outlook Calendar → Settings → Shared Calendars.",
+                "2. Copy the published ICS link.",
+                "3. Paste it in chat or Settings → Integrations.",
+            ],
+            allow_local_fallback=True,
+        )
     else:
         guide = (
             f"I can walk you through connecting any of these right here ({connected_line}):\n"
-            "- Google Calendar: https://calendar.google.com/calendar/u/0/r/settings "
-            "(paste your secret .ics link here and I'll connect it!)\n"
-            "- Apple iCloud Calendar: https://www.icloud.com/calendar\n"
-            "- Outlook Calendar: https://outlook.live.com/calendar/0/options/calendar/SharedCalendars\n"
+            "- Google Calendar: .ics is READ-ONLY; use Google OAuth in Settings -> Integrations "
+            "for Read+Write.\n"
+            "- Apple iCloud / Nextcloud CalDAV: Read+Write with app-specific password.\n"
+            "- Outlook Calendar (.ics): READ-ONLY.\n"
             "- Which one would you like to set up first?"
+        )
+        surface = build_connection_guide_surface(
+            service="Integrations",
+            title="Guided Connection Setup",
+            access_label="Read-Only Default",
+            summary="All integrations default to read-only until you enable writes.",
+            steps=[
+                "1. Google Calendar: .ics (read-only) or OAuth (read+write).",
+                "2. iCloud / Nextcloud: CalDAV with app-specific password.",
+                "3. Home Assistant & Docker: Settings → Integrations / Services.",
+            ],
+            allow_local_fallback=True,
         )
 
     return ToolExecutionResult(
         tool="integration_setup_guide",
         summary=guide,
-        data={"service": svc, "connected_calendars": connected},
+        data={
+            "service": svc,
+            "connected_calendars": connected,
+            "a2ui": surface.model_dump(mode="json"),
+        },
     )
 
 

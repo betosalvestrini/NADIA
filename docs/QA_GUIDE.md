@@ -222,6 +222,11 @@ nadia peer status
 - [ ] **Phase 24 Independent Honest Evaluation & Audit:**
   - Read [HONEST_EVALUATION_REPORT.md](HONEST_EVALUATION_REPORT.md) and confirm A1–A7 trade-offs match target hardware expectations.
   - Re-run subsets anytime via `benchmarks/run_honest_ablation_audit.py --sections a2,a3,a5` against an isolated temp state directory.
+- [ ] **Dynamic COLD Tool Selection, Local-Query Search Gating, Model Downloads & Memory QA:**
+  - Settings → Models: non-downloaded Hugging Face models show a **Download** button backed by `POST /nadia/ui/models/download` (manual-only entries show `Manual`); after download, button switches to **Switch**.
+  - Dynamic COLD loading: in a fresh chat, ask `"Which apps are currently up inside docker on this box?"` and `"How much RAM and CPU is this box using right now?"`; confirm `tool_audit.jsonl` records `docker_list_containers` and `get_device_status` (`temp: "cold"`, `ok: true`) with no unrelated Wikipedia snippets.
+  - Learned memory: send `"I prefer metric units please remember this"` and confirm it stores `Prefers metric units` (never bare `[fact] this`).
+  - Automated checks: `pytest tests/test_hot_cold_and_golden.py tests/test_phase16_learning_a2ui_and_cache.py tests/test_phase21_qa_guide.py` passes cleanly.
 
 ---
 
@@ -233,6 +238,7 @@ Record real-world test results per machine before release sign-off:
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
 | Windows ARM64 · `16 GB` | `gemma-4-e2b` | Full UI + `--serve-only` | `44.81 tok/s` (`v1.7.0`) | — | ☐ Pass / ☐ Fail | — |
 | Windows x64 · `8 GB` | `qwen3.5-2b-mtp-q4` | Companion | — | — | ☐ Pass / ☐ Fail | — |
+| Linux x64 · `13.25 GB` | `11/14` GGUFs (`olmoe-1b-7b-q4` → `qwen3-8b-q4`) | All-in-One LAN (`0.0.0.0:18080`) | `70.52` / `31.45` / `11.69 tok/s` (`31–143 ms` TTFT) | `2.12–7.35 GiB` | ☑ Pass | `fracesco` / `2026-12-31` |
 | Linux x64 · `4 GB` | `llama-3.2-1b-q4` | Lite UI / `--serve-only` | — | — | ☐ Pass / ☐ Fail | — |
 | Android Phone | paired via QR | Capacitor / PWA | — | — | ☐ Pass / ☐ Fail | — |
 | iOS Phone | paired via QR | Capacitor / PWA | — | — | ☐ Pass / ☐ Fail | — |

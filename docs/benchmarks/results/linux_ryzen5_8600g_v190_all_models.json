@@ -1,0 +1,184 @@
+{
+  "release": "v1.9.0-linux",
+  "timestamp_utc": "2026-12-31T12:43:07+00:00",
+  "host": {
+    "hostname": "fracesco",
+    "os": "Linux-7.3.11-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics (6c/12t, AVX-512)",
+    "total_ram_gb": 13.25,
+    "available_ram_gb_at_start": 6.11,
+    "note": "Measured with existing Docker services running on host; tok/s uses streamed completion timing."
+  },
+  "models": [
+    {
+      "model_id": "llama-3.2-1b-q4",
+      "status": "measured",
+      "disk_gb": 0.75,
+      "active_ram_gb": 1.05,
+      "load_s": 2.53,
+      "decode_tok_s_median": 66.71,
+      "decode_tok_s_runs": [
+        66.9,
+        66.52
+      ],
+      "ttft_ms_median": 31.1,
+      "peak_rss_gib": 2.49
+    },
+    {
+      "model_id": "qwen2.5-1.5b-q4",
+      "status": "measured",
+      "disk_gb": 1.04,
+      "active_ram_gb": 1.4,
+      "load_s": 1.52,
+      "decode_tok_s_median": 51.5,
+      "decode_tok_s_runs": [
+        51.14,
+        51.87
+      ],
+      "ttft_ms_median": 35.8,
+      "peak_rss_gib": 2.255
+    },
+    {
+      "model_id": "deepseek-r1-1.5b-q4",
+      "status": "measured",
+      "disk_gb": 1.12,
+      "active_ram_gb": 1.45,
+      "load_s": 4.05,
+      "decode_tok_s_median": 50.94,
+      "decode_tok_s_runs": [
+        50.59,
+        51.28
+      ],
+      "ttft_ms_median": 90.8,
+      "peak_rss_gib": 3.635
+    },
+    {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "status": "measured",
+      "disk_gb": 1.24,
+      "active_ram_gb": 1.65,
+      "load_s": 2.53,
+      "decode_tok_s_median": 39.79,
+      "decode_tok_s_runs": [
+        39.76,
+        39.82
+      ],
+      "ttft_ms_median": 64.0,
+      "peak_rss_gib": 2.121
+    },
+    {
+      "model_id": "llama-3.2-3b-q4",
+      "status": "measured",
+      "disk_gb": 2.0,
+      "active_ram_gb": 2.15,
+      "load_s": 6.06,
+      "decode_tok_s_median": 25.34,
+      "decode_tok_s_runs": [
+        25.39,
+        25.28
+      ],
+      "ttft_ms_median": 65.7,
+      "peak_rss_gib": 6.378
+    },
+    {
+      "model_id": "gemma-3-4b-q4",
+      "status": "measured",
+      "disk_gb": 2.49,
+      "active_ram_gb": 3.1,
+      "load_s": 3.03,
+      "decode_tok_s_median": 20.63,
+      "decode_tok_s_runs": [
+        20.61,
+        20.66
+      ],
+      "ttft_ms_median": 135.1,
+      "peak_rss_gib": 4.329
+    },
+    {
+      "model_id": "qwen3-4b-q4",
+      "status": "measured",
+      "disk_gb": 2.5,
+      "active_ram_gb": 3.1,
+      "load_s": 4.04,
+      "decode_tok_s_median": 19.71,
+      "decode_tok_s_runs": [
+        20.06,
+        19.37
+      ],
+      "ttft_ms_median": 77.6,
+      "peak_rss_gib": 5.397
+    },
+    {
+      "model_id": "gemma-4-e2b",
+      "status": "measured",
+      "disk_gb": 2.89,
+      "active_ram_gb": 3.4,
+      "load_s": 3.04,
+      "decode_tok_s_median": 31.45,
+      "decode_tok_s_runs": [
+        32.68,
+        30.21
+      ],
+      "ttft_ms_median": 76.3,
+      "peak_rss_gib": 4.277
+    },
+    {
+      "model_id": "olmoe-1b-7b-q4",
+      "status": "measured",
+      "disk_gb": 3.92,
+      "active_ram_gb": 4.2,
+      "load_s": 6.57,
+      "decode_tok_s_median": 70.52,
+      "decode_tok_s_runs": [
+        70.43,
+        70.61
+      ],
+      "ttft_ms_median": 35.2,
+      "peak_rss_gib": 7.345
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "status": "measured",
+      "disk_gb": 4.64,
+      "active_ram_gb": 4.6,
+      "load_s": 4.04,
+      "decode_tok_s_median": 17.38,
+      "decode_tok_s_runs": [
+        17.32,
+        17.44
+      ],
+      "ttft_ms_median": 142.8,
+      "peak_rss_gib": 4.031
+    },
+    {
+      "model_id": "qwen3-8b-q4",
+      "status": "measured",
+      "disk_gb": 5.2,
+      "active_ram_gb": 6.0,
+      "load_s": 4.05,
+      "decode_tok_s_median": 11.69,
+      "decode_tok_s_runs": [
+        11.67,
+        11.71
+      ],
+      "ttft_ms_median": 134.3,
+      "peak_rss_gib": 5.105
+    },
+    {
+      "model_id": "qwen2.5-1.5b-qnn",
+      "status": "skipped",
+      "reason": "Requires Qualcomm Hexagon NPU (Windows ARM64)"
+    },
+    {
+      "model_id": "gemma-4-26b-a4b-q2",
+      "status": "skipped",
+      "reason": "Exceeds 13.25 GB host RAM budget (~5.3 GB free with Docker running)"
+    },
+    {
+      "model_id": "qwen3-30b-a3b-q2",
+      "status": "skipped",
+      "reason": "Exceeds 13.25 GB host RAM budget (~5.3 GB free with Docker running)"
+    }
+  ]
+}

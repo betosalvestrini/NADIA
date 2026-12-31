@@ -290,7 +290,7 @@
 
   const restartPollTimer = () => {
     if (state.pollTimerId) clearInterval(state.pollTimerId);
-    const ms = state.effectiveUiTier === "lite" ? 15000 : 5000;
+    const ms = state.effectiveUiTier === "lite" ? 10000 : 3000;
     state.pollTimerId = setInterval(pollWidgets, ms);
   };
 
@@ -1270,7 +1270,50 @@
           });
           actions.appendChild(slotBtn);
         }
-      } else { const dl = document.createElement("span"); dl.className = "mini-badge"; dl.textContent = `${m.disk_gb} GB`; actions.appendChild(dl); }
+      } else {
+        const dl = document.createElement("span");
+        dl.className = "mini-badge";
+        dl.textContent = `${m.disk_gb} GB`;
+        actions.appendChild(dl);
+        if (m.downloadable !== false) {
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "pill-btn primary-soft";
+          dlBtn.textContent = "Download";
+          dlBtn.addEventListener("click", async () => {
+            dlBtn.textContent = "Downloading…";
+            dlBtn.disabled = true;
+            if (noteEl) noteEl.textContent = `Downloading ${m.name} (${m.disk_gb} GB)… this may take a few minutes.`;
+            try {
+              const r = await fetch("/nadia/ui/models/download", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ model_id: m.id }),
+              });
+              const res = await r.json().catch(() => ({}));
+              if (r.ok) {
+                await loadModelsInto(box, noteEl, mode);
+                if (noteEl) noteEl.textContent = `Downloaded ${m.name}. Click Switch to activate it.`;
+              } else {
+                if (noteEl) noteEl.textContent = `Download failed: ${res.detail || r.status}`;
+                dlBtn.textContent = "Download";
+                dlBtn.disabled = false;
+              }
+            } catch (err) {
+              if (noteEl) noteEl.textContent = `Download failed: ${err.message || err}`;
+              dlBtn.textContent = "Download";
+              dlBtn.disabled = false;
+            }
+          });
+          actions.appendChild(dlBtn);
+        } else {
+          const man = document.createElement("span");
+          man.className = "mini-badge";
+          man.textContent = "Manual";
+          man.title = "Download manually and register via 'nadia models add'.";
+          actions.appendChild(man);
+        }
+      }
       row.appendChild(main); row.appendChild(actions); box.appendChild(row);
     });
   };
@@ -2310,9 +2353,11 @@
         makeCard(wid, "Model", ms.model, ms.tok_s ? `${ms.tok_s} tok/s · ${ms.backend}` : ms.backend);
       } else if (wid === "ram" && data.ram) {
         const rm = data.ram;
-        makeCard(wid, "RAM Free", `${rm.available_gb} GB`, rm.backend_rss_gb != null ? `RSS ${rm.backend_rss_gb} GiB` : `${rm.percent}% used`, { barPct: rm.percent });
+        const usedBit = rm.used_gb != null ? `${rm.used_gb}/${rm.total_gb} GB` : `${rm.percent}% used`;
+        makeCard(wid, "RAM Free", `${rm.available_gb} GB`, rm.backend_rss_gb != null ? `${usedBit} · RSS ${rm.backend_rss_gb} GiB` : usedBit, { barPct: rm.percent });
       } else if (wid === "cpu" && data.cpu) {
-        makeCard(wid, "CPU", `${data.cpu.percent}%`, `${data.cpu.cores} physical cores`, { barPct: data.cpu.percent });
+        const loadBit = data.cpu.load_avg_1m != null ? ` · load ${data.cpu.load_avg_1m}` : "";
+        makeCard(wid, "CPU", `${data.cpu.percent}%`, `${data.cpu.cores} physical cores${loadBit}`, { barPct: data.cpu.percent });
       } else if (wid === "weather" && data.weather) {
         const w = data.weather;
         if (!w.configured) makeCard(wid, "Weather", "Set city", "Settings → Widgets");
@@ -2438,7 +2483,8 @@
   };
 
   const pollWidgets = async (refreshWeather = false) => {
-    if ((document.hidden || state.busy) && !refreshWeather) return;
+    // Never freeze live CPU/RAM telemetry during inference (only skip when tab is hidden).
+    if (document.hidden && !refreshWeather) return;
     try {
       const qs = refreshWeather ? "?refresh_weather=true" : "";
       const wRes = await fetch(`/nadia/ui/widgets${qs}`);

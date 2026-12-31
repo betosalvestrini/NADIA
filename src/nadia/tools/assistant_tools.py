@@ -642,16 +642,64 @@ def route_assistant_tool(
                 sources = load_calendar_sources()
                 has_prov = any(s.enabled and s.provider == prov for s in sources)
                 if not has_prov:
+                    from nadia.ui.a2ui import build_connection_guide_surface
+
+                    ics_connected = any(
+                        s.enabled and s.provider == "ics" and label.split()[0] in s.name.lower()
+                        for s in sources
+                    )
+                    if ics_connected:
+                        summary_msg = (
+                            f"Your {label.title()} is connected via a read-only .ics feed, "
+                            "which CANNOT add, edit, or delete events. "
+                            "To write events to Google Calendar, complete the Google OAuth wizard "
+                            "in Settings -> Integrations and enable "
+                            "'Allow Connected Calendar Writes' — or ask me to add it to your "
+                            "local N.A.D.I.A. calendar."
+                        )
+                        surf = build_connection_guide_surface(
+                            service=label.title(),
+                            title=f"{label.title()} is Read-Only (.ics)",
+                            access_label="Read-Only (.ics)",
+                            summary="An .ics link cannot write events. Connect OAuth for writes.",
+                            steps=[
+                                "1. Open Settings → Integrations → Google Calendar.",
+                                "2. Complete the OAuth wizard (do NOT use a /basic.ics link).",
+                                "3. Enable 'Allow Connected Calendar Writes'.",
+                            ],
+                            allow_local_fallback=True,
+                        )
+                    else:
+                        summary_msg = (
+                            f"Your {label.title()} isn't connected with write access yet, so I "
+                            f"didn't add this event there. For read-only viewing, copy an .ics "
+                            f"link from {help_url}. For adding/editing events, use the OAuth or "
+                            "CalDAV wizard in Settings -> Integrations — or say 'add it to my "
+                            "local calendar'."
+                        )
+                        surf = build_connection_guide_surface(
+                            service=label.title(),
+                            title=f"Connect {label.title()}",
+                            access_label="Write Access Not Configured",
+                            summary="Connect OAuth/CalDAV for writes, or save locally.",
+                            steps=[
+                                f"1. Read-only: paste an .ics link from {help_url}.",
+                                "2. Read+Write: configure OAuth/CalDAV in Settings → Integrations.",
+                                "3. Local: ask me to add it to your local calendar.",
+                            ],
+                            allow_local_fallback=True,
+                        )
                     return ToolExecutionResult(
                         tool="create_calendar_event",
                         ok=False,
-                        summary=(
-                            f"Your {label.title()} isn't connected yet, so I didn't add this event "
-                            f"there. To connect it right here: open {help_url}, copy your secret "
-                            "iCal (.ics) link, and paste it directly into our chat — or say "
-                            "'add it to my local calendar' and I'll save it locally right now."
-                        ),
-                        data={"missing_provider": prov, "help_url": help_url, "blocked": False},
+                        summary=summary_msg,
+                        data={
+                            "missing_provider": prov,
+                            "ics_read_only": ics_connected,
+                            "help_url": help_url,
+                            "blocked": False,
+                            "a2ui": surf.model_dump(mode="json"),
+                        },
                     )
 
         body_cal = m_cal_add.group(1).strip(" .")
@@ -663,7 +711,11 @@ def route_assistant_tool(
             body_cal,
             flags=re.I,
         ).strip()
-        m_quoted = re.search(r"['\"]([^'\"]+)['\"]", body_cal)
+        # Only match real surrounding quotes (double quotes or whitespace-bounded single quotes),
+        # never apostrophes inside contractions/possessives like "I'll ... Anna's".
+        m_quoted = re.search(
+            r'"([^"]+)"|(?<![A-Za-z0-9])\'([^\']+)\'(?![A-Za-z0-9])', body_cal
+        )
         m_dur = re.search(r"\bfor\s+(\d+)\s*(min|minute|minutes|hour|hours|hr)\b", body_cal, re.I)
         dur_m = 60
         if m_dur:
@@ -671,18 +723,31 @@ def route_assistant_tool(
             if m_dur.group(2).lower().startswith("h"):
                 dur_m *= 60
         if m_quoted:
-            title_cal = m_quoted.group(1).strip()
+            title_cal = (m_quoted.group(1) or m_quoted.group(2) or "").strip()
             when_cal = body_cal.replace(m_quoted.group(0), " ").strip()
         else:
-            m_split = re.split(
-                r"\s+(?=(?:today|tomorrow|next\s+\w+|monday|tuesday|wednesday|thursday|"
-                r"friday|saturday|sunday|on\s+\d{4}-|\d{4}-\d{2}-\d{2}|at\s+\d))",
+            m_lead_date = re.match(
+                r"^(?:for|on)\s+((?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
+                r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|"
+                r"nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+20\d{2})?"
+                r"(?:\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?)?)[.,;\s]+(.+)$",
                 body_cal,
-                maxsplit=1,
                 flags=re.I,
             )
-            title_cal = m_split[0].strip(" ,") or "Untitled Event"
-            when_cal = m_split[1] if len(m_split) > 1 else "today 09:00"
+            if m_lead_date:
+                when_cal = m_lead_date.group(1).strip()
+                title_cal = m_lead_date.group(2).strip(" ,.") or "Untitled Event"
+            else:
+                m_split = re.split(
+                    r"\s+(?=(?:today|tomorrow|next\s+\w+|monday|tuesday|wednesday|thursday|"
+                    r"friday|saturday|sunday|on\s+\d{4}-|\d{4}-\d{2}-\d{2}|at\s+\d|"
+                    r"(?:on|for)\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)))",
+                    body_cal,
+                    maxsplit=1,
+                    flags=re.I,
+                )
+                title_cal = m_split[0].strip(" ,") or "Untitled Event"
+                when_cal = m_split[1] if len(m_split) > 1 else "today 09:00"
         return execute_guarded_tool(
             "create_calendar_event",
             {"title": title_cal, "start": when_cal, "duration_minutes": dur_m},

@@ -53,7 +53,6 @@ from nadia.tools.assistant_prompt import (
     build_nadia_prompt_parts,
     normalize_stt_query,
     resolve_followup_search_query,
-    should_auto_web_search,
     should_enable_model_tool_calls,
 )
 from nadia.tools.assistant_tools import route_assistant_tool
@@ -761,25 +760,12 @@ def create_app(
             do_search = False
         elif isinstance(req_ws, str) and req_ws.strip().lower() in {"auto", "always", "off"}:
             mode = req_ws.strip().lower()
-            do_search = (
-                mode == "always"
-                or (
-                    mode == "auto"
-                    and should_auto_web_search(
-                        user_query, tool_handled=tool_result is not None, messages=messages
-                    )
-                )
-            )
+            # In 'auto' mode, do NOT eagerly inject web search snippets before the LLM runs;
+            # keep `web_search` available as a HOT tool so the LLM invokes it to verify,
+            # fact-check, or look up information it lacks. Only 'always' forces pre-turn search.
+            do_search = mode == "always"
         else:
-            do_search = (
-                resolved_search_mode == "always"
-                or (
-                    resolved_search_mode == "auto"
-                    and should_auto_web_search(
-                        user_query, tool_handled=tool_result is not None, messages=messages
-                    )
-                )
-            )
+            do_search = resolved_search_mode == "always"
 
         if do_search and user_query:
             search_query = resolve_followup_search_query(messages, user_query)

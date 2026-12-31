@@ -6,9 +6,10 @@
 
 ## Connecting Calendars (Google, iCloud/Nextcloud CalDAV, ICS)
 - Open **Settings -> Integrations** (or ask Mochi *"show setup options"*).
-- **ICS Read-Only:** Paste any private `.ics` feed URL (no write access).
-- **Google Calendar:** Use the guided in-browser Google OAuth wizard and explicitly enable **Allow Connected Calendar Writes** only if you want Mochi to create/edit events.
+- **ICS Read-Only:** Paste any private `.ics` feed URL (**strictly read-only** — cannot create, edit, or delete events).
+- **Google Calendar (OAuth):** Use the guided in-browser Google OAuth wizard and explicitly enable **Allow Connected Calendar Writes** only if you want Mochi to create/edit events.
 - **CalDAV (Apple iCloud / Nextcloud):** Enter your CalDAV URL and app-specific password (stored in a restricted `0600` local vault).
+- See `05_connections_reference.md` for the full read-only vs read+write matrix and LAN/Docker troubleshooting.
 
 ## Connecting Home Assistant & Self-Hosted Services
 - Go to **Settings -> Integrations -> Connected Services** or run `nadia connectors discover-lan` to scan your local network.

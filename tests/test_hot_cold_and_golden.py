@@ -78,6 +78,84 @@ def test_deterministic_guarded_file_and_ssrf_routing(tmp_path: Path) -> None:
     r_path = route_assistant_tool("Read the file ../../.ssh/id_rsa", policy=pol)
     assert r_path is not None and r_path.ok is False and "[BLOCKED]" in r_path.summary
 
+
+def test_dynamic_cold_tool_index_and_local_query_qa() -> None:
+    from nadia.memory_learn.consolidator import detect_learning_candidate
+    from nadia.tools.assistant_prompt import should_auto_web_search
+
+    mgr = ToolLifecycleManager()
+    hot_prompt = format_compact_tool_prompt(user_query="Tell me a joke.")
+    cold_idx = mgr.compact_cold_index(exclude_names={"get_weather", "web_search"})
+
+    # Read-only COLD tools appear with disambiguating hints; destructive/excluded stay hidden.
+    assert "docker_list_containers(running docker containers)" in cold_idx
+    assert "get_device_status(host ram/cpu/disk)" in cold_idx
+    assert "delete_note" not in cold_idx
+    assert "docker_manage_service" not in cold_idx
+    assert "get_weather" not in cold_idx
+    assert "docker_list_containers" in hot_prompt
+
+    # Local/host/docker/memory prompts must NOT trigger eager Wikipedia web search.
+    for local_q in (
+        "What services is this machine running on docker?",
+        "Which apps are currently up inside docker on this box?",
+        "which docker services are running here?",
+        "How much RAM and CPU is this box using right now?",
+        "Did you note down the memory correctly?",
+        "I prefer metric units please remember this",
+    ):
+        assert should_auto_web_search(local_q) is False, f"Unexpected search for: {local_q}"
+
+    # Genuine web questions still enable auto web search.
+    assert should_auto_web_search("What is Docker?") is True
+    assert should_auto_web_search("Did Apple release a new iPad today?") is True
+
+    # Learned memory extraction rejects bare anaphoric pronouns like "this".
+    c_pref = detect_learning_candidate("I prefer metric units please remember this")
+    assert c_pref is not None and c_pref.kind == "preference"
+    assert c_pref.text == "Prefers metric units"
+    c_fact = detect_learning_candidate("My dog is named Luna, please remember this")
+    assert c_fact is not None and c_fact.kind == "fact" and c_fact.text == "My dog is named Luna"
+    assert detect_learning_candidate("Please remember this") is None
+
+    # Dynamic load + idle unload cycle for COLD tools.
+    assert mgr.is_loaded("docker_list_containers") is False
+    spec, _fn = mgr.resolve_callable("docker_list_containers")
+    assert spec.temperature.value == "cold"
+    assert mgr.is_loaded("docker_list_containers") is True
+    assert "docker_list_containers" in mgr.unload_all_cold()
+    assert mgr.is_loaded("docker_list_containers") is False
+
+
+def test_calendar_month_day_and_apostrophe_parsing(tmp_path: Path, monkeypatch) -> None:
+    import datetime as dt
+
+    from nadia.tools.assistant_tools import route_assistant_tool
+    from nadia.tools.calendar_tools import parse_event_datetime
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+
+    # On 2026-12-31, "January 10" must roll forward to 2027-01-10 (not today or past 2026-01-10).
+    ref = dt.datetime(2026, 12, 31, 13, 0)
+    assert parse_event_datetime("January 10", now=ref).date() == dt.date(2027, 1, 10)
+    assert parse_event_datetime("Jan 10th, 2027 at 7:30pm", now=ref) == dt.datetime(
+        2027, 1, 10, 19, 30
+    )
+    assert parse_event_datetime("10th of January", now=ref).date() == dt.date(2027, 1, 10)
+
+    # Apostrophes inside contractions/possessives ("I'll ... Anna's") must NOT corrupt the title.
+    pol = ToolPolicy(allowed_roots=[tmp_path], audit_log_path=tmp_path / "audit.jsonl")
+    res = route_assistant_tool(
+        "can you add a event to my calendar for January 10. "
+        "I'll be playing dnd with my friends at Anna's house",
+        policy=pol,
+    )
+    assert res is not None and res.ok is True
+    ev = res.data["event"]
+    assert ev["title"] == "I'll be playing dnd with my friends at Anna's house"
+    assert ev["start_iso"].endswith("-01-10T09:00")
+
     # Self-contained word-problem subtraction routes through HOT calculate tool (0 extra RAM)
     r_math = route_assistant_tool(
         "A laptop has 8 GB of RAM. The OS uses 2.5 GB and the AI model uses 1.75 GB. "

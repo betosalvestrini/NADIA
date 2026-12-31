@@ -224,7 +224,7 @@ def build_nadia_prompt_parts(
         else "You answer questions locally"
     )
     if web_search_enabled:
-        tools_note += ", web search"
+        tools_note += ", web search (for verifying, fact-checking, or unknown live info)"
 
     # Invariant across turns in the same session so llama-server reuses the KV prefix cache.
     static_sys = (
@@ -232,6 +232,9 @@ def build_nadia_prompt_parts(
         f"{tools_note}, optical memory, and voice. {compact_stt}"
         "Rely on [TOOL RESULT] or [WEB SEARCH FACTS] and synthesize relevant snippets "
         "completely; never say you cannot find facts present in snippets. "
+        "NEVER invent URLs, iCal links, API keys, cloud platforms, dates, weekdays, or "
+        "capabilities. Repeat exact dates, weekdays, names, and READ-ONLY limits from "
+        "[TOOL RESULT] verbatim—an .ics link is strictly read-only and cannot write events. "
         "Speak naturally—never dump raw labels, [1] citations, or tell the user to check "
         "another app when you have the facts. Answer directly (e.g., clear yes/no for "
         "umbrella advice). Remember active topic across follow-ups; be honest if facts are "
@@ -463,6 +466,17 @@ _LOCAL_ACTION_NO_SEARCH_RE = re.compile(
     r"alarm|event|events|meeting|meetings|checklist)\b",
     re.I,
 )
+_LOCAL_SYSTEM_NO_SEARCH_RE = re.compile(
+    r"\b(?:this\s+(?:machine|computer|host|server|pc|box)|"
+    r"my\s+(?:machine|computer|host|server|pc|box|containers?|services?|memory)|"
+    r"(?:on|in|inside)\s+docker|docker\s+(?:containers?|services?|ps|status)|"
+    r"running\s+containers?|services?\s+running|running\s+here|"
+    r"how\s+much\s+(?:ram|cpu|disk|memory)|ram\s+and\s+cpu|cpu\s+and\s+ram|"
+    r"memory\s+usage|disk\s+usage|the\s+memory|"
+    r"did\s+you\s+(?:note|save|remember|record|store)|"
+    r"remember\s+(?:this|that|it))\b",
+    re.I,
+)
 _SHORT_FOLLOWUP_NO_SEARCH_RE = re.compile(
     r"^(?:merge|combine|consolidate|delete|cancel|remove|reschedule|move|update|rename|change|"
     r"mark|check|add|save|edit|yes\s*,?\s*confirm)\s+(?:it|them|both|this|that|the\s+events?|"
@@ -497,6 +511,8 @@ def should_auto_web_search(
     if _CONNECT_NO_SEARCH_RE.search(low):
         return False
     if _LOCAL_ACTION_NO_SEARCH_RE.search(low):
+        return False
+    if _LOCAL_SYSTEM_NO_SEARCH_RE.search(low):
         return False
     if _SHORT_FOLLOWUP_NO_SEARCH_RE.search(low):
         return False

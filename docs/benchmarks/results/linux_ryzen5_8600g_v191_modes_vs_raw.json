@@ -1,0 +1,320 @@
+{
+  "release": "v1.9.1-linux",
+  "timestamp_utc": "2026-12-31T12:59:19+00:00",
+  "host": {
+    "hostname": "fracesco",
+    "os": "Linux-7.3.11-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics (6c/12t, AVX-512)",
+    "total_ram_gb": 13.25,
+    "ollama_installed": false
+  },
+  "models": [
+    {
+      "model_id": "llama-3.2-1b-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 69.47,
+        "ttft_ms": 30.0,
+        "rss_gib": 5.293
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 65.5,
+        "ttft_ms": 31.2,
+        "rss_gib": 2.493
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 56.41,
+        "ttft_ms": 32.0,
+        "rss_gib": 2.515
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 57.48,
+        "ttft_ms": 79.5,
+        "rss_gib": 2.516
+      },
+      "full_ui_vs_raw_pct": -17.3
+    },
+    {
+      "model_id": "qwen2.5-1.5b-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 43.8,
+        "ttft_ms": 36.3,
+        "rss_gib": 2.578
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 51.61,
+        "ttft_ms": 34.5,
+        "rss_gib": 2.255
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 46.12,
+        "ttft_ms": 36.1,
+        "rss_gib": 2.275
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 46.24,
+        "ttft_ms": 36.2,
+        "rss_gib": 2.277
+      },
+      "full_ui_vs_raw_pct": 5.6
+    },
+    {
+      "model_id": "deepseek-r1-1.5b-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 0.46,
+        "ttft_ms": 0.0,
+        "rss_gib": 4.83
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 51.73,
+        "ttft_ms": 88.2,
+        "rss_gib": 3.647
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 44.39,
+        "ttft_ms": 91.3,
+        "rss_gib": 3.668
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 44.61,
+        "ttft_ms": 91.8,
+        "rss_gib": 3.67
+      },
+      "full_ui_vs_raw_pct": 9597.8
+    },
+    {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 0.33,
+        "ttft_ms": 0.0,
+        "rss_gib": 5.002
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 39.6,
+        "ttft_ms": 61.7,
+        "rss_gib": 2.122
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 36.14,
+        "ttft_ms": 63.5,
+        "rss_gib": 2.119
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 36.06,
+        "ttft_ms": 56.1,
+        "rss_gib": 2.121
+      },
+      "full_ui_vs_raw_pct": 10827.3
+    },
+    {
+      "model_id": "llama-3.2-3b-q4",
+      "raw_llama_cpp": {
+        "status": "error",
+        "reason": "raw llama-server timeout"
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 25.07,
+        "ttft_ms": 65.6,
+        "rss_gib": 7.082
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 23.57,
+        "ttft_ms": 68.0,
+        "rss_gib": 7.3
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 23.77,
+        "ttft_ms": 65.1,
+        "rss_gib": 7.301
+      },
+      "full_ui_vs_raw_pct": null
+    },
+    {
+      "model_id": "gemma-3-4b-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 20.55,
+        "ttft_ms": 139.4,
+        "rss_gib": 6.502
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 20.66,
+        "ttft_ms": 145.7,
+        "rss_gib": 4.328
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 15.57,
+        "ttft_ms": 148.1,
+        "rss_gib": 4.381
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 15.59,
+        "ttft_ms": 147.1,
+        "rss_gib": 4.383
+      },
+      "full_ui_vs_raw_pct": -24.1
+    },
+    {
+      "model_id": "qwen3-4b-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 0.18,
+        "ttft_ms": 0.0,
+        "rss_gib": 9.044
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 20.12,
+        "ttft_ms": 77.4,
+        "rss_gib": 5.399
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 19.4,
+        "ttft_ms": 80.4,
+        "rss_gib": 5.421
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 19.35,
+        "ttft_ms": 79.8,
+        "rss_gib": 5.423
+      },
+      "full_ui_vs_raw_pct": 10650.0
+    },
+    {
+      "model_id": "gemma-4-e2b",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 0.29,
+        "ttft_ms": 0.0,
+        "rss_gib": 3.752
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 35.86,
+        "ttft_ms": 65.0,
+        "rss_gib": 4.281
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 31.55,
+        "ttft_ms": 71.0,
+        "rss_gib": 4.323
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 31.55,
+        "ttft_ms": 71.7,
+        "rss_gib": 4.324
+      },
+      "full_ui_vs_raw_pct": 10779.3
+    },
+    {
+      "model_id": "olmoe-1b-7b-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 71.93,
+        "ttft_ms": 31.6,
+        "rss_gib": 7.28
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 70.5,
+        "ttft_ms": 34.5,
+        "rss_gib": 7.449
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 68.61,
+        "ttft_ms": 30.9,
+        "rss_gib": 7.356
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 69.2,
+        "ttft_ms": 31.4,
+        "rss_gib": 7.358
+      },
+      "full_ui_vs_raw_pct": -3.8
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 0.15,
+        "ttft_ms": 0.0,
+        "rss_gib": 7.557
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 16.85,
+        "ttft_ms": 138.9,
+        "rss_gib": 7.037
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 15.92,
+        "ttft_ms": 152.5,
+        "rss_gib": 7.09
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 15.87,
+        "ttft_ms": 152.2,
+        "rss_gib": 7.092
+      },
+      "full_ui_vs_raw_pct": 10480.0
+    },
+    {
+      "model_id": "qwen3-8b-q4",
+      "raw_llama_cpp": {
+        "status": "ok",
+        "tok_s": 0.1,
+        "ttft_ms": 0.0,
+        "rss_gib": 9.264
+      },
+      "headless": {
+        "status": "ok",
+        "tok_s": 11.71,
+        "ttft_ms": 135.8,
+        "rss_gib": 4.924
+      },
+      "lite_ui": {
+        "status": "ok",
+        "tok_s": 10.95,
+        "ttft_ms": 135.7,
+        "rss_gib": 5.202
+      },
+      "full_ui": {
+        "status": "ok",
+        "tok_s": 10.96,
+        "ttft_ms": 135.2,
+        "rss_gib": 5.204
+      },
+      "full_ui_vs_raw_pct": 10860.0
+    }
+  ]
+}

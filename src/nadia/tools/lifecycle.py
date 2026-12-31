@@ -859,7 +859,21 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             attr_name="docker_list_containers",
             signature="docker_list_containers()",
             description="List running/stopped Docker containers with CPU/RAM usage.",
-            keywords=["docker status", "running containers", "list containers", "docker ps"],
+            keywords=[
+                "docker status",
+                "running containers",
+                "list containers",
+                "docker ps",
+                "on docker",
+                "in docker",
+                "running on docker",
+                "docker running",
+                "services running",
+                "what services",
+                "list services",
+                "running here",
+                "containers",
+            ],
             idle_ttl_s=90.0,
         ),
         LazyToolSpec(
@@ -1160,6 +1174,60 @@ class ToolLifecycleManager:
                 selected.append(spec)
                 promoted.append(spec.name)
         return selected, promoted
+
+    _COLD_TOOL_HINTS: dict[str, str] = {
+        "docker_list_containers": "running docker containers",
+        "docker_list_catalog": "docker app catalog",
+        "docker_explain_service": "explain docker app",
+        "docker_network_exposure_guide": "docker lan/https",
+        "get_device_status": "host ram/cpu/disk",
+        "list_files": "list folder files",
+        "read_text_file": "read file",
+        "search_personal_memory": "search saved memory",
+        "recall_archived_context": "search archived chat",
+        "search_local_docs": "search indexed docs",
+        "list_local_docs": "list indexed docs",
+        "list_calendar_events": "view calendar",
+        "find_free_slots": "free calendar times",
+        "list_notes": "saved notes",
+        "list_reminders": "saved reminders",
+        "list_timers": "active timers",
+        "morning_briefing": "daily summary",
+        "list_agent_personas": "installed agents",
+        "list_prebuilt_agents": "agent catalog",
+        "list_learned_memories": "learned facts/prefs",
+    }
+
+    def compact_cold_index(
+        self,
+        *,
+        exclude_names: set[str] | None = None,
+        policy: ToolPolicy | None = None,
+    ) -> str:
+        """Return a tiny 1-line-per-category directory of READ_ONLY COLD tool names.
+
+        Lets the LLM dynamically discover and call read-only COLD tools on phrasing
+        that misses keyword triggers, without loading modules or bloating the prompt
+        with full signatures or destructive/side-effect tools.
+        """
+        excluded = exclude_names or set()
+        _ = policy  # reserved for future per-policy filtering
+        grouped: dict[str, list[str]] = {}
+        for spec in self._specs.values():
+            if spec.temperature != ToolTemperature.COLD:
+                continue
+            if spec.risk_tier != ToolRiskTier.READ_ONLY:
+                continue
+            if spec.name in excluded or not self.is_enabled(spec.name):
+                continue
+            cat = tool_category(spec.name, is_custom=self.is_custom(spec.name))
+            hint = self._COLD_TOOL_HINTS.get(spec.name)
+            entry = f"{spec.name}({hint})" if hint else spec.name
+            grouped.setdefault(cat, []).append(entry)
+        if not grouped:
+            return ""
+        parts = [f"{cat}: {', '.join(names)}" for cat, names in grouped.items()]
+        return " | ".join(parts)
 
     def resolve_callable(
         self, name: str

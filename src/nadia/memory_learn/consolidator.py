@@ -15,7 +15,14 @@ from nadia.memory_learn.store import LearnedMemoryStore
 from nadia.ui.mascots import UiPreferences
 
 _REMEMBER_RE = re.compile(
-    r"(?:please\s+)?remember\s+(?:that\s+)?(.{4,200})$", flags=re.I
+    r"(?:please\s+)?remember\s+(?:that\s+)?(.{2,200})$", flags=re.I
+)
+_TRAILING_REMEMBER_RE = re.compile(
+    r"(?:^|[,;.\s-]+)(?:please\s+)?remember(?:\s+(?:this|that|it|these|those|this one|that one))?$",
+    flags=re.I,
+)
+_ANAPHORIC_TOKENS = frozenset(
+    {"this", "that", "it", "these", "those", "above", "this one", "that one"}
 )
 _PREFER_RE = re.compile(
     r"\bi\s+(?:always\s+)?prefer\s+(.{4,160})$", flags=re.I
@@ -54,9 +61,41 @@ def detect_learning_candidate(user_text: str) -> MemorySuggestion | None:
             rule_type="entity_alias",
             replacement=rep,
         )
+    m_trail = _TRAILING_REMEMBER_RE.search(text)
+    if m_trail:
+        before = text[: m_trail.start()].strip(" ,;:-.")
+        if before:
+            m_pref_before = _PREFER_RE.search(before)
+            if m_pref_before:
+                pref = f"Prefers {m_pref_before.group(1).strip()}"
+                return MemorySuggestion(
+                    kind="preference",
+                    text=pref,
+                    reason="You asked Mochi to remember this",
+                )
+            if len(before) >= 4 and before.lower() not in _ANAPHORIC_TOKENS:
+                return MemorySuggestion(
+                    kind="fact",
+                    text=before,
+                    reason="You asked Mochi to remember this",
+                )
     m_rem = _REMEMBER_RE.search(text)
     if m_rem:
-        fact = m_rem.group(1).strip()
+        fact = m_rem.group(1).strip(" ,;:-.")
+        if fact.lower() in _ANAPHORIC_TOKENS:
+            before = text[: m_rem.start()].strip(" ,;:-.")
+            if len(before) < 4 or before.lower() in _ANAPHORIC_TOKENS:
+                return None
+            m_pref_before = _PREFER_RE.search(before)
+            if m_pref_before:
+                return MemorySuggestion(
+                    kind="preference",
+                    text=f"Prefers {m_pref_before.group(1).strip()}",
+                    reason="You asked Mochi to remember this",
+                )
+            fact = before
+        if len(fact) < 4:
+            return None
         return MemorySuggestion(
             kind="fact",
             text=fact,

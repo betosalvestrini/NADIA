@@ -56,10 +56,19 @@ def format_compact_tool_prompt(
         )
     specs, _promoted = DEFAULT_TOOL_MANAGER.select_prompt_specs(user_query, policy)
     sigs = ", ".join(s.signature for s in specs)
+    shown_names = {s.name for s in specs}
+    cold_index = DEFAULT_TOOL_MANAGER.compact_cold_index(
+        exclude_names=shown_names, policy=policy
+    )
+    extra_block = (
+        f" Additional read-only tools (call by exact name with args={{}} if unsure): {cold_index}."
+        if cold_index
+        else ""
+    )
     return (
         "Tools available (call ONLY when you genuinely need live info or a local file/action "
         "not already provided in [TOOL RESULT] or [WEB SEARCH FACTS]): "
-        f"{sigs}. "
+        f"{sigs}.{extra_block} "
         "To call a tool, respond with ONLY: "
         '<tool_call>{"name":"TOOL_NAME","args":{...}}</tool_call> '
         'Example: <tool_call>{"name":"list_files","args":{"folder":"Downloads"}}</tool_call>. '

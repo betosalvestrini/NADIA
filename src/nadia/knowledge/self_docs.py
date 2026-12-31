@@ -25,7 +25,9 @@ _SELF_HELP_RE = re.compile(
     r"\b(?:in nadia|about nadia|does nadia|how do i .*nadia|nadia['’]s|"
     r"hot and cold tool|serve[- ]only mode|a2ui|nadia handbook|nadia doctor|"
     r"offline handbook|what can you do|how do your .* work|how does your .* work|"
-    r"how do i connect google calendar|how do i set up home assistant|"
+    r"how do i connect google calendar|connect.*google calendar|"
+    r"connect.*(?:icloud|outlook|caldav)|write access|secret address.*(?:ics|ical)|"
+    r"how do i set up home assistant|"
     r"how do i back up nadia|does nadia collect telemetry|free ram hibernate)\b",
     flags=re.I,
 )

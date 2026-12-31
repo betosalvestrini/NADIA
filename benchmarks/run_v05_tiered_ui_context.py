@@ -55,7 +55,11 @@ from benchmarks._common import (  # noqa: E402
 )
 from nadia.catalog.recommender import compute_optimal_context, load_catalog  # noqa: E402
 
-NADIA_EXE = REPO_ROOT / ".venv" / "Scripts" / "nadia.exe"
+NADIA_EXE = (
+    REPO_ROOT / ".venv" / "Scripts" / "nadia.exe"
+    if os.name == "nt"
+    else REPO_ROOT / ".venv" / "bin" / "nadia"
+)
 OUT_JSON = (
     REPO_ROOT / "docs" / "benchmarks" / "results" / "snapdragon_x_plus_v05_tiered_ui_context.json"
 )

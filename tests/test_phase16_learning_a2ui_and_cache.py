@@ -110,6 +110,11 @@ def test_learned_memory_core_card_fts5_ttl_cap_and_rules(tmp_path: Path) -> None
     assert c1 is not None and "192.168.1.1" in c1.text
     c2 = detect_learning_candidate("I prefer dark mode")
     assert c2 is not None and c2.kind == "preference"
+    c3 = detect_learning_candidate("I prefer metric units please remember this")
+    assert c3 is not None and c3.kind == "preference" and c3.text == "Prefers metric units"
+    c4 = detect_learning_candidate("My dog is named Luna, please remember this")
+    assert c4 is not None and c4.kind == "fact" and c4.text == "My dog is named Luna"
+    assert detect_learning_candidate("Please remember this") is None
 
     # Cap enforcement (never evicts pinned)
     for i in range(MAX_MEMORIES_PER_PROFILE + 10):
@@ -132,6 +137,50 @@ def test_a2ui_validation_and_builders() -> None:
 
     setup = build_setup_concierge_surface(web_cache_enabled=True, learning_mode="ask")
     assert any(c.type == "toggle" for c in setup.components)
+
+
+def test_connection_guide_a2ui_and_ics_readonly_handbook(tmp_path: Path, monkeypatch) -> None:
+    from nadia.knowledge.self_docs import NadiaHandbookIndex, is_nadia_self_help_query
+    from nadia.tools.assistant_tools import route_assistant_tool
+    from nadia.tools.calendar_tools import CalendarSource, save_calendar_source
+    from nadia.tools.daily_skills import integration_setup_guide
+    from nadia.tools.guardrails import ToolPolicy
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+
+    # 1. integration_setup_guide("google") attaches a valid a2ui/v1 card & marks .ics read-only.
+    res = integration_setup_guide("google", state_dir=tmp_path)
+    assert "READ-ONLY" in res.summary
+    assert "OAuth" in res.summary
+    a2ui_payload = res.data.get("a2ui")
+    assert isinstance(a2ui_payload, dict) and a2ui_payload["protocol"] == "a2ui/v1"
+
+    # 2. Attempting to write to a connected read-only google-ics feed returns an honest guardrail.
+    save_calendar_source(
+        CalendarSource(
+            name="google-ics",
+            provider="ics",
+            url="https://example.com/basic.ics",
+        ),
+        state_dir=tmp_path,
+    )
+    pol = ToolPolicy(allowed_roots=[tmp_path], audit_log_path=tmp_path / "audit.jsonl")
+    write_res = route_assistant_tool(
+        "add an event to my google calendar tomorrow",
+        policy=pol,
+    )
+    assert write_res is not None and write_res.ok is False
+    assert write_res.data.get("ics_read_only") is True
+    assert "read-only" in write_res.summary.lower()
+    assert isinstance(write_res.data.get("a2ui"), dict)
+
+    # 3. Offline handbook indexes 05_connections_reference.md and matches self-help queries.
+    assert is_nadia_self_help_query("Can you connect directly to google calendar?")
+    assert is_nadia_self_help_query("will this give you write access?")
+    idx = NadiaHandbookIndex(db_path=tmp_path / "hb.sqlite3")
+    hits = idx.search("google calendar ics write access oauth", limit=3)
+    assert any(h.file == "05_connections_reference.md" for h in hits)
 
 
 def test_web_knowledge_cache_hot_cold_ttl_and_offline(tmp_path: Path) -> None:

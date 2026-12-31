@@ -352,3 +352,83 @@ def build_confirmation_surface(
             ),
         ],
     )
+
+
+def build_connection_guide_surface(
+    *,
+    service: str,
+    title: str,
+    access_label: str,
+    summary: str,
+    steps: list[str],
+    allow_local_fallback: bool = False,
+    surface_id: str | None = None,
+) -> A2UISurface:
+    """Build a verified A2UI guided connection card (honest read-only vs read+write badge)."""
+    sid = surface_id or f"conn_{uuid.uuid4().hex[:8]}"
+    components: list[A2UIComponent] = [
+        A2UIComponent(
+            id="root",
+            type="card",
+            props={"tone": "accent"},
+            children=["hdr", "sum", "steps_txt", "btns"],
+        ),
+        A2UIComponent(
+            id="hdr",
+            type="row",
+            props={"justify": "between"},
+            children=["svc_lbl", "badge"],
+        ),
+        A2UIComponent(
+            id="svc_lbl",
+            type="text",
+            props={"text": service.title(), "variant": "body"},
+        ),
+        A2UIComponent(
+            id="badge",
+            type="badge",
+            props={"label": access_label},
+        ),
+        A2UIComponent(
+            id="sum",
+            type="text",
+            props={"text": summary, "variant": "muted"},
+        ),
+        A2UIComponent(
+            id="steps_txt",
+            type="text",
+            props={"text": "\n".join(steps), "variant": "body"},
+        ),
+    ]
+    btn_ids = ["btn_integrations", "btn_calendar"]
+    components.extend([
+        A2UIComponent(
+            id="btn_integrations",
+            type="button",
+            props={"label": "Open Integrations", "variant": "primary"},
+            action=A2UIAction(name="setup.open_tab", payload={"tab": "integrations"}),
+        ),
+        A2UIComponent(
+            id="btn_calendar",
+            type="button",
+            props={"label": "Open Calendar", "variant": "subtle"},
+            action=A2UIAction(name="setup.open_tab", payload={"tab": "calendar"}),
+        ),
+    ])
+    if allow_local_fallback:
+        btn_ids.append("btn_local")
+        components.append(
+            A2UIComponent(
+                id="btn_local",
+                type="button",
+                props={"label": "Use Local Calendar", "variant": "ghost"},
+                action=A2UIAction(name="setup.open_tab", payload={"tab": "calendar"}),
+            )
+        )
+    components.append(A2UIComponent(id="btns", type="row", children=btn_ids))
+    return A2UISurface(
+        surface_id=sid,
+        title=title,
+        root_id="root",
+        components=components,
+    )

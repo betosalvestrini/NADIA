@@ -20,7 +20,7 @@ from nadia_voice import (
 )
 
 from nadia.catalog.recommender import load_catalog, recommend_models
-from nadia.deploy.downloader import resolve_model_path
+from nadia.deploy.downloader import ensure_model_downloaded, resolve_model_path
 from nadia.tools.calendar_tools import list_calendar_events, load_calendar_sources
 from nadia.tools.custom_tools import (
     CustomToolDef,
@@ -338,6 +338,11 @@ def register_ui_routes(
         tel = telemetry_provider() if telemetry_provider is not None else {}
         vm = psutil.virtual_memory()
         cur_plan = runtime_ctx.get("plan") if runtime_ctx is not None else None
+        load_1m = None
+        try:
+            load_1m = round(psutil.getloadavg()[0], 2)
+        except (AttributeError, OSError):
+            load_1m = None
         out: dict[str, Any] = {
             "enabled": list(prefs.widgets),
             "widget_sizes": dict(prefs.widget_sizes),
@@ -351,6 +356,7 @@ def register_ui_routes(
             },
             "ram": {
                 "available_gb": round(vm.available / (1024**3), 2),
+                "used_gb": round(vm.used / (1024**3), 2),
                 "total_gb": round(vm.total / (1024**3), 2),
                 "percent": vm.percent,
                 "backend_rss_gb": tel.get("backend_rss_gb"),
@@ -358,6 +364,7 @@ def register_ui_routes(
             "cpu": {
                 "percent": round(psutil.cpu_percent(interval=None), 1),
                 "cores": host_profile.physical_cores,
+                "load_avg_1m": load_1m,
             },
             "telemetry": {
                 "swap_pressure_warning": bool(tel.get("swap_pressure_warning", False)),
@@ -738,6 +745,7 @@ def register_ui_routes(
                     "min_tier": m.min_tier.value,
                     "status": ui_status,
                     "downloaded": downloaded,
+                    "downloadable": bool(m.hf_repo and m.hf_filename),
                     "active": m.id == active_id,
                     "can_switch": model_switcher is not None,
                     "notes": m.notes,
@@ -781,6 +789,48 @@ def register_ui_routes(
             "active_model": active_id,
             "can_switch": model_switcher is not None,
             "models": items,
+        }
+
+    @app.post("/nadia/ui/models/download")
+    async def ui_models_download(request: Request) -> dict[str, Any]:
+        body: dict[str, Any] = await request.json()
+        model_id = str(body.get("model_id") or "").strip()
+        if not model_id:
+            raise HTTPException(status_code=400, detail="Provide 'model_id'.")
+        cat = load_catalog()
+        model = next((m for m in cat if m.id == model_id), None)
+        if model is None:
+            raise HTTPException(status_code=404, detail=f"Unknown model: {model_id}")
+        target = resolve_model_path(model)
+        already = (
+            (target.exists() and any(target.iterdir()))
+            if model.hf_filename == "*"
+            else target.is_file()
+        )
+        if already:
+            return {
+                "status": "already_downloaded",
+                "model_id": model.id,
+                "path": str(target),
+            }
+        if not (model.hf_repo and model.hf_filename):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Model '{model.id}' requires manual download "
+                    "(no Hugging Face repo/filename configured)."
+                ),
+            )
+        try:
+            downloaded_path = await anyio.to_thread.run_sync(ensure_model_downloaded, model)
+        except (FileNotFoundError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return {
+            "status": "downloaded",
+            "model_id": model.id,
+            "path": str(downloaded_path),
         }
 
     @app.post("/nadia/ui/models/select")

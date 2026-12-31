@@ -199,6 +199,35 @@ def parse_event_datetime(text: str, *, now: dt.datetime | None = None) -> dt.dat
     if "today" in low:
         day = ref.date()
         return dt.datetime(day.year, day.month, day.day, clk[0], clk[1])
+    # Month-day parsing: "January 10", "Jan 10th, 2027", "10 January", "10th of Jan"
+    month_pat = "|".join(sorted(_MONTHS.keys(), key=len, reverse=True))
+    m_md = re.search(
+        rf"\b(?P<mon>{month_pat})\s+(?P<day>\d{{1,2}})(?:st|nd|rd|th)?"
+        rf"(?:,?\s+(?P<yr>20\d{{2}}))?\b",
+        low,
+    )
+    m_dm = (
+        None
+        if m_md
+        else re.search(
+            rf"\b(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?"
+            rf"(?P<mon>{month_pat})(?:,?\s+(?P<yr>20\d{{2}}))?\b",
+            low,
+        )
+    )
+    m_named = m_md or m_dm
+    if m_named:
+        month_num = _MONTHS[m_named.group("mon")]
+        day_num = int(m_named.group("day"))
+        yr_str = m_named.group("yr")
+        year = int(yr_str) if yr_str else ref.year
+        try:
+            cand_day = dt.date(year, month_num, day_num)
+            if not yr_str and cand_day < ref.date():
+                cand_day = dt.date(year + 1, month_num, day_num)
+            return dt.datetime(cand_day.year, cand_day.month, cand_day.day, clk[0], clk[1])
+        except ValueError:
+            pass
     for name, idx in _WEEKDAYS.items():
         if name in low:
             delta = (idx - ref.weekday()) % 7
