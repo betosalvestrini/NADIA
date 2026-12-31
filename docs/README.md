@@ -3,7 +3,7 @@
 Everything you need to install, benchmark, audit, test, and contribute to **N.A.D.I.A.**
 
 ## Start Here
-- **[README.md](../README.md)** — Project overview, screenshots, quickstart & headline `v1.9.0` numbers
+- **[README.md](../README.md)** — Project overview, screenshots, quickstart & headline `v1.9.1` numbers
 - **[SETUP.md](SETUP.md)** — Full installation, native backends (`CPU`, `OpenCL Adreno`, `Hexagon NPU`), standalone layer embedding & troubleshooting
 - **[QA_GUIDE.md](QA_GUIDE.md)** — Step-by-step manual QA checklists across all 8 deployment modes (`tests/test_phase21_qa_guide.py`)
 - **[CONTRIBUTING.md](../CONTRIBUTING.md)** — Dev setup, engineering invariants, mascot/agent guides & PR checklist

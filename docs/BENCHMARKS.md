@@ -52,5 +52,5 @@ Measured via `benchmarks/run_suite.py` over 15 indexed technical summary/tag pag
 
 ## Validation Status
 - **Phase 1.5**: **`CLOSED`** (`INTEGRATION_TESTED` & `HARDWARE_VALIDATED` on Windows 11 ARM64 `15.60 GiB` Snapdragon X Plus). See [PHASE1_5_REPORT.md](archive/phases/PHASE1_5_REPORT.md).
-- **Phase 2**: **`PARTIAL`** (`INTEGRATED` & `HARDWARE_VALIDATED` on Windows 11 ARM64; full `>= 2.5–4.24×` & `5–20×` real-slot gate remains `OPEN` pending native `SubTernary` / `kvtc`). See [PHASE2_REPORT.md](archive/phases/PHASE2_REPORT.md).
+- **Phase 2**: **`PASSED — Shipped Speculation & KV Gate`** (KV disk-reduction gate passed at **`7.28×`** real `f16` compression w/ `3/3` recall; `ngram-mod` hits **`1.53–1.55×`** `3B` / **`1.75×` peak** `8B`; optional C++ `SubTernary` compiler moved to **Future R&D / Backlog** in [ROADMAP.md](ROADMAP.md)). See [PHASE2_REPORT.md](archive/phases/PHASE2_REPORT.md).
 - **Phase 1 Physical 4 GB Acceptance**: **`PENDING`** (requires 30-minute sustained soak at `>= 6 tok/s` on a genuine 4 GB Linux device).

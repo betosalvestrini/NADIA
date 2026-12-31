@@ -2,6 +2,14 @@
 
 Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a committed, machine-readable JSON file so anyone can inspect, audit, or re-plot the exact raw runs — including historical failures and re-checks.
 
+## Active `v1.9.x` Linux x86_64 Results (`Ryzen 5 8600G`, AVX-512, Fedora 45)
+
+| File | Contents |
+| :--- | :--- |
+| [linux_ryzen5_8600g_v190_all_models.json](linux_ryzen5_8600g_v190_all_models.json) | **`v1.9.0-linux` 11/14 GGUF Sweep** (`0` errors; `3` skipped: QNN & `26B`/`30B` MoE over RAM budget) |
+| [linux_ryzen5_8600g_v191_modes_vs_raw.json](linux_ryzen5_8600g_v191_modes_vs_raw.json) | **`v1.9.1-linux` 4-Way Comparison** (Raw `llama.cpp` vs. Headless / Lite UI / Full UI; Ollama not installed on host) |
+| [linux_ryzen5_8600g_v191_serve_only_and_proof.json](linux_ryzen5_8600g_v191_serve_only_and_proof.json) | **`v1.9.1-linux` `--serve-only` vs. Full UI Parity & Anomaly Proofs** (exact `timings.predicted_per_second`, thinking-budget & `3B` `load_model` stall proofs) |
+
 ## Active `v1.3.0` & Standing Reference Results
 
 | File | Script | Contents |
