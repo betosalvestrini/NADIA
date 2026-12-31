@@ -135,7 +135,11 @@ python -c "from nadia_compute import verify_qnn_htp_ep; import json; print(json.
 ```
 Expected output includes `"htp_ready": true` and `"ep_vendor": "Qualcomm"`.
 
-### Option C: Register an Existing Binary or Build From Source
+### Option C: AMD Ryzen AI XDNA NPU (Linux / Windows)
+- **XDNA 1 (PCI `1022:1502`, Phoenix / Hawk Point, e.g. Ryzen 5 8600G, 16 TOPS)**: Accurately detected by `nadia-profiler v0.5.2`, **but unsupported** for Linux `FastFlowLM` / `Lemonade` LLM runtimes. `nadia-router` honestly falls back to CPU (`auto` → Zen 4 AVX-512) with an explicit warning.
+- **XDNA 2 (PCI `1022:17f0`, Strix Point / Krackan / Strix Halo, 50 TOPS)**: Supported via the `FastFlowLmAdapter` (`flm`) in `nadia-compute v0.5.5` *(HW verification pending)*. Requires the upstream `amdxdna` kernel driver, AMD `XRT` (`libxrt-npu2` / `xrt-plugin-amdxdna`), and `FastFlowLM` (`flm`) / `Lemonade` installed on the host.
+
+### Option D: Register an Existing Binary or Build From Source
 ```bash
 nadia backend register ik_llama /path/to/llama-server
 nadia backend install bitnet --dry-run

@@ -1,7 +1,9 @@
-"""Reproducible Linux x86_64 comparison: CPU (AVX-512) vs Vulkan iGPU (`igpu` & `mixed`).
+"""Reproducible Linux x86_64 evaluation: Raw llama.cpp vs. smart `auto` / `igpu` / `mixed`.
 
 Uses `llama-server`'s exact `timings.predicted_per_second` and `timings.prompt_per_second`
-across all downloaded GGUF models on the host.
+across all downloaded GGUF models on the host, and records the resolved binary path for
+every mode so CPU (`ik_llama/llama-server`) and Vulkan GPU (`ik_llama_vulkan/llama-server`)
+separation is explicitly verifiable from the JSON output.
 """
 
 from __future__ import annotations
@@ -27,6 +29,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from nadia_compute import BackendManager  # noqa: E402
+
 from nadia.catalog.recommender import load_catalog  # noqa: E402
 from nadia.deploy.downloader import resolve_model_path  # noqa: E402
 
@@ -51,6 +55,15 @@ MODELS = [
     "gemma-4-e4b",
     "qwen3-8b-q4",
 ]
+
+THINKING_MODELS = {
+    "deepseek-r1-1.5b-q4",
+    "qwen3.5-2b-mtp-q4",
+    "qwen3-4b-q4",
+    "gemma-4-e2b",
+    "gemma-4-e4b",
+    "qwen3-8b-q4",
+}
 
 PROMPT = (
     "Explain in three concise sentences why memory bandwidth limits local LLM "
@@ -107,20 +120,19 @@ def tree_rss_gib(pid: int) -> float:
     return round(total / (1024**3), 3)
 
 
-def measure_exact(mid: str) -> dict[str, Any]:
+def measure_exact(url: str, mid: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     tg_runs: list[float] = []
     pp_runs: list[float] = []
     for i in range(3):
         r = httpx.post(
-            f"http://127.0.0.1:{PORT}/v1/chat/completions",
+            url,
             json={
                 "model": mid,
                 "messages": [{"role": "user", "content": PROMPT}],
                 "temperature": 0.0,
                 "max_tokens": 80,
                 "stream": False,
-                "web_search": False,
-                "assistant_tools": False,
+                **(extra or {}),
             },
             timeout=120.0,
         )
@@ -138,7 +150,71 @@ def measure_exact(mid: str) -> dict[str, Any]:
     }
 
 
+def resolve_dry_run_binary(mid: str, offload: str) -> str:
+    try:
+        proc = subprocess.run(
+            [NADIA_BIN, "serve", mid, "--offload", offload, "--dry-run"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        out = " ".join((proc.stdout + "\n" + proc.stderr).split())
+        marker = "Upstream backend cmd: "
+        if marker in out:
+            return out.split(marker, 1)[1].split(" ", 1)[0].strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ""
+
+
+def bench_raw(spec: Any, cpu_bin: str) -> dict[str, Any]:
+    mid = spec.id
+    mpath = resolve_model_path(spec)
+    extra_flags = ["--reasoning-budget", "0"] if mid in THINKING_MODELS else []
+    t0 = time.monotonic()
+    proc = subprocess.Popen(
+        [
+            cpu_bin,
+            "-m",
+            str(mpath),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(BACKEND_PORT),
+            *extra_flags,
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        if not wait_ready(f"http://127.0.0.1:{BACKEND_PORT}/health", timeout_s=45.0):
+            return {
+                "status": "timeout",
+                "binary": cpu_bin,
+                "extra_flags": extra_flags,
+            }
+        load_s = round(time.monotonic() - t0, 2)
+        res = measure_exact(f"http://127.0.0.1:{BACKEND_PORT}/v1/chat/completions", mid)
+        res["load_s"] = load_s
+        res["rss_gib"] = tree_rss_gib(proc.pid)
+        res["binary"] = cpu_bin
+        res["extra_flags"] = extra_flags
+        return res
+    except Exception as exc:
+        return {
+            "status": "error",
+            "reason": str(exc),
+            "binary": cpu_bin,
+            "extra_flags": extra_flags,
+        }
+    finally:
+        kill_tree(proc)
+        time.sleep(0.8)
+
+
 def bench_offload(mid: str, offload: str, env: dict[str, str]) -> dict[str, Any]:
+    binary = resolve_dry_run_binary(mid, offload)
     t0 = time.monotonic()
     proc = subprocess.Popen(
         [
@@ -164,17 +240,28 @@ def bench_offload(mid: str, offload: str, env: dict[str, str]) -> dict[str, Any]
     )
     try:
         if not wait_ready(f"http://127.0.0.1:{PORT}/v1/models", timeout_s=60.0):
-            return {"status": "timeout"}
+            return {"status": "timeout", "binary": binary}
         load_s = round(time.monotonic() - t0, 2)
-        res = measure_exact(mid)
+        res = measure_exact(
+            f"http://127.0.0.1:{PORT}/v1/chat/completions",
+            mid,
+            {"web_search": False, "assistant_tools": False},
+        )
         res["load_s"] = load_s
         res["rss_gib"] = tree_rss_gib(proc.pid)
+        res["binary"] = binary
         return res
     except Exception as exc:
-        return {"status": "error", "reason": str(exc)}
+        return {"status": "error", "reason": str(exc), "binary": binary}
     finally:
         kill_tree(proc)
         time.sleep(0.8)
+
+
+def _pct(new: float | None, base: float | None) -> float | None:
+    if not new or not base:
+        return None
+    return round(((new - base) / base) * 100.0, 1)
 
 
 def main() -> None:
@@ -188,6 +275,12 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    mgr = BackendManager()
+    cpu_bin = mgr.resolve_binary("ik_llama", mode="serve", prefer_gpu=False) or ""
+    gpu_bin = mgr.resolve_binary("ik_llama", mode="serve", prefer_gpu=True) or ""
+    if not cpu_bin or "vulkan" in cpu_bin.lower():
+        raise RuntimeError(f"Expected pure CPU ik_llama binary, got: {cpu_bin!r}")
+
     cat = {m.id: m for m in load_catalog()}
     tmp_state = tempfile.mkdtemp(prefix="nadia_vk_cmp_")
     env = dict(os.environ)
@@ -199,35 +292,37 @@ def main() -> None:
             if spec is None or not resolve_model_path(spec).is_file():
                 continue
             print(f"=== {mid} ===", flush=True)
-            cpu = bench_offload(mid, "cpu", env)
+            raw = bench_raw(spec, cpu_bin)
+            auto = bench_offload(mid, "auto", env)
             igpu = bench_offload(mid, "igpu", env)
             mixed = bench_offload(mid, "mixed", env)
-            delta_igpu = (
-                round(((igpu["tg_tok_s"] - cpu["tg_tok_s"]) / cpu["tg_tok_s"]) * 100.0, 1)
-                if cpu.get("tg_tok_s") and igpu.get("tg_tok_s")
-                else None
-            )
+            delta_igpu_vs_auto = _pct(igpu.get("tg_tok_s"), auto.get("tg_tok_s"))
+            delta_auto_vs_raw = _pct(auto.get("tg_tok_s"), raw.get("tg_tok_s"))
             row = {
                 "model_id": mid,
-                "cpu": cpu,
+                "raw": raw,
+                "auto": auto,
                 "igpu": igpu,
                 "mixed": mixed,
-                "igpu_vs_cpu_pct": delta_igpu,
+                "auto_vs_raw_pct": delta_auto_vs_raw,
+                "igpu_vs_auto_pct": delta_igpu_vs_auto,
             }
             rows.append(row)
             print(
-                f"  cpu={cpu.get('tg_tok_s')} (pp={cpu.get('pp_tok_s')},"
-                f" rss={cpu.get('rss_gib')}) | "
+                f"  raw={raw.get('tg_tok_s')} (pp={raw.get('pp_tok_s')},"
+                f" rss={raw.get('rss_gib')}) | "
+                f"auto={auto.get('tg_tok_s')} (pp={auto.get('pp_tok_s')},"
+                f" rss={auto.get('rss_gib')}, bin={Path(auto.get('binary', '')).parent.name}) | "
                 f"igpu={igpu.get('tg_tok_s')} (pp={igpu.get('pp_tok_s')},"
-                f" rss={igpu.get('rss_gib')}) | "
-                f"mixed={mixed.get('tg_tok_s')} (igpu vs cpu: {delta_igpu}%)",
+                f" rss={igpu.get('rss_gib')}, bin={Path(igpu.get('binary', '')).parent.name}) | "
+                f"mixed={mixed.get('tg_tok_s')} (igpu vs auto: {delta_igpu_vs_auto}%)",
                 flush=True,
             )
     finally:
         shutil.rmtree(tmp_state, ignore_errors=True)
 
     payload = {
-        "release": "v1.9.1-linux-vulkan",
+        "release": "v1.9.1-linux-vulkan-post-v054",
         "metric": "llama-server exact timings.predicted_per_second / prompt_per_second",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "host": {
@@ -237,6 +332,8 @@ def main() -> None:
             "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics (6c/12t, AVX-512)",
             "gpu": "Vulkan0: AMD Radeon 760M Graphics (RADV PHOENIX)",
             "total_ram_gb": round(psutil.virtual_memory().total / (1024**3), 2),
+            "cpu_binary": cpu_bin,
+            "gpu_binary": gpu_bin,
         },
         "models": rows,
     }

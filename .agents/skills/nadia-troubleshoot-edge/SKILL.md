@@ -33,3 +33,15 @@ description: >-
 
 6. **PowerShell JSON error (`500 JSONDecodeError`)**
    - `curl.exe -d $json` strips double quotes in PowerShell 5.1. Use `Invoke-RestMethod` or Python `httpx`.
+
+7. **Linux Vulkan GPU missing on Fedora / RHEL / minimal hosts**
+   - `libvulkan.so.1` lives at `/usr/lib64/libvulkan.so.1` on Fedora/RHEL. Install `sudo dnf install vulkan-loader mesa-vulkan-drivers` (or `apt install libvulkan1 mesa-vulkan-drivers` on Debian/Ubuntu) and run `nadia backend install ik_llama --prebuilt --gpu-backend vulkan`.
+
+8. **`llama.cpp >= b13852` `--mlock` error or nested tarball layout**
+   - `nadia-compute >= v0.5.1` flattens nested top-level directories (e.g. `llama-b13852/`) and probes `--help` to emit `--load-mode mmap+mlock` on `llama.cpp >= b13852` while keeping `--mlock` on older builds.
+
+9. **CPU run accidentally launching Vulkan binary (`backends.json` override)**
+   - Fixed in `nadia-compute >= v0.5.4`: GPU installs no longer overwrite the default `ik_llama` override in `~/.nadia/backends.json`. Verify with `BackendManager().resolve_binary("ik_llama", prefer_gpu=False)`.
+
+10. **AMD XDNA 1 (`1022:1502`) falling back to CPU when `--offload npu` is passed**
+    - Expected and honest: Linux `FastFlowLM` / `Lemonade` LLM runtimes require **XDNA 2 (`1022:17f0`, Strix/Krackan/Halo)** plus AMD `XRT` and the `amdxdna` driver. XDNA 1 (Phoenix/Hawk Point, e.g. Ryzen 5 8600G) is detected honestly and routed to Zen 4 AVX-512 CPU.

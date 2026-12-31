@@ -89,6 +89,10 @@ def create_deployment_plan(
         requested_offload=offload,
         gpu_layers=gpu_layers,
     )
+    if dispatch.gpu_layers > 0 and not prefer_gpu:
+        gpu_bin = manager.resolve_binary(adapter.name, mode=mode, prefer_gpu=True)
+        if gpu_bin:
+            binary_path = gpu_bin
     residency = plan_residency(
         profile=profile,
         budget=mem_budget,

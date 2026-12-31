@@ -125,3 +125,43 @@ def test_qwen25_15b_family_guards_against_q4_kv_collapse() -> None:
     llama1b = find_model("llama-3.2-1b-q4")
     assert llama1b is not None
     assert compute_optimal_context(llama1b, p16)[1] == "q4_0"
+
+
+def test_planner_auto_offload_resolves_gpu_binary_for_dgpu(tmp_path) -> None:
+    from nadia_compute import BackendManager
+    from nadia_profiler import AcceleratorInfo, AcceleratorKind
+
+    cpu_dir = tmp_path / "bin" / "ik_llama"
+    gpu_dir = tmp_path / "bin" / "ik_llama_vulkan"
+    cpu_dir.mkdir(parents=True)
+    gpu_dir.mkdir(parents=True)
+    (cpu_dir / "llama-server.exe").write_bytes(b"")
+    (gpu_dir / "llama-server.exe").write_bytes(b"")
+    (cpu_dir / "llama-server").write_bytes(b"")
+    (gpu_dir / "llama-server").write_bytes(b"")
+
+    mgr = BackendManager(nadia_home=tmp_path)
+    p_dgpu = _make_profile(32.0, 24.0, RamTier.TIER_32GB).model_copy(
+        update={
+            "accelerators": [
+                AcceleratorInfo(
+                    kind=AcceleratorKind.DISCRETE_GPU,
+                    name="RX 7600",
+                    vendor="amd",
+                    vram_gb=8.0,
+                    compute_api="vulkan",
+                )
+            ]
+        }
+    )
+    spec = find_model("llama-3.2-3b-q4")
+    assert spec is not None
+    plan = create_deployment_plan(
+        model=spec,
+        profile=p_dgpu,
+        backend_manager=mgr,
+        offload="auto",
+    )
+    assert plan.gpu_layers > 0
+    assert plan.binary_path is not None
+    assert "ik_llama_vulkan" in plan.binary_path

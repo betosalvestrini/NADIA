@@ -33,6 +33,10 @@ description: >-
      ```bash
      nadia backend install ik_llama --prebuilt --gpu-backend opencl-adreno
      ```
+   - **Vendor GPU / NPU prebuilts (Linux / Windows x64)**:
+     - On minimal Linux hosts, install Vulkan loader & driver first (`sudo dnf install vulkan-loader mesa-vulkan-drivers` on Fedora/RHEL, `sudo apt install libvulkan1 mesa-vulkan-drivers` on Ubuntu/Debian, or `sudo pacman -S vulkan-icd-loader vulkan-radeon` on Arch).
+     - Install matching variant: `nadia backend install ik_llama --prebuilt --gpu-backend vulkan|rocm|sycl|openvino|cuda|opencl-adreno`.
+     - **AMD XDNA NPU**: `nadia-profiler v0.5.2` distinguishes **XDNA 1 (`1022:1502`, Phoenix/8600G — unsupported for Linux LLM offload, honestly falls back to CPU)** from **XDNA 2 (`1022:17f0`, Strix/300+ — `FastFlowLmAdapter` / `flm`, requires `XRT` + `flm` installed)**.
    - **General CPU (Linux / Windows)**:
      ```bash
      nadia backend install ik_llama --prebuilt
