@@ -1,0 +1,83 @@
+{
+  "timestamp_utc": "2026-12-31T15:05:39Z",
+  "host": "ryzen5-8600g-fedora45",
+  "allow_mlock": false,
+  "tuning": [
+    {
+      "name": "vm.swappiness",
+      "status": "warn",
+      "current": "60",
+      "recommended": "10",
+      "action": "sudo sysctl -w vm.swappiness=10"
+    },
+    {
+      "name": "memlock limit",
+      "status": "warn",
+      "current": "restricted/default",
+      "recommended": "unlimited",
+      "action": "Add '* soft memlock unlimited' and '* hard memlock unlimited' to /etc/security/limits.conf (opt-in; verify headroom before locking)."
+    },
+    {
+      "name": "cpu governor",
+      "status": "warn",
+      "current": "powersave",
+      "recommended": "schedutil or performance",
+      "action": "sudo cpupower frequency-set -g schedutil"
+    },
+    {
+      "name": "zram",
+      "status": "warn",
+      "current": "4.11 GiB data (1.32 GiB compressed)",
+      "recommended": "< 2.00 GiB active zram data",
+      "action": "Close heavy background services or lower vm.swappiness to reduce zram pressure during inference."
+    }
+  ],
+  "models": {
+    "gemma-4-e2b": {
+      "before": {
+        "status": "ok",
+        "tg_tok_s": 19.99,
+        "pp_tok_s": 19.65,
+        "prompt_tokens": 1,
+        "completion_tokens": 96,
+        "rss_gib": 4.279,
+        "mlock_warning": false
+      },
+      "after": {
+        "status": "ok",
+        "tg_tok_s": 19.98,
+        "pp_tok_s": 19.63,
+        "prompt_tokens": 1,
+        "completion_tokens": 96,
+        "rss_gib": 2.807,
+        "mlock_warning": false
+      },
+      "rss_delta_pct": -34.4,
+      "pp_delta_pct": -0.1,
+      "tg_delta_pct": -0.1
+    },
+    "gemma-4-e4b": {
+      "before": {
+        "status": "ok",
+        "tg_tok_s": 10.86,
+        "pp_tok_s": 10.8,
+        "prompt_tokens": 1,
+        "completion_tokens": 96,
+        "rss_gib": 4.047,
+        "mlock_warning": false
+      },
+      "after": {
+        "status": "ok",
+        "tg_tok_s": 11.03,
+        "pp_tok_s": 10.81,
+        "prompt_tokens": 1,
+        "completion_tokens": 96,
+        "rss_gib": 3.119,
+        "mlock_warning": false
+      },
+      "rss_delta_pct": -22.9,
+      "pp_delta_pct": 0.1,
+      "tg_delta_pct": 1.6
+    }
+  }
+}

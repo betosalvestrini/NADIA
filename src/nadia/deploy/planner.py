@@ -7,7 +7,13 @@ from typing import Literal
 
 from nadia_compute import BackendLaunchSpec, BackendManager, SpeculationConfig
 from nadia_memory import plan_residency
-from nadia_profiler import HardwareProfile, MemoryBudget, RamTier, compute_memory_budget
+from nadia_profiler import (
+    HardwareProfile,
+    MemoryBudget,
+    RamTier,
+    StorageClass,
+    compute_memory_budget,
+)
 from nadia_router import plan_dispatch
 from pydantic import BaseModel, Field
 
@@ -214,6 +220,10 @@ def create_deployment_plan(
         )
 
     resolved_mmproj = resolve_mmproj_path(model, override=mmproj_path)
+    lazy_ple = (profile.storage_class != StorageClass.HDD) and (
+        "ple" in (model.notes or "").lower()
+        or model.id.startswith(("gemma-4-e2b", "gemma-4-e4b"))
+    )
 
     launch_spec = BackendLaunchSpec(
         model_id=model.id,
@@ -225,6 +235,7 @@ def create_deployment_plan(
         thinking_disabled=no_think,
         is_moe=model.requires_moe_streaming,
         disable_repack=disable_repack,
+        lazy_ple_tensors=lazy_ple,
         cache_prompt=True,
         cache_ram_mib=cache_ram_mib,
         cache_reuse_min=256,

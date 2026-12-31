@@ -221,6 +221,31 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 - **Phase 23 (`v1.7.0` — `PASSED — Released v1.7.0`):** **17 On-Demand Pre-Built Persona Agents & Matching `28×28` Pixel-Art Mascots (`0 MB` idle, opt-in only)** (`src/nadia/agents/catalog.py`, `src/nadia/ui/packs/specialists/*.json`, `assets/specialist_mascots_showcase.png`) across **23.1** Shiba Core (*Dev*, *Support*), **23.2** Infra (*Docker Whale*, *Podman Mole*, *Kubernetes Octopus*, *Networking Pigeon*), **23.3** Research & Press (*Research Fox*, *Journalist Raven* wired to `cross_check_claim`), **23.4** Owl Teachers (*Coding*, *Tech*, *TA* w/ `ask_user_question`), and **23.5** Household & Life (*Chef Red Panda* + `@cook-researcher` *Mouse*, *Budget Hedgehog*, *Smart Home Firefly*, *Security Tortoise*, *Writing Crane*). Lazy loading keeps default startup strictly at 10 core mascots and zero seeded specialists. Verified live in built-in webview browser (`assets/ui_agents.png`) + `14/14` `v1.7.0` sweep (`66/70` QA). See [v170_all_models.md](benchmarks/v170_all_models.md).
 - **Phase 24 (`v1.8.0` — `PASSED — Released v1.8.0`):** **Independent Honest Evaluation & Optimization Evidence Audit** ([`docs/HONEST_EVALUATION_REPORT.md`](HONEST_EVALUATION_REPORT.md), [`benchmarks/run_honest_ablation_audit.py`](../benchmarks/run_honest_ablation_audit.py), [`snapdragon_x_plus_v180_honest_audit.json`](benchmarks/results/snapdragon_x_plus_v180_honest_audit.json)) — controlled live A1–A7 ablations evaluated against each feature's actual design goals: proves `-np 1`, `-80.4%` KV prefix cache TTFT, `-95.6%`/`-100%` tool gating, `0 MB` idle Optical Memory (`0.137 ms` lookup), and `3/3` constraint recall at `6,340` tok (`0.0031 ms` no-op), while transparently reporting `--no-repack`'s `-31–33%` prefill trade-off, `-t 6`'s slight MoE dip, real FastAPI RSS (`81.92 / 86.02 MB`), Optical PNG's `53.6×` disk trade-off vs. UTF-8 text, adversarial casual-fact miss (`cobalt blue bicycle`), and expected un-tooled small-model reasoning limits (`2/4`–`3/4`).
 
+## Phase 25: Linux Edge Kernel & Runtime Optimizations (`PASSED — Live Proof Verified`)
+
+- [x] **Split decode vs. batch threads (`-t` / `-tb`) on SMT hosts:** `IkLlamaAdapter` keeps `-t 6` for decode (avoiding SMT contention on Zen 4/similar) while adding `-tb min(logical_cores, 12)` for parallel prompt evaluation (`+5.2%` uncached long-prompt prefill on Ryzen 5 8600G `gemma-4-e2b`).
+- [x] **Lazy Per-Layer Embedding (PLE) loading (`--lazy-mode on`):** `planner.py` enables `lazy_ple_tensors` on non-HDD hosts for PLE models (`gemma-4-e2b`, `gemma-4-e4b`), gated via cached `--help` capability probing (`_BINARY_HELP_CACHE`) in `nadia-compute v0.5.6`. Live proof cuts `gemma-4-e2b` RSS **`4.279 → 2.807 GiB` (`-34.4%`)** at `19.99 → 19.98 tok/s` and `gemma-4-e4b` RSS **`4.047 → 3.119 GiB` (`-22.9%`)** at **`10.86 → 11.03 tok/s` (`+1.6%`)**.
+- [x] **`RLIMIT_MEMLOCK` runtime guard:** `nadia-profiler v0.5.3` checks `RLIMIT_MEMLOCK` on POSIX before advertising `allow_mlock=True` (`allow_mlock=False` live on Fedora 45 default `8 MB` limit, zero failed `mlock` startup warnings).
+- [x] **Linux CPU governor & `zram` pressure audits:** `nadia tune --check` flags `powersave` governor and heavy `zram0` swap usage (`>= 2.00 GiB` uncompressed data; live detected `4.11 GiB data / 1.32 GiB compressed`) with actionable fixes.
+
+**Validation Gate**: Unit tests pass (`tests/test_phase25_linux_optimizations.py`, `nadia-profiler v0.5.3` `13/13`, `nadia-compute v0.5.6` `21/21`); live Linux proof recorded in [`docs/benchmarks/results/linux_ryzen5_8600g_phase25_proof.json`](benchmarks/results/linux_ryzen5_8600g_phase25_proof.json).
+
+## Phase 26: Multi-Vendor Accelerator Expansion (`PLANNED`)
+
+- [ ] **AMD XDNA 2 (`1022:17f0`) NPU validation:** Validate `FastFlowLmAdapter` (`flm`) end-to-end when XDNA 2 hardware is available (while keeping honest CPU fallback on XDNA 1 `1022:1502`).
+- [ ] **Intel SYCL / OpenVINO prebuilt & dispatch verification:** End-to-end verification of `llama.cpp` SYCL and OpenVINO assets on Intel Core Ultra / Arc hosts.
+- [ ] **Prefill-length-aware routing:** Measure break-even prompt lengths where Vulkan/OpenCL iGPU prefill beats AVX-512/NEON CPU on shared-RAM APUs before flipping `auto` dispatch.
+
+**Validation Gate**: Each newly enabled accelerator path includes reproducible apples-to-apples CPU vs. accelerator measured `timings` JSON and unit-tested fallback guards.
+
+## Phase 27: Zero-RAM Speculation & Extreme Tight-RAM (`PLANNED`)
+
+- [ ] **4 GB Linux appliance soak:** Reproducible low-RAM (`cgroup` / VM capped at `4 GiB`) end-to-end gateway + UI Lite + auto-hibernate soak with zero OOM kills.
+- [ ] **`ngram-mod` Linux AVX-512 validation:** Benchmark zero-RAM speculative decoding (`ngram-mod` / `ngram-cache`) on structured coding/JSON workloads on Linux x86_64 AVX-512.
+- [ ] **Storage-class-aware context & lazy-tensor tuning:** Validate HDD vs. SATA SSD vs. NVMe defaults for `--lazy-mode` and `--no-repack` startup/prefill trade-offs.
+
+**Validation Gate**: Published Linux `4 GB` soak log and measured speculation delta table using exact `llama-server` `timings` fields.
+
 ## Future Platform Milestone: macOS Support (`LAYER SUPPORT IMPLEMENTED & UNIT_TESTED` — Hardware Verification Pending)
 
 - [x] Add Apple Silicon (`arm64`) and Intel macOS hardware probing parsers (`parse_macos_sysctl`, `parse_macos_system_profiler_gpu`, `APPLE_METAL`/`APPLE_ANE`, unified-memory tuning skip) in `nadia-profiler`.

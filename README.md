@@ -108,26 +108,28 @@ Representative snapshot from the **14-model sweep** ([full table + before/after 
 
 ### Linux x86_64 (`v1.9.1` — AMD Ryzen 5 8600G, AVX-512, `13.25 GiB` RAM, Fedora 45)
 
-Controlled **exact-timing 5-mode comparison** across **11/14 GGUFs** ([`run_linux_exact_compare.py`](benchmarks/run_linux_exact_compare.py) · [exact JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_exact_all_modes.json) · [`--serve-only` & anomaly proof](docs/benchmarks/results/linux_ryzen5_8600g_v191_serve_only_and_proof.json)):
+Controlled **exact-timing 5-mode comparison** across **11/14 GGUFs** ([`run_linux_exact_compare.py`](benchmarks/run_linux_exact_compare.py) · [post-`v0.5.4` exact JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json) · [`--serve-only` & anomaly proof](docs/benchmarks/results/linux_ryzen5_8600g_v191_serve_only_and_proof.json)):
 
 | Model | Raw `llama.cpp` *(RSS)* | Headless *(RSS)* | Serve-Only | Lite UI | Full UI | vs. Raw *(H)* |
 | :--- | :---: | :---: | ---: | ---: | ---: | :---: |
-| **`llama-3.2-1b-q4`** | `45.87` (`5.23 GiB`) | **`45.57`** (`2.49 GiB`) | `43.10` | `43.12` | `43.20` | `-0.7%` |
-| **`qwen2.5-1.5b-q4`** | `37.06` (`2.15 GiB`) | **`37.36`** (`2.25 GiB`) | `36.40` | `36.43` | `36.25` | **`+0.8%`** |
-| **`deepseek-r1-1.5b-q4`**† | `37.23` (`4.84 GiB`) | **`35.35`** (`3.65 GiB`) | `35.41` | `36.27` | `35.65` | `-5.0%` |
-| **`qwen3.5-2b-mtp-q4`**† | `26.81` (`5.00 GiB`) | **`26.57`** (`2.12 GiB`) | `26.42` | `26.37` | `26.41` | `-0.9%` |
-| **`llama-3.2-3b-q4`** | *timeout* | **`18.32`** (`7.17 GiB`) | `17.48` | `17.48` | `17.45` | *No stall* |
-| **`gemma-3-4b-q4`** | `14.57` (`6.86 GiB`) | **`14.53`** (`4.33 GiB`) | `14.07` | `13.82` | `14.04` | `-0.3%` |
-| **`qwen3-4b-q4`**† | `14.69` (`9.17 GiB`) | **`14.78`** (`5.40 GiB`) | `13.82` | `13.76` | `13.82` | **`+0.6%`** |
-| **`gemma-4-e2b`**† | `23.23` (`3.48 GiB`) | **`23.05`** (`4.28 GiB`) | `21.70` | `21.86` | `21.80` | `-0.8%` |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `48.46` (`7.26 GiB`) | **`48.52`** (`7.45 GiB`) | `45.61` | `45.83` | `45.71` | **`+0.1%`** |
-| **`gemma-4-e4b`**† | `11.73` (`7.49 GiB`) | **`11.63`** (`6.36 GiB`) | `11.25` | `11.32` | `11.27` | `-0.9%` |
-| **`qwen3-8b-q4`**† | `8.03` (`9.29 GiB`) | **`8.19`** (`4.84 GiB`) | `7.92` | `7.87` | `7.89` | **`+2.0%`** |
+| **`llama-3.2-1b-q4`** | `46.24` (`5.29 GiB`) | **`45.47`** (`2.49 GiB`) | `43.19` | `43.21` | `42.92` | `-1.7%` |
+| **`qwen2.5-1.5b-q4`** | `37.08` (`2.58 GiB`) | **`37.44`** (`2.25 GiB`) | `36.41` | `36.16` | `36.41` | **`+1.0%`** |
+| **`deepseek-r1-1.5b-q4`**† | `37.16` (`5.21 GiB`) | **`36.97`** (`3.65 GiB`) | `36.42` | `36.38` | `36.28` | `-0.5%` |
+| **`qwen3.5-2b-mtp-q4`**† | `26.66` (`5.00 GiB`) | **`26.73`** (`2.12 GiB`) | `26.07` | `26.20` | `26.11` | **`+0.3%`** |
+| **`llama-3.2-3b-q4`** | *timeout* | **`18.35`** (`7.28 GiB`) | `17.50` | `17.46` | `17.48` | *No stall* |
+| **`gemma-3-4b-q4`** | `14.60` (`6.88 GiB`) | **`14.54`** (`4.33 GiB`) | `14.00` | `14.11` | `14.09` | `-0.4%` |
+| **`qwen3-4b-q4`**† | `14.79` (`8.43 GiB`) | **`14.75`** (`5.40 GiB`) | `13.55` | `13.75` | `13.78` | `-0.3%` |
+| **`gemma-4-e2b`**† | `22.88` (`4.65 GiB`) | **`22.71`** (`4.28 GiB`) | `21.87` | `21.84` | `21.80` | `-0.7%` |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `48.55` (`7.12 GiB`) | **`48.56`** (`7.45 GiB`) | `45.42` | `45.59` | `45.89` | `0.0%` |
+| **`gemma-4-e4b`**† | `11.75` (`8.42 GiB`) | **`11.79`** (`6.80 GiB`) | `11.61` | `11.62` | `11.59` | **`+0.3%`** |
+| **`qwen3-8b-q4`**† | `7.99` (`8.92 GiB`) | **`8.20`** (`5.02 GiB`) | `7.91` | `7.90` | `7.89` | **`+2.6%`** |
 
 *Exact `llama-server` `timings.predicted_per_second` (`1` warmup + `2` measured runs, `11/11` runnable GGUFs OK, `0` errors; `3` skipped: `qwen2.5-1.5b-qnn` NPU-only, `gemma-4-26b-a4b-q2` & `qwen3-30b-a3b-q2` exceed RAM budget with Docker running; Ollama not installed on host). †Raw `llama-server` passed `--reasoning-budget 0` for fair apples-to-apples speed comparison (without it, raw emitted `0` visible `content` chars and spent all 80 tokens on hidden `reasoning_content`). **`Serve-Only` / `Lite UI` / `Full UI` are within `±0.25 tok/s` of each other**, while N.A.D.I.A. cuts RSS **`-36.8%` to `-57.6%`** on dense `1B–8B` models and validates `-t 6` on Zen 4 AVX-512 (SMT `-t 12` dropped `1B` by `-6.9%` and `OLMoE` by `-21.0%` vs `-t 6`).*
 
+**Phase 25 Linux edge optimizations (`nadia-profiler v0.5.3` + `nadia-compute v0.5.6`, [proof JSON](docs/benchmarks/results/linux_ryzen5_8600g_phase25_proof.json)):** `--lazy-mode on` + `-t 6 -tb 12` + `RLIMIT_MEMLOCK` guard cut `gemma-4-e2b` RSS **`4.279 → 2.807 GiB` (`-34.4%`)** at `19.99 → 19.98 tok/s` and `gemma-4-e4b` RSS **`4.047 → 3.119 GiB` (`-22.9%`)** at **`10.86 → 11.03 tok/s` (`+1.6%`)**, with zero failed `mlock` warnings and new `cpu governor` / `zram` audits in `nadia tune --check`.
+
 #### AMD Radeon 760M Vulkan iGPU & AMD XDNA NPU (`--offload igpu` / `mixed`, [JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_cpu_vs_vulkan.json))
-With `vulkan-loader` + `mesa-vulkan-drivers` and `nadia backend install ik_llama --prebuilt --gpu-backend vulkan` (`llama-b13858-bin-ubuntu-vulkan-x64.tar.gz`, **`Vulkan0: AMD Radeon 760M Graphics (RADV PHOENIX)`**), comparing against the **real pure-CPU AVX-512 binary** (`ik_llama/llama-server`, post-`nadia-compute v0.5.4`) confirms **pure CPU wins decode on `10/11` models** (`llama-3.2-1b-q4` `45.47` vs `43.72`, `qwen3-4b-q4` `14.75` vs `13.34`, `qwen3-8b-q4` `8.20` vs `7.49`, sparse MoE `olmoe-1b-7b-q4` **`48.56` vs `36.97 tok/s`, `+31.4%`**) — validating `nadia-router`'s default `auto → cpu` policy on shared-RAM APUs. Opt-in `--offload igpu` wins decode on **`gemma-4-e2b` (`23.75` vs `22.71 tok/s`, `+4.6%`)** and delivers faster compute-heavy prefill (`gemma-4-e2b` **`81.06` vs `52.28 tok/s`**, `qwen3.5-2b-mtp-q4` **`74.56` vs `58.67 tok/s`**). *(Note: `linux_ryzen5_8600g_v191_cpu_vs_vulkan.json`'s own `cpu` column was recorded pre-`v0.5.4` using the Vulkan binary with `-ngl 0`; pure-CPU baselines above are from `linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json`.)* **AMD XDNA NPU:** `nadia-profiler v0.5.2` distinguishes **XDNA 1 (`1022:1502`, Phoenix/8600G — detected honestly, unsupported by Linux FastFlowLM/Lemonade LLM runtimes, falls back to CPU)** from **XDNA 2 (`1022:17f0`, Strix/Krackan/Halo — `FastFlowLmAdapter` / `flm` implemented in `nadia-compute v0.5.5`, HW verification pending)**.
+With `vulkan-loader` + `mesa-vulkan-drivers` and `nadia backend install ik_llama --prebuilt --gpu-backend vulkan` (`llama-b13858-bin-ubuntu-vulkan-x64.tar.gz`, **`Vulkan0: AMD Radeon 760M Graphics (RADV PHOENIX)`**), comparing against the **real pure-CPU AVX-512 binary** (`ik_llama/llama-server`, post-`nadia-compute v0.5.4`) confirms **pure CPU wins `11/11` prefill** (`gemma-4-e2b` **`87.28` vs `81.06 tok/s`**, `qwen3.5-2b-mtp-q4` **`76.10` vs `74.56 tok/s`**, `olmoe-1b-7b-q4` **`47.42` vs `33.30 tok/s`**) and **`10/11` decode** (`llama-3.2-1b-q4` `45.47` vs `43.72`, `qwen3-4b-q4` `14.75` vs `13.34`, `qwen3-8b-q4` `8.20` vs `7.49`, sparse MoE `olmoe-1b-7b-q4` **`48.56` vs `36.97 tok/s`, `+31.4%`**) — validating `nadia-router`'s default `auto → cpu` policy on shared-RAM APUs. Opt-in `--offload igpu` wins decode only on **`gemma-4-e2b` (`23.75` vs `22.71 tok/s`, `+4.6%`)**. *(Note: `linux_ryzen5_8600g_v191_cpu_vs_vulkan.json`'s own `cpu` column was recorded pre-`v0.5.4` using the Vulkan binary with `-ngl 0`; pure-CPU baselines above are from `linux_ryzen5_8600g_v191_post_vulkan_exact_all_modes.json`.)* **AMD XDNA NPU:** `nadia-profiler v0.5.2` distinguishes **XDNA 1 (`1022:1502`, Phoenix/8600G — detected honestly, unsupported by Linux FastFlowLM/Lemonade LLM runtimes, falls back to CPU)** from **XDNA 2 (`1022:17f0`, Strix/Krackan/Halo — `FastFlowLmAdapter` / `flm` implemented in `nadia-compute v0.5.5`, HW verification pending)**.
 
 ## Six Modular Layer Packages
 
