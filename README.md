@@ -107,8 +107,21 @@ Representative snapshot from the **14-model sweep** ([full table + before/after 
 *`14/14` models OK, **`65/70` (`92.9%`) live QA**, **`13/13` GGUFs `+110.8%` to `+290.8%` vs. `v1.3.0` raw `llama.cpp` ref**, `cold_loaded_after_unload == 0`. **Adaptive `--no-repack` (`2.0×`)** cut Full UI TTFT **`-51.8%` on `gemma-4-e4b`** (`2,715 → 1,308 ms`) and **`-65.3%` on `qwen3-8b-q4`** (`8,302 → 2,878 ms`). **Live `--ctx 4096` overflow proof (`gemma-4-e2b`, [JSON](docs/benchmarks/results/snapdragon_x_plus_v190_experiment_proof.json)):** `6,340`-tok multi-turn overflow — raw HTTP `400` vs. N.A.D.I.A. HTTP `200`, **`4/4` recall** incl. casual Turn-1 needle (`cobalt blue bicycle`) via evicted-turn BM25 fallback!*
 
 ### Linux x86_64 (`v1.9.1` — AMD Ryzen 5 8600G, AVX-512, `13.25 GiB` RAM, Fedora 45)
-- **11/14 GGUFs measured (`0` errors)** ([sweep JSON](docs/benchmarks/results/linux_ryzen5_8600g_v190_all_models.json) · [4-way vs raw JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_modes_vs_raw.json) · [`--serve-only` & anomaly proof JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_serve_only_and_proof.json)); `3` skipped honestly (`qwen2.5-1.5b-qnn` NPU-only, `gemma-4-26b-a4b-q2` & `qwen3-30b-a3b-q2` exceed RAM budget with Docker services running).
-- **Exact `--serve-only` vs Full UI parity** (`timings.predicted_per_second`): within **`±1.7%`** across `1B–8B` (`llama-3.2-1b-q4` **`43.14/43.27`**, `qwen2.5-1.5b-q4` **`36.43/35.80`**, `olmoe-1b-7b-q4` **`45.50/45.85`**, `qwen3-8b-q4` **`7.91/7.92 tok/s`**), with `--serve-only` saving **`0–407 MB` RSS**. Raw `llama-server` without flags stalled inside `load_model` on `llama-3.2-3b-q4` (`131K` default `f16` KV) and put all 80 tokens into hidden `reasoning_content` on thinking models (`content_chars: 0`).
+
+Representative snapshot from the **11/14 GGUF sweep** ([sweep JSON](docs/benchmarks/results/linux_ryzen5_8600g_v190_all_models.json) · [4-way vs raw JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_modes_vs_raw.json) · [`--serve-only` & anomaly proof JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_serve_only_and_proof.json)):
+
+| Model | Raw `llama.cpp` *(default)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | Notes |
+| :--- | ---: | ---: | ---: | ---: | :---: | :--- |
+| **`llama-3.2-1b-q4`** | `69.47` | **`65.50`** | **`56.41`** | **`57.48`** | `-5.7%` | `2.49` vs `5.29 GiB` RSS |
+| **`qwen2.5-1.5b-q4`** | `43.80` | **`51.61`** | **`46.12`** | **`46.24`** | `+17.8%` | Lower RSS |
+| **`qwen3.5-2b-mtp-q4`** | `0.33`* | **`39.60`** | **`36.14`** | **`36.06`** | *Thinking fix* | Raw: `26.65 tok/s` hidden reasoning |
+| **`llama-3.2-3b-q4`** | *timeout* | **`25.07`** | **`23.57`** | **`23.77`** | *No stall* | Raw stalled in `load_model` (`131K f16`) |
+| **`gemma-3-4b-q4`** | `20.55` | **`20.66`** | **`15.57`** | **`15.59`** | `+0.5%` | `4.33` vs `6.50 GiB` RSS |
+| **`gemma-4-e2b`** | `0.29`* | **`35.86`** | **`31.55`** | **`31.55`** | *Thinking fix* | Raw hid tokens in `reasoning_content` |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `71.93` | **`70.50`** | **`68.61`** | **`69.20`** | `-2.0%` | `6.57s` load |
+| **`qwen3-8b-q4`** | `0.10`* | **`11.71`** | **`10.95`** | **`10.96`** | *Thinking fix* | `5.11` vs `9.26 GiB` RSS |
+
+*\*`11/11` runnable GGUFs OK (`0` errors); `3` skipped honestly (`qwen2.5-1.5b-qnn` NPU-only, `gemma-4-26b-a4b-q2` & `qwen3-30b-a3b-q2` exceed RAM budget with Docker services running; Ollama not installed on host). Raw `llama-server` was NOT slower on thinking models—our streaming probe counted visible `delta.content` chars (`0` chars) while raw spent all 80 tokens on hidden `reasoning_content` (with `--reasoning-budget 0`, exact backend speed matched: `qwen3.5-2b-mtp-q4` `26.65→26.82`, `qwen3-4b-q4` `14.86→14.86 tok/s`). **Exact `--serve-only` vs Full UI parity** (`timings.predicted_per_second`): within **`±1.7%`** across `1B–8B` (`llama-3.2-1b-q4` **`43.14/43.27`**, `qwen2.5-1.5b-q4` **`36.43/35.80`**, `llama-3.2-3b-q4` **`17.48/17.38`**, `gemma-3-4b-q4` **`14.03/13.97`**, `olmoe-1b-7b-q4` **`45.50/45.85`**, `qwen3-8b-q4` **`7.91/7.92 tok/s`**), with `--serve-only` saving **`0–407 MB` RSS**.*
 
 ## Six Modular Layer Packages
 
