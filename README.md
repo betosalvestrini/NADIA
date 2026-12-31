@@ -106,6 +106,10 @@ Representative snapshot from the **14-model sweep** ([full table + before/after 
 
 *`14/14` models OK, **`65/70` (`92.9%`) live QA**, **`13/13` GGUFs `+110.8%` to `+290.8%` vs. `v1.3.0` raw `llama.cpp` ref**, `cold_loaded_after_unload == 0`. **Adaptive `--no-repack` (`2.0×`)** cut Full UI TTFT **`-51.8%` on `gemma-4-e4b`** (`2,715 → 1,308 ms`) and **`-65.3%` on `qwen3-8b-q4`** (`8,302 → 2,878 ms`). **Live `--ctx 4096` overflow proof (`gemma-4-e2b`, [JSON](docs/benchmarks/results/snapdragon_x_plus_v190_experiment_proof.json)):** `6,340`-tok multi-turn overflow — raw HTTP `400` vs. N.A.D.I.A. HTTP `200`, **`4/4` recall** incl. casual Turn-1 needle (`cobalt blue bicycle`) via evicted-turn BM25 fallback!*
 
+### Linux x86_64 (`v1.9.1` — AMD Ryzen 5 8600G, AVX-512, `13.25 GiB` RAM, Fedora 45)
+- **11/14 GGUFs measured (`0` errors)** ([sweep JSON](docs/benchmarks/results/linux_ryzen5_8600g_v190_all_models.json) · [4-way vs raw JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_modes_vs_raw.json) · [`--serve-only` & anomaly proof JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_serve_only_and_proof.json)); `3` skipped honestly (`qwen2.5-1.5b-qnn` NPU-only, `gemma-4-26b-a4b-q2` & `qwen3-30b-a3b-q2` exceed RAM budget with Docker services running).
+- **Exact `--serve-only` vs Full UI parity** (`timings.predicted_per_second`): within **`±1.7%`** across `1B–8B` (`llama-3.2-1b-q4` **`43.14/43.27`**, `qwen2.5-1.5b-q4` **`36.43/35.80`**, `olmoe-1b-7b-q4` **`45.50/45.85`**, `qwen3-8b-q4` **`7.91/7.92 tok/s`**), with `--serve-only` saving **`0–407 MB` RSS**. Raw `llama-server` without flags stalled inside `load_model` on `llama-3.2-3b-q4` (`131K` default `f16` KV) and put all 80 tokens into hidden `reasoning_content` on thinking models (`content_chars: 0`).
+
 ## Six Modular Layer Packages
 
 | Layer | Repository | Role |
@@ -118,7 +122,7 @@ Representative snapshot from the **14-model sweep** ([full table + before/after 
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.9.0`):** Phases **1–5, 7, Pre-8, 8–24** + pre-announcement polish (**evicted-turn BM25 fallback `4/4` overflow recall**, **adaptive `--no-repack` `2.0×` cutting `4B–8B` Full UI TTFT `-52%` to `-65%`**, evidence-gated MoE `-t 6`, **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)**, **[CONTRIBUTING.md](CONTRIBUTING.md)**, **[SECURITY.md](SECURITY.md)**, **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)**, and **[docs/README.md](docs/README.md)**). Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Shipped (`v1.9.1`):** Phases **1–5, 7, Pre-8, 8–24** (**Phase 2 closed** on shipped `ngram-mod` & `KV` `7.28×` results; optional C++ `SubTernary` moved to Future R&D) + **LLM-first `web_search` in `auto` mode**, **dynamic COLD tool index w/ hints**, **offline `05_connections_reference.md` + `a2ui/v1` guided connection cards**, **Settings → Models Download button**, **live CPU/RAM telemetry during inference**, **calendar month-day/apostrophe & learned-memory fixes**, and **Linux x86_64 Ryzen 5 8600G benchmarks**. Companion release: `nadia-compute v0.5.1`. Phase 6 & macOS layers implemented (`HW validation pending`).
 - **Next:** Real-world community dogfooding, physical-HW acceptance runs (`4 GB` Linux 30-min soak, `>= 32 GB` pool, LAN peering, Apple Silicon), and native desktop/mobile/installer binaries (when build-host disk space is ready).
 
 - **Documentation & Community:** **[docs/README.md](docs/README.md)** · **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)** · **[QA Guide](docs/QA_GUIDE.md)** · **[Contributing](CONTRIBUTING.md)** · **[Security](SECURITY.md)** · **[Code of Conduct](CODE_OF_CONDUCT.md)**
