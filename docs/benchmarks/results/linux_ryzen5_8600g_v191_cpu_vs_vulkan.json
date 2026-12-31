@@ -1,0 +1,290 @@
+{
+  "release": "v1.9.1-linux-vulkan",
+  "metric": "llama-server exact timings.predicted_per_second / prompt_per_second",
+  "timestamp_utc": "2026-12-31T14:01:59+00:00",
+  "host": {
+    "hostname": "fracesco",
+    "os": "Linux-7.3.11-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 8600G w/ Radeon 760M Graphics (6c/12t, AVX-512)",
+    "gpu": "Vulkan0: AMD Radeon 760M Graphics (RADV PHOENIX)",
+    "total_ram_gb": 13.25
+  },
+  "models": [
+    {
+      "model_id": "llama-3.2-1b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 32.7,
+        "pp_tok_s": 32.71,
+        "load_s": 2.14,
+        "rss_gib": 2.149
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 43.72,
+        "pp_tok_s": 43.6,
+        "load_s": 4.26,
+        "rss_gib": 0.391
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 43.14,
+        "pp_tok_s": 42.17,
+        "load_s": 2.48,
+        "rss_gib": 0.973
+      },
+      "igpu_vs_cpu_pct": 33.7
+    },
+    {
+      "model_id": "qwen2.5-1.5b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 37.81,
+        "pp_tok_s": 37.84,
+        "load_s": 2.13,
+        "rss_gib": 1.762
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 35.57,
+        "pp_tok_s": 35.47,
+        "load_s": 2.13,
+        "rss_gib": 0.381
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 34.22,
+        "pp_tok_s": 34.09,
+        "load_s": 2.13,
+        "rss_gib": 1.358
+      },
+      "igpu_vs_cpu_pct": -5.9
+    },
+    {
+      "model_id": "deepseek-r1-1.5b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 38.11,
+        "pp_tok_s": 37.9,
+        "load_s": 2.49,
+        "rss_gib": 3.158
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 34.87,
+        "pp_tok_s": 34.73,
+        "load_s": 2.49,
+        "rss_gib": 0.385
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 34.34,
+        "pp_tok_s": 33.83,
+        "load_s": 2.48,
+        "rss_gib": 1.772
+      },
+      "igpu_vs_cpu_pct": -8.5
+    },
+    {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 25.31,
+        "pp_tok_s": 58.67,
+        "load_s": 2.13,
+        "rss_gib": 1.716
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 26.3,
+        "pp_tok_s": 74.56,
+        "load_s": 3.19,
+        "rss_gib": 0.791
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 25.12,
+        "pp_tok_s": 60.12,
+        "load_s": 3.19,
+        "rss_gib": 1.251
+      },
+      "igpu_vs_cpu_pct": 3.9
+    },
+    {
+      "model_id": "llama-3.2-3b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 15.3,
+        "pp_tok_s": 15.34,
+        "load_s": 4.62,
+        "rss_gib": 6.097
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 17.39,
+        "pp_tok_s": 17.96,
+        "load_s": 3.91,
+        "rss_gib": 0.571
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 15.91,
+        "pp_tok_s": 16.01,
+        "load_s": 3.92,
+        "rss_gib": 3.714
+      },
+      "igpu_vs_cpu_pct": 13.7
+    },
+    {
+      "model_id": "gemma-3-4b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 12.02,
+        "pp_tok_s": 25.67,
+        "load_s": 2.49,
+        "rss_gib": 2.992
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 12.72,
+        "pp_tok_s": 34.2,
+        "load_s": 2.13,
+        "rss_gib": 0.774
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 12.38,
+        "pp_tok_s": 27.42,
+        "load_s": 2.13,
+        "rss_gib": 2.122
+      },
+      "igpu_vs_cpu_pct": 5.8
+    },
+    {
+      "model_id": "qwen3-4b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 11.43,
+        "pp_tok_s": 11.39,
+        "load_s": 3.2,
+        "rss_gib": 3.854
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 13.34,
+        "pp_tok_s": 13.25,
+        "load_s": 2.85,
+        "rss_gib": 0.522
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 12.07,
+        "pp_tok_s": 12.06,
+        "load_s": 2.49,
+        "rss_gib": 2.648
+      },
+      "igpu_vs_cpu_pct": 16.7
+    },
+    {
+      "model_id": "gemma-4-e2b",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 17.55,
+        "pp_tok_s": 52.28,
+        "load_s": 3.2,
+        "rss_gib": 2.822
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 23.75,
+        "pp_tok_s": 81.06,
+        "load_s": 3.19,
+        "rss_gib": 2.053
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 17.6,
+        "pp_tok_s": 50.55,
+        "load_s": 2.49,
+        "rss_gib": 2.803
+      },
+      "igpu_vs_cpu_pct": 35.3
+    },
+    {
+      "model_id": "olmoe-1b-7b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 49.39,
+        "pp_tok_s": 47.7,
+        "load_s": 3.55,
+        "rss_gib": 0.754
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 36.97,
+        "pp_tok_s": 33.3,
+        "load_s": 6.74,
+        "rss_gib": 0.199
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 36.89,
+        "pp_tok_s": 34.96,
+        "load_s": 5.68,
+        "rss_gib": 0.244
+      },
+      "igpu_vs_cpu_pct": -25.1
+    },
+    {
+      "model_id": "gemma-4-e4b",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 9.8,
+        "pp_tok_s": 25.47,
+        "load_s": 3.9,
+        "rss_gib": 4.852
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 10.68,
+        "pp_tok_s": 33.03,
+        "load_s": 3.55,
+        "rss_gib": 2.416
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 9.66,
+        "pp_tok_s": 24.94,
+        "load_s": 2.49,
+        "rss_gib": 4.237
+      },
+      "igpu_vs_cpu_pct": 9.0
+    },
+    {
+      "model_id": "qwen3-8b-q4",
+      "cpu": {
+        "status": "ok",
+        "tg_tok_s": 6.79,
+        "pp_tok_s": 6.84,
+        "load_s": 3.55,
+        "rss_gib": 5.218
+      },
+      "igpu": {
+        "status": "ok",
+        "tg_tok_s": 7.49,
+        "pp_tok_s": 7.49,
+        "load_s": 3.93,
+        "rss_gib": 0.513
+      },
+      "mixed": {
+        "status": "ok",
+        "tg_tok_s": 6.92,
+        "pp_tok_s": 6.77,
+        "load_s": 2.85,
+        "rss_gib": 3.24
+      },
+      "igpu_vs_cpu_pct": 10.3
+    }
+  ]
+}

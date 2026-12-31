@@ -126,6 +126,9 @@ Controlled **exact-timing 5-mode comparison** across **11/14 GGUFs** ([`run_linu
 
 *Exact `llama-server` `timings.predicted_per_second` (`1` warmup + `2` measured runs, `11/11` runnable GGUFs OK, `0` errors; `3` skipped: `qwen2.5-1.5b-qnn` NPU-only, `gemma-4-26b-a4b-q2` & `qwen3-30b-a3b-q2` exceed RAM budget with Docker running; Ollama not installed on host). †Raw `llama-server` passed `--reasoning-budget 0` for fair apples-to-apples speed comparison (without it, raw emitted `0` visible `content` chars and spent all 80 tokens on hidden `reasoning_content`). **`Serve-Only` / `Lite UI` / `Full UI` are within `±0.25 tok/s` of each other**, while N.A.D.I.A. cuts RSS **`-36.8%` to `-57.6%`** on dense `1B–8B` models and validates `-t 6` on Zen 4 AVX-512 (SMT `-t 12` dropped `1B` by `-6.9%` and `OLMoE` by `-21.0%` vs `-t 6`).*
 
+#### AMD Radeon 760M Vulkan iGPU (`--offload igpu` / `mixed`, [JSON](docs/benchmarks/results/linux_ryzen5_8600g_v191_cpu_vs_vulkan.json))
+With `vulkan-loader` + `mesa-vulkan-drivers` and `nadia backend install ik_llama --prebuilt --gpu-backend vulkan` (`llama-b13858-bin-ubuntu-vulkan-x64.tar.gz`, **`Vulkan0: AMD Radeon 760M Graphics (RADV PHOENIX)`**), **`igpu` beat `cpu` on `8/10` dense models** (`+3.9%` to **`+35.3%` decode**, up to **`+55.0%` prefill** on `gemma-4-e2b`: `17.55 → 23.75 tg`, `52.28 → 81.06 pp`; `llama-3.2-1b-q4`: `32.70 → 43.72`; `qwen3-4b-q4`: `11.43 → 13.34`; `llama-3.2-3b-q4`: `15.30 → 17.39`; `qwen3-8b-q4`: `6.79 → 7.49`), while sparse MoE **`olmoe-1b-7b-q4` stayed faster on CPU** (`49.39` vs `36.97 tok/s`, **`-25.1%`** on iGPU). *(Note: `AMD XDNA NPU [1022:1502]` is detected by `nadia-profiler v0.5.1` but has no `llama.cpp`/NPU adapter yet, so `--offload npu` honestly falls back to CPU.)*
+
 ## Six Modular Layer Packages
 
 | Layer | Repository | Role |

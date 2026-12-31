@@ -102,8 +102,22 @@ nadia backend install ik_llama --prebuilt
 # Windows ARM64 Qualcomm Adreno GPU (OpenCL — fast & stable on X1-45)
 nadia backend install ik_llama --prebuilt --gpu-backend opencl-adreno
 
-# Vulkan GPU (Linux / Windows x64; keep opt-in on Windows Adreno)
+# Vulkan GPU (Linux x64/ARM64 & Windows x64; keep opt-in on Windows Adreno)
 nadia backend install ik_llama --prebuilt --gpu-backend vulkan
+```
+On **Linux** (especially minimal/headless installs), install the system Vulkan loader & GPU ICD driver first so `nadia probe` detects your GPU (`/usr/lib64/libvulkan.so.1` or `/usr/lib/x86_64-linux-gnu/libvulkan.so.1`) and `llama-server` sees the Vulkan device:
+```bash
+# Fedora / RHEL
+sudo dnf install vulkan-loader mesa-vulkan-drivers
+
+# Ubuntu / Debian
+sudo apt install libvulkan1 mesa-vulkan-drivers
+
+# Arch Linux
+sudo pacman -S vulkan-icd-loader vulkan-radeon   # or vulkan-intel / nvidia-utils
+
+# Optional: verify detected Vulkan device
+~/.nadia/bin/ik_llama_vulkan/llama-cli --list-devices
 ```
 Check resolved binaries:
 ```bash
