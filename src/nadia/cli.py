@@ -292,7 +292,7 @@ def _execute_serve(
 
     if plan.model.id.startswith("ajax-"):
         from nadia.tools.ajax_router import AjaxToolRouter, assess_ajax_router_eligibility
-        from nadia.tools.lifecycle import DEFAULT_TOOL_MANAGER
+        from nadia.tools.guardrails import DEFAULT_TOOL_MANAGER
 
         elig = assess_ajax_router_eligibility(profile, model_ram_gb=plan.est_ram_gb)
         if elig.eligible and elig.runtime_installed:
