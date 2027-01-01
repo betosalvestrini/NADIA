@@ -1075,6 +1075,7 @@ class ToolLifecycleManager:
         self._custom_names: set[str] = set()
         self._custom_fns: dict[str, Callable[..., ToolExecutionResult]] = {}
         self._custom_categories: dict[str, str] = {}
+        self._neural_router: Any | None = None
         # Pre-compile keyword matchers once so prompt selection avoids per-turn re.compile.
         self._compiled_kw: dict[str, list[tuple[str, re.Pattern[str] | None]]] = {}
         for s in items:
@@ -1092,6 +1093,14 @@ class ToolLifecycleManager:
 
     def set_disabled_tools(self, names: list[str] | set[str]) -> None:
         self._disabled = {str(n).strip().lower() for n in names if str(n).strip()}
+
+    def set_neural_router(self, router: Any | None) -> None:
+        """Attach or clear an optional neural tool router (e.g. AjaxToolRouter)."""
+        self._neural_router = router
+
+    def get_neural_router(self) -> Any | None:
+        """Return the currently attached optional neural tool router, if any."""
+        return self._neural_router
 
     def is_enabled(self, name: str) -> bool:
         return name.strip().lower() not in self._disabled
@@ -1159,6 +1168,7 @@ class ToolLifecycleManager:
         q_low = (user_query or "").strip().lower()
         selected: list[LazyToolSpec] = []
         promoted: list[str] = []
+        remaining_cold: list[LazyToolSpec] = []
         for spec in self._specs.values():
             if not self.is_enabled(spec.name):
                 continue
@@ -1173,6 +1183,21 @@ class ToolLifecycleManager:
             elif self._matches_keywords(spec, q_low):
                 selected.append(spec)
                 promoted.append(spec.name)
+            else:
+                remaining_cold.append(spec)
+
+        if self._neural_router is not None and q_low and remaining_cold:
+            try:
+                routed = self._neural_router.route_tools(user_query, remaining_cold)
+            except Exception:
+                routed = []
+            if routed:
+                cold_by_name = {s.name: s for s in remaining_cold}
+                for name in routed:
+                    spec = cold_by_name.get(name)
+                    if spec is not None and spec.name not in promoted:
+                        selected.append(spec)
+                        promoted.append(spec.name)
         return selected, promoted
 
     _COLD_TOOL_HINTS: dict[str, str] = {

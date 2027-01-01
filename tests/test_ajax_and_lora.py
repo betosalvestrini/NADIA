@@ -106,3 +106,81 @@ def test_ensure_model_downloaded_fetches_base_and_required_lora(tmp_path: Path) 
     with patch("huggingface_hub.hf_hub_download", side_effect=fake_download):
         ensure_model_downloaded(spec, models_dir=tmp_path)
     assert calls == []
+
+
+def test_ajax_router_eligibility_by_hardware() -> None:
+    from nadia_profiler import AcceleratorInfo, AcceleratorKind
+
+    from nadia.tools.ajax_router import assess_ajax_router_eligibility
+
+    snap = simulate_profile(16.0, StorageClass.SATA_SSD, channels=1, os_name="windows").model_copy(
+        update={"arch": "ARM64"}
+    )
+    res_snap = assess_ajax_router_eligibility(snap, model_ram_gb=6.8)
+    assert res_snap.eligible is False
+    assert "ToolLifecycleManager" in res_snap.reason
+
+    amd_linux = simulate_profile(16.0, StorageClass.NVME, channels=2, os_name="linux").model_copy(
+        update={"arch": "x86_64"}
+    )
+    res_amd = assess_ajax_router_eligibility(amd_linux, model_ram_gb=6.8)
+    assert res_amd.eligible is False
+
+    mac_24 = simulate_profile(24.0, StorageClass.NVME, channels=2, os_name="macos").model_copy(
+        update={"arch": "arm64", "available_ram_gb": 18.0}
+    )
+    res_mac = assess_ajax_router_eligibility(mac_24, model_ram_gb=6.8)
+    assert res_mac.eligible is True
+    assert res_mac.recommended_install and "jeff-runtime[mac]" in res_mac.recommended_install
+
+    nvidia_24 = simulate_profile(24.0, StorageClass.NVME, channels=2, os_name="linux").model_copy(
+        update={
+            "arch": "x86_64",
+            "accelerators": [
+                AcceleratorInfo(
+                    kind=AcceleratorKind.DISCRETE_GPU,
+                    name="NVIDIA GeForce RTX 4080",
+                    vendor="nvidia",
+                    vram_gb=16.0,
+                )
+            ],
+        }
+    )
+    res_nv = assess_ajax_router_eligibility(nvidia_24, model_ram_gb=6.8)
+    assert res_nv.eligible is True
+    assert res_nv.recommended_install and "jeff-runtime[cuda]" in res_nv.recommended_install
+
+
+def test_tool_lifecycle_neural_router_respects_guardrails() -> None:
+    from nadia.tools.lifecycle import ToolLifecycleManager
+    from nadia.tools.sandbox_tools import ToolPolicy
+
+    class FakeRouter:
+        def __init__(self, picks: list[str]) -> None:
+            self.picks = picks
+            self.seen_candidates: list[str] = []
+
+        def route_tools(self, query: str, candidates, top_k: int = 8) -> list[str]:
+            self.seen_candidates = [c.name for c in candidates]
+            return [p for p in self.picks if p in self.seen_candidates][:top_k]
+
+    mgr = ToolLifecycleManager()
+    # Ask for a harmless query with zero keyword matches; ask router to pick
+    # both a read-only COLD tool and a SIDE_EFFECT tool.
+    fake = FakeRouter(["list_notes", "delete_agent_persona"])
+    mgr.set_neural_router(fake)
+    assert mgr.get_neural_router() is fake
+
+    selected, promoted = mgr.select_prompt_specs(
+        "show what I jotted down earlier",
+        policy=ToolPolicy(allow_side_effects=False),
+    )
+    names = {s.name for s in selected}
+    assert "list_notes" in names and "list_notes" in promoted
+    # Side-effect tool must NOT even be offered to the neural router when disallowed
+    assert "delete_agent_persona" not in fake.seen_candidates
+    assert "delete_agent_persona" not in names
+
+    # Clearing router restores zero-overhead baseline
+    mgr.set_neural_router(None)
+    assert mgr.get_neural_router() is None

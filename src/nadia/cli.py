@@ -290,6 +290,21 @@ def _execute_serve(
         )
         raise typer.Exit(code=1)
 
+    if plan.model.id.startswith("ajax-"):
+        from nadia.tools.ajax_router import AjaxToolRouter, assess_ajax_router_eligibility
+        from nadia.tools.lifecycle import DEFAULT_TOOL_MANAGER
+
+        elig = assess_ajax_router_eligibility(profile, model_ram_gb=plan.est_ram_gb)
+        if elig.eligible and elig.runtime_installed:
+            DEFAULT_TOOL_MANAGER.set_neural_router(AjaxToolRouter())
+            console.print(
+                "[green]Ajax Router enabled alongside Ajax[/green] "
+                f"({elig.reason})"
+            )
+        else:
+            DEFAULT_TOOL_MANAGER.set_neural_router(None)
+            console.print(f"[dim]Ajax Router skipped: {elig.reason}[/dim]")
+
     import threading
 
     from nadia.deploy.downloader import resolve_model_path
