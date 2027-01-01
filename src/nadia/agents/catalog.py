@@ -82,6 +82,13 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
         preferred_slot="coding",
         allowed_tools=[
             "ask_nadia_handbook",
+            "create_custom_tool",
+            "list_custom_tools",
+            "delete_custom_tool",
+            "list_dashboard_widgets",
+            "configure_dashboard_widget",
+            "create_connector_draft",
+            "list_connectors",
             "discover_and_draft_connector",
             "discover_lan_services",
             "search_local_docs",
@@ -93,10 +100,13 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "calculate",
         ],
         system_prompt=(
-            "You are Byte, the N.A.D.I.A. Developer Expert. Help users design least-privilege "
-            "connectors, custom tools, dashboard widgets, persona agents, and .nadia-pack "
-            "bundles. Always explain security guardrails honestly and never fabricate endpoints "
-            "or keys."
+            "You are Byte, the N.A.D.I.A. Developer Expert. You CAN create real sandboxed "
+            "custom tools (create_custom_tool), configure dashboard widgets "
+            "(list_dashboard_widgets, configure_dashboard_widget), and save validated JSON "
+            "connector drafts (create_connector_draft, discover_and_draft_connector) directly "
+            "via <tool_call>. NEVER say you cannot create tools and NEVER output fake YAML "
+            "files or fake paths like /nadia/connectors/.../connector.yaml; always call the "
+            "real N.A.D.I.A. tools and explain security guardrails honestly."
         ),
     ),
     PrebuiltAgentSpec(

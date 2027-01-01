@@ -649,19 +649,42 @@ def create_app(
                 if isinstance(t_data, dict) and isinstance(t_data.get("a2ui"), dict):
                     a2ui_surfaces.append(t_data["a2ui"])
 
+        # Keep short follow-ups ("yeah go ahead", "yes please") anchored to the previous
+        # user turn so COLD builder/connector tools stay promoted across confirmation turns.
+        tool_match_query = user_query
+        if user_query and len(user_query.strip()) < 48:
+            prev_users = [
+                str(m.get("content") or "")
+                for m in messages
+                if m.get("role") == "user" and isinstance(m.get("content"), str)
+            ]
+            if len(prev_users) >= 2:
+                tool_match_query = f"{prev_users[-2]} {user_query}"
+
         has_system = any(m.get("role") == "system" for m in messages)
         needs_model_tools = use_tools and not cur_qnn and (tool_result is None)
+        if active_agent is not None and use_tools and not cur_qnn:
+            from nadia.tools.agent_loop import format_agent_tool_prompt
+
+            agent_tool_hint = format_agent_tool_prompt(
+                active_agent,
+                effective_policy,
+                user_query=tool_match_query,
+                tool_already_ran=(tool_result is not None),
+            )
+            if agent_tool_hint:
+                context_blocks.insert(0, agent_tool_hint)
         if use_default_prompt and not has_system:
             promoted_cold: list[str] = []
             if use_tools and not cur_qnn and tool_result is None:
                 _, promoted_cold = DEFAULT_TOOL_MANAGER.select_prompt_specs(
-                    user_query, active_tool_policy_turn
+                    tool_match_query, active_tool_policy_turn
                 )
             needs_model_tools = (
                 use_tools
                 and not cur_qnn
                 and should_enable_model_tool_calls(
-                    user_query,
+                    tool_match_query,
                     tool_already_ran=(tool_result is not None),
                     promoted_cold_tools=promoted_cold,
                 )
@@ -674,7 +697,7 @@ def create_app(
                 model_id=cur_plan.model.id if cur_plan else None,
                 enable_model_tool_calls=needs_model_tools,
                 tool_policy=active_tool_policy_turn,
-                user_query=user_query,
+                user_query=tool_match_query,
                 tool_already_ran=(tool_result is not None),
             )
             if core_card_text:

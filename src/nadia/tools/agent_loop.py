@@ -74,3 +74,51 @@ def format_compact_tool_prompt(
         'Example: <tool_call>{"name":"list_files","args":{"folder":"Downloads"}}</tool_call>. '
         "Otherwise answer the user directly with no XML tags."
     )
+
+
+def format_agent_tool_prompt(
+    agent: Any,
+    policy: ToolPolicy | None = None,
+    *,
+    user_query: str = "",
+    tool_already_ran: bool = False,
+) -> str:
+    """Emit compact <tool_call> prompt scoped strictly to an active persona agent."""
+    if tool_already_ran:
+        return (
+            "A tool result is already provided in [TOOL RESULT]. "
+            "Answer the user directly and naturally using that result—do NOT emit <tool_call> tags."
+        )
+    allowed = set(getattr(agent, "allowed_tools", None) or [])
+    if not allowed:
+        return ""
+    pol = policy if policy is not None else ToolPolicy()
+    from nadia.tools.lifecycle import ToolRiskTier
+
+    specs = []
+    for sp in DEFAULT_TOOL_MANAGER.specs.values():
+        if not DEFAULT_TOOL_MANAGER.is_enabled(sp.name):
+            continue
+        is_allowed = sp.name in allowed or DEFAULT_TOOL_MANAGER.is_custom(sp.name)
+        if not is_allowed:
+            continue
+        if (
+            sp.risk_tier == ToolRiskTier.SIDE_EFFECT
+            and not pol.allow_side_effects
+            and sp.module_path != "nadia.connectors.runtime"
+        ):
+            continue
+        specs.append(sp)
+    if not specs:
+        return ""
+    _ = user_query  # reserved for future relevance ordering
+    sigs = ", ".join(s.signature for s in specs)
+    return (
+        "Your allowed N.A.D.I.A. tools (invoke them directly when the user asks you to "
+        "create, configure, look up, or inspect something): "
+        f"{sigs}. "
+        "To call a tool, respond with ONLY: "
+        '<tool_call>{"name":"TOOL_NAME","args":{...}}</tool_call> '
+        "Never pretend you created a file or output fake YAML when a real tool can do it. "
+        "Otherwise answer the user directly with no XML tags."
+    )

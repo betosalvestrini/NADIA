@@ -992,6 +992,140 @@ def build_default_tool_specs() -> list[LazyToolSpec]:
             keywords=["fact check", "cross check", "is it true", "misleading", "verify news"],
             idle_ttl_s=90.0,
         ),
+        LazyToolSpec(
+            name="create_custom_tool",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.builder_tools",
+            attr_name="create_custom_tool",
+            signature=(
+                "create_custom_tool(name: str, description: str, kind: str = 'formula', "
+                "params: str = '', expression: str = '', url_template: str = '', "
+                "template: str = '', keywords: str = '')"
+            ),
+            description=(
+                "Create, validate, persist, and immediately register a safe sandboxed "
+                "custom tool (formula, public https http_get, or text_template)."
+            ),
+            keywords=[
+                "create tool",
+                "new tool",
+                "custom tool",
+                "generate tool",
+                "make a tool",
+                "make tool",
+                "build tool",
+                "create tools",
+                "generate tools",
+                "useful tools",
+                "usefull tools",
+                "add a tool",
+            ],
+            idle_ttl_s=120.0,
+        ),
+        LazyToolSpec(
+            name="list_custom_tools",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.builder_tools",
+            attr_name="list_custom_tools",
+            signature="list_custom_tools()",
+            description="List all saved sandboxed custom tools.",
+            keywords=["list custom tools", "my custom tools", "saved custom tools"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="delete_custom_tool",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.builder_tools",
+            attr_name="delete_custom_tool_entry",
+            signature="delete_custom_tool(name: str)",
+            description="Delete a saved custom tool by name and unregister it live.",
+            keywords=["delete custom tool", "remove custom tool"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="list_dashboard_widgets",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.builder_tools",
+            attr_name="list_dashboard_widgets",
+            signature="list_dashboard_widgets()",
+            description="List built-in and connector dashboard widgets with status and size.",
+            keywords=["list widgets", "dashboard widgets", "available widgets", "my widgets"],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="configure_dashboard_widget",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.builder_tools",
+            attr_name="configure_dashboard_widget",
+            signature=(
+                "configure_dashboard_widget(widget_id: str, action: str = 'enable', "
+                "size: str = '')"
+            ),
+            description=(
+                "Enable, disable, or resize a built-in dashboard widget "
+                "(model_speed, ram, cpu, tools_status, weather, location, calendar_next, tasks)."
+            ),
+            keywords=[
+                "add widget",
+                "enable widget",
+                "disable widget",
+                "remove widget",
+                "resize widget",
+                "create widget",
+                "dashboard widget",
+                "widget to dashboard",
+                "weather widget",
+                "tasks widget",
+                "calendar widget",
+            ],
+            idle_ttl_s=90.0,
+        ),
+        LazyToolSpec(
+            name="create_connector_draft",
+            risk_tier=ToolRiskTier.LOCAL_STATE,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.builder_tools",
+            attr_name="create_connector_draft",
+            signature=(
+                "create_connector_draft(connector_id: str, name: str, base_url: str, "
+                "description: str = '', auth_kind: str = 'bearer_env', "
+                "header_name: str = 'Authorization', secret_env: str = '', "
+                "action_name: str = 'get_status', action_path: str = '/', "
+                "action_description: str = '', allow_lan: bool = False, widget_title: str = '')"
+            ),
+            description=(
+                "Save a real schema-validated read-only JSON connector draft under "
+                "~/.nadia/connectors/<id>.json (disabled, zero plaintext secrets, optional widget)."
+            ),
+            keywords=[
+                "connector",
+                "create connector",
+                "new connector",
+                "build connector",
+                "add connector",
+                "connector draft",
+                "draft connector",
+                "make a connector",
+                "make connector",
+            ],
+            idle_ttl_s=120.0,
+        ),
+        LazyToolSpec(
+            name="list_connectors",
+            risk_tier=ToolRiskTier.READ_ONLY,
+            temperature=ToolTemperature.COLD,
+            module_path="nadia.tools.builder_tools",
+            attr_name="list_connectors_tool",
+            signature="list_connectors()",
+            description="List saved service connector manifests (metadata only, no secrets).",
+            keywords=["list connectors", "saved connectors", "my connectors"],
+            idle_ttl_s=90.0,
+        ),
     ]
 
 
@@ -1052,6 +1186,13 @@ _TOOL_CATEGORIES: dict[str, str] = {
     "docker_network_exposure_guide": "Docker & Services",
     "get_device_status": "System & Integrations",
     "integration_setup_guide": "System & Integrations",
+    "create_custom_tool": "Custom Tools",
+    "list_custom_tools": "Custom Tools",
+    "delete_custom_tool": "Custom Tools",
+    "list_dashboard_widgets": "System & Integrations",
+    "configure_dashboard_widget": "System & Integrations",
+    "create_connector_draft": "System & Integrations",
+    "list_connectors": "System & Integrations",
 }
 
 
@@ -1221,6 +1362,9 @@ class ToolLifecycleManager:
         "list_agent_personas": "installed agents",
         "list_prebuilt_agents": "agent catalog",
         "list_learned_memories": "learned facts/prefs",
+        "list_custom_tools": "saved custom tools",
+        "list_dashboard_widgets": "dashboard widgets",
+        "list_connectors": "saved connectors",
     }
 
     def compact_cold_index(

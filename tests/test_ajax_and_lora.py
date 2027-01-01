@@ -33,7 +33,8 @@ def test_ajax_catalog_entries_loaded_with_lora_and_mmproj() -> None:
         assert spec.supports_vision is True
 
 
-def test_planner_forwards_lora_and_warns_when_missing(tmp_path: Path) -> None:
+def test_planner_forwards_lora_and_warns_when_missing(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
     clear_catalog_cache()
     spec = find_model("ajax-9b-q4")
     assert spec is not None
