@@ -169,3 +169,30 @@ def test_multiturn_confirmation_promotes_builder_tools() -> None:
     )
     mgr.register_custom_spec(custom_spec, lambda: None)  # type: ignore[arg-type]
     assert mgr.is_custom("custom_ping_helper")
+
+
+def test_ui_tools_endpoint_includes_connectors(tmp_path: Path, monkeypatch) -> None:
+    import asyncio
+
+    from fastapi import FastAPI
+    from nadia_profiler import StorageClass, simulate_profile
+
+    from nadia.server.routes_ui import register_ui_routes
+
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+    res = create_connector_draft(
+        connector_id="apple-music",
+        name="Apple Music",
+        base_url="https://api.music.apple.com",
+        state_dir=tmp_path,
+    )
+    assert res.ok is True
+
+    app = FastAPI()
+    prof = simulate_profile(16.0, StorageClass.NVME, channels=2, os_name="linux")
+    register_ui_routes(app, host_profile=prof, nadia_home=tmp_path)
+    endpoint = next(r.endpoint for r in app.routes if getattr(r, "path", None) == "/nadia/ui/tools")
+    data = asyncio.run(endpoint())
+    assert "connectors" in data
+    assert any(c["id"] == "apple-music" for c in data["connectors"])

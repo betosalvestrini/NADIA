@@ -91,20 +91,21 @@ nadia pair
 
 More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents catalog`, `nadia agents install cooking-expert`, `nadia docker catalog`, `nadia mcp serve`, `nadia frontier status`, `nadia frontier golden-v3`, `nadia apps status`, `nadia installer status`, `nadia installer rescue-plan`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
 
-## Measured Performance (`v1.9.2` — Snapdragon X Plus, `15.6 GiB` RAM)
+## Measured Performance (`v1.9.3` — Snapdragon X Plus, `15.6 GiB` RAM)
 
-Representative snapshot from the **14-model sweep** ([`v1.9.2` JSON](docs/benchmarks/results/snapdragon_x_plus_v192_all_models.json) · [`v1.9.0` AC baseline](docs/benchmarks/v190_all_models.md)):
+Representative snapshot from the **13/13 downloaded model sweep** ([`v1.9.3` JSON](docs/benchmarks/results/snapdragon_x_plus_v193_all_models.json) · [`v1.9.0` baseline](docs/benchmarks/v190_all_models.md)):
 
 | Model | Auto Ctx / KV | Raw `llama.cpp` *(v1.3 ref)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | QA |
 | :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`77.80`** | **`77.52`** | **`73.94`** | `+134.8%` | `3/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`62.61`** | **`59.89`** | **`59.22`** | — | **`5/5`** |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`41.77`** | **`39.17`** | **`40.81`** | `+79.5%` | `4/5` |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`41.48`** | **`39.01`** | **`37.17`** | `+116.0%` | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`81.55`** | **`64.41`** | **`64.76`** | `+135.1%` | **`5/5`** |
-| **`qwen3-30b-a3b-q2`** *(MoE)* | `4K / q4_0` | `7.26` | `6.89`\* | `5.18`\* | `6.34`\* | `-5.1%`\* | **`5/5`** |
+| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`80.07`** | **`78.85`** | **`78.33`** | `+141.7%` | `3/5` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`63.61`** | **`59.78`** | **`59.65`** | — | `4/5` |
+| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`36.02`** | **`41.13`** | **`43.67`** | `+54.8%` | **`5/5`** |
+| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`44.85`** | **`41.78`** | **`42.29`** | `+133.6%` | **`5/5`** |
+| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`86.66`** | **`70.56`** | **`70.38`** | `+149.9%` | **`5/5`** |
+| **`qwen3-8b-q4`** | `8K / q4_0` | — | **`17.79`** | **`14.39`** | **`14.93`** | — | **`5/5`** |
+| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | — | **`20.82`** | **`19.40`** | **`19.39`** | — | **`5/5`** |
 
-*`14/14` models OK, **`63/70` (`90.0%`) live QA**, `cold_loaded_after_unload == 0`. **Phase 25 `--lazy-mode on`** cut **`gemma-4-e2b` RSS `3.46 → 1.97 GiB` (`-43.0%`)** and **`gemma-4-e4b` RSS `5.30 → 3.16 GiB` (`-40.4%`)**. \*Transparent host note: this `v1.9.2` sweep ran on **battery (`41%`) with `4.2 GB` free RAM** (`0.1 GB` free during `26B/30B` MoE, triggering Windows SSD working-set trim `8.67 → 3.75 GiB` vs. `v1.9.0` AC `8.5 GB` free where `qwen3-30b-a3b-q2` ran at `28.37 tok/s`). Controlled post-sweep A/B on the same battery host confirmed Phase 25 flags **improved** Snapdragon speed (`-tb 8` on `qwen3.5-2b-mtp-q4`: `45.98 → 47.66 tok/s` decode, `82.20 → 103.45 tok/s` prefill; `-tb 8 --lazy-mode on` on `gemma-4-e2b`: `43.01 → 47.18 tok/s` decode).*
+*`13/13` downloaded models OK (`qwen3-30b-a3b-q2` removed locally), **`59/65` (`90.8%`) live QA**, `cold_loaded_after_unload == 0`. **New `v1.9.3` Ajax 9B optimization** (`nadia-compute v0.5.8` `--load-mode none` + repack + auto `draft-mtp` `n_max=3` + pure CPU): **`ajax-9b-q4`** jumped from **`10.71 → 16.06 tok/s` (`+50.0%` gateway; `18.55 tok/s` direct, `67%` MTP draft acceptance)** at **`5.96 GiB` RSS (`-4.08 GiB` / `-40.7%` vs. mmap repack)**.*
 
 ### Linux x86_64 (`v1.9.2` — AMD Ryzen 5 8600G, AVX-512, `13.25 GiB` RAM, Fedora 45)
 
@@ -143,7 +144,7 @@ With `vulkan-loader` + `mesa-vulkan-drivers` and `nadia backend install ik_llama
 | Layer 6 | [nadia-voice](https://github.com/betosalvestrini/nadia-voice) | Tiered VAD/STT/TTS, male/female voices, wake word & barge-in |
 
 ## Roadmap Snapshot
-- **Shipped (`v1.9.2`):** Phases **1–5, 7, Pre-8, 8–25** (**Phase 25** Linux edge optimizations: `--lazy-mode on` cutting PLE RSS **`-34.7%` to `-54.5%`** on Linux and **`-40.4%` to `-43.0%`** on Snapdragon X Plus, `-t`/`-tb` SMT split, `RLIMIT_MEMLOCK` guard, and `cpu governor` / `zram` audits; **Phases 26–27** planned). Companion releases: **`nadia-profiler v0.5.3`**, **`nadia-compute v0.5.6`**. Phase 6 & macOS layers implemented (`HW validation pending`).
+- **Shipped (`v1.9.3`):** Phases **1–5, 7, Pre-8, 8–25** + **Ajax 9B (`ajax-9b-q4`/`q8`) with companion `--lora` auto-download**, **hardware-gated `AjaxToolRouter`**, **chat-callable builder COLD tools** (`create_custom_tool`, `configure_dashboard_widget`, `create_connector_draft`) + **persona agent `<tool_call>` prompting**, **UI Connectors & Drafts auto-refresh**, and **`--load-mode none` + repack + auto `draft-mtp`** (**`ajax-9b-q4` `+50.0%` gateway speed / `-4.08 GiB` vs. mmap repack**). Companion releases: **`nadia-profiler v0.5.3`**, **`nadia-compute v0.5.8`**. Phase 6 & macOS layers implemented (`HW validation pending`).
 - **Next:** Real-world community dogfooding, physical-HW acceptance runs (`4 GB` Linux 30-min soak, `>= 32 GB` pool, LAN peering, Apple Silicon), and native desktop/mobile/installer binaries (when build-host disk space is ready).
 
 - **Documentation & Community:** **[docs/README.md](docs/README.md)** · **[Honest Evaluation Report](docs/HONEST_EVALUATION_REPORT.md)** · **[QA Guide](docs/QA_GUIDE.md)** · **[Contributing](CONTRIBUTING.md)** · **[Security](SECURITY.md)** · **[Code of Conduct](CODE_OF_CONDUCT.md)**

@@ -130,17 +130,39 @@ def create_deployment_plan(
         ctx_tokens = opt_ctx
     resolved_model_path = model_path if model_path is not None else resolve_model_path(model)
 
-    # Adaptive repacking: keep fast ARM64/AVX2 repacked kernels when free RAM comfortably
-    # fits both mmap and repacked copies; pass --no-repack when RAM is tight.
+    lazy_ple = (profile.storage_class != StorageClass.HDD) and (
+        "ple" in (model.notes or "").lower()
+        or model.id.startswith(("gemma-4-e2b", "gemma-4-e4b"))
+    )
+
+    # Adaptive repacking: keep fast ARM64/AVX repacked kernels when free RAM comfortably
+    # fits both mmap and repacked copies. On tight-RAM dense non-PLE models, prefer
+    # --load-mode none (repacked kernels without duplicate mmap copy) when supported;
+    # otherwise fall back to --no-repack.
     repack_mode = repack.strip().lower()
+    resolved_load_mode: str | None = None
     if repack_mode == "on":
         disable_repack = False
     elif repack_mode == "off":
         disable_repack = True
     else:
-        disable_repack = model.disk_gb > 1.25 and (
+        tight_repack = model.disk_gb > 1.25 and (
             model.disk_gb * 2.0 > profile.available_ram_gb
         )
+        from nadia_compute.adapters.ik_llama import _binary_supports_flag
+
+        if (
+            tight_repack
+            and not model.requires_moe_streaming
+            and not lazy_ple
+            and not residency.use_mlock
+            and adapter.name == "ik_llama"
+            and _binary_supports_flag(binary_path, "--load-mode")
+        ):
+            disable_repack = False
+            resolved_load_mode = "none"
+        else:
+            disable_repack = tight_repack
     is_opencl_binary = bool(
         binary_path and "opencl" in Path(binary_path).as_posix().lower()
     )
@@ -214,6 +236,18 @@ def create_deployment_plan(
         spec_cfg = SpeculationConfig(strategy=effective_spec)  # type: ignore[arg-type]
     else:
         effective_spec = "none"
+        if (
+            model.supports_mtp
+            and not disable_repack
+            and dispatch.gpu_layers == 0
+            and adapter.name == "ik_llama"
+        ):
+            effective_spec = "draft-mtp"
+            spec_cfg = SpeculationConfig(
+                strategy="draft-mtp",
+                draft_n_max=3,
+                use_mtp_head=True,
+            )
 
     if binary_path is None:
         warnings.append(
@@ -234,10 +268,6 @@ def create_deployment_plan(
             f"Required LoRA adapter '{model.lora_hf_filename}' not found locally; "
             f"run 'nadia models download {model.id}' to download it."
         )
-    lazy_ple = (profile.storage_class != StorageClass.HDD) and (
-        "ple" in (model.notes or "").lower()
-        or model.id.startswith(("gemma-4-e2b", "gemma-4-e4b"))
-    )
 
     launch_spec = BackendLaunchSpec(
         model_id=model.id,
@@ -249,6 +279,7 @@ def create_deployment_plan(
         thinking_disabled=no_think,
         is_moe=model.requires_moe_streaming,
         disable_repack=disable_repack,
+        load_mode=resolved_load_mode,
         lazy_ple_tensors=lazy_ple,
         cache_prompt=True,
         cache_ram_mib=cache_ram_mib,

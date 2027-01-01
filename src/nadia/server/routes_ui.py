@@ -863,7 +863,13 @@ def register_ui_routes(
     # --- Settings: Tools Enable/Disable, Custom Add & AI Tool Generator ---
     @app.get("/nadia/ui/tools")
     async def ui_tools_list() -> dict[str, Any]:
+        from nadia.connectors.store import has_connector_secret, load_connectors
+
         rows = DEFAULT_TOOL_MANAGER.status_snapshot(include_disabled=True)
+        connectors_out = [
+            c.public_summary(has_secret=has_connector_secret(c.auth, connector_id=c.id))
+            for c in load_connectors()
+        ]
         return {
             "count": len(rows),
             "hot_count": sum(1 for r in rows if r["temperature"] == "hot"),
@@ -874,6 +880,7 @@ def register_ui_routes(
             "custom_count": sum(1 for r in rows if r.get("custom")),
             "disabled_count": sum(1 for r in rows if not r.get("enabled", True)),
             "tools": rows,
+            "connectors": connectors_out,
         }
 
     @app.post("/nadia/ui/tools/{name}/toggle")

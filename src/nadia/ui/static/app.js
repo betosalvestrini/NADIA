@@ -713,7 +713,7 @@
     });
     if (countEl) countEl.textContent = `${rows.length} / ${allRows.length}`;
     container.innerHTML = "";
-    if (!rows.length) {
+    if (!rows.length && !((filter === "all" || filter === "custom" || filter === "cold") && (state.connectorsCache || []).length)) {
       container.innerHTML = "<p class='hint'>No tools match your search or filter.</p>";
       return;
     }
@@ -802,6 +802,55 @@
         container.appendChild(row);
       });
     });
+
+    if (filter === "all" || filter === "custom" || filter === "cold") {
+      const conns = (state.connectorsCache || []).filter((c) => {
+        if (!q) return true;
+        return `${c.name || ""} ${c.id || ""} ${c.description || ""} ${c.base_url || ""} connector draft`.toLowerCase().includes(q);
+      });
+      if (conns.length) {
+        const gh = document.createElement("div");
+        gh.className = "group-header";
+        const gTitle = document.createElement("span");
+        gTitle.textContent = "Connectors & Drafts";
+        const gBadge = document.createElement("span");
+        gBadge.className = "mini-badge";
+        gBadge.textContent = `${conns.length}`;
+        gh.appendChild(gTitle);
+        gh.appendChild(gBadge);
+        container.appendChild(gh);
+        conns.forEach((c) => {
+          const row = document.createElement("div");
+          row.className = "tool-row";
+          const main = document.createElement("div");
+          main.className = "tool-row-main";
+          const title = document.createElement("div");
+          title.className = "tool-row-title";
+          title.appendChild(document.createTextNode(`${c.name} (${c.id})`));
+          const stB = document.createElement("span");
+          stB.className = `mini-badge ${c.enabled ? "hot" : "cold"}`;
+          stB.textContent = c.enabled ? "Active" : "Draft";
+          title.appendChild(stB);
+          const desc = document.createElement("div");
+          desc.className = "tool-row-desc";
+          desc.textContent = `${c.base_url || ""}${c.description ? " — " + c.description : ""}`;
+          main.appendChild(title); main.appendChild(desc);
+          const actions = document.createElement("div");
+          actions.className = "tool-row-actions";
+          const cfgBtn = document.createElement("button");
+          cfgBtn.type = "button";
+          cfgBtn.className = "pill-btn primary-soft";
+          cfgBtn.textContent = "Configure →";
+          cfgBtn.addEventListener("click", () => {
+            closeAllDrawers();
+            openSettings("integrations");
+          });
+          actions.appendChild(cfgBtn);
+          row.appendChild(main); row.appendChild(actions);
+          container.appendChild(row);
+        });
+      }
+    }
   };
 
   const renderToolsInto = async (container, filter = "all", query = "", countEl = null, force = true) => {
@@ -813,6 +862,7 @@
     try {
       const data = await (await fetch("/nadia/ui/tools")).json();
       state.toolsCache = data.tools || [];
+      state.connectorsCache = data.connectors || [];
       if ($("badgeNavTools")) {
         $("badgeNavTools").textContent = `${data.count || 0}`;
         $("badgeNavTools").classList.remove("hidden");
@@ -2577,7 +2627,27 @@
           let obj = null; try { obj = JSON.parse(payload); } catch (_) { continue; }
           if (obj.nadia_state) { setMascotState(obj.nadia_state, obj.detail); continue; }
           if (obj.nadia_meta) { appendMeta(assistantEl, obj.nadia_meta); continue; }
-          if (obj.nadia_tool_call) { appendMeta(assistantEl, { tool: { tool: obj.nadia_tool_call } }); continue; }
+          if (obj.nadia_tool_call) {
+            const tcName = String(obj.nadia_tool_call);
+            appendMeta(assistantEl, { tool: { tool: tcName } });
+            if (["create_custom_tool", "delete_custom_tool", "create_connector_draft", "discover_and_draft_connector"].includes(tcName)) {
+              state.toolsCache = [];
+              loadConnectors();
+              pollWidgets();
+              if ($("toolsModalList") && $("toolsDrawer") && !$("toolsDrawer").classList.contains("hidden")) {
+                renderToolsInto($("toolsModalList"), state.toolsFilter, state.toolsModalQuery, $("toolsModalCount"), true);
+              }
+            } else if (tcName === "configure_dashboard_widget") {
+              fetch("/nadia/ui/prefs").then((r) => r.json()).then((p) => {
+                if (Array.isArray(p.widgets)) state.widgets = p.widgets;
+                if (p.widget_sizes && typeof p.widget_sizes === "object") state.widgetSizes = p.widget_sizes;
+                pollWidgets();
+              }).catch(() => {});
+            } else if (["create_agent_persona", "update_agent_persona", "delete_agent_persona", "install_prebuilt_agent"].includes(tcName)) {
+              if (typeof loadAgents === "function") loadAgents();
+            }
+            continue;
+          }
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content;
           if (delta) {
             full += delta; scheduleRender();

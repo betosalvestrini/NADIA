@@ -185,3 +185,52 @@ def test_tool_lifecycle_neural_router_respects_guardrails() -> None:
     # Clearing router restores zero-overhead baseline
     mgr.set_neural_router(None)
     assert mgr.get_neural_router() is None
+
+
+def test_planner_load_mode_none_and_auto_draft_mtp(tmp_path: Path, monkeypatch) -> None:
+    from nadia_compute.adapters import ik_llama as ik_mod
+
+    monkeypatch.setenv("NADIA_HOME", str(tmp_path))
+    clear_catalog_cache()
+    fake_bin = tmp_path / "llama-server"
+    fake_bin.write_bytes(b"")
+    ik_mod._BINARY_HELP_CACHE[str(fake_bin)] = "--load-mode --lazy-mode"
+    try:
+        # Tight-RAM dense non-PLE MTP model -> --load-mode none + repack + draft-mtp
+        ajax = find_model("ajax-9b-q4")
+        assert ajax is not None and ajax.supports_mtp is True
+        tight = simulate_profile(16.0, StorageClass.NVME, channels=2, os_name="windows").model_copy(
+            update={"available_ram_gb": 8.0, "physical_cores": 8, "logical_cores": 8}
+        )
+        from unittest.mock import patch
+
+        with patch("nadia_compute.BackendManager.resolve_binary", return_value=str(fake_bin)):
+            plan_ajax = create_deployment_plan(
+                ajax, tight, model_path=tmp_path / "ajax.gguf", backend_override="ik_llama"
+            )
+        assert "--no-repack" not in plan_ajax.command
+        assert plan_ajax.command[plan_ajax.command.index("--load-mode") + 1] == "none"
+        assert plan_ajax.command[plan_ajax.command.index("--spec-type") + 1] == "draft-mtp"
+        assert plan_ajax.command[plan_ajax.command.index("--spec-draft-n-max") + 1] == "3"
+
+        # PLE model (gemma-4-e2b) keeps mmap + --lazy-mode on, NOT --load-mode none
+        gemma = find_model("gemma-4-e2b")
+        assert gemma is not None
+        tight_g = tight.model_copy(update={"available_ram_gb": 4.0})
+        with patch("nadia_compute.BackendManager.resolve_binary", return_value=str(fake_bin)):
+            plan_g = create_deployment_plan(
+                gemma, tight_g, model_path=tmp_path / "gemma.gguf", backend_override="ik_llama"
+            )
+        assert "--load-mode" not in plan_g.command
+        assert "--no-repack" in plan_g.command
+
+        # Sparse MoE (olmoe-1b-7b-q4) keeps mmap, NOT --load-mode none
+        olmoe = find_model("olmoe-1b-7b-q4")
+        assert olmoe is not None
+        with patch("nadia_compute.BackendManager.resolve_binary", return_value=str(fake_bin)):
+            plan_m = create_deployment_plan(
+                olmoe, tight_g, model_path=tmp_path / "olmoe.gguf", backend_override="ik_llama"
+            )
+        assert "--load-mode" not in plan_m.command
+    finally:
+        ik_mod._BINARY_HELP_CACHE.pop(str(fake_bin), None)

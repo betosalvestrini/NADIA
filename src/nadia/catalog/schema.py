@@ -51,6 +51,7 @@ class ModelSpec(BaseModel):
     requires_mmap: bool = False
     requires_moe_streaming: bool = False
     supports_thinking_toggle: bool = False
+    supports_mtp: bool = False
     supports_vision: bool = False
     mmproj_hf_repo: str | None = None
     mmproj_hf_filename: str | None = None

@@ -6,6 +6,7 @@ Every benchmark number quoted in N.A.D.I.A.'s reports and docs is backed by a co
 
 | File | Contents |
 | :--- | :--- |
+| [snapdragon_x_plus_v193_all_models.json](snapdragon_x_plus_v193_all_models.json) | **`v1.9.3` Snapdragon X Plus Sweep** (`13/13` downloaded OK, `59/65` QA, `cold_loaded_after_unload == 0`; `nadia-compute v0.5.8` `--load-mode none` + auto `draft-mtp` + Ajax 9B `+50%` speed / `-4.08 GiB` vs mmap repack) |
 | [snapdragon_x_plus_v192_all_models.json](snapdragon_x_plus_v192_all_models.json) | **`v1.9.2` Snapdragon X Plus 14-Model Sweep** (`14/14` OK, `63/70` QA, `cold_loaded_after_unload == 0`, PLE RSS `-40.4%` to `-43.0%`; battery `41%` / `4.2 GB` free RAM note documented) |
 | [linux_ryzen5_8600g_v192_exact_all_modes.json](linux_ryzen5_8600g_v192_exact_all_modes.json) | **`v1.9.2-linux` 11-Model 5-Mode Exact Sweep** (Phase 25: `11/11` OK, Headless vs. raw `-1.3%` to `+3.0%`, `gemma-4-e2b` RSS `-34.7%`, `gemma-4-e4b` RSS `-54.5%` / `+3.0%` vs. raw) |
 | [linux_ryzen5_8600g_phase25_proof.json](linux_ryzen5_8600g_phase25_proof.json) | **Phase 25 Linux Edge Optimizations Proof** (`nadia-profiler v0.5.3` + `nadia-compute v0.5.6`: `gemma-4-e2b` RSS **`-34.4%`**, `gemma-4-e4b` RSS **`-22.9%`** / **`+1.6%` tok/s**, `allow_mlock=False`, `cpu governor`/`zram` audits) |
