@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from nadia.catalog.recommender import compute_optimal_context, evaluate_model
 from nadia.catalog.schema import ModelArch, ModelSpec
-from nadia.deploy.downloader import resolve_mmproj_path, resolve_model_path
+from nadia.deploy.downloader import resolve_lora_path, resolve_mmproj_path, resolve_model_path
 
 
 class DeploymentPlan(BaseModel):
@@ -42,6 +42,7 @@ class DeploymentPlan(BaseModel):
     spec_type: str = "none"
     slot_save_path: Path | None = None
     mmproj_path: Path | None = None
+    lora_path: Path | None = None
     mode: Literal["serve", "chat"] = "serve"
     warnings: list[str] = Field(default_factory=list)
 
@@ -71,6 +72,7 @@ def create_deployment_plan(
     slot_save_path: Path | None = None,
     kv_quant: str | None = None,
     mmproj_path: Path | str | None = None,
+    lora_path: Path | str | None = None,
     rpc_peers: list[str] | None = None,
 ) -> DeploymentPlan:
     """Build a reproducible DeploymentPlan tuned to the host HardwareProfile."""
@@ -220,6 +222,18 @@ def create_deployment_plan(
         )
 
     resolved_mmproj = resolve_mmproj_path(model, override=mmproj_path)
+    resolved_lora = resolve_lora_path(model, override=lora_path)
+    if resolved_lora is None and not lora_path and model.lora_hf_filename:
+        cand_lora = (
+            resolved_model_path if resolved_model_path.is_dir() else resolved_model_path.parent
+        ) / model.lora_hf_filename
+        if cand_lora.is_file():
+            resolved_lora = cand_lora
+    if model.lora_hf_filename and resolved_lora is None:
+        warnings.append(
+            f"Required LoRA adapter '{model.lora_hf_filename}' not found locally; "
+            f"run 'nadia models download {model.id}' to download it."
+        )
     lazy_ple = (profile.storage_class != StorageClass.HDD) and (
         "ple" in (model.notes or "").lower()
         or model.id.startswith(("gemma-4-e2b", "gemma-4-e4b"))
@@ -244,6 +258,7 @@ def create_deployment_plan(
         speculation=spec_cfg,
         slot_save_path=slot_save_path,
         mmproj_path=resolved_mmproj,
+        lora_path=resolved_lora,
         rpc_peers=list(rpc_peers or []),
         threads=threads,
         prompt=prompt,
@@ -275,6 +290,7 @@ def create_deployment_plan(
         spec_type=effective_spec,
         slot_save_path=slot_save_path,
         mmproj_path=resolved_mmproj,
+        lora_path=resolved_lora,
         mode=mode,
         warnings=warnings,
     )

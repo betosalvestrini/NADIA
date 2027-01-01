@@ -54,6 +54,8 @@ class ModelSpec(BaseModel):
     supports_vision: bool = False
     mmproj_hf_repo: str | None = None
     mmproj_hf_filename: str | None = None
+    lora_hf_repo: str | None = None
+    lora_hf_filename: str | None = None
     kv_quant_default: str = "q8_0"
     max_context: int = Field(default=32768, ge=512)
     kv_mb_per_1k_f16: float | None = Field(default=None, gt=0)

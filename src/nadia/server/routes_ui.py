@@ -20,7 +20,11 @@ from nadia_voice import (
 )
 
 from nadia.catalog.recommender import load_catalog, recommend_models
-from nadia.deploy.downloader import ensure_model_downloaded, resolve_model_path
+from nadia.deploy.downloader import (
+    ensure_model_downloaded,
+    resolve_lora_path,
+    resolve_model_path,
+)
 from nadia.tools.calendar_tools import list_calendar_events, load_calendar_sources
 from nadia.tools.custom_tools import (
     CustomToolDef,
@@ -805,7 +809,10 @@ def register_ui_routes(
         already = (
             (target.exists() and any(target.iterdir()))
             if model.hf_filename == "*"
-            else target.is_file()
+            else (
+                target.is_file()
+                and (not model.lora_hf_filename or resolve_lora_path(model) is not None)
+            )
         )
         if already:
             return {

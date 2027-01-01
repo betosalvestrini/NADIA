@@ -392,6 +392,60 @@ models:
     tasks: [coding, reasoning, chat, rag, agent]
     notes: "All-around 12-16 GB dense workhorse. Disable hidden thinking traces when latency matters."
 
+  - id: ajax-9b-q4
+    name: Ajax 9B Q4_K_M (Qwen3.5 + LoRA)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M (+ f32 LoRA & MTP head)
+    min_tier: 16gb
+    disk_gb: 5.70
+    active_ram_gb: 6.80
+    total_params_b: 9.0
+    active_params_b: 9.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    supports_vision: true
+    lora_hf_repo: pewdsiepie/Ajax-9B-GGUF
+    lora_hf_filename: ajax-adapter-f32.gguf
+    mmproj_hf_repo: pewdsiepie/Ajax-9B-GGUF
+    mmproj_hf_filename: mmproj-ajax-f16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: pewdsiepie/Ajax-9B-GGUF
+    hf_filename: ajax-base-Q4_K_M.gguf
+    tasks: [agent, coding, reasoning, chat, rag]
+    notes: "Odysseus's Ajax 9B (Qwen3.5-9B base + required ajax-adapter-f32.gguf LoRA, auto-downloaded and passed via --lora). Optional vision via mmproj-ajax-f16.gguf (0.86 GiB) and MTP head for --spec-type draft-mtp. Trained specifically for Odysseus tools."
+
+  - id: ajax-9b-q8
+    name: Ajax 9B Q8_0 (Qwen3.5 + LoRA)
+    arch: dense
+    quant_tier: B
+    quant_format: Q8_0 (+ f32 LoRA & MTP head)
+    min_tier: 16gb+
+    disk_gb: 9.43
+    active_ram_gb: 10.80
+    total_params_b: 9.0
+    active_params_b: 9.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    supports_vision: true
+    lora_hf_repo: pewdsiepie/Ajax-9B-GGUF
+    lora_hf_filename: ajax-adapter-f32.gguf
+    mmproj_hf_repo: pewdsiepie/Ajax-9B-GGUF
+    mmproj_hf_filename: mmproj-ajax-f16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: pewdsiepie/Ajax-9B-GGUF
+    hf_filename: ajax-base-Q8_0.gguf
+    tasks: [agent, coding, reasoning, chat, rag]
+    notes: "High-precision 8-bit Ajax 9B (Qwen3.5-9B base + required ajax-adapter-f32.gguf LoRA, auto-downloaded and passed via --lora). Optional vision via mmproj-ajax-f16.gguf (0.86 GiB) and MTP head for --spec-type draft-mtp. Trained specifically for Odysseus tools."
+
   - id: gemma-4-26b-a4b-q2
     name: Gemma 4 26B A4B Q2_K_XL (MoE)
     arch: sparse_moe
