@@ -312,7 +312,10 @@ def register_ui_routes(
             body: dict[str, Any] = await request.json()
         except Exception:
             body = {}
-        return create_conversation(title=str(body.get("title") or ""))
+        return create_conversation(
+            title=str(body.get("title") or ""),
+            agent_id=body.get("agent_id"),
+        )
 
     @app.get("/nadia/ui/conversations/{conv_id}")
     async def ui_conversations_get(conv_id: str) -> dict[str, Any]:
@@ -326,7 +329,12 @@ def register_ui_routes(
         body: dict[str, Any] = await request.json()
         msgs = list(body.get("messages") or [])
         title = body.get("title")
-        return save_conversation(conv_id, msgs, title=str(title) if title else None)
+        return save_conversation(
+            conv_id,
+            msgs,
+            title=str(title) if title else None,
+            agent_id=body.get("agent_id") if "agent_id" in body else None,
+        )
 
     @app.delete("/nadia/ui/conversations/{conv_id}")
     async def ui_conversations_delete(conv_id: str) -> dict[str, Any]:
@@ -974,50 +982,254 @@ def register_ui_routes(
         return {"status": "draft", "tool": draft.model_dump(mode="json")}
 
     @app.get("/nadia/ui/onboarding/plan")
-    async def ui_onboarding_plan() -> dict[str, Any]:
-        """Return hardware-aware Phase 20 first-run wizard options & current prefs."""
+    async def ui_onboarding_plan(
+        workload: str = "",
+        reserve_gb: float | None = None,
+    ) -> dict[str, Any]:
+        """Return hardware-aware Phase 20/27 first-run wizard options & current prefs."""
+        from nadia_profiler import compute_memory_budget
+
+        from nadia.bench.setup_eval import load_setup_eval_results
         from nadia.ops.installers import build_rescue_plan
+        from nadia.setup_wizard import (
+            build_setup_evaluation,
+            recommended_service_reserve_gb,
+            suggest_agents_for_workload,
+        )
 
         pr = load_ui_prefs(nadia_home=nadia_home)
+        wl = (workload or pr.workload_profile or "llm_only").strip().lower()
+        if wl not in {"llm_only", "with_services"}:
+            wl = "llm_only"
+        default_svc_res = recommended_service_reserve_gb(host_profile)
+        if reserve_gb is not None:
+            resolved_reserve = max(0.0, min(float(reserve_gb), 12.0))
+        elif wl == "with_services":
+            resolved_reserve = pr.reserve_ram_gb if pr.reserve_ram_gb > 0 else default_svc_res
+        else:
+            resolved_reserve = 0.0
+
+        budget = compute_memory_budget(host_profile)
+        eff_budget = max(1.0, round(budget.total_model_budget_gb - resolved_reserve, 2))
+        saved_eval = load_setup_eval_results(nadia_home=nadia_home)
+        models = build_setup_evaluation(
+            host_profile,
+            workload_profile=wl,
+            reserve_ram_gb=resolved_reserve,
+            eval_results=saved_eval,
+        )
+        mascots = [
+            {
+                "id": p.id,
+                "name": p.name,
+                "persona_name": p.persona_name,
+                "default_theme": p.default_theme,
+            }
+            for p in discover_mascot_packs(nadia_home=nadia_home)
+        ]
+        themes = [t.model_dump(mode="json") for t in BUILTIN_THEMES]
+
         return {
             "ok": True,
-            "rescue_plan": build_rescue_plan(host_profile),
+            "rescue_plan": build_rescue_plan(
+                host_profile,
+                workload_profile=wl,
+                reserve_ram_gb=resolved_reserve,
+            ),
+            "workload_defaults": {
+                "workload_profile": wl,
+                "reserve_ram_gb": resolved_reserve,
+                "llm_only_reserve_gb": 0.0,
+                "with_services_reserve_gb": default_svc_res,
+                "total_ram_gb": round(host_profile.total_ram_gb, 2),
+                "safe_model_budget_gb": round(budget.total_model_budget_gb, 2),
+                "effective_model_budget_gb": eff_budget,
+            },
+            "models": models,
+            "suggested_agents": suggest_agents_for_workload(wl, nadia_home=nadia_home),
+            "mascots": mascots,
+            "themes": themes,
+            "eval_results": saved_eval,
             "prefs": {
                 "onboarding_completed": pr.onboarding_completed,
                 "deployment_role": pr.deployment_role,
+                "workload_profile": pr.workload_profile,
+                "reserve_ram_gb": pr.reserve_ram_gb,
+                "run_mode": pr.run_mode,
+                "selected_model": pr.selected_model,
                 "learning_mode": pr.learning_mode,
                 "ui_mode": pr.ui_mode,
+                "ui_tier": pr.ui_tier,
                 "web_cache_enabled": pr.web_cache_enabled,
                 "capture_local_feedback": pr.capture_local_feedback,
                 "adaptive_tool_promotion": pr.adaptive_tool_promotion,
                 "allow_idle_consolidation": pr.allow_idle_consolidation,
                 "mascot_id": pr.mascot_id,
                 "theme_id": pr.theme_id,
+                "persona_name": pr.persona_name,
             },
         }
 
+    def _bench_state() -> dict[str, Any]:
+        st = getattr(app.state, "onboarding_bench_state", None)
+        if not isinstance(st, dict):
+            st = {
+                "status": "idle",
+                "progress_pct": 0,
+                "detail": "",
+                "results": None,
+                "error": "",
+            }
+            app.state.onboarding_bench_state = st
+        return st
+
+    @app.get("/nadia/ui/onboarding/benchmarks")
+    async def ui_onboarding_benchmarks() -> dict[str, Any]:
+        """Return live setup shootout progress or latest saved results."""
+        from nadia.bench.setup_eval import load_setup_eval_results
+
+        st = _bench_state()
+        if st.get("results") is None:
+            saved = load_setup_eval_results(nadia_home=nadia_home)
+            if saved is not None:
+                return {**st, "status": "completed", "progress_pct": 100, "results": saved}
+        return dict(st)
+
+    @app.post("/nadia/ui/onboarding/run-benchmarks")
+    async def ui_onboarding_run_benchmarks(request: Request) -> dict[str, Any]:
+        """Start a background Context Window & Anti-Hallucination Quality shootout."""
+        import threading
+
+        from nadia.bench.setup_eval import run_setup_shootout
+
+        st = _bench_state()
+        if st.get("status") == "running":
+            return {"ok": True, "status": "running", "detail": st.get("detail", "")}
+
+        body: dict[str, Any] = {}
+        try:
+            body = await request.json()
+        except Exception:
+            pass
+        wl = str(body.get("workload_profile") or "llm_only")
+        reserve = float(body.get("reserve_ram_gb") or 0.0)
+        max_models = max(1, min(int(body.get("max_models") or 3), 5))
+        raw_ids = body.get("model_ids")
+        model_ids = (
+            [str(x) for x in raw_ids if str(x).strip()]
+            if isinstance(raw_ids, list)
+            else None
+        )
+
+        st.update(
+            {
+                "status": "running",
+                "progress_pct": 2,
+                "detail": "Starting context & anti-hallucination shootout…",
+                "results": None,
+                "error": "",
+            }
+        )
+
+        def _worker() -> None:
+            try:
+                res = run_setup_shootout(
+                    host_profile,
+                    workload_profile=wl,
+                    reserve_ram_gb=reserve,
+                    model_ids=model_ids,
+                    max_models=max_models,
+                    on_progress=lambda pct, msg: st.update(
+                        {"progress_pct": pct, "detail": msg}
+                    ),
+                    nadia_home=nadia_home,
+                )
+                st.update(
+                    {
+                        "status": "completed",
+                        "progress_pct": 100,
+                        "detail": "Shootout complete!",
+                        "results": res,
+                    }
+                )
+            except Exception as exc:
+                st.update(
+                    {
+                        "status": "failed",
+                        "error": str(exc),
+                        "detail": f"Benchmark failed: {exc}",
+                    }
+                )
+
+        threading.Thread(target=_worker, name="nadia-setup-shootout", daemon=True).start()
+        return {"ok": True, "status": "running"}
+
     @app.post("/nadia/ui/onboarding/complete")
     async def ui_onboarding_complete(request: Request) -> dict[str, Any]:
-        """Persist Phase 20 visual first-run wizard choices cleanly."""
+        """Persist Phase 20/27 visual first-run wizard choices & enable selected agents."""
+        from nadia.agents.catalog import install_prebuilt_agent
         from nadia.ops.installers import build_rescue_plan
+        from nadia.setup_wizard import apply_setup_choices
 
         body: dict[str, Any] = await request.json()
         cur = load_ui_prefs(nadia_home=nadia_home)
-        role = str(body.get("deployment_role") or cur.deployment_role)
+
+        wl = str(body.get("workload_profile") or cur.workload_profile)
+        if wl not in {"llm_only", "with_services"}:
+            wl = "llm_only"
+        reserve = max(0.0, min(float(body.get("reserve_ram_gb", cur.reserve_ram_gb) or 0.0), 12.0))
+        run_mode = str(body.get("run_mode") or cur.run_mode)
+        if run_mode not in {"full_simple", "full_pro", "lite", "serve", "headless"}:
+            run_mode = "full_simple"
+
+        # Preserve explicit legacy role/ui_mode overrides if caller sent them directly
+        role = str(body.get("deployment_role") or "")
         if role not in {"companion", "rescue_serve_only", "remote_client"}:
-            role = "companion"
+            role = "rescue_serve_only" if run_mode == "serve" else "companion"
         learn = str(body.get("learning_mode") or cur.learning_mode)
         if learn not in {"ask", "auto", "off"}:
             learn = "ask"
-        ui_mode = str(body.get("ui_mode") or cur.ui_mode)
+        ui_mode = str(body.get("ui_mode") or "")
         if ui_mode not in {"simple", "pro"}:
-            ui_mode = "simple"
+            ui_mode = "pro" if run_mode in {"full_pro", "headless"} else "simple"
+        ui_tier = str(body.get("ui_tier") or "")
+        if ui_tier not in {"auto", "lite", "full"}:
+            ui_tier = "lite" if run_mode in {"lite", "serve", "headless"} else "full"
+
+        plan = build_rescue_plan(host_profile, workload_profile=wl, reserve_ram_gb=reserve)
+        sel_model = str(
+            body.get("selected_model") or cur.selected_model or plan["recommended_model"]
+        )
+        opt_ctx = int(body.get("optimal_ctx") or 4096)
+        opt_kv = str(body.get("optimal_kv") or "q8_0")
+        mascot_id = str(body.get("mascot_id") or cur.mascot_id)
+        theme_id = str(body.get("theme_id") or cur.theme_id)
+        persona_name = str(body.get("persona_name") or cur.persona_name or "Mochi")
+
+        enable_agents_raw = body.get("enable_agents")
+        enable_agents = (
+            [str(a).strip() for a in enable_agents_raw if str(a).strip()]
+            if isinstance(enable_agents_raw, list)
+            else []
+        )
+        installed_agents: list[str] = []
+        for aid in enable_agents:
+            try:
+                res = install_prebuilt_agent(aid, include_side_agents=True, nadia_home=nadia_home)
+                installed_agents.extend(a.id for a in res)
+            except Exception:
+                continue
 
         updated = cur.model_copy(
             update={
                 "deployment_role": role,
+                "workload_profile": wl,
+                "reserve_ram_gb": reserve,
+                "run_mode": run_mode,
+                "selected_model": sel_model,
                 "learning_mode": learn,
                 "ui_mode": ui_mode,
+                "ui_tier": ui_tier,
                 "web_cache_enabled": bool(body.get("web_cache_enabled", cur.web_cache_enabled)),
                 "capture_local_feedback": bool(
                     body.get("capture_local_feedback", cur.capture_local_feedback)
@@ -1028,16 +1240,49 @@ def register_ui_routes(
                 "allow_idle_consolidation": bool(
                     body.get("allow_idle_consolidation", cur.allow_idle_consolidation)
                 ),
-                "mascot_id": str(body.get("mascot_id") or cur.mascot_id),
-                "theme_id": str(body.get("theme_id") or cur.theme_id),
+                "mascot_id": mascot_id,
+                "theme_id": theme_id,
+                "persona_name": persona_name,
                 "onboarding_completed": True,
             }
         )
         save_ui_prefs(updated, nadia_home=nadia_home)
+
+        apply_setup_choices(
+            selected_model=sel_model,
+            optimal_ctx=opt_ctx,
+            optimal_kv=opt_kv,
+            enabled_skill_packs=list(body.get("enabled_skill_packs") or [
+                "core", "calendar", "productivity", "files_memory", "system_web"
+            ]),
+            ui_tier=ui_tier,
+            mascot_id=mascot_id,
+            theme_id=theme_id,
+            persona_name=persona_name,
+            learning_mode=learn,
+            capture_local_feedback=updated.capture_local_feedback,
+            adaptive_tool_promotion=updated.adaptive_tool_promotion,
+            allow_idle_consolidation=updated.allow_idle_consolidation,
+            workload_profile=wl,
+            reserve_ram_gb=reserve,
+            run_mode=run_mode,
+            enable_prebuilt_agents=[],
+            nadia_home=nadia_home,
+        )
+
+        cmd_map = {
+            "full_simple": plan["full_simple_cmd"],
+            "full_pro": plan["full_pro_cmd"],
+            "lite": plan["lite_cmd"],
+            "serve": plan["serve_only_cmd"],
+            "headless": plan["headless_cmd"],
+        }
         return {
             "ok": True,
             "prefs": updated.model_dump(mode="json"),
-            "rescue_plan": build_rescue_plan(host_profile),
+            "rescue_plan": plan,
+            "installed_agents": sorted(set(installed_agents)),
+            "launch_cmd": cmd_map.get(run_mode, plan["companion_cmd"]),
         }
 
     from nadia.server.routes_ui_voice import register_ui_voice_routes

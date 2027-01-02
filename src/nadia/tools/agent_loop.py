@@ -99,7 +99,9 @@ def format_agent_tool_prompt(
     for sp in DEFAULT_TOOL_MANAGER.specs.values():
         if not DEFAULT_TOOL_MANAGER.is_enabled(sp.name):
             continue
-        is_allowed = sp.name in allowed or DEFAULT_TOOL_MANAGER.is_custom(sp.name)
+        is_allowed = sp.name in allowed or (
+            DEFAULT_TOOL_MANAGER.is_custom(sp.name) and "create_custom_tool" in allowed
+        )
         if not is_allowed:
             continue
         if (

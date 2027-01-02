@@ -37,6 +37,54 @@ from nadia.ui.mascots import (
 
 console = Console()
 
+SERVICE_AGENT_SUGGESTIONS: list[dict[str, Any]] = [
+    {"id": "docker-expert", "default_for_services": True},
+    {"id": "security-auditor", "default_for_services": True},
+    {"id": "networking-expert", "default_for_services": True},
+    {"id": "smarthome-architect", "default_for_services": False},
+    {"id": "nadia-dev", "default_for_services": False},
+    {"id": "research-expert", "default_for_services": False},
+]
+
+
+def recommended_service_reserve_gb(profile: HardwareProfile) -> float:
+    """Return sensible RAM headroom to reserve when running containers/other services."""
+    tier_val = str(profile.ram_tier.value).lower()
+    if "4gb" in tier_val:
+        return 1.0
+    if "8gb" in tier_val:
+        return 2.0
+    return 4.0
+
+
+def suggest_agents_for_workload(
+    workload_profile: str = "llm_only",
+    *,
+    nadia_home: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Return opt-in pre-built specialist agent suggestions tailored to the chosen workload."""
+    from nadia.agents.catalog import get_prebuilt_agent, is_prebuilt_installed
+
+    is_services = str(workload_profile or "").strip().lower() == "with_services"
+    out: list[dict[str, Any]] = []
+    for entry in SERVICE_AGENT_SUGGESTIONS:
+        spec = get_prebuilt_agent(entry["id"])
+        if spec is None:
+            continue
+        out.append(
+            {
+                "id": spec.id,
+                "name": spec.name,
+                "persona_name": spec.persona_name,
+                "mascot_id": spec.mascot_id,
+                "tagline": spec.tagline,
+                "description": spec.description,
+                "recommended_default": bool(is_services and entry["default_for_services"]),
+                "installed": is_prebuilt_installed(spec.id, nadia_home=nadia_home),
+            }
+        )
+    return out
+
 SKILL_PACKS: dict[str, dict[str, Any]] = {
     "core": {
         "label": "Core & Web",
@@ -116,16 +164,34 @@ def _is_model_downloaded(spec: ModelSpec) -> bool:
     return path.is_file()
 
 
-def build_setup_evaluation(profile: HardwareProfile) -> list[dict[str, Any]]:
-    """Evaluate all compatible downloadable models with auto-computed optimal context."""
+def build_setup_evaluation(
+    profile: HardwareProfile,
+    *,
+    workload_profile: str = "llm_only",
+    reserve_ram_gb: float = 0.0,
+    eval_results: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Evaluate compatible downloadable models with reserve-aware optimal context & shootout."""
     budget = compute_memory_budget(profile)
+    reserve = max(0.0, min(float(reserve_ram_gb or 0.0), 12.0))
+    effective_budget_gb = max(1.0, round(budget.total_model_budget_gb - reserve, 2))
+    eval_by_id: dict[str, dict[str, Any]] = {}
+    if isinstance(eval_results, dict):
+        for cand in eval_results.get("candidates") or []:
+            if isinstance(cand, dict) and cand.get("model_id"):
+                eval_by_id[str(cand["model_id"])] = cand
+
     recs = recommend_models(profile, include_incompatible=False)
     rows: list[dict[str, Any]] = []
-    for r in recs:
+    source_recs = recs or recommend_models(profile, include_incompatible=True)
+    for r in source_recs:
         m = r.model
         if not m.hf_repo or m.id == "llama-3.2-3b-qnn":
             continue
         opt_ctx, opt_kv, reason = compute_optimal_context(m, profile, budget)
+        ev = eval_by_id.get(m.id)
+        fits_reserve = m.active_ram_gb <= effective_budget_gb
+        headroom_gb = round(max(0.0, effective_budget_gb - m.active_ram_gb), 2)
         rows.append(
             {
                 "id": m.id,
@@ -135,37 +201,49 @@ def build_setup_evaluation(profile: HardwareProfile) -> list[dict[str, Any]]:
                 "disk_gb": m.disk_gb,
                 "active_ram_gb": m.active_ram_gb,
                 "est_tok_s": r.est_tok_s,
-                "optimal_ctx": opt_ctx,
-                "optimal_kv": opt_kv,
+                "optimal_ctx": int(ev["recommended_ctx"]) if ev else opt_ctx,
+                "optimal_kv": str(ev["kv_quant"]) if ev else opt_kv,
+                "ctx_measured": bool(ev and ev.get("ctx_rows")),
                 "max_context": m.max_context,
                 "downloaded": _is_model_downloaded(m),
+                "fits_with_reserve": fits_reserve,
+                "headroom_after_gb": headroom_gb,
+                "workload_profile": workload_profile,
+                "quality_score": ev.get("quality_score") if ev else None,
+                "quality_total": ev.get("quality_total") if ev else None,
+                "hallucination_pass_rate": ev.get("hallucination_pass_rate") if ev else None,
+                "measured_tok_s": ev.get("measured_tok_s") if ev else None,
+                "overall_rank_score": ev.get("overall_rank_score") if ev else None,
+                "recommended": bool(ev and ev.get("recommended")),
                 "reason": reason,
             }
         )
-    if not rows:
-        all_recs = recommend_models(profile, include_incompatible=True)
-        for r in all_recs:
-            m = r.model
-            if not m.hf_repo or m.id == "llama-3.2-3b-qnn":
-                continue
-            opt_ctx, opt_kv, reason = compute_optimal_context(m, profile, budget)
-            rows.append(
-                {
-                    "id": m.id,
-                    "name": m.name,
-                    "status": r.status.value,
-                    "backend": m.preferred_backend,
-                    "disk_gb": m.disk_gb,
-                    "active_ram_gb": m.active_ram_gb,
-                    "est_tok_s": r.est_tok_s,
-                    "optimal_ctx": opt_ctx,
-                    "optimal_kv": opt_kv,
-                    "max_context": m.max_context,
-                    "downloaded": _is_model_downloaded(m),
-                    "reason": reason,
-                }
+
+    # Sort measured shootout winner first, then reserve-fitting downloaded models
+    if any(row["recommended"] for row in rows):
+        rows.sort(
+            key=lambda x: (
+                0 if x["recommended"] else 1,
+                -(float(x["overall_rank_score"]) if x["overall_rank_score"] is not None else -1.0),
+                0 if x["fits_with_reserve"] else 1,
             )
+        )
+    elif rows:
+        fallback = next(
+            (r for r in rows if r["fits_with_reserve"] and r["downloaded"]),
+            next((r for r in rows if r["fits_with_reserve"]), rows[0]),
+        )
+        fallback["recommended"] = True
     return rows
+
+
+_RUN_MODE_MAP: dict[str, tuple[str, str, str]] = {
+    "full_simple": ("full", "simple", "companion"),
+    "full_pro": ("full", "pro", "companion"),
+    "lite": ("lite", "simple", "companion"),
+    "serve": ("lite", "simple", "rescue_serve_only"),
+    "headless": ("lite", "pro", "companion"),
+}
 
 
 def apply_setup_choices(
@@ -183,9 +261,15 @@ def apply_setup_choices(
     capture_local_feedback: bool = False,
     adaptive_tool_promotion: bool = False,
     allow_idle_consolidation: bool = False,
+    workload_profile: str = "llm_only",
+    reserve_ram_gb: float = 0.0,
+    run_mode: str = "full_simple",
+    enable_prebuilt_agents: list[str] | None = None,
     nadia_home: Path | None = None,
 ) -> dict[str, Any]:
-    """Persist selected tool/skill packs, UI preferences, and setup_profile.json."""
+    """Persist workload, run mode, agents, tool packs, UI prefs, and setup_profile.json."""
+    from nadia.agents.catalog import install_prebuilt_agent
+
     base = (
         Path(nadia_home)
         if nadia_home is not None
@@ -204,15 +288,35 @@ def apply_setup_choices(
                 if not known_tools or tname in known_tools:
                     disabled_tools.append(tname)
 
-    prefs = load_ui_prefs(nadia_home=base)
-    tier_norm = ui_tier if ui_tier in {"auto", "lite", "full"} else "auto"
+    mode_norm = run_mode if run_mode in _RUN_MODE_MAP else "full_simple"
+    mapped_tier, mapped_ui_mode, mapped_role = _RUN_MODE_MAP[mode_norm]
+    tier_norm = ui_tier if ui_tier in {"auto", "lite", "full"} else mapped_tier
     learn_norm = learning_mode if learning_mode in {"ask", "auto", "off"} else "ask"
+    wl_norm = "with_services" if workload_profile == "with_services" else "llm_only"
+    reserve_val = max(0.0, min(float(reserve_ram_gb or 0.0), 12.0))
+
+    installed_agents: list[str] = []
+    for aid in (enable_prebuilt_agents or []):
+        try:
+            res = install_prebuilt_agent(aid, include_side_agents=True, nadia_home=base)
+            installed_agents.extend(a.id for a in res)
+        except Exception:
+            continue
+
+    prefs = load_ui_prefs(nadia_home=base)
     updated = prefs.model_copy(
         update={
             "mascot_id": mascot_id,
             "theme_id": theme_id,
             "persona_name": persona_name,
             "ui_tier": tier_norm,
+            "ui_mode": mapped_ui_mode,
+            "deployment_role": mapped_role,
+            "workload_profile": wl_norm,
+            "reserve_ram_gb": reserve_val,
+            "run_mode": mode_norm,
+            "selected_model": selected_model,
+            "onboarding_completed": True,
             "widget_location": widget_location.strip(),
             "disabled_tools": sorted(set(disabled_tools)),
             "learning_mode": learn_norm,
@@ -225,12 +329,17 @@ def apply_setup_choices(
 
     profile_data: dict[str, Any] = {
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "workload_profile": wl_norm,
+        "reserve_ram_gb": reserve_val,
+        "run_mode": mode_norm,
         "selected_model": selected_model,
         "optimal_ctx": optimal_ctx,
         "optimal_kv_quant": optimal_kv,
         "enabled_skill_packs": sorted(enabled_set),
+        "installed_prebuilt_agents": sorted(set(installed_agents)),
         "disabled_tools": sorted(set(disabled_tools)),
         "ui_tier": tier_norm,
+        "ui_mode": mapped_ui_mode,
         "mascot_id": mascot_id,
         "theme_id": theme_id,
         "widget_location": widget_location.strip(),
@@ -294,7 +403,41 @@ def run_interactive_setup(
         )
     )
 
-    rows = build_setup_evaluation(profile)
+    # Step 1: Workload & RAM headroom for other services/containers
+    if yes:
+        workload_profile = "llm_only"
+        reserve_ram_gb = 0.0
+    else:
+        wl_choice = typer.prompt(
+            "\nWorkload profile (llm_only | with_services for Docker/apps)",
+            default="llm_only",
+        ).strip().lower()
+        workload_profile = "with_services" if wl_choice == "with_services" else "llm_only"
+        reserve_ram_gb = (
+            float(
+                typer.prompt(
+                    "RAM headroom to reserve for containers/other apps (GB)",
+                    default=str(recommended_service_reserve_gb(profile)),
+                )
+            )
+            if workload_profile == "with_services"
+            else 0.0
+        )
+
+    # Step 2: Suggested pre-built specialist agents
+    selected_agents: list[str] = []
+    if not yes and workload_profile == "with_services":
+        console.print("\n[bold]Suggested Pre-Built Agents for Services/Containers:[/bold]")
+        for sug in suggest_agents_for_workload(workload_profile, nadia_home=nadia_home):
+            if typer.confirm(
+                f"  Enable {sug['persona_name']} ({sug['name']}) — {sug['tagline']}",
+                default=bool(sug["recommended_default"]),
+            ):
+                selected_agents.append(sug["id"])
+
+    rows = build_setup_evaluation(
+        profile, workload_profile=workload_profile, reserve_ram_gb=reserve_ram_gb
+    )
     if not rows:
         console.print("[red]No compatible downloadable models found for this machine.[/red]")
         raise typer.Exit(code=1)
@@ -367,19 +510,22 @@ def run_interactive_setup(
         "Install lightweight Optical OCR sidecar (nadia-vision) now?", default=False
     )
 
-    # UI Tier, Mascot & Theme
+    # UI Tier, Run Mode, Mascot & Theme
     mascots = discover_mascot_packs(nadia_home=nadia_home)
     if yes:
+        run_mode = "full_simple"
         ui_tier = "auto"
         selected_mascot = mascots[0]
         selected_theme = selected_mascot.default_theme
         city = ""
     else:
-        ui_tier = typer.prompt(
-            "\nUI deployment tier (auto|lite|full)", default="auto"
+        run_mode = typer.prompt(
+            "\nRun mode (full_simple | full_pro | lite | serve | headless)",
+            default="full_simple",
         ).strip().lower()
-        if ui_tier not in {"auto", "lite", "full"}:
-            ui_tier = "auto"
+        if run_mode not in _RUN_MODE_MAP:
+            run_mode = "full_simple"
+        ui_tier = _RUN_MODE_MAP[run_mode][0]
 
         console.print("\n[bold]Available Animated Mascots:[/bold]")
         for i, m in enumerate(mascots, start=1):
@@ -508,6 +654,10 @@ def run_interactive_setup(
         capture_local_feedback=capture_local_feedback,
         adaptive_tool_promotion=adaptive_tool_promotion,
         allow_idle_consolidation=allow_idle_consolidation,
+        workload_profile=workload_profile,
+        reserve_ram_gb=reserve_ram_gb,
+        run_mode=run_mode,
+        enable_prebuilt_agents=selected_agents,
         nadia_home=nadia_home,
     )
 

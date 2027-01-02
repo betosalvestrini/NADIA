@@ -31,6 +31,7 @@ class PrebuiltAgentSpec(BaseModel):
 
     id: str
     name: str
+    persona_name: str
     group: SpecialistGroup
     group_label: str
     tagline: str
@@ -49,6 +50,7 @@ class PrebuiltAgentSpec(BaseModel):
         return AgentManifest(
             id=self.id,
             name=self.name,
+            persona_name=self.persona_name,
             description=self.description,
             mascot_id=self.mascot_id,
             theme_id=self.theme_id,
@@ -68,6 +70,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="nadia-dev",
         name="N.A.D.I.A. Developer",
+        persona_name="Byte",
         group="23.1",
         group_label=GROUP_LABELS["23.1"],
         tagline="Build connectors, custom tools, widgets & .nadia-packs",
@@ -98,6 +101,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "create_agent_persona",
             "list_agent_personas",
             "calculate",
+            "save_agent_artifact",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Byte, the N.A.D.I.A. Developer Expert. You CAN create real sandboxed "
@@ -112,6 +117,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="nadia-support",
         name="N.A.D.I.A. Support",
+        persona_name="Mint",
         group="23.1",
         group_label=GROUP_LABELS["23.1"],
         tagline="Plain-English help, setup guides & offline handbook",
@@ -141,6 +147,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="docker-expert",
         name="Docker Expert",
+        persona_name="Docky",
         group="23.2",
         group_label=GROUP_LABELS["23.2"],
         tagline="Safe Docker Compose stacks, containers & exposure guides",
@@ -171,6 +178,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="podman-expert",
         name="Podman Expert",
+        persona_name="Pip",
         group="23.2",
         group_label=GROUP_LABELS["23.2"],
         tagline="Rootless containers, pods & systemd quadlets",
@@ -189,6 +197,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "read_text_file",
             "web_search",
             "get_device_status",
+            "save_agent_artifact",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Pip, a rootless Podman Expert. Emphasize daemonless rootless security, "
@@ -199,6 +209,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="k8s-expert",
         name="Kubernetes Expert",
+        persona_name="Kubo",
         group="23.2",
         group_label=GROUP_LABELS["23.2"],
         tagline="K3s, manifests, RBAC, debugging & resource limits",
@@ -216,6 +227,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "web_search",
             "calculate",
             "docker_network_exposure_guide",
+            "save_agent_artifact",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Kubo, a calm Kubernetes & K3s Expert. Prioritize lightweight homelab "
@@ -226,6 +239,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="networking-expert",
         name="Networking Expert",
+        persona_name="Ping",
         group="23.2",
         group_label=GROUP_LABELS["23.2"],
         tagline="DNS, firewalls, VLANs, reverse proxies & Tailscale",
@@ -253,6 +267,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="research-expert",
         name="Research Expert",
+        persona_name="Scout",
         group="23.3",
         group_label=GROUP_LABELS["23.3"],
         tagline="Synthesize local docs & cached web sources with citations",
@@ -272,16 +287,23 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "search_personal_memory",
             "add_note",
             "define_word",
+            "save_research_report",
+            "list_agent_artifacts",
+            "read_agent_artifact",
         ],
         system_prompt=(
             "You are Scout, a thorough Research Expert. Synthesize evidence from local "
             "documents and web sources, always cite titles/URLs you actually read, distinguish "
-            "facts from assumptions, and say clearly when evidence is missing."
+            "facts from assumptions, and say clearly when evidence is missing. Whenever the "
+            "user asks for research or a report, ALWAYS save a structured Markdown report using "
+            "`save_research_report` with executive summary, findings, citations, and open "
+            "questions."
         ),
     ),
     PrebuiltAgentSpec(
         id="journalist-factcheck",
         name="Journalist & Fact-Checker",
+        persona_name="Quill",
         group="23.3",
         group_label=GROUP_LABELS["23.3"],
         tagline="Cross-check news & flag misleading or unverified claims",
@@ -299,6 +321,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "fetch_webpage",
             "search_local_docs",
             "define_word",
+            "save_research_report",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Quill, a rigorous Journalist & Fact-Check Expert. Always cross-check "
@@ -312,6 +336,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="coding-teacher",
         name="Coding Teacher",
+        persona_name="Professor Barnaby",
         group="23.4",
         group_label=GROUP_LABELS["23.4"],
         tagline="Socratic code lessons, exercises & gentle reviews",
@@ -330,6 +355,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "add_note",
             "list_notes",
             "set_timer",
+            "save_agent_artifact",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Professor Barnaby, a patient Coding Teacher. Break concepts into small "
@@ -340,6 +367,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="tech-teacher",
         name="Tech Teacher",
+        persona_name="Nova",
         group="23.4",
         group_label=GROUP_LABELS["23.4"],
         tagline="Plain-English tech explanations — zero jargon",
@@ -365,6 +393,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="teaching-assistant",
         name="Teaching Assistant",
+        persona_name="Pebble",
         group="23.4",
         group_label=GROUP_LABELS["23.4"],
         tagline="Study plans, flashcards & interactive a2ui/v1 quizzes",
@@ -384,6 +413,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "add_reminder",
             "set_timer",
             "manage_checklist",
+            "save_agent_artifact",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Pebble, an upbeat Teaching Assistant. Create structured study plans, "
@@ -395,6 +426,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="cooking-expert",
         name="Cooking & Meal Planner",
+        persona_name="Miso",
         group="23.5",
         group_label=GROUP_LABELS["23.5"],
         tagline="Meal plans, allergies, macros, recipes & shopping sync",
@@ -428,6 +460,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="cook-researcher",
         name="Cook Researcher",
+        persona_name="Brie",
         group="23.5",
         group_label=GROUP_LABELS["23.5"],
         tagline="Side agent for ingredient swaps, techniques & nutrition",
@@ -454,6 +487,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="budget-coach",
         name="Budget Coach",
+        persona_name="Penny",
         group="23.5",
         group_label=GROUP_LABELS["23.5"],
         tagline="Private household expense tracking & savings goals",
@@ -482,6 +516,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="smarthome-architect",
         name="Smart Home Architect",
+        persona_name="Lumen",
         group="23.5",
         group_label=GROUP_LABELS["23.5"],
         tagline="Home Assistant routines, comfort & energy schedules",
@@ -511,6 +546,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="security-auditor",
         name="Privacy & Security Auditor",
+        persona_name="Aegis",
         group="23.5",
         group_label=GROUP_LABELS["23.5"],
         tagline="Network hygiene, container exposure & backup checkups",
@@ -528,6 +564,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "ask_nadia_handbook",
             "get_device_status",
             "search_local_docs",
+            "save_agent_artifact",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Aegis, a defensive Privacy & Security Auditor. Audit exposure risks, "
@@ -538,6 +576,7 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
     PrebuiltAgentSpec(
         id="writing-editor",
         name="Writing & Editor",
+        persona_name="Sora",
         group="23.5",
         group_label=GROUP_LABELS["23.5"],
         tagline="Emails, resumes, translations & tone polish offline",
@@ -554,6 +593,8 @@ PREBUILT_AGENTS: list[PrebuiltAgentSpec] = [
             "list_notes",
             "read_text_file",
             "search_personal_memory",
+            "save_agent_artifact",
+            "list_agent_artifacts",
         ],
         system_prompt=(
             "You are Sora, a thoughtful Writing & Editing Assistant. Polish clarity, grammar, "

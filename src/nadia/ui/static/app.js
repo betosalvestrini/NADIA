@@ -80,6 +80,9 @@
     pendingDocs: [],
     visionReady: false,
     activeAgentId: null,
+    enabledAgents: [],
+    floatAgentId: null,
+    floatMessages: [],
     widgets: ["model_speed", "ram", "cpu", "calendar_next"],
     widgetSizes: {},
     autoSortWidgets: true,
@@ -349,7 +352,7 @@
     const clean = (name || "Mochi").trim();
     $("personaTitle").textContent = clean;
     if ($("heroTitle")) $("heroTitle").textContent = clean;
-    if ($("floatChatTitle")) $("floatChatTitle").textContent = `Quick Ask · ${clean}`;
+    if ($("floatChatTitle") && !state.floatAgentId) $("floatChatTitle").textContent = `Quick Ask · ${clean}`;
     $("promptInput").placeholder = `Message ${clean}… (or paste a calendar .ics link)`;
   };
 
@@ -530,17 +533,8 @@
       $("convTitle").textContent = "Persona Agents";
       if (window.NadiaAgentsDocker) {
         window.NadiaAgentsDocker.loadAgentsView({
-          onSelectAgent: async (a) => {
-            state.activeAgentId = a.id;
-            if ($("activeAgentBadge")) {
-              $("activeAgentBadge").textContent = `${a.name} ×`;
-              $("activeAgentBadge").title = "Click to reset to default companion";
-            }
-            if (a.mascot_id) await loadPackAndApply(a.mascot_id);
-            if (a.persona_name || a.name) setPersonaName(a.name);
-            switchView("chat");
-            addMessage("system-note", `Switched to persona agent: ${a.name} (${a.id}).`);
-          },
+          onSelectAgent: async (a) => { await selectAgentForChat(a, { freshChat: true }); },
+          onAgentsChanged: (agents) => { refreshChatPersonaPicker(agents); },
         });
       }
     } else if (target === "docker") {
@@ -555,6 +549,7 @@
       }
     }
     applyLayoutState();
+    syncFloatingChatPersona(target);
     mascot.render();
   };
 
@@ -614,14 +609,18 @@
     if (!state.currentConvId) {
       try {
         const r = await fetch("/nadia/ui/conversations", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "" }),
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "", agent_id: state.activeAgentId || null }),
         });
         if (r.ok) state.currentConvId = (await r.json()).id;
       } catch (_) { return; }
     }
     try {
       const r = await fetch(`/nadia/ui/conversations/${encodeURIComponent(state.currentConvId)}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: state.messages }),
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: state.messages, agent_id: state.activeAgentId || null }),
       });
       if (r.ok) setActiveConvTitle((await r.json()).title);
       await refreshConversations();
@@ -631,13 +630,116 @@
   const startNewConversation = () => {
     state.currentConvId = null;
     state.messages = [];
+    state.pendingImages = [];
+    state.pendingDocs = [];
+    if (typeof renderAttachChips === "function") renderAttachChips();
     speech.stop();
     $("chatLog").innerHTML = "";
     setActiveConvTitle("New Conversation");
     switchView("chat");
     syncHeroVisibility();
     renderRailChats();
+    if (typeof updateCtxMeter === "function") updateCtxMeter();
     setMascotState("idle");
+  };
+
+  const selectAgentForChat = async (agentOrNull, { freshChat = true } = {}) => {
+    const defName = (state.prefs && state.prefs.persona_name) || "Mochi";
+    const defMascot = (state.prefs && state.prefs.mascot_id) || "shiba-default";
+    if (!agentOrNull) {
+      state.activeAgentId = null;
+      if ($("activeAgentBadge")) {
+        $("activeAgentBadge").textContent = "Default";
+        $("activeAgentBadge").title = "";
+      }
+      if ($("quickPersonaLabel")) $("quickPersonaLabel").textContent = defName;
+      await loadPackAndApply(defMascot);
+      setPersonaName(defName);
+      if ($("heroTitle")) $("heroTitle").textContent = `${defName} · Local-first · Private on your device`;
+      if (freshChat) startNewConversation();
+      return;
+    }
+    const displayName = (agentOrNull.persona_name || agentOrNull.name || agentOrNull.id).trim();
+    const roleLabel = agentOrNull.persona_name && agentOrNull.persona_name !== agentOrNull.name
+      ? agentOrNull.name
+      : "Local specialist";
+    state.activeAgentId = agentOrNull.id;
+    if ($("activeAgentBadge")) {
+      $("activeAgentBadge").textContent = `${displayName} ×`;
+      $("activeAgentBadge").title = "Click to reset to default companion";
+    }
+    if ($("quickPersonaLabel")) $("quickPersonaLabel").textContent = displayName;
+    if (agentOrNull.mascot_id) await loadPackAndApply(agentOrNull.mascot_id);
+    setPersonaName(displayName);
+    if ($("heroTitle")) {
+      const shortDesc = agentOrNull.tagline || agentOrNull.description || "Private on your device";
+      $("heroTitle").textContent = `${displayName} · ${roleLabel} — ${shortDesc}`;
+    }
+    // Always start a fresh 0-context conversation when switching persona
+    if (freshChat) startNewConversation();
+  };
+
+  const refreshChatPersonaPicker = async (preloadedAgents) => {
+    const wrap = $("personaPickerWrap");
+    const menu = $("quickPersonaMenu");
+    const label = $("quickPersonaLabel");
+    if (!wrap || !menu) return;
+    let agents = Array.isArray(preloadedAgents) ? preloadedAgents : [];
+    if (!Array.isArray(preloadedAgents)) {
+      try {
+        const data = await (await fetch("/nadia/ui/agents")).json();
+        agents = Array.isArray(data.agents) ? data.agents : [];
+      } catch (_) {
+        agents = [];
+      }
+    }
+    const enabled = agents.filter((a) => a.enabled);
+    state.enabledAgents = enabled;
+    wrap.classList.toggle("hidden", !enabled.length);
+    const defName = (state.prefs && state.prefs.persona_name) || "Mochi";
+    if (label && !state.activeAgentId) label.textContent = defName;
+    menu.textContent = "";
+
+    const addOption = (title, sub, active, onClick) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "model-opt-btn persona-opt-btn" + (active ? " active" : "");
+      const t = document.createElement("strong");
+      t.textContent = title;
+      const s = document.createElement("span");
+      s.className = "hint";
+      s.style.display = "block";
+      s.textContent = sub;
+      btn.append(t, s);
+      btn.addEventListener("click", async () => {
+        menu.classList.add("hidden");
+        await onClick();
+      });
+      menu.appendChild(btn);
+    };
+
+    addOption(`${defName} (Default)`, "Main companion · starts fresh chat", !state.activeAgentId, () =>
+      selectAgentForChat(null, { freshChat: true })
+    );
+    enabled.forEach((a) => {
+      const dn = (a.persona_name || a.name || a.id).trim();
+      const role = a.persona_name && a.persona_name !== a.name ? a.name : (a.tagline || a.description || "Agent");
+      addOption(dn, role, state.activeAgentId === a.id, () =>
+        selectAgentForChat(a, { freshChat: true })
+      );
+    });
+    syncFloatingChatPersona(state.activeView);
+  };
+
+  const refreshAgentTaskBadge = async () => {
+    const badge = $("badgeNavAgents");
+    if (!badge) return;
+    try {
+      const data = await (await fetch("/nadia/ui/agents/tasks?limit=1")).json();
+      const n = Number(data.active_count || 0);
+      badge.textContent = String(n);
+      badge.classList.toggle("hidden", n <= 0);
+    } catch (_) {}
   };
 
   const loadConversation = async (convId) => {
@@ -645,6 +747,14 @@
       const r = await fetch(`/nadia/ui/conversations/${encodeURIComponent(convId)}`);
       if (!r.ok) return;
       const conv = await r.json();
+      if (conv.agent_id) {
+        try {
+          const ar = await fetch(`/nadia/ui/agents/${encodeURIComponent(conv.agent_id)}`);
+          if (ar.ok) await selectAgentForChat((await ar.json()).agent, { freshChat: false });
+        } catch (_) {}
+      } else if (state.activeAgentId) {
+        await selectAgentForChat(null, { freshChat: false });
+      }
       state.currentConvId = conv.id;
       state.messages = Array.isArray(conv.messages) ? conv.messages : [];
       setActiveConvTitle(conv.title);
@@ -2644,7 +2754,14 @@
                 pollWidgets();
               }).catch(() => {});
             } else if (["create_agent_persona", "update_agent_persona", "delete_agent_persona", "install_prebuilt_agent"].includes(tcName)) {
+              refreshChatPersonaPicker();
               if (typeof loadAgents === "function") loadAgents();
+            } else if (["delegate_agent_task", "schedule_agent_task", "save_research_report", "cancel_agent_task"].includes(tcName)) {
+              refreshAgentTaskBadge();
+              if (window.NadiaAgentsDocker && state.activeView === "agents") {
+                window.NadiaAgentsDocker.loadAgentTasksMonitor();
+                window.NadiaAgentsDocker.loadAgentArtifactsView();
+              }
             }
             continue;
           }
@@ -2785,6 +2902,8 @@
 
     syncHeroVisibility();
     await refreshConversations();
+    refreshChatPersonaPicker();
+    refreshAgentTaskBadge();
     pollWidgets();
     restartPollTimer();
     if (qp.get("view")) switchView(qp.get("view"));
@@ -2793,6 +2912,53 @@
     if (qp.get("customize") === "1") openCustomize();
     if (qp.get("ask")) sendMessage(qp.get("ask"));
     renderCustomizePickers();
+  };
+
+  // --- Tab-Aware Default Personas for Floating Quick-Chat ---
+  const TAB_DEFAULT_AGENTS = {
+    docker: ["docker-expert", "podman-expert"],
+    tools: ["nadia-dev"],
+    models: ["nadia-support", "nadia-dev"],
+    memory: ["research-expert"],
+    agents: ["nadia-dev", "nadia-support"],
+  };
+
+  const resolveFloatTabAgent = (viewName) => {
+    const candidates = TAB_DEFAULT_AGENTS[viewName] || [];
+    const list = Array.isArray(state.enabledAgents) ? state.enabledAgents : [];
+    for (const cid of candidates) {
+      const found = list.find((a) => a.id === cid && a.enabled);
+      if (found) return found;
+    }
+    return null;
+  };
+
+  const syncFloatingChatPersona = (viewName) => {
+    const defName = (state.prefs && state.prefs.persona_name) || "Mochi";
+    const defMascot = (state.prefs && state.prefs.mascot_id) || "shiba-default";
+    const targetAgent = viewName === "chat" ? null : resolveFloatTabAgent(viewName);
+    const targetId = targetAgent ? targetAgent.id : null;
+    if (targetId !== state.floatAgentId) {
+      state.floatAgentId = targetId;
+      state.floatMessages = [];
+      const log = $("floatChatLog");
+      if (log) log.textContent = "";
+    }
+    const displayName = targetAgent ? (targetAgent.persona_name || targetAgent.name || targetAgent.id) : defName;
+    if ($("floatChatTitle")) $("floatChatTitle").textContent = `Quick Ask · ${displayName}`;
+    if ($("floatChatInput")) {
+      $("floatChatInput").placeholder = targetAgent
+        ? `Ask ${displayName}…`
+        : "Add event, task, note, or ask…";
+    }
+    const floatEl = $("floatingMascot");
+    if (floatEl) floatEl.title = `Click to ask ${displayName} (drag to move)`;
+    if (viewName !== "chat") {
+      loadPackAndApply(targetAgent && targetAgent.mascot_id ? targetAgent.mascot_id : defMascot);
+    } else {
+      const activeChatAgent = (state.enabledAgents || []).find((a) => a.id === state.activeAgentId);
+      loadPackAndApply(activeChatAgent && activeChatAgent.mascot_id ? activeChatAgent.mascot_id : defMascot);
+    }
   };
 
   // --- Floating Quick-Chat Window (Non-Chat Tabs) ---
@@ -2814,10 +2980,17 @@
     const willOpen = pop.classList.contains("hidden");
     pop.classList.toggle("hidden", !willOpen);
     if (willOpen) {
+      syncFloatingChatPersona(state.activeView);
       positionFloatChatNearMascot();
       const log = $("floatChatLog");
       if (!log.children.length) {
-        appendFloatMsg("system-note", "Quick-add events, tasks, reminders, or notes without leaving this page.");
+        const activeTabAgent = resolveFloatTabAgent(state.activeView);
+        if (activeTabAgent) {
+          const dn = activeTabAgent.persona_name || activeTabAgent.name;
+          appendFloatMsg("system-note", `Default persona for this tab: ${dn} (${activeTabAgent.name}).`);
+        } else {
+          appendFloatMsg("system-note", "Quick-add events, tasks, reminders, or notes without leaving this page.");
+        }
       }
       $("floatChatInput").focus();
     }
@@ -2830,8 +3003,8 @@
     state.previewing = false;
     state.busy = true;
     appendFloatMsg("user", text);
-    const msgsToSend = [...state.messages, { role: "user", content: text }];
-    state.messages.push({ role: "user", content: text });
+    const msgsToSend = [...state.floatMessages, { role: "user", content: text }];
+    state.floatMessages.push({ role: "user", content: text });
     const aEl = appendFloatMsg("assistant", "");
     const tNode = document.createTextNode("");
     aEl.textContent = "";
@@ -2848,7 +3021,8 @@
           stream: true,
           web_search: state.searchMode,
           assistant_tools: true,
-          use_default_prompt: true,
+          use_default_prompt: !state.floatAgentId,
+          nadia_agent: state.floatAgentId || undefined,
           nadia_ui_events: true,
         }),
       });
@@ -2881,12 +3055,14 @@
         renderMessageText(aEl, full);
         a2uiEls.forEach((n) => aEl.appendChild(n));
         if (metaEl) aEl.appendChild(metaEl);
-        state.messages.push({ role: "assistant", content: full });
-        await persistCurrentConversation();
+        state.floatMessages.push({ role: "assistant", content: full });
         // Refresh the current tab live behind the quick-chat window!
         if (state.activeView === "calendar") loadCalendarView();
         else if (state.activeView === "tasks") loadTasksView();
         else if (state.activeView === "memory") loadMemoryView();
+        else if (state.activeView === "docker" && window.NadiaAgentsDocker) {
+          window.NadiaAgentsDocker.loadDockerView({});
+        }
         pollWidgets();
       }
     } catch (err) {
@@ -3098,6 +3274,21 @@
   });
   $("btnStop").addEventListener("click", () => { if (state.abortCtrl) state.abortCtrl.abort(); speech.stop(); });
   $("btnQuickModel").addEventListener("click", (e) => { e.stopPropagation(); toggleQuickModelMenu(); });
+  if ($("btnQuickPersona")) {
+    $("btnQuickPersona").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const menu = $("quickPersonaMenu");
+      if (!menu) return;
+      const wasHidden = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !wasHidden);
+      if (wasHidden) refreshChatPersonaPicker();
+    });
+    document.addEventListener("click", (e) => {
+      const wrap = $("personaPickerWrap");
+      const menu = $("quickPersonaMenu");
+      if (wrap && menu && !wrap.contains(e.target)) menu.classList.add("hidden");
+    });
+  }
   // Context Window Pill & Optimizer
   if ($("btnCtxPill")) {
     $("btnCtxPill").addEventListener("click", (e) => {
@@ -3337,14 +3528,7 @@
     $("activeAgentBadge").style.cursor = "pointer";
     $("activeAgentBadge").addEventListener("click", async () => {
       if (!state.activeAgentId) return;
-      state.activeAgentId = null;
-      $("activeAgentBadge").textContent = "Default";
-      $("activeAgentBadge").title = "";
-      const defMascot = (state.prefs && state.prefs.mascot_id) || "shiba-default";
-      const defName = (state.prefs && state.prefs.persona_name) || "Mochi";
-      await loadPackAndApply(defMascot);
-      setPersonaName(defName);
-      addMessage("system-note", `Returned to default companion: ${defName}.`);
+      await selectAgentForChat(null, { freshChat: true });
     });
   }
   if ($("btnCreateAgent")) {

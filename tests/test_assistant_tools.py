@@ -167,7 +167,7 @@ def test_multiturn_injects_context_before_latest_user_message() -> None:
         plan=plan,
         profile=profile,
         upstream_url="http://127.0.0.1:18081",
-        web_search_mode="auto",
+        web_search_mode="always",
         assistant_tools_enabled=True,
         default_system_prompt=True,
     )

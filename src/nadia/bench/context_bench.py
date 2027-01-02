@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 from collections.abc import Callable
@@ -203,10 +204,18 @@ def sweep_context_window(
     }
 
 
+def _default_bench_dir() -> Path:
+    return Path(
+        os.environ.get("NADIA_STATE_DIR")
+        or os.environ.get("NADIA_HOME")
+        or (Path.home() / ".nadia")
+    )
+
+
 def save_ctx_bench_result(
     model_id: str, report: dict[str, Any], out_dir: Path | None = None
 ) -> Path:
-    base = out_dir or (Path.home() / ".nadia")
+    base = out_dir or _default_bench_dir()
     base.mkdir(parents=True, exist_ok=True)
     target = base / "setup_ctx_bench.json"
     existing: dict[str, Any] = {}
@@ -222,7 +231,7 @@ def save_ctx_bench_result(
 
 def load_benchmarked_context(model_id: str, out_dir: Path | None = None) -> int | None:
     """Return empirically measured recommended_ctx if saved for model_id."""
-    base = out_dir or (Path.home() / ".nadia")
+    base = out_dir or _default_bench_dir()
     target = base / "setup_ctx_bench.json"
     if not target.is_file():
         return None

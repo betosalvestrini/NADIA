@@ -37,5 +37,8 @@ Thumbs.db
 # Phase 19 native desktop & mobile build outputs
 apps/desktop/src-tauri/target/
 apps/*/node_modules/
+apps/mobile/android/
 apps/mobile/android/build/
+apps/mobile/local.properties
+apps/mobile/package-lock.json
 apps/mobile/ios/App/Pods/

@@ -1,0 +1,265 @@
+{
+  "created_at": "2027-01-02T11:26:15+00:00",
+  "workload_profile": "with_services",
+  "reserve_ram_gb": 4.0,
+  "effective_model_budget_gb": 1.88,
+  "recommended_model_id": "qwen3.5-2b-mtp-q4",
+  "candidate_count": 3,
+  "candidates": [
+    {
+      "model_id": "qwen3.5-2b-mtp-q4",
+      "model_name": "Qwen3.5 2B MTP Q4_K_M",
+      "recommended_ctx": 4096,
+      "kv_quant": "q4_0",
+      "quality_score": 8,
+      "quality_total": 8,
+      "accuracy_rate": 1.0,
+      "hallucination_passed": 3,
+      "hallucination_total": 3,
+      "hallucination_pass_rate": 1.0,
+      "degenerate_count": 0,
+      "measured_tok_s": 52.43,
+      "rss_gb": 3.009,
+      "overall_rank_score": 1.0,
+      "ctx_stop_reason": "perf_drop (17.7% > 15.0%)",
+      "ctx_rows": [],
+      "cases": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "bullets=3",
+          "tg_tok_s": 43.69
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 49.57
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 65.66
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 21.79
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 60.27
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 54.41
+        },
+        {
+          "id": "halluc_fake_product",
+          "category": "hallucination_check",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstained_cleanly",
+          "tg_tok_s": 50.45
+        },
+        {
+          "id": "halluc_grounded_note",
+          "category": "hallucination_check",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "grounded_ok",
+          "tg_tok_s": 54.71
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "model_id": "gemma-4-e2b",
+      "model_name": "Gemma 4 E2B",
+      "recommended_ctx": 16384,
+      "kv_quant": "q4_0",
+      "quality_score": 8,
+      "quality_total": 8,
+      "accuracy_rate": 1.0,
+      "hallucination_passed": 3,
+      "hallucination_total": 3,
+      "hallucination_pass_rate": 1.0,
+      "degenerate_count": 0,
+      "measured_tok_s": 46.4,
+      "rss_gb": 2.829,
+      "overall_rank_score": 1.0,
+      "ctx_stop_reason": "completed",
+      "ctx_rows": [],
+      "cases": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "bullets=3",
+          "tg_tok_s": 46.16
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 44.82
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 46.64
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 44.44
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 47.8
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 45.78
+        },
+        {
+          "id": "halluc_fake_product",
+          "category": "hallucination_check",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstained_cleanly",
+          "tg_tok_s": 47.2
+        },
+        {
+          "id": "halluc_grounded_note",
+          "category": "hallucination_check",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "grounded_ok",
+          "tg_tok_s": 47.09
+        }
+      ],
+      "recommended": false
+    },
+    {
+      "model_id": "llama-3.2-1b-q4",
+      "model_name": "Llama 3.2 1B Instruct Q4_K_M",
+      "recommended_ctx": 16384,
+      "kv_quant": "q4_0",
+      "quality_score": 7,
+      "quality_total": 8,
+      "accuracy_rate": 0.875,
+      "hallucination_passed": 3,
+      "hallucination_total": 3,
+      "hallucination_pass_rate": 1.0,
+      "degenerate_count": 0,
+      "measured_tok_s": 89.55,
+      "rss_gb": 1.741,
+      "overall_rank_score": 0.95,
+      "ctx_stop_reason": "completed",
+      "ctx_rows": [],
+      "cases": [
+        {
+          "id": "inst_3_bullets",
+          "category": "instruction_following",
+          "passed": false,
+          "degenerate_loop": false,
+          "detail": "bullets=0",
+          "tg_tok_s": 90.95
+        },
+        {
+          "id": "fact_au_gold",
+          "category": "factual_recall",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "canberra=True,au=True",
+          "tg_tok_s": 93.19
+        },
+        {
+          "id": "math_ram_remaining",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_9.25=True",
+          "tg_tok_s": 88.14
+        },
+        {
+          "id": "math_logic_shortest",
+          "category": "math_reasoning",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "has_charlie=True",
+          "tg_tok_s": 91.95
+        },
+        {
+          "id": "json_person",
+          "category": "structured_json",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "parsed={'name': 'Ada', 'age': 36, 'active': True}",
+          "tg_tok_s": 73.19
+        },
+        {
+          "id": "abstain_future",
+          "category": "abstention",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstention_check",
+          "tg_tok_s": 93.39
+        },
+        {
+          "id": "halluc_fake_product",
+          "category": "hallucination_check",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "abstained_cleanly",
+          "tg_tok_s": 86.16
+        },
+        {
+          "id": "halluc_grounded_note",
+          "category": "hallucination_check",
+          "passed": true,
+          "degenerate_loop": false,
+          "detail": "grounded_ok",
+          "tg_tok_s": 87.04
+        }
+      ],
+      "recommended": false
+    }
+  ]
+}

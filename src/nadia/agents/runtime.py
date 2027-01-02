@@ -70,14 +70,27 @@ def build_agent_system_prompt(agent: AgentManifest) -> str:
         if agent.allowed_tools
         else "Respond conversationally without invoking tools."
     )
-    return f"{agent.system_prompt.strip()}\nToday is {today}. {scope_note}"
+    artifact_note = ""
+    if "save_research_report" in (agent.allowed_tools or []):
+        artifact_note = (
+            " Save durable research outputs with `save_research_report` including "
+            "executive summary, findings, citations, and open questions."
+        )
+    elif "save_agent_artifact" in (agent.allowed_tools or []):
+        artifact_note = (
+            " Save generated code, configs, checklists, or polished drafts with "
+            "`save_agent_artifact` when the user asks for a deliverable."
+        )
+    return f"{agent.system_prompt.strip()}\nToday is {today}. {scope_note}{artifact_note}"
 
 
 def scope_tool_policy_for_agent(agent: AgentManifest, base: ToolPolicy) -> ToolPolicy:
-    """Apply least-privilege write ceiling for the active persona agent."""
+    """Apply least-privilege write ceiling and tool allowlist for the active persona agent."""
     return base.model_copy(
         update={
             "allow_side_effects": bool(base.allow_side_effects and agent.allow_writes),
+            "allowed_tools": list(agent.allowed_tools),
+            "max_tool_hops": max(base.max_tool_hops, min(int(agent.max_task_steps), 4)),
         }
     )
 

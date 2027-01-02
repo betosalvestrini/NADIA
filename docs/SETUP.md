@@ -256,3 +256,23 @@ On **Linux**, `nadia tune` checks `vm.swappiness=10` and `ulimit -l` (`memlock u
 | Very slow decode (`< 1 tok/s`) on 3B model | Host free RAM exhausted (>90% used) | Close background apps or switch to `llama-3.2-1b-q4` (0.75 GB) / `qwen2.5-1.5b-qnn` (1.40 GB) |
 | `PdhAddEnglishCounterW failed` on Windows | Restricted PDH performance counter access | Guarded automatically in `nadia-profiler` / `nadia` (safe to ignore if seen in older versions) |
 | `nadia bench` reports **FAIL** | Measured tok/s below 6.0 floor or RSS over budget | Expected honest behavior — downsize quantization/model or free system RAM |
+
+
+## Initial Setup Wizard & Separate Server / Client Packages (Phase 27)
+
+On a fresh installation (empty `~/.nadia`), opening `http://127.0.0.1:8080/ui` automatically launches the **5-step Welcome / Setup Wizard** (or run `nadia setup --interactive` in the CLI):
+
+1. **Workload & Headroom:** Choose *Local LLM Only* or *LLM + Other Services/Containers* (reserves `1 / 2 / 4 / 6 GB` RAM for Docker containers & apps), or *Connect as Thin Client*.
+2. **Suggested Pre-Built Agents:** When running other services, N.A.D.I.A. suggests opt-in specialists (`0 MB` idle): **Docky**, **Aegis**, **Ping**, **Lumen**, **Byte**, and **Scout**.
+3. **Context Window & Anti-Hallucination Shootout:** Benchmarks your downloaded fitted models (`src/nadia/bench/setup_eval.py`) to find the largest lossless context window and the most accurate, least-hallucinating model (including abstention & groundedness probes).
+4. **Run Mode & Privacy:** Pick **Full UI (Simple)**, **Full UI (Pro)**, **Lite UI**, **Serve Mode (`--serve-only`)**, or **Headless (CLI/API)** plus explicit local-only privacy toggles.
+5. **Model, Mascot & Theme:** Pick your model (**`★ Recommended`** from live shootout results), animated main mascot, and theme.
+
+![Step 1 — Workload & RAM Headroom](../assets/setup_step1_workload.png)
+![Step 2 — Suggested Pre-Built Agents](../assets/setup_step2_agents.png)
+![Step 3 — Context & Anti-Hallucination Shootout](../assets/setup_step3_benchmarks.png)
+![Step 4 — Run Modes & Privacy](../assets/setup_step4_run_mode.png)
+![Step 5 — Recommended Model, Mascot & Theme](../assets/setup_step5_model_look.png)
+
+### Separate Server vs. Client Packages
+See [`installers/README.md`](../installers/README.md) for the complete matrix of **`NadiaServer`** (`--serve-only` inference host) and **`NadiaClient`** (zero-LLM thin client) installers across **Windows**, **Linux** (`.deb`, `.rpm`, `.AppImage`), **Android** (`.apk`), and **macOS** (reproducible `pkgbuild` scripts).

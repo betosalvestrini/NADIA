@@ -230,7 +230,26 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Unit tests pass (`tests/test_phase25_linux_optimizations.py`, `nadia-profiler v0.5.3` `13/13`, `nadia-compute v0.5.6` `21/21`); live proofs & full sweeps recorded in [`linux_ryzen5_8600g_phase25_proof.json`](benchmarks/results/linux_ryzen5_8600g_phase25_proof.json), [`linux_ryzen5_8600g_v192_exact_all_modes.json`](benchmarks/results/linux_ryzen5_8600g_v192_exact_all_modes.json) (`11/11` OK), and [`snapdragon_x_plus_v192_all_models.json`](benchmarks/results/snapdragon_x_plus_v192_all_models.json) (`14/14` OK, `63/70` QA).
 
-## Phase 26: Multi-Vendor Accelerator Expansion (`PLANNED`)
+## Phase 26: Autonomous Persona Agents, Background Tasks, Scheduling & Artifacts (`IMPLEMENTED & UNIT_TESTED`)
+
+- [x] **Structured Mascot Persona Names & Collapsible Agents UI:** Added `persona_name` across all 17 pre-built specialists (*Byte*, *Mint*, *Docky*, *Pip*, *Kubo*, *Ping*, *Scout*, *Quill*, *Professor Barnaby*, *Nova*, *Pebble*, *Miso*, *Brie*, *Penny*, *Lumen*, *Aegis*, *Sora*), aligned `whale-docker.json` to *Docky (Blue Whale)*, and refactored `#viewAgents` into clean collapsible `<details>` cards (Active Assistants, Background Tasks & Monitor, Scheduled Routines, grouped Pre-Built Specialist Catalog, collapsed Custom Assistant builder).
+- [x] **Chat Persona Selector & Always-Fresh 0-Context Launch:** Added `#btnQuickPersona` / `#quickPersonaMenu` beside the model selector in the chat composer, auto-persisted `agent_id` on saved conversations, and always starts a fresh 0-context conversation when switching personas from either the Agents tab or the chat selector.
+- [x] **Strict Agent Tool Scoping & Durable Artifact/Report Tools:** Enforced `ToolPolicy.allowed_tools` inside `execute_guarded_tool()` and skipped global deterministic shortcuts in `route_assistant_tool()` when an agent allowlist is active. Added sandboxed `src/nadia/tools/artifact_tools.py` (`save_research_report`, `save_agent_artifact`, `list_agent_artifacts`, `read_agent_artifact`) under `~/.nadia/agent_artifacts/`.
+- [x] **Serial Background Task Engine, Live Scheduler & Main-Persona Handoff:** Added `src/nadia/agents/tasks.py` (`AgentTaskStore` + `AgentTaskManager`, `max_concurrent=1` for `-np 1` safety, stale-run recovery, cancellation, and guaranteed research report fallback for *Scout*), live `30s` scheduler loop in FastAPI lifespan (`tick_due_schedules`, `run_schedule_now`, `toggle_agent_schedule`), `delegate_agent_task` + task/schedule/artifact COLD tools, gateway routes (`/nadia/ui/agents/tasks*`, `/nadia/ui/agents/artifacts*`, `/nadia/ui/schedules/{agent_id}/{schedule_id}/{run,toggle}`), and CLI commands (`nadia agents tasks|dispatch|artifacts`, `nadia schedule run`).
+- [x] **Comprehensive 20-Agent Verification Suite:** `tests/test_phase26_agents_runtime_and_artifacts.py` tests all 3 starters + 17 specialists end-to-end plus `scripts/verify_agents_live.py` for live-model smoke testing.
+
+**Validation Gate**: `ruff check src tests scripts`, `pytest -v`, `nadia apps validate`, `nadia installer validate`, and compiled `NadiaSetup-1.9.3.exe` (Inno Setup 6.7.3).
+
+## Phase 27: Guided 5-Step Setup Wizard, Context & Anti-Hallucination Shootout & Separate Server/Client Packages (`IMPLEMENTED & VERIFIED`)
+
+- [x] **Workload Headroom & Service-Suggested Agents:** Setup wizard asks *Local LLM Only* vs. *LLM + Other Services/Containers* (reserving `1 / 2 / 4 GB` RAM headroom), dynamically shrinks the safe model budget, and suggests opt-in pre-built specialists (*Docky*, *Aegis*, *Ping*, *Lumen*, *Byte*, *Scout*).
+- [x] **Automated Context Window & Anti-Hallucination Quality Shootout:** New `src/nadia/bench/setup_eval.py` sweeps candidate contexts and runs an 8-case suite including 3 explicit hallucination/groundedness probes (*2029 Nobel abstention*, *fictional XylophonePhone Z99 refusal*, *Project Lantern port 7412 groundedness*) plus degenerate-loop detection, ranking the winning model as `★ Recommended`.
+- [x] **5 Run Modes & Live Personalization:** Interactive visual (`#onboardingModal` in `ui_onboarding.js`, zero `.innerHTML`, zero checkboxes) & CLI (`nadia setup --interactive`) wizards support **Full UI (Simple)**, **Full UI (Pro)**, **Lite UI**, **Serve (`--serve-only`)**, and **Headless (CLI/API)** plus live mascot, theme, and `★ Recommended` model pickers.
+- [x] **Separate Server & Client Packages:** Built dedicated `NadiaServer` / `NadiaClient` packages for Windows (`.exe`), Linux (`.deb`, `.rpm`, `.AppImage`), and reproducible macOS `.pkg` build scripts under `installers/macos/`, alongside Android `.apk`.
+
+**Validation Gate**: `nadia apps validate` (`15/15`), `nadia installer validate` (`20/20`), `ruff check`, `pytest` Phase 20/27 suite (`12/12`), live Snapdragon X Plus shootout, and built-in browser setup screenshots.
+
+## Phase 28: Multi-Vendor Accelerator Expansion (`PLANNED`)
 
 - [ ] **AMD XDNA 2 (`1022:17f0`) NPU validation:** Validate `FastFlowLmAdapter` (`flm`) end-to-end when XDNA 2 hardware is available (while keeping honest CPU fallback on XDNA 1 `1022:1502`).
 - [ ] **Intel SYCL / OpenVINO prebuilt & dispatch verification:** End-to-end verification of `llama.cpp` SYCL and OpenVINO assets on Intel Core Ultra / Arc hosts.
@@ -238,7 +257,7 @@ See [reviews/README.md](reviews/README.md) for the full prioritized tracker link
 
 **Validation Gate**: Each newly enabled accelerator path includes reproducible apples-to-apples CPU vs. accelerator measured `timings` JSON and unit-tested fallback guards.
 
-## Phase 27: Zero-RAM Speculation & Extreme Tight-RAM (`PLANNED`)
+## Phase 29: Zero-RAM Speculation & Extreme Tight-RAM (`PLANNED`)
 
 - [ ] **4 GB Linux appliance soak:** Reproducible low-RAM (`cgroup` / VM capped at `4 GiB`) end-to-end gateway + UI Lite + auto-hibernate soak with zero OOM kills.
 - [ ] **`ngram-mod` Linux AVX-512 validation:** Benchmark zero-RAM speculative decoding (`ngram-mod` / `ngram-cache`) on structured coding/JSON workloads on Linux x86_64 AVX-512.

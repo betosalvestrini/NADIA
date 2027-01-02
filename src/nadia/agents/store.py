@@ -25,6 +25,7 @@ STARTER_AGENTS: list[AgentManifest] = [
     AgentManifest(
         id="home-concierge",
         name="Home Concierge",
+        persona_name="Home Concierge",
         description="Household helper for calendar, weather, shopping, recipes, and smart home.",
         mascot_id="shiba-default",
         theme_id="pumpkin-spice-mochi",
@@ -52,6 +53,7 @@ STARTER_AGENTS: list[AgentManifest] = [
     AgentManifest(
         id="dev-research",
         name="Dev & Research",
+        persona_name="Dev & Research",
         description="Read-only technical helper for code, local docs, math, and web lookup.",
         mascot_id="shiba-latte",
         theme_id="midnight-terminal",
@@ -71,12 +73,15 @@ STARTER_AGENTS: list[AgentManifest] = [
             "list_files",
             "read_text_file",
             "get_device_status",
+            "save_research_report",
+            "save_agent_artifact",
         ],
         allow_writes=False,
     ),
     AgentManifest(
         id="study-coach",
         name="Study Coach",
+        persona_name="Study Coach",
         description="Focused study buddy with notes, timers, reminders, and optical recall.",
         mascot_id="shiba-default",
         theme_id="matcha-sage",

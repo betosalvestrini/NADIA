@@ -15,7 +15,7 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
 - **Modern Cozy UI + `a2ui/v1`:** Offline zero-CDN workspace with **Simple** *(default, jargon-free)* and **Pro** modes, frosted `Ctrl+K` / `Alt+Space` **Floating Mochi Concierge**, and safe declarative interactive cards (zero raw HTML/JS execution).
 - **Learns privately (`Ask First` default):** Two-tier adaptive memory (`UserCoreCard` + `SQLite FTS5` preferences/aliases), Hot/Cold **Web Knowledge Cache** (answers offline), and a bundled **Offline N.A.D.I.A. Handbook**. Zero hidden telemetry.
 - **Headless `--serve-only` & 5-second pairing:** Run only LLM + tools on an old 4–8 GB laptop, offload UI/voice/OCR to phones or desktops (`X-NADIA-Client-Caps`), and pair via QR code.
-- **All-in-one local toolkit:** Local Docs RAG (`SQLite FTS5`), `--mmproj` vision / transient OCR fallback, tiered voice (male/female voices), Persona Agents, MCP client/server, guided Docker Compose stacks, Calendar, Home Assistant, Recipes, Budget, FIM `/v1/completions`, `.nadia-pack`, and encrypted backups.
+- **All-in-one local toolkit:** Local Docs RAG (`SQLite FTS5`), `--mmproj` vision / transient OCR fallback, tiered voice (male/female voices), Autonomous Persona Agents (background tasks, live `30s` scheduler, rendered Markdown reports & on-demand PDF export), 5-Step Guided Setup Wizard (`llm_only` vs `with_services` RAM reserve + live Context & Anti-Hallucination shootout), separate Server/Client OS packages, **Qwen 4 / Qwen 3.8 / Gemma 4 / LFM3 / Granite 4.2 / Ministral 3 / gpt-oss / GLM-4.7-Flash** model catalog, MCP client/server, guided Docker Compose stacks, Calendar, Home Assistant, Recipes, Budget, FIM `/v1/completions`, `.nadia-pack`, and encrypted backups.
 - **Six standalone Python layers:** Embed any layer independently without installing the full orchestrator.
 
 ## Screenshots (`v1.3.0` Modern Cozy UI)
@@ -65,10 +65,15 @@ N.A.D.I.A. turns everyday laptops and older PCs (Linux & Windows; macOS layer co
 | <img src="assets/ui_models.png" alt="Models Cookbook Panel" width="460" /> | <img src="assets/ui_full_integrations.png" alt="Settings Integrations Modal" width="460" /> |
 | *Hardware-aware catalog filtering, sorting, context sizing &amp; hot-swap.* | *Connected services, LAN scan, calendars, Google OAuth &amp; opt-in cloud APIs.* |
 
-| First-Run Visual Setup Wizard (`?welcome=1`) | Mobile Chat (`390×844`) &amp; Themes |
+| First-Run 5-Step Guided Setup Wizard (`?welcome=1`) | Mobile Chat (`390×844`) &amp; Themes |
 | :---: | :---: |
-| <img src="assets/ui_onboarding_wizard.png" alt="Phase 20 Visual First-Run Setup Wizard" width="460" /> | <img src="assets/ui_mobile_chat.png" alt="Mobile Responsive Workspace" width="180" /> <img src="assets/accessories_showcase.png" alt="Mascot Accessories Showcase" width="135" /> <img src="assets/themes_showcase.png" alt="UI Theme Palettes Showcase" width="135" /> |
-| *Zero-CLI device role selector (Companion, Old-Laptop Rescue, Remote) &amp; privacy toggles.* | *Dock auto-hides on small screens, plus fitted accessories &amp; 7 color themes.* |
+| <img src="assets/setup_step1_workload.png" alt="Step 1: Workload and RAM Reserve" width="225" /> <img src="assets/setup_step2_agents.png" alt="Step 2: Suggested Specialist Agents" width="225" /> | <img src="assets/ui_mobile_chat.png" alt="Mobile Responsive Workspace" width="180" /> <img src="assets/accessories_showcase.png" alt="Mascot Accessories Showcase" width="135" /> <img src="assets/themes_showcase.png" alt="UI Theme Palettes Showcase" width="135" /> |
+| *5-step wizard: Workload RAM reserve, pre-selected specialists, live context/hallucination shootout, run mode, and mascot/theme/model picker.* | *Dock auto-hides on small screens, plus fitted accessories &amp; 7 color themes.* |
+
+| Setup Steps 3–5: Benchmarks, Run Mode &amp; Model Picker |
+| :---: |
+| <img src="assets/setup_step3_benchmarks.png" alt="Step 3: Live Context and Anti-Hallucination Shootout" width="290" /> <img src="assets/setup_step4_run_mode.png" alt="Step 4: Run Mode Selector" width="290" /> <img src="assets/setup_step5_model_look.png" alt="Step 5: Model, Mascot and Theme" width="290" /> |
+| *Live hardware shootout crowns the `★ Recommended` model alongside 5 run modes (`Full Simple`, `Full Pro`, `Lite`, `Serve-Only`, `Headless`).* |
 
 </details>
 
@@ -91,21 +96,20 @@ nadia pair
 
 More everyday commands: `nadia probe`, `nadia models list`, `nadia docs add <file>`, `nadia memory list`, `nadia agents catalog`, `nadia agents install cooking-expert`, `nadia docker catalog`, `nadia mcp serve`, `nadia frontier status`, `nadia frontier golden-v3`, `nadia apps status`, `nadia installer status`, `nadia installer rescue-plan`, `nadia doctor`, `nadia backup export out.nbak`, `nadia eval`.
 
-## Measured Performance (`v1.9.3` — Snapdragon X Plus, `15.6 GiB` RAM)
+## Measured Performance (`v2.0.0` — Snapdragon X Plus, `15.6 GiB` RAM)
 
-Representative snapshot from the **13/13 downloaded model sweep** ([`v1.9.3` JSON](docs/benchmarks/results/snapdragon_x_plus_v193_all_models.json) · [`v1.9.0` baseline](docs/benchmarks/v190_all_models.md)):
+Fresh sweep across the **`6/6` locally retained runnable models** after Tier-B disk cleanup ([`v2.0.0` JSON](docs/benchmarks/results/snapdragon_x_plus_v200_all_models.json) · [`v2.0.0` Phase 27 Setup Shootout](docs/benchmarks/results/snapdragon_x_plus_phase27_setup_shootout.json) · [`v1.9.3` 13-model archive](docs/benchmarks/results/snapdragon_x_plus_v193_all_models.json)):
 
-| Model | Auto Ctx / KV | Raw `llama.cpp` *(v1.3 ref)* | Headless | Lite UI | Full UI | vs. Raw *(H)* | QA |
-| :--- | :---: | ---: | ---: | ---: | ---: | :---: | :---: |
-| **`llama-3.2-1b-q4`** | `128K / q4_0` | `33.13` | **`80.07`** | **`78.85`** | **`78.33`** | `+141.7%` | `3/5` |
-| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | — | **`63.61`** | **`59.78`** | **`59.65`** | — | `4/5` |
-| **`qwen3.5-2b-mtp-q4`** | `32K / q4_0` | `23.27` | **`36.02`** | **`41.13`** | **`43.67`** | `+54.8%` | **`5/5`** |
-| **`gemma-4-e2b`** | `64K / q4_0` | `19.20` | **`44.85`** | **`41.78`** | **`42.29`** | `+133.6%` | **`5/5`** |
-| **`olmoe-1b-7b-q4`** *(MoE)* | `4K / f16` | `34.68` | **`86.66`** | **`70.56`** | **`70.38`** | `+149.9%` | **`5/5`** |
-| **`qwen3-8b-q4`** | `8K / q4_0` | — | **`17.79`** | **`14.39`** | **`14.93`** | — | **`5/5`** |
-| **`gemma-4-26b-a4b-q2`** *(MoE)* | `4K / q4_0` | — | **`20.82`** | **`19.40`** | **`19.39`** | — | **`5/5`** |
+| Model | Auto Ctx / KV | Headless | Lite UI | Full UI | QA | Cold After Unload |
+| :--- | :---: | ---: | ---: | ---: | :---: | :---: |
+| **`llama-3.2-1b-q4`** | `16K / q4_0` | **`54.27`** | **`60.85`** | **`55.98`** | `4/5` | `0` |
+| **`qwen2.5-1.5b-qnn`** *(NPU)* | `4K / q8_0` | **`60.88`** | **`56.36`** | **`56.74`** | `4/5` | `0` |
+| **`qwen3.5-2b-mtp-q4`** | `4K / q4_0` | **`16.53`** | **`17.03`** | **`16.91`** | **`5/5`** | `0` |
+| **`gemma-4-e2b`** | `16K / q4_0` | **`45.09`** | **`40.75`** | **`42.07`** | **`5/5`** | `0` |
+| **`gemma-4-e4b`** | `8K / q4_0` | **`25.04`** | **`22.30`** | **`22.49`** | **`5/5`** | `0` |
+| **`ajax-9b-q4`** *(LoRA + MTP)* | `4K / q4_0` | **`12.14`** | **`13.33`** | **`13.68`** | **`5/5`** | `0` |
 
-*`13/13` downloaded models OK (`qwen3-30b-a3b-q2` removed locally), **`59/65` (`90.8%`) live QA**, `cold_loaded_after_unload == 0`. **New `v1.9.3` Ajax 9B optimization** (`nadia-compute v0.5.8` `--load-mode none` + repack + auto `draft-mtp` `n_max=3` + pure CPU): **`ajax-9b-q4`** jumped from **`10.71 → 16.06 tok/s` (`+50.0%` gateway; `18.55 tok/s` direct, `67%` MTP draft acceptance)** at **`5.96 GiB` RSS (`-4.08 GiB` / `-40.7%` vs. mmap repack)**.*
+*`6/6` locally retained models OK, **`28/30` (`93.3%`) live QA**, `cold_loaded_after_unload == 0` across all 6. Earlier **`v1.9.3`** 13-model sweep: `13/13` OK, `59/65` (`90.8%`) live QA, `llama-3.2-1b-q4` `80.07 tok/s`, `olmoe-1b-7b-q4` `86.66 tok/s`, `gemma-4-26b-a4b-q2` `20.82 tok/s`.*
 
 ### Linux x86_64 (`v1.9.2` — AMD Ryzen 5 8600G, AVX-512, `13.25 GiB` RAM, Fedora 45)
 

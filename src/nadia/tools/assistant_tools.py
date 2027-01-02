@@ -194,6 +194,10 @@ def route_assistant_tool(
     llm_resolver: Any = None,
 ) -> ToolExecutionResult | None:
     """Deterministically match everyday assistant requests to built-in context-aware tools."""
+    # When an active persona agent applies a strict tool allowlist, skip deterministic
+    # global shortcuts so disallowed tools can never fire outside the agent's scope.
+    if policy is not None and getattr(policy, "allowed_tools", None) is not None:
+        return None
     raw = user_text.strip()
     low = raw.lower()
     if not raw:

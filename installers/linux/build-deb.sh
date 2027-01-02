@@ -2,7 +2,7 @@
 # Reproducible Debian/Ubuntu .deb packager for N.A.D.I.A. (Phase 20B)
 set -euo pipefail
 
-VERSION="${1:-1.5.0}"
+VERSION="${1:-2.0.0}"
 ARCH="${2:-amd64}"
 PKG_DIR="dist/nadia_${VERSION}_${ARCH}"
 OUT_DIR="dist/installers"

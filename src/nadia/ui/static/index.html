@@ -68,6 +68,7 @@
         <button type="button" class="rail-item" data-view="agents" title="Independent Persona Agents">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span class="rail-label">Agents</span>
+          <span class="rail-badge hidden" id="badgeNavAgents"></span>
         </button>
         <button type="button" class="rail-item" data-view="docker" title="Self-Hosted Docker Services &amp; Monitor">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V4a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>
@@ -164,6 +165,14 @@
                     placeholder="Message Mochi… (or paste a calendar .ics link)"
                     autocomplete="off"
                   ></textarea>
+                  <div class="persona-picker-wrap hidden" id="personaPickerWrap">
+                    <button type="button" id="btnQuickPersona" class="model-chip-btn persona-chip-btn" title="Switch chat persona (starts a fresh 0-context chat)">
+                      <span class="persona-chip-dot"></span>
+                      <span id="quickPersonaLabel">Mochi</span>
+                      <span class="caret">⌄</span>
+                    </button>
+                    <div class="model-popover hidden" id="quickPersonaMenu" role="menu"></div>
+                  </div>
                   <div class="model-picker-wrap">
                     <button type="button" id="btnQuickModel" class="model-chip-btn" title="Switch active local model">
                       <span class="model-chip-dot"></span>
@@ -552,80 +561,175 @@
         </div>
       </section>
 
-      <!-- View 7: Independent Persona Agents (Phase 10) -->
+      <!-- View 7: Independent Persona Agents (Phase 10 + Phase 26 Autonomous Tasks & Collapsible UX) -->
       <section class="workspace-view hidden" id="viewAgents" aria-label="Persona agents view">
         <div class="view-inner">
           <div class="view-header">
             <div data-simple-only="1">
               <h2>Your Assistants</h2>
-              <p class="hint">Pick a friendly helper to chat with, or describe what you want in plain English.</p>
+              <p class="hint">Pick an assistant to start a fresh chat, run background tasks, or turn on specialists below.</p>
             </div>
             <div data-pro-only="1">
               <h2>Persona Agents</h2>
-              <p class="hint">Lightweight ~1–2 KB manifests sharing your local LLM. Use <code>@agent-id</code> in chat or ask N.A.D.I.A. to create one.</p>
+              <p class="hint">Autonomous ~1–2 KB manifests sharing one local LLM. Use the chat persona selector, <code>@agent-id</code>, or background delegation.</p>
             </div>
             <span class="mini-badge" id="activeAgentBadge">Default</span>
           </div>
-          <div class="settings-card simple-helper-banner" id="simpleAgentCard" data-simple-only="1">
-            <div class="settings-card-head"><span>Create a Friendly Helper</span></div>
-            <p class="hint">Tap a starter idea or write your own — no technical setup needed.</p>
-            <div class="picker-pills simple-template-row" id="simpleAgentTemplates">
-              <button type="button" class="mini-btn" data-tpl-name="Meal Planner" data-tpl-goal="Help me plan weekly meals, save recipes, and build shopping lists." data-tpl-tools="save_recipe,manage_checklist" data-tpl-gender="female">Meal Planner</button>
-              <button type="button" class="mini-btn" data-tpl-name="Study Buddy" data-tpl-goal="Explain topics simply, quiz me with flashcards, and help me take notes." data-tpl-tools="manage_checklist,convert_timezone" data-tpl-gender="female">Study Buddy</button>
-              <button type="button" class="mini-btn" data-tpl-name="Daily Organizer" data-tpl-goal="Keep track of my schedule, reminders, and morning briefings." data-tpl-tools="morning_briefing,manage_checklist" data-tpl-gender="male">Daily Organizer</button>
-              <button type="button" class="mini-btn" data-tpl-name="Tech Explainer" data-tpl-goal="Answer technology questions in plain, jargon-free English." data-tpl-tools="" data-tpl-gender="male">Tech Explainer</button>
+
+          <!-- 1. Active Assistants (Open by default) -->
+          <details class="settings-card collapsible-card" id="secEnabledAgents" open>
+            <summary class="collapsible-summary">
+              <span class="collapsible-title">Active Assistants</span>
+              <span class="mini-badge ok" id="enabledAgentsCountBadge">0 active</span>
+            </summary>
+            <div class="collapsible-body">
+              <div id="viewAgentsList" class="view-list agent-cards-grid"></div>
             </div>
-            <div class="cal-connect-form">
-              <input type="text" id="inpSimpleAgentName" class="search-input" placeholder="Helper name (e.g. Meal Planner)" />
-              <textarea id="inpSimpleAgentGoal" rows="2" placeholder="What should this helper do for you?"></textarea>
-              <div class="cal-btn-row">
-                <select id="selSimpleAgentGender" class="search-input" style="max-width: 140px;">
-                  <option value="female">Female voice</option>
-                  <option value="male">Male voice</option>
-                </select>
-                <button type="button" id="btnSimpleCreateAgent" class="pill-btn primary-soft">Create Helper</button>
-                <button type="button" id="btnSimpleAskBuildAgent" class="pill-btn">Ask Mochi to Help</button>
+          </details>
+
+          <!-- 2. Background Tasks & Live Monitor -->
+          <details class="settings-card collapsible-card" id="secAgentTasks">
+            <summary class="collapsible-summary">
+              <span class="collapsible-title">Background Tasks &amp; Monitor</span>
+              <span class="mini-badge" id="agentTasksCountBadge">0 running</span>
+            </summary>
+            <div class="collapsible-body">
+              <div class="cal-btn-row" style="justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap;">
+                <div class="picker-pills" id="agentTaskFilters">
+                  <button type="button" class="mini-btn" data-task-status="all" aria-pressed="true">All</button>
+                  <button type="button" class="mini-btn" data-task-status="running" aria-pressed="false">Running</button>
+                  <button type="button" class="mini-btn" data-task-status="queued" aria-pressed="false">Queued</button>
+                  <button type="button" class="mini-btn" data-task-status="completed" aria-pressed="false">Done</button>
+                  <button type="button" class="mini-btn" data-task-status="failed" aria-pressed="false">Failed</button>
+                </div>
+                <button type="button" id="btnRefreshAgentTasks" class="pill-btn">Refresh</button>
               </div>
-              <p class="hint" id="simpleAgentStatus"></p>
+              <details class="inner-collapsible" id="secLaunchTaskForm">
+                <summary class="inner-collapsible-summary">+ Launch Background Task</summary>
+                <div class="cal-connect-form" style="margin-top: 8px;">
+                  <div class="two-col">
+                    <select id="selTaskAgent" class="search-input"></select>
+                    <input type="text" id="inpTaskTitle" class="search-input" placeholder="Short title (optional)" />
+                  </div>
+                  <textarea id="inpTaskPrompt" rows="2" placeholder="Describe the autonomous task (e.g. Research local quantization trade-offs and save a report)…"></textarea>
+                  <div class="cal-btn-row">
+                    <button type="button" id="btnLaunchAgentTask" class="pill-btn primary-soft">Run in Background</button>
+                    <span class="hint" id="agentTaskLaunchStatus"></span>
+                  </div>
+                </div>
+              </details>
+              <div id="agentTasksList" class="view-list" style="margin-top: 10px;"></div>
+              <details class="inner-collapsible" id="secAgentArtifacts" style="margin-top: 12px;">
+                <summary class="inner-collapsible-summary">
+                  <span>Saved Reports &amp; Artifacts</span>
+                  <span class="mini-badge" id="agentArtifactsCountBadge">0</span>
+                </summary>
+                <div id="agentArtifactsList" class="view-list" style="margin-top: 8px;"></div>
+              </details>
             </div>
-          </div>
-          <div class="settings-card" data-pro-only="1">
-            <div class="settings-card-head"><span>Create Persona Agent</span></div>
-            <div class="cal-connect-form">
-              <div class="two-col">
-                <input type="text" id="inpNewAgentId" class="search-input" placeholder="id (e.g. meal-planner)" />
-                <input type="text" id="inpNewAgentName" class="search-input" placeholder="Display name" />
-              </div>
-              <input type="text" id="inpNewAgentTools" class="search-input" placeholder="Allowed tools (comma-separated, e.g. save_recipe,manage_checklist)" />
-              <textarea id="inpNewAgentPrompt" rows="2" placeholder="System prompt for this persona…"></textarea>
-              <div class="cal-btn-row">
-                <select id="selNewAgentGender" class="search-input" style="max-width: 140px;">
-                  <option value="female">Female voice</option>
-                  <option value="male">Male voice</option>
-                </select>
-                <button type="button" id="btnCreateAgent" class="pill-btn primary-soft">Create Agent</button>
-              </div>
+          </details>
+
+          <!-- 3. Scheduled Routines -->
+          <details class="settings-card collapsible-card" id="secAgentSchedules">
+            <summary class="collapsible-summary">
+              <span class="collapsible-title">Scheduled Routines</span>
+              <span class="mini-badge" id="agentSchedulesCountBadge">0</span>
+            </summary>
+            <div class="collapsible-body">
+              <details class="inner-collapsible" id="secAddScheduleForm">
+                <summary class="inner-collapsible-summary">+ Add Schedule</summary>
+                <div class="cal-connect-form" style="margin-top: 8px;">
+                  <div class="two-col">
+                    <select id="selSchedAgent" class="search-input"></select>
+                    <input type="text" id="inpSchedId" class="search-input" placeholder="id (e.g. daily-brief)" />
+                  </div>
+                  <input type="text" id="inpSchedExpr" class="search-input" placeholder="Schedule: daily:07:30, every:3600, or weekly:mon:09:00" value="daily:07:30" />
+                  <textarea id="inpSchedPrompt" rows="2" placeholder="Prompt the agent should run on schedule…"></textarea>
+                  <div class="cal-btn-row">
+                    <button type="button" id="btnAddSchedule" class="pill-btn primary-soft">Save Schedule</button>
+                    <span class="hint" id="agentSchedStatus"></span>
+                  </div>
+                </div>
+              </details>
+              <div id="agentSchedulesList" class="view-list" style="margin-top: 10px;"></div>
             </div>
-          </div>
-          <div id="viewAgentsList" class="view-list"></div>
-          <div class="settings-card" id="specialistLibraryCard">
-            <div class="settings-card-head">
-              <span data-simple-only="1">Specialist Helpers Library</span>
-              <span data-pro-only="1">Pre-Built Specialist Catalog (0 MB idle · opt-in)</span>
+          </details>
+
+          <!-- 4. Pre-Built Specialist Catalog (Collapsible categories) -->
+          <details class="settings-card collapsible-card" id="specialistLibraryCard" open>
+            <summary class="collapsible-summary">
+              <span class="collapsible-title">
+                <span data-simple-only="1">Specialist Helpers Library</span>
+                <span data-pro-only="1">Pre-Built Specialist Catalog (0 MB idle · opt-in)</span>
+              </span>
               <span class="mini-badge ok" id="specialistCountBadge">17 available</span>
+            </summary>
+            <div class="collapsible-body">
+              <p class="hint" data-simple-only="1">Expand a category to enable specialists — each has its own mascot name (like Docky, Pebble, or Scout) and uses zero extra memory when off.</p>
+              <p class="hint" data-pro-only="1">17 declarative ~1–2 KB manifests sharing one local LLM. Never auto-seeded; expand a group to enable (or use <code>install_prebuilt_agent</code>).</p>
+              <div class="picker-pills" id="specialistGroupFilters">
+                <button type="button" class="mini-btn" data-sp-group="all" aria-pressed="true">All</button>
+                <button type="button" class="mini-btn" data-sp-group="23.1" aria-pressed="false">Core</button>
+                <button type="button" class="mini-btn" data-sp-group="23.2" aria-pressed="false">DevOps</button>
+                <button type="button" class="mini-btn" data-sp-group="23.3" aria-pressed="false">Research</button>
+                <button type="button" class="mini-btn" data-sp-group="23.4" aria-pressed="false">Teachers</button>
+                <button type="button" class="mini-btn" data-sp-group="23.5" aria-pressed="false">Household</button>
+              </div>
+              <div id="specialistCatalogGrid" class="specialist-groups-stack"></div>
             </div>
-            <p class="hint" data-simple-only="1">Turn on only the specialists you want — each has its own cute pixel mascot and uses zero extra memory when off.</p>
-            <p class="hint" data-pro-only="1">17 declarative ~1–2 KB manifests sharing one local LLM. Never auto-seeded; click Enable to install (or ask in chat via <code>install_prebuilt_agent</code>).</p>
-            <div class="picker-pills" id="specialistGroupFilters">
-              <button type="button" class="mini-btn" data-sp-group="all" aria-pressed="true">All</button>
-              <button type="button" class="mini-btn" data-sp-group="23.1" aria-pressed="false">Core</button>
-              <button type="button" class="mini-btn" data-sp-group="23.2" aria-pressed="false">DevOps</button>
-              <button type="button" class="mini-btn" data-sp-group="23.3" aria-pressed="false">Research</button>
-              <button type="button" class="mini-btn" data-sp-group="23.4" aria-pressed="false">Teachers</button>
-              <button type="button" class="mini-btn" data-sp-group="23.5" aria-pressed="false">Household</button>
+          </details>
+
+          <!-- 5. Create Custom Assistant (Collapsed by default to reduce clutter) -->
+          <details class="settings-card collapsible-card" id="secCreateAgent">
+            <summary class="collapsible-summary">
+              <span class="collapsible-title">
+                <span data-simple-only="1">+ Create a Friendly Helper</span>
+                <span data-pro-only="1">+ Create Custom Persona Agent</span>
+              </span>
+              <span class="mini-badge">Custom</span>
+            </summary>
+            <div class="collapsible-body">
+              <div class="simple-helper-banner" id="simpleAgentCard" data-simple-only="1">
+                <p class="hint">Tap a starter idea or write your own — no technical setup needed.</p>
+                <div class="picker-pills simple-template-row" id="simpleAgentTemplates">
+                  <button type="button" class="mini-btn" data-tpl-name="Meal Planner" data-tpl-goal="Help me plan weekly meals, save recipes, and build shopping lists." data-tpl-tools="save_recipe,manage_checklist" data-tpl-gender="female">Meal Planner</button>
+                  <button type="button" class="mini-btn" data-tpl-name="Study Buddy" data-tpl-goal="Explain topics simply, quiz me with flashcards, and help me take notes." data-tpl-tools="manage_checklist,convert_timezone" data-tpl-gender="female">Study Buddy</button>
+                  <button type="button" class="mini-btn" data-tpl-name="Daily Organizer" data-tpl-goal="Keep track of my schedule, reminders, and morning briefings." data-tpl-tools="morning_briefing,manage_checklist" data-tpl-gender="male">Daily Organizer</button>
+                  <button type="button" class="mini-btn" data-tpl-name="Tech Explainer" data-tpl-goal="Answer technology questions in plain, jargon-free English." data-tpl-tools="" data-tpl-gender="male">Tech Explainer</button>
+                </div>
+                <div class="cal-connect-form">
+                  <input type="text" id="inpSimpleAgentName" class="search-input" placeholder="Helper name (e.g. Meal Planner)" />
+                  <textarea id="inpSimpleAgentGoal" rows="2" placeholder="What should this helper do for you?"></textarea>
+                  <div class="cal-btn-row">
+                    <select id="selSimpleAgentGender" class="search-input" style="max-width: 140px;">
+                      <option value="female">Female voice</option>
+                      <option value="male">Male voice</option>
+                    </select>
+                    <button type="button" id="btnSimpleCreateAgent" class="pill-btn primary-soft">Create Helper</button>
+                    <button type="button" id="btnSimpleAskBuildAgent" class="pill-btn">Ask Mochi to Help</button>
+                  </div>
+                  <p class="hint" id="simpleAgentStatus"></p>
+                </div>
+              </div>
+              <div data-pro-only="1">
+                <div class="cal-connect-form">
+                  <div class="two-col">
+                    <input type="text" id="inpNewAgentId" class="search-input" placeholder="id (e.g. meal-planner)" />
+                    <input type="text" id="inpNewAgentName" class="search-input" placeholder="Display name" />
+                  </div>
+                  <input type="text" id="inpNewAgentTools" class="search-input" placeholder="Allowed tools (comma-separated, e.g. save_recipe,manage_checklist)" />
+                  <textarea id="inpNewAgentPrompt" rows="2" placeholder="System prompt for this persona…"></textarea>
+                  <div class="cal-btn-row">
+                    <select id="selNewAgentGender" class="search-input" style="max-width: 140px;">
+                      <option value="female">Female voice</option>
+                      <option value="male">Male voice</option>
+                    </select>
+                    <button type="button" id="btnCreateAgent" class="pill-btn primary-soft">Create Agent</button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div id="specialistCatalogGrid" class="specialist-grid"></div>
-          </div>
+          </details>
         </div>
       </section>
 
@@ -1338,7 +1442,7 @@
   <script src="/ui/static/a2ui_renderer.js"></script>
   <script src="/ui/static/ui_memory_learn.js"></script>
   <script src="/ui/static/ui_modern_ux.js"></script>
-  <!-- Phase 20A Zero-CLI Visual First-Run Setup Wizard Modal -->
+  <!-- Phase 20A/27 Zero-CLI Visual First-Run 5-Step Setup Wizard Modal -->
   <section class="drawer settings-modal onboarding-modal hidden" id="onboardingModal" role="dialog" aria-label="First-run setup wizard">
     <div class="drawer-head settings-modal-head">
       <div class="settings-title-wrap">
@@ -1347,63 +1451,177 @@
       </div>
       <button type="button" id="btnCloseOnboarding" class="icon-btn" aria-label="Close setup wizard">✕</button>
     </div>
+    <div class="onb-stepper" id="onbStepper" role="tablist" aria-label="Setup steps">
+      <button type="button" class="onb-step-pill" data-onb-step="1" aria-pressed="true">1. Workload</button>
+      <button type="button" class="onb-step-pill" data-onb-step="2" aria-pressed="false">2. Agents</button>
+      <button type="button" class="onb-step-pill" data-onb-step="3" aria-pressed="false">3. Benchmarks</button>
+      <button type="button" class="onb-step-pill" data-onb-step="4" aria-pressed="false">4. Run Mode</button>
+      <button type="button" class="onb-step-pill" data-onb-step="5" aria-pressed="false">5. Model &amp; Look</button>
+    </div>
     <div class="onboarding-body">
-      <div class="settings-card">
-        <div class="settings-card-head"><span>1. How do you want to use this device?</span></div>
-        <div class="onb-role-grid" id="onboardingRoleGrid">
-          <button type="button" class="onb-role-card" data-role="companion" aria-pressed="true">
-            <strong>Everyday Companion</strong>
-            <span>Run Mochi &amp; the full cozy UI right on this PC.</span>
-          </button>
-          <button type="button" class="onb-role-card" data-role="rescue_serve_only" aria-pressed="false">
-            <strong>Rescue an Old Laptop</strong>
-            <span>Headless <code>--serve-only</code> host — frees ~774 MB browser RAM for the model.</span>
-          </button>
-          <button type="button" class="onb-role-card" data-role="remote_client" aria-pressed="false">
-            <strong>Connect to Another N.A.D.I.A.</strong>
-            <span>Thin client paired to a stronger PC or rescued laptop on your LAN.</span>
-          </button>
-        </div>
-        <div id="onbRescueBox" class="onb-sub-box hidden">
-          <p class="hint" id="onbInstallerScript"></p>
-          <pre id="onbServeOnlyCmd" class="docker-detail-out"></pre>
-          <div class="cal-btn-row">
-            <button type="button" id="btnOnbCopyCmd" class="pill-btn">Copy Command</button>
+      <!-- Step 1: Workload & RAM Headroom -->
+      <div class="onb-step-panel" data-onb-panel="1">
+        <div class="settings-card">
+          <div class="settings-card-head"><span>1. What will run on this device?</span></div>
+          <p class="hint">Tell N.A.D.I.A. whether this machine is dedicated to the local LLM or also hosts Docker containers and other apps.</p>
+          <div class="onb-role-grid" id="onboardingRoleGrid">
+            <button type="button" class="onb-role-card" data-role="companion" data-workload="llm_only" aria-pressed="true">
+              <strong>Local LLM Only</strong>
+              <span>Give maximum safe RAM to the local AI model for fastest speed &amp; largest context.</span>
+            </button>
+            <button type="button" class="onb-role-card" data-role="companion_services" data-workload="with_services" aria-pressed="false">
+              <strong>LLM + Other Services</strong>
+              <span>Reserve RAM headroom for Docker containers, Home Assistant, Mealie, or desktop apps.</span>
+            </button>
+            <button type="button" class="onb-role-card" data-role="remote_client" aria-pressed="false">
+              <strong>Connect as Thin Client</strong>
+              <span>Pair to another N.A.D.I.A. Server on your LAN with zero local model RAM.</span>
+            </button>
           </div>
-        </div>
-        <div id="onbRemoteBox" class="onb-sub-box hidden">
-          <input type="text" id="inpOnbPairUri" class="search-input" placeholder="Paste nadia://pair?... URI from your host" />
-          <div class="cal-btn-row">
-            <button type="button" id="btnOnbPairRemote" class="pill-btn primary-soft">Pair Host</button>
+          <div id="onbReserveBox" class="onb-sub-box hidden">
+            <div class="settings-card-head"><span>Container / App RAM Headroom</span><span class="mini-badge ok" id="onbBudgetBadge">Budget: —</span></div>
+            <div class="picker-pills" id="onbReservePills">
+              <button type="button" class="mini-btn" data-reserve-gb="1" aria-pressed="false">1 GB</button>
+              <button type="button" class="mini-btn" data-reserve-gb="2" aria-pressed="false">2 GB</button>
+              <button type="button" class="mini-btn" data-reserve-gb="4" aria-pressed="true">4 GB</button>
+              <button type="button" class="mini-btn" data-reserve-gb="6" aria-pressed="false">6 GB</button>
+            </div>
+            <p class="hint" id="onbBudgetNote"></p>
           </div>
-          <p class="hint" id="onbRemoteStatus"></p>
+          <div id="onbRemoteBox" class="onb-sub-box hidden">
+            <input type="text" id="inpOnbPairUri" class="search-input" placeholder="Paste nadia://pair?... URI from your host" />
+            <div class="cal-btn-row">
+              <button type="button" id="btnOnbPairRemote" class="pill-btn primary-soft">Pair Host</button>
+            </div>
+            <p class="hint" id="onbRemoteStatus"></p>
+          </div>
         </div>
       </div>
 
-      <div class="settings-card">
-        <div class="settings-card-head">
-          <span>2. Privacy &amp; Adaptive Memory (Zero Hidden Telemetry)</span>
-        </div>
-        <p class="hint">Everything stays 100% local. Optional learning features default to Off unless you turn them on.</p>
-        <div class="cal-btn-row">
-          <div class="segmented" id="onbLearningSeg" role="group" aria-label="Learning mode">
-            <button type="button" class="seg-btn" data-learn-mode="ask" aria-pressed="true">Ask First</button>
-            <button type="button" class="seg-btn" data-learn-mode="auto" aria-pressed="false">Auto</button>
-            <button type="button" class="seg-btn" data-learn-mode="off" aria-pressed="false">Off</button>
+      <!-- Step 2: Suggested Pre-Built Specialist Agents -->
+      <div class="onb-step-panel hidden" data-onb-panel="2">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>2. Suggested Specialist Agents (0 MB idle)</span>
+            <span class="mini-badge ok" id="onbAgentCountBadge">0 selected</span>
           </div>
-        </div>
-        <div class="transparency-toggles">
-          <button type="button" class="pill-toggle" id="onbTogWebCache" aria-pressed="true">Offline Web Cache</button>
-          <button type="button" class="pill-toggle" id="onbTogFeedback" aria-pressed="false">Local Feedback (opt-in)</button>
-          <button type="button" class="pill-toggle" id="onbTogTools" aria-pressed="false">Adaptive Tool Promotion (opt-in)</button>
-          <button type="button" class="pill-toggle" id="onbTogIdle" aria-pressed="false">Idle Cleanup on AC (opt-in)</button>
+          <p class="hint" id="onbAgentIntro">Pre-built specialists share the single local LLM and use zero extra RAM when idle. Toggle the ones you want enabled right away.</p>
+          <div id="onbSuggestedAgentsGrid" class="onb-agents-grid"></div>
         </div>
       </div>
 
-      <div class="cal-btn-row" style="justify-content: space-between;">
+      <!-- Step 3: Context Window & Anti-Hallucination Shootout -->
+      <div class="onb-step-panel hidden" data-onb-panel="3">
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <span>3. Context Window &amp; Quality Shootout</span>
+            <span class="mini-badge" id="onbBenchStatusBadge">Ready</span>
+          </div>
+          <p class="hint">Automatically tests your downloaded models that fit your RAM budget to find: (a) the largest lossless <strong>context window</strong>, and (b) the <strong>most accurate &amp; least hallucinating</strong> model (abstention, groundedness, math, JSON, instruction following).</p>
+          <div class="cal-btn-row">
+            <button type="button" id="btnOnbRunBenchmarks" class="pill-btn primary-soft">Run Context + Quality Shootout</button>
+            <button type="button" id="btnOnbSkipBenchmarks" class="pill-btn">Skip (Use Estimates)</button>
+          </div>
+          <div class="widget-bar hidden" id="onbBenchBarWrap" style="margin-top: 8px;"><div id="onbBenchBar" style="width: 0%"></div></div>
+          <p class="hint" id="onbBenchDetail"></p>
+          <div id="onbBenchResultsBox" class="onb-bench-results"></div>
+        </div>
+      </div>
+
+      <!-- Step 4: Run Mode & Privacy -->
+      <div class="onb-step-panel hidden" data-onb-panel="4">
+        <div class="settings-card">
+          <div class="settings-card-head"><span>4. Choose Your Run Mode</span></div>
+          <div class="onb-mode-grid" id="onbRunModeGrid">
+            <button type="button" class="onb-role-card" data-run-mode="full_simple" aria-pressed="true">
+              <strong>Full UI (Simple)</strong>
+              <span>Clean cozy companion workspace for everyday chat, calendar, tasks &amp; helpers.</span>
+            </button>
+            <button type="button" class="onb-role-card" data-run-mode="full_pro" aria-pressed="false">
+              <strong>Full UI (Pro)</strong>
+              <span>All controls, tools, models cookbook, telemetry, Docker logs &amp; advanced settings.</span>
+            </button>
+            <button type="button" class="onb-role-card" data-run-mode="lite" aria-pressed="false">
+              <strong>Lite UI</strong>
+              <span>Trimmed interface ideal for 4–8 GB laptops keeping RAM usage minimal.</span>
+            </button>
+            <button type="button" class="onb-role-card" data-run-mode="serve" aria-pressed="false">
+              <strong>Serve Mode (--serve-only)</strong>
+              <span>Headless LAN server for separate NadiaClient desktop/mobile apps.</span>
+            </button>
+            <button type="button" class="onb-role-card" data-run-mode="headless" aria-pressed="false">
+              <strong>Headless (CLI / API)</strong>
+              <span>Pure OpenAI-compatible local gateway with no UI routes loaded.</span>
+            </button>
+          </div>
+          <div id="onbRescueBox" class="onb-sub-box hidden">
+            <p class="hint" id="onbInstallerScript"></p>
+            <pre id="onbServeOnlyCmd" class="docker-detail-out"></pre>
+            <div class="cal-btn-row">
+              <button type="button" id="btnOnbCopyCmd" class="pill-btn">Copy Command</button>
+            </div>
+          </div>
+        </div>
+        <div class="settings-card" style="margin-top: 10px;">
+          <div class="settings-card-head"><span>Privacy &amp; Adaptive Memory (Zero Hidden Telemetry)</span></div>
+          <div class="cal-btn-row">
+            <div class="segmented" id="onbLearningSeg" role="group" aria-label="Learning mode">
+              <button type="button" class="seg-btn" data-learn-mode="ask" aria-pressed="true">Ask First</button>
+              <button type="button" class="seg-btn" data-learn-mode="auto" aria-pressed="false">Auto</button>
+              <button type="button" class="seg-btn" data-learn-mode="off" aria-pressed="false">Off</button>
+            </div>
+          </div>
+          <div class="transparency-toggles">
+            <button type="button" class="pill-toggle" id="onbTogWebCache" aria-pressed="true">Offline Web Cache</button>
+            <button type="button" class="pill-toggle" id="onbTogFeedback" aria-pressed="false">Local Feedback (opt-in)</button>
+            <button type="button" class="pill-toggle" id="onbTogTools" aria-pressed="false">Adaptive Tool Promotion (opt-in)</button>
+            <button type="button" class="pill-toggle" id="onbTogIdle" aria-pressed="false">Idle Cleanup on AC (opt-in)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5: Model, Main Mascot & Theme -->
+      <div class="onb-step-panel hidden" data-onb-panel="5">
+        <div class="settings-card">
+          <div class="settings-card-head"><span>5a. Select Your Model</span><span class="mini-badge ok">★ = Recommended</span></div>
+          <div id="onbModelGrid" class="onb-model-grid"></div>
+        </div>
+        <div class="settings-card" style="margin-top: 10px;">
+          <div class="settings-card-head"><span>5b. Main Mascot &amp; Theme</span></div>
+          <div id="onbMascotGrid" class="onb-mascot-grid"></div>
+          <div id="onbThemeGrid" class="picker-pills" style="margin-top: 10px;"></div>
+        </div>
+      </div>
+
+      <div class="cal-btn-row" style="justify-content: space-between; margin-top: 10px;">
+        <button type="button" id="btnOnbBack" class="pill-btn hidden">← Back</button>
         <p class="hint" id="onbStatus"></p>
-        <button type="button" id="btnFinishOnboarding" class="send-btn">Finish Setup</button>
+        <div class="cal-btn-row">
+          <button type="button" id="btnOnbNext" class="pill-btn primary-soft">Next →</button>
+          <button type="button" id="btnFinishOnboarding" class="send-btn hidden">Finish Setup</button>
+        </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Artifact / Research Report Preview Modal -->
+  <section class="artifact-modal-overlay hidden" id="artifactPreviewModal" role="dialog" aria-modal="true" aria-label="Artifact preview">
+    <div class="artifact-modal-card modal-wide">
+      <div class="drawer-head">
+        <div>
+          <strong id="artifactPreviewTitle">Artifact Preview</strong>
+          <div class="hint" id="artifactPreviewMeta"></div>
+        </div>
+        <div class="cal-btn-row">
+          <button type="button" id="btnArtifactToggleRaw" class="pill-btn hidden">Raw</button>
+          <button type="button" id="btnArtifactCopy" class="pill-btn">Copy</button>
+          <a id="lnkArtifactDownloadPdf" class="pill-btn primary-soft hidden" href="#" download>Download PDF</a>
+          <a id="lnkArtifactDownload" class="pill-btn" href="#" download>Download</a>
+          <button type="button" id="btnCloseArtifactModal" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div id="artifactPreviewRendered" class="artifact-md-body hidden"></div>
+      <pre id="artifactPreviewBody" class="artifact-preview-pre"></pre>
     </div>
   </section>
 

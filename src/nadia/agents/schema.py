@@ -15,9 +15,11 @@ class AgentSchedule(BaseModel):
 
     id: str
     label: str
-    schedule: str  # e.g., "every:3600", "daily:07:30", or cron-like text
+    schedule: str  # e.g., "every:3600", "daily:07:30", or "weekly:mon:08:00"
     prompt: str
     enabled: bool = True
+    last_run_at: str = ""
+    last_task_id: str = ""
 
 
 class AgentManifest(BaseModel):
@@ -25,6 +27,7 @@ class AgentManifest(BaseModel):
 
     id: str
     name: str
+    persona_name: str = ""
     description: str = ""
     mascot_id: str = "shiba-default"
     theme_id: str = "pumpkin-spice-mochi"
@@ -37,6 +40,8 @@ class AgentManifest(BaseModel):
     allowed_tools: list[str] = Field(default_factory=list)
     allowed_connectors: list[str] = Field(default_factory=list)
     allow_writes: bool = False
+    allow_background: bool = True
+    max_task_steps: int = Field(default=6, ge=1, le=12)
     optical_namespace: str = ""
     enable_nkv_snapshot: bool = False
     schedules: list[AgentSchedule] = Field(default_factory=list)
@@ -49,6 +54,9 @@ class AgentManifest(BaseModel):
         if not _SAFE_ID_RE.match(clean):
             raise ValueError(f"Invalid agent id '{value}': use lowercase a-z, 0-9, '-', '_'.")
         return clean
+
+    def display_name(self) -> str:
+        return self.persona_name.strip() or self.name
 
     def resolved_optical_namespace(self) -> str:
         return self.optical_namespace.strip() or f"agent:{self.id}"

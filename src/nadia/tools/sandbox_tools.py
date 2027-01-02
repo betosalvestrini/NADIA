@@ -30,9 +30,10 @@ class ToolPolicy(BaseModel):
     """Runtime guardrail policy enforced on every tool execution."""
 
     allow_side_effects: bool = False
-    max_tool_hops: int = Field(default=2, ge=0, le=5)
+    max_tool_hops: int = Field(default=2, ge=0, le=12)
     max_output_chars: int = Field(default=1800, ge=200, le=8000)
     timeout_s: float = Field(default=10.0, gt=0.5, le=60.0)
+    allowed_tools: list[str] | None = None
     allowed_folders: list[str] = Field(
         default_factory=lambda: ["Desktop", "Documents", "Downloads"]
     )

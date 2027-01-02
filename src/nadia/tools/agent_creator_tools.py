@@ -207,3 +207,198 @@ def install_prebuilt_agent_tool(
         ),
         data={"installed": [a.model_dump(mode="json") for a in installed]},
     )
+
+
+def delegate_agent_task(
+    agent_id: str,
+    task: str,
+    title: str = "",
+) -> ToolExecutionResult:
+    """Delegate a background task to an enabled persona agent (accepts ID or nickname)."""
+    from nadia.agents.tasks import get_active_task_manager
+
+    mgr = get_active_task_manager()
+    try:
+        t = mgr.enqueue_task(
+            agent_id,
+            task,
+            title=title,
+            source="handoff",
+            start_background=True,
+        )
+    except ValueError as exc:
+        return ToolExecutionResult(
+            tool="delegate_agent_task",
+            summary=f"Could not delegate task: {exc}",
+            ok=False,
+        )
+    a2ui_card = {
+        "protocol": "a2ui/v1",
+        "id": f"task-{t.id}",
+        "title": f"Handed off to {t.persona_name or t.agent_name}",
+        "subtitle": f"{t.id} · {t.status}",
+        "components": [{"type": "text", "text": t.title}],
+        "actions": [],
+    }
+    return ToolExecutionResult(
+        tool="delegate_agent_task",
+        summary=(
+            f"Delegated background task `{t.id}` to **{t.persona_name or t.agent_name}** "
+            f"(`{t.agent_id}`): {t.title}. Monitor progress and artifacts in the Agents tab "
+            f"or ask for status of `{t.id}`."
+        ),
+        data={"task": t.model_dump(mode="json"), "a2ui": a2ui_card},
+    )
+
+
+def list_agent_tasks_tool(status: str = "all", limit: int = 10) -> ToolExecutionResult:
+    """List background tasks across persona agents."""
+    from nadia.agents.tasks import get_active_task_manager
+
+    tasks = get_active_task_manager().list_tasks(status=status, limit=limit)
+    if not tasks:
+        return ToolExecutionResult(
+            tool="list_agent_tasks",
+            summary="No background agent tasks found.",
+            data={"tasks": []},
+        )
+    lines = [
+        f"- `{t.id}` [{t.status}] {t.persona_name or t.agent_id}: {t.title} "
+        f"(tools={len(t.tool_calls)}, artifacts={len(t.artifacts)})"
+        for t in tasks
+    ]
+    return ToolExecutionResult(
+        tool="list_agent_tasks",
+        summary=f"{len(tasks)} background task(s):\n" + "\n".join(lines),
+        data={"tasks": [t.model_dump(mode="json") for t in tasks]},
+    )
+
+
+def get_agent_task_result_tool(task_id: str) -> ToolExecutionResult:
+    """Inspect status, summary, and artifacts for one background agent task."""
+    from nadia.agents.tasks import get_active_task_manager
+
+    t = get_active_task_manager().get_task(task_id)
+    if t is None:
+        return ToolExecutionResult(
+            tool="get_agent_task_result",
+            summary=f"Task '{task_id}' not found.",
+            ok=False,
+        )
+    arts = ", ".join(f"{a.title} ({a.id})" for a in t.artifacts) or "none"
+    summary = (
+        f"Task `{t.id}` ({t.persona_name or t.agent_id}) — status: **{t.status}**\n"
+        f"Title: {t.title}\n"
+        f"Tools used: {', '.join(t.tool_calls) or 'none'}\n"
+        f"Artifacts: {arts}\n"
+    )
+    if t.result_summary:
+        summary += f"\nResult:\n{t.result_summary[:1000]}"
+    elif t.error:
+        summary += f"\nError: {t.error}"
+    return ToolExecutionResult(
+        tool="get_agent_task_result",
+        summary=summary,
+        data={"task": t.model_dump(mode="json")},
+    )
+
+
+def cancel_agent_task_tool(task_id: str) -> ToolExecutionResult:
+    """Cancel a queued or running background agent task."""
+    from nadia.agents.tasks import get_active_task_manager
+
+    t = get_active_task_manager().cancel_task(task_id)
+    if t is None:
+        return ToolExecutionResult(
+            tool="cancel_agent_task",
+            summary=f"Task '{task_id}' not found.",
+            ok=False,
+        )
+    return ToolExecutionResult(
+        tool="cancel_agent_task",
+        summary=f"Task `{t.id}` status is now `{t.status}`.",
+        data={"task": t.model_dump(mode="json")},
+    )
+
+
+def schedule_agent_task_tool(
+    agent_id: str,
+    schedule_id: str,
+    schedule: str,
+    prompt: str,
+    label: str = "",
+) -> ToolExecutionResult:
+    """Attach a recurring schedule (every:SECONDS, daily:HH:MM, weekly:mon:HH:MM) to an agent."""
+    from nadia.agents.scheduler import add_agent_schedule
+    from nadia.agents.schema import AgentSchedule
+    from nadia.agents.tasks import resolve_agent_ref
+
+    agent = resolve_agent_ref(agent_id)
+    if agent is None:
+        return ToolExecutionResult(
+            tool="schedule_agent_task",
+            summary=f"Agent '{agent_id}' not found.",
+            ok=False,
+        )
+    try:
+        sch = AgentSchedule(
+            id=schedule_id.strip().lower(),
+            label=label.strip() or schedule_id.strip(),
+            schedule=schedule.strip(),
+            prompt=prompt.strip(),
+        )
+        add_agent_schedule(agent.id, sch)
+    except Exception as exc:
+        return ToolExecutionResult(
+            tool="schedule_agent_task",
+            summary=f"Could not save schedule: {exc}",
+            ok=False,
+        )
+    return ToolExecutionResult(
+        tool="schedule_agent_task",
+        summary=(
+            f"Scheduled `{agent.id}:{sch.id}` ({sch.schedule}) for "
+            f"{agent.display_name()}: {sch.prompt}"
+        ),
+        data={"agent_id": agent.id, "schedule": sch.model_dump(mode="json")},
+    )
+
+
+def list_agent_schedules_tool() -> ToolExecutionResult:
+    """List recurring schedules across all persona agents."""
+    from nadia.agents.scheduler import list_all_schedules
+
+    rows = list_all_schedules()
+    if not rows:
+        return ToolExecutionResult(
+            tool="list_agent_schedules",
+            summary="No agent schedules configured yet.",
+            data={"schedules": []},
+        )
+    lines = [
+        f"- `{r['agent_id']}:{r['id']}` ({r['schedule']}, "
+        f"{'enabled' if r['enabled'] else 'paused'}): {r['prompt'][:80]}"
+        for r in rows
+    ]
+    return ToolExecutionResult(
+        tool="list_agent_schedules",
+        summary=f"{len(rows)} schedule(s):\n" + "\n".join(lines),
+        data={"schedules": rows},
+    )
+
+
+def remove_agent_schedule_tool(agent_id: str, schedule_id: str) -> ToolExecutionResult:
+    """Remove a recurring schedule from a persona agent."""
+    from nadia.agents.scheduler import remove_agent_schedule
+
+    if not remove_agent_schedule(agent_id, schedule_id):
+        return ToolExecutionResult(
+            tool="remove_agent_schedule",
+            summary=f"Schedule '{agent_id}:{schedule_id}' not found.",
+            ok=False,
+        )
+    return ToolExecutionResult(
+        tool="remove_agent_schedule",
+        summary=f"Removed schedule `{agent_id}:{schedule_id}`.",
+        data={"agent_id": agent_id, "schedule_id": schedule_id},
+    )

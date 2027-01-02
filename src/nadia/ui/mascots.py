@@ -290,6 +290,10 @@ class UiPreferences(BaseModel):
     ui_mode: Literal["simple", "pro"] = "simple"
     onboarding_completed: bool = False
     deployment_role: Literal["companion", "rescue_serve_only", "remote_client"] = "companion"
+    workload_profile: Literal["llm_only", "with_services"] = "llm_only"
+    reserve_ram_gb: float = Field(default=0.0, ge=0.0, le=12.0)
+    run_mode: Literal["full_simple", "full_pro", "lite", "serve", "headless"] = "full_simple"
+    selected_model: str = ""
 
 
 class CompanionUiGateResult(BaseModel):

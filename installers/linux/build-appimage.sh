@@ -2,7 +2,7 @@
 # Reproducible Linux .AppImage packager for N.A.D.I.A. (Phase 20B)
 set -euo pipefail
 
-VERSION="${1:-1.5.0}"
+VERSION="${1:-2.0.0}"
 OUT_DIR="dist/installers"
 APPDIR="dist/NADIA.AppDir"
 
@@ -34,6 +34,10 @@ Icon=nadia
 Type=Application
 Categories=Utility;Office;
 EOF
+
+if [[ -f "assets/ui_agents.png" && ! -f "${APPDIR}/nadia.png" ]]; then
+  cp "assets/ui_agents.png" "${APPDIR}/nadia.png"
+fi
 
 if command -v appimagetool >/dev/null 2>&1; then
   appimagetool "${APPDIR}" "${OUT_DIR}/NADIA-${VERSION}-$(uname -m).AppImage"

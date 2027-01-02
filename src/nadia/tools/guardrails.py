@@ -225,6 +225,26 @@ def execute_guarded_tool(
             tool=clean_name, ok=False, summary=f"[DISABLED] {reason}", data={"disabled": True}
         )
 
+    if pol.allowed_tools is not None:
+        allowed_set = set(pol.allowed_tools)
+        is_allowed_custom = mgr.is_custom(clean_name) and "create_custom_tool" in allowed_set
+        if clean_name not in allowed_set and not is_allowed_custom:
+            elapsed = (time.perf_counter() - t0) * 1000
+            reason = f"Tool '{clean_name}' is not permitted for the active persona agent."
+            _write_audit_entry(
+                pol,
+                tool=clean_name,
+                tier=lazy_spec.risk_tier.value,
+                temp=lazy_spec.temperature.value,
+                allowed=False,
+                ok=False,
+                reason=reason,
+                elapsed_ms=elapsed,
+            )
+            return ToolExecutionResult(
+                tool=clean_name, ok=False, summary=f"[BLOCKED] {reason}", data={"blocked": True}
+            )
+
     is_connector = lazy_spec.module_path in {
         "nadia.connectors.runtime",
         "nadia.tools.homeassistant_tools",

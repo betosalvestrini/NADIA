@@ -1068,3 +1068,502 @@ models:
     hf_filename: Llama-4-Scout-17B-16E-Instruct-Q2_K.gguf
     tasks: [reasoning, coding, rag, summarization, chat]
     notes: "Meta Llama 4 Scout sparse MoE (109B total / 17B active) with native 1M+ context."
+
+  # --- 2026-2027 Generation: Qwen4, Qwen3.8/3.6/3.5, Gemma 4 12B/31B, LFM3/LFM2, SmolLM3, Granite 4.2, Ministral 3, gpt-oss, GLM-4.7-Flash ---
+  - id: qwen4-35b-a3b-q2
+    name: Qwen4 35B-A3B UD-Q2_K_XL (MoE + Vision, 1M ctx)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: UD-Q2_K_XL (2-shard split)
+    min_tier: 32gb
+    disk_gb: 25.78
+    active_ram_gb: 14.50
+    total_params_b: 35.0
+    active_params_b: 3.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Qwen4-35B-A3B-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q4_0
+    max_context: 1048576
+    hf_repo: unsloth/Qwen4-35B-A3B-GGUF
+    hf_filename: UD-Q2_K_XL/Qwen4-35B-A3B-UD-Q2_K_XL-00001-of-00002.gguf
+    tasks: [agent, reasoning, coding, rag, chat]
+    notes: "Apache 2.0 Qwen4 flagship MoE (35B total / 3.8B active, hybrid Gated DeltaNet + QSA, 1M ctx). 2-shard split GGUF auto-downloaded together (15.05 + 10.73 GiB PLE). Requires llama.cpp build with qwen4_moe support."
+
+  - id: qwen4-35b-a3b-q4
+    name: Qwen4 35B-A3B Q4_K_M (MoE + Vision, 1M ctx)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 32gb
+    disk_gb: 33.60
+    active_ram_gb: 18.00
+    total_params_b: 35.0
+    active_params_b: 3.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: lmstudio-community/Qwen4-35B-A3B-GGUF
+    mmproj_hf_filename: mmproj-Qwen4-35B-A3B-BF16.gguf
+    kv_quant_default: q4_0
+    max_context: 1048576
+    hf_repo: lmstudio-community/Qwen4-35B-A3B-GGUF
+    hf_filename: Qwen4-35B-A3B-Q4_K_M.gguf
+    tasks: [agent, reasoning, coding, rag, chat]
+    notes: "Apache 2.0 Qwen4 35B-A3B single-file Q4_K_M (33.60 GiB, 3.8B active, 1M ctx, native vision). Requires llama.cpp build with qwen4_moe support."
+
+  - id: qwen3.8-27b-q4
+    name: Qwen3.8 27B UD-Q4_K_M (Dense + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: UD-Q4_K_M
+    min_tier: 32gb
+    disk_gb: 15.43
+    active_ram_gb: 18.00
+    total_params_b: 27.0
+    active_params_b: 27.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Qwen3.8-27B-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Qwen3.8-27B-GGUF
+    hf_filename: Qwen3.8-27B-UD-Q4_K_M.gguf
+    tasks: [coding, reasoning, agent, rag, chat]
+    notes: "Apache 2.0 Qwen3.8 27B dense flagship (256K ctx, vision) for 32 GB+ workstations."
+
+  - id: qwen3.6-35b-a3b-q2
+    name: Qwen3.6 35B-A3B UD-Q2_K_XL (MoE + Vision)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: UD-Q2_K_XL
+    min_tier: 16gb
+    disk_gb: 11.45
+    active_ram_gb: 7.20
+    total_params_b: 35.0
+    active_params_b: 3.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Qwen3.6-35B-A3B-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Qwen3.6-35B-A3B-GGUF
+    hf_filename: Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf
+    tasks: [agent, reasoning, coding, rag, chat]
+    notes: "Apache 2.0 Qwen3.6 MoE (35B total / 3B active, 256K ctx, vision) tuned for 16 GB NVMe streaming."
+
+  - id: qwen3.6-35b-a3b-q4
+    name: Qwen3.6 35B-A3B UD-Q4_K_M (MoE + Vision)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: UD-Q4_K_M
+    min_tier: 32gb
+    disk_gb: 20.61
+    active_ram_gb: 14.00
+    total_params_b: 35.0
+    active_params_b: 3.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Qwen3.6-35B-A3B-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Qwen3.6-35B-A3B-GGUF
+    hf_filename: Qwen3.6-35B-A3B-UD-Q4_K_M.gguf
+    tasks: [agent, reasoning, coding, rag, chat]
+    notes: "Apache 2.0 Qwen3.6 35B-A3B Q4_K_M MoE (3B active, 256K ctx, vision) for 32 GB+ hosts."
+
+  - id: qwen3.5-0.8b-q4
+    name: Qwen3.5 0.8B Q4_K_M (Ultra-Edge + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 0.50
+    active_ram_gb: 0.85
+    total_params_b: 0.8
+    active_params_b: 0.8
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Qwen3.5-0.8B-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Qwen3.5-0.8B-GGUF
+    hf_filename: Qwen3.5-0.8B-Q4_K_M.gguf
+    tasks: [chat, summarization, rag]
+    notes: "Ultra-tiny 0.50 GiB multimodal Qwen3.5 model ideal for 4 GB RAM edge devices."
+
+  - id: qwen3.5-9b-q4
+    name: Qwen3.5 9B Q4_K_M (Dense + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 5.29
+    active_ram_gb: 6.20
+    total_params_b: 9.0
+    active_params_b: 9.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Qwen3.5-9B-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Qwen3.5-9B-GGUF
+    hf_filename: Qwen3.5-9B-Q4_K_M.gguf
+    tasks: [agent, coding, reasoning, chat, rag]
+    notes: "Popular Qwen3.5 9B dense model (256K ctx, vision) for 16 GB daily-driver laptops."
+
+  - id: qwen3-coder-30b-a3b-q2
+    name: Qwen3-Coder 30B-A3B Q2_K (Coding MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q2_K
+    min_tier: 16gb
+    disk_gb: 10.49
+    active_ram_gb: 6.50
+    total_params_b: 30.5
+    active_params_b: 3.3
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF
+    hf_filename: Qwen3-Coder-30B-A3B-Instruct-Q2_K.gguf
+    tasks: [coding, agent, reasoning]
+    notes: "Specialized agentic coding MoE (30.5B total / 3.3B active, 256K ctx) for 16 GB NVMe rigs."
+
+  - id: lfm3-1.7b-q4
+    name: LiquidAI LFM3 1.7B Q4_K_M (4 GB Edge)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 1.02
+    active_ram_gb: 1.40
+    total_params_b: 1.7
+    active_params_b: 1.7
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: LiquidAI/LFM3-1.7B-GGUF
+    hf_filename: LFM3-1.7B-Q4_K_M.gguf
+    tasks: [chat, summarization, rag, agent]
+    notes: "Liquid AI LFM3 1.7B edge hybrid model (1.02 GiB Q4_K_M, 256K ctx) built for on-device speed."
+
+  - id: lfm2-8b-a1b-q4
+    name: LiquidAI LFM2 8B-A1B Q4_K_M (Fast Edge MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 4.70
+    active_ram_gb: 4.90
+    total_params_b: 8.3
+    active_params_b: 1.5
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: false
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: LiquidAI/LFM2-8B-A1B-GGUF
+    hf_filename: LFM2-8B-A1B-Q4_K_M.gguf
+    tasks: [chat, coding, summarization, rag]
+    notes: "Liquid AI on-device MoE (8.3B total / 1.5B active, 128K ctx) tuned for fast laptop CPUs."
+
+  - id: smollm3-3b-q4
+    name: HuggingFace SmolLM3 3B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 1.78
+    active_ram_gb: 2.20
+    total_params_b: 3.0
+    active_params_b: 3.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    max_context: 65536
+    hf_repo: unsloth/SmolLM3-3B-GGUF
+    hf_filename: SmolLM3-3B-Q4_K_M.gguf
+    tasks: [chat, reasoning, coding, summarization]
+    notes: "Apache 2.0 HuggingFaceTB SmolLM3 3B with dual-mode reasoning and 64K native context (128K YaRN)."
+
+  - id: granite-4.2-3b-q4
+    name: IBM Granite 4.2 3B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 8gb
+    disk_gb: 2.09
+    active_ram_gb: 2.60
+    total_params_b: 3.0
+    active_params_b: 3.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: ibm-granite/granite-4.2-3b-GGUF
+    hf_filename: granite-4.2-3b-Q4_K_M.gguf
+    tasks: [agent, rag, coding, chat]
+    notes: "Apache 2.0 IBM Granite 4.2 3B with built-in tool-calling, thinking toggle, and 128K context."
+
+  - id: granite-4.2-8b-q4
+    name: IBM Granite 4.2 8B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 4.98
+    active_ram_gb: 5.80
+    total_params_b: 8.0
+    active_params_b: 8.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: ibm-granite/granite-4.2-8b-GGUF
+    hf_filename: granite-4.2-8b-Q4_K_M.gguf
+    tasks: [agent, rag, coding, reasoning, chat]
+    notes: "Apache 2.0 IBM Granite 4.2 8B focused on RAG, enterprise tool-calling, and 128K context."
+
+  - id: ministral-3-3b-q4
+    name: Ministral 3 3B Instruct Q4_K_M (Edge + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 4gb
+    disk_gb: 2.00
+    active_ram_gb: 2.45
+    total_params_b: 3.4
+    active_params_b: 3.4
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Ministral-3-3B-Instruct-2512-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Ministral-3-3B-Instruct-2512-GGUF
+    hf_filename: Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
+    tasks: [chat, coding, rag, summarization]
+    notes: "Mistral AI Ministral 3 3B (256K ctx, vision) designed for fast local edge laptops."
+
+  - id: ministral-3-8b-q4
+    name: Ministral 3 8B Instruct Q4_K_M (Dense + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 4.84
+    active_ram_gb: 5.70
+    total_params_b: 8.4
+    active_params_b: 8.4
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Ministral-3-8B-Instruct-2512-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Ministral-3-8B-Instruct-2512-GGUF
+    hf_filename: Ministral-3-8B-Instruct-2512-Q4_K_M.gguf
+    tasks: [chat, coding, agent, rag]
+    notes: "Mistral AI Ministral 3 8B (256K ctx, vision) balanced daily driver for 16 GB hosts."
+
+  - id: deepseek-r1-0528-qwen3-8b-q4
+    name: DeepSeek-R1-0528 Qwen3 8B Q4_K_M
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 4.68
+    active_ram_gb: 5.50
+    total_params_b: 8.0
+    active_params_b: 8.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF
+    hf_filename: DeepSeek-R1-0528-Qwen3-8B-Q4_K_M.gguf
+    tasks: [reasoning, coding, chat]
+    notes: "Updated DeepSeek-R1-0528 distilled onto Qwen3 8B (128K ctx) with strong math/code reasoning."
+
+  - id: gpt-oss-20b-q4
+    name: OpenAI gpt-oss-20b Q4_K_M (Apache 2.0 MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb
+    disk_gb: 10.83
+    active_ram_gb: 7.50
+    total_params_b: 21.0
+    active_params_b: 3.6
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: unsloth/gpt-oss-20b-GGUF
+    hf_filename: gpt-oss-20b-Q4_K_M.gguf
+    tasks: [reasoning, coding, agent, chat]
+    notes: "OpenAI Apache 2.0 open-weight MoE (21B total / 3.6B active, 128K ctx) for local reasoning."
+
+  - id: glm-4.7-flash-q2
+    name: Z.ai GLM-4.7-Flash UD-Q2_K_XL (30B-A3B MoE)
+    arch: sparse_moe
+    quant_tier: B
+    quant_format: UD-Q2_K_XL
+    min_tier: 16gb
+    disk_gb: 11.07
+    active_ram_gb: 7.20
+    total_params_b: 30.0
+    active_params_b: 3.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: true
+    supports_thinking_toggle: true
+    kv_quant_default: q8_0
+    max_context: 202752
+    hf_repo: unsloth/GLM-4.7-Flash-GGUF
+    hf_filename: GLM-4.7-Flash-UD-Q2_K_XL.gguf
+    tasks: [coding, reasoning, agent, chat]
+    notes: "MIT-licensed Z.ai GLM-4.7-Flash sparse MoE (30B total / 3B active, ~200K ctx) for 16 GB NVMe rigs."
+
+  - id: gemma-4-12b-q4
+    name: Gemma 4 12B IT Q4_K_M (Dense + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 16gb+
+    disk_gb: 6.63
+    active_ram_gb: 8.20
+    total_params_b: 12.0
+    active_params_b: 12.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/gemma-4-12b-it-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 131072
+    hf_repo: unsloth/gemma-4-12b-it-GGUF
+    hf_filename: gemma-4-12b-it-Q4_K_M.gguf
+    tasks: [coding, reasoning, chat, rag]
+    notes: "Google Gemma 4 12B dense multimodal model (128K ctx, vision) for 24 GB+ RAM hosts."
+
+  - id: gemma-4-31b-q4
+    name: Gemma 4 31B IT Q4_K_M (Dense + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 32gb
+    disk_gb: 17.07
+    active_ram_gb: 19.50
+    total_params_b: 31.0
+    active_params_b: 31.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: true
+    supports_vision: true
+    mmproj_hf_repo: unsloth/gemma-4-31B-it-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/gemma-4-31B-it-GGUF
+    hf_filename: gemma-4-31B-it-Q4_K_M.gguf
+    tasks: [reasoning, coding, agent, summarization, chat]
+    notes: "Google Gemma 4 31B flagship dense multimodal model (256K ctx) for 32 GB+ workstations."
+
+  - id: devstral-small-2-24b-q4
+    name: Devstral Small 2 24B Q4_K_M (Coding Agent + Vision)
+    arch: dense
+    quant_tier: B
+    quant_format: Q4_K_M
+    min_tier: 32gb
+    disk_gb: 13.35
+    active_ram_gb: 15.80
+    total_params_b: 24.0
+    active_params_b: 24.0
+    preferred_backend: ik_llama
+    fallback_backends: [beebit]
+    requires_mmap: true
+    requires_moe_streaming: false
+    supports_thinking_toggle: false
+    supports_vision: true
+    mmproj_hf_repo: unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF
+    mmproj_hf_filename: mmproj-F16.gguf
+    kv_quant_default: q8_0
+    max_context: 262144
+    hf_repo: unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF
+    hf_filename: Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf
+    tasks: [coding, agent, reasoning]
+    notes: "Mistral AI Devstral Small 2 24B software-engineering agent model (256K ctx, vision)."

@@ -62,6 +62,7 @@ def list_conversations(state_dir: Path | None = None) -> list[dict[str, Any]]:
                 "id": c.get("id", ""),
                 "title": c.get("title") or _auto_title(msgs),
                 "message_count": len(msgs),
+                "agent_id": c.get("agent_id"),
                 "updated_at": c.get("updated_at", ""),
                 "created_at": c.get("created_at", ""),
             }
@@ -70,11 +71,17 @@ def list_conversations(state_dir: Path | None = None) -> list[dict[str, Any]]:
     return out
 
 
-def create_conversation(title: str = "", state_dir: Path | None = None) -> dict[str, Any]:
+def create_conversation(
+    title: str = "",
+    *,
+    agent_id: str | None = None,
+    state_dir: Path | None = None,
+) -> dict[str, Any]:
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     conv: dict[str, Any] = {
         "id": uuid.uuid4().hex[:10],
         "title": title.strip() or "New Conversation",
+        "agent_id": (agent_id or "").strip().lower() or None,
         "messages": [],
         "created_at": now,
         "updated_at": now,
@@ -97,6 +104,7 @@ def save_conversation(
     messages: list[dict[str, Any]],
     *,
     title: str | None = None,
+    agent_id: str | None = None,
     state_dir: Path | None = None,
 ) -> dict[str, Any]:
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
@@ -107,10 +115,12 @@ def save_conversation(
         for m in messages
         if m.get("role") in {"user", "assistant"}
     ]
+    clean_agent = (agent_id or "").strip().lower() or None
     if existing is None:
         conv: dict[str, Any] = {
             "id": conv_id,
             "title": (title or "").strip() or _auto_title(clean_msgs),
+            "agent_id": clean_agent,
             "messages": clean_msgs,
             "created_at": now,
             "updated_at": now,
@@ -119,6 +129,8 @@ def save_conversation(
         _save_all(items, state_dir)
         return conv
     existing["messages"] = clean_msgs
+    if agent_id is not None:
+        existing["agent_id"] = clean_agent
     if title and title.strip():
         existing["title"] = title.strip()
     elif not existing.get("title") or existing.get("title") == "New Conversation":

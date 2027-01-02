@@ -127,6 +127,17 @@ def create_app(
     else:
         resolved_search_mode = "always" if web_search_enabled else "off"
 
+    from nadia.agents.scheduler import tick_due_schedules
+    from nadia.agents.tasks import AgentTaskManager, set_active_task_manager
+
+    task_manager = AgentTaskManager(
+        nadia_home=nadia_home,
+        runtime_ctx=ctx,
+        base_tool_policy=active_tool_policy,
+    )
+    task_manager.store.recover_stale_running()
+    set_active_task_manager(task_manager)
+
     @asynccontextmanager
     async def _lifespan(app_instance: FastAPI) -> AsyncIterator[None]:
         client = httpx.AsyncClient(
@@ -134,9 +145,30 @@ def create_app(
             limits=httpx.Limits(max_connections=16, max_keepalive_connections=8),
         )
         app_instance.state.http_client = client
+        app_instance.state.agent_task_manager = task_manager
+        stop_sched = asyncio.Event()
+
+        async def _scheduler_loop() -> None:
+            while not stop_sched.is_set():
+                try:
+                    tick_due_schedules(task_manager, nadia_home=nadia_home, start_background=True)
+                except Exception:
+                    pass
+                try:
+                    await asyncio.wait_for(stop_sched.wait(), timeout=30.0)
+                except asyncio.TimeoutError:
+                    continue
+
+        sched_task = asyncio.create_task(_scheduler_loop())
         try:
             yield
         finally:
+            stop_sched.set()
+            sched_task.cancel()
+            try:
+                await sched_task
+            except (asyncio.CancelledError, Exception):
+                pass
             await client.aclose()
             app_instance.state.http_client = None
 
@@ -279,7 +311,7 @@ def create_app(
     register_docs_routes(app)
     register_mcp_routes(app)
     register_memory_learn_routes(app, nadia_home=nadia_home)
-    register_agents_routes(app, nadia_home=nadia_home)
+    register_agents_routes(app, nadia_home=nadia_home, task_manager=task_manager)
     register_docker_routes(app, host_profile=host_profile, nadia_home=nadia_home)
     register_privacy_routes(app, nadia_home=nadia_home)
 
@@ -551,6 +583,37 @@ def create_app(
                 )
         # Ensure downstream tool/prompt code respects agent policy ceiling
         active_tool_policy_turn = effective_policy
+        # When talking to the default companion (Mochi), surface enabled specialists only when
+        # the query references delegation/background work or an enabled agent's name/ID.
+        if active_agent is None and use_tools and user_query:
+            from nadia.agents.store import list_agents as _list_enabled_agents
+
+            q_del = user_query.lower()
+            delegation_kw = any(
+                k in q_del
+                for k in (
+                    "delegate",
+                    "hand off",
+                    "handoff",
+                    "background",
+                    "schedule",
+                    "research report",
+                    "report on",
+                    "agent",
+                )
+            )
+            enabled_list = [a for a in _list_enabled_agents(nadia_home) if a.enabled]
+            name_hit = any(
+                (a.id.lower() in q_del)
+                or (a.persona_name and a.persona_name.lower() in q_del)
+                for a in enabled_list
+            )
+            if enabled_list and (delegation_kw or name_hit):
+                roster = ", ".join(f"{a.display_name()} ({a.id})" for a in enabled_list[:12])
+                context_blocks.append(
+                    f"[ENABLED SPECIALIST AGENTS] You can hand off background tasks via "
+                    f"`delegate_agent_task(agent_id, task)`: {roster}."
+                )
 
         # Vision handling: native --mmproj passthrough when loaded, else transient OCR fallback.
         attached_imgs = extract_data_url_images(messages)

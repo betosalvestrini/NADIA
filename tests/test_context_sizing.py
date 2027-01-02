@@ -66,7 +66,10 @@ def test_compute_optimal_context_scales_by_tier_and_model() -> None:
     assert compute_optimal_context(m_30b, p16)[0] == 4096
 
 
-def test_planner_uses_optimal_context_and_respects_override() -> None:
+def test_planner_uses_optimal_context_and_respects_override(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setenv("NADIA_STATE_DIR", str(tmp_path))
     p16 = _make_profile(15.6, 8.0, RamTier.TIER_12_16GB)
     m_e2b = find_model("gemma-4-e2b")
     assert m_e2b is not None

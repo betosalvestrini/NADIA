@@ -69,6 +69,57 @@ def remove_agent_schedule(
     return True
 
 
+def toggle_agent_schedule(
+    agent_id: str,
+    schedule_id: str,
+    enabled: bool | None = None,
+    *,
+    nadia_home: Path | None = None,
+) -> AgentSchedule | None:
+    agent = get_agent(agent_id, nadia_home=nadia_home)
+    if agent is None:
+        return None
+    updated_sch: AgentSchedule | None = None
+    new_list: list[AgentSchedule] = []
+    for s in agent.schedules:
+        if s.id == schedule_id:
+            target_enabled = (not s.enabled) if enabled is None else bool(enabled)
+            updated_sch = s.model_copy(update={"enabled": target_enabled})
+            new_list.append(updated_sch)
+        else:
+            new_list.append(s)
+    if updated_sch is None:
+        return None
+    save_agent(agent.model_copy(update={"schedules": new_list}), nadia_home=nadia_home)
+    return updated_sch
+
+
+def _mark_schedule_run(
+    agent_id: str,
+    schedule_id: str,
+    *,
+    run_at: str,
+    task_id: str,
+    nadia_home: Path | None = None,
+) -> None:
+    agent = get_agent(agent_id, nadia_home=nadia_home)
+    if agent is None:
+        return
+    changed = False
+    new_list: list[AgentSchedule] = []
+    for s in agent.schedules:
+        if s.id == schedule_id:
+            new_list.append(s.model_copy(update={"last_run_at": run_at, "last_task_id": task_id}))
+            changed = True
+        else:
+            new_list.append(s)
+    if changed:
+        save_agent(agent.model_copy(update={"schedules": new_list}), nadia_home=nadia_home)
+
+
+_WEEKDAYS = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
+
+
 def find_due_schedules(
     *,
     now: dt.datetime | None = None,
@@ -100,7 +151,21 @@ def find_due_schedules(
                 hh, mm = (int(x) for x in hm.split(":", 1))
             except ValueError:
                 continue
-            if cur.hour == hh and cur.minute >= mm:
+            if (cur.hour, cur.minute) >= (hh, mm):
+                if last_dt is None or last_dt.date() < cur.date():
+                    is_due = True
+        elif expr.startswith("weekly:"):
+            parts = expr.split(":", 3)
+            if len(parts) != 4:
+                continue
+            wd = _WEEKDAYS.get(parts[1])
+            if wd is None:
+                continue
+            try:
+                hh, mm = int(parts[2]), int(parts[3])
+            except ValueError:
+                continue
+            if cur.weekday() == wd and (cur.hour, cur.minute) >= (hh, mm):
                 if last_dt is None or last_dt.date() < cur.date():
                     is_due = True
         if is_due:
@@ -109,3 +174,71 @@ def find_due_schedules(
     if due:
         atomic_write_json(state_path, last_runs)
     return due
+
+
+def tick_due_schedules(
+    task_manager: Any,
+    *,
+    now: dt.datetime | None = None,
+    nadia_home: Path | None = None,
+    start_background: bool = True,
+) -> list[Any]:
+    """Check due schedules and enqueue them into the background AgentTaskManager."""
+    due = find_due_schedules(now=now, nadia_home=nadia_home)
+    enqueued: list[Any] = []
+    run_iso = (now or dt.datetime.now()).isoformat(timespec="seconds")
+    for item in due:
+        try:
+            task = task_manager.enqueue_task(
+                item["agent_id"],
+                item["prompt"],
+                title=item.get("label") or item["id"],
+                source="schedule",
+                schedule_id=item["id"],
+                start_background=start_background,
+            )
+            _mark_schedule_run(
+                item["agent_id"],
+                item["id"],
+                run_at=run_iso,
+                task_id=task.id,
+                nadia_home=nadia_home,
+            )
+            enqueued.append(task)
+        except Exception:
+            continue
+    return enqueued
+
+
+def run_schedule_now(
+    agent_id: str,
+    schedule_id: str,
+    task_manager: Any,
+    *,
+    nadia_home: Path | None = None,
+    start_background: bool = True,
+) -> Any:
+    """Manually trigger an existing agent schedule immediately into the background queue."""
+    agent = get_agent(agent_id, nadia_home=nadia_home)
+    if agent is None:
+        raise FileNotFoundError(f"Agent '{agent_id}' not found.")
+    sch = next((s for s in agent.schedules if s.id == schedule_id), None)
+    if sch is None:
+        raise FileNotFoundError(f"Schedule '{schedule_id}' not found on agent '{agent_id}'.")
+    run_iso = dt.datetime.now().isoformat(timespec="seconds")
+    task = task_manager.enqueue_task(
+        agent.id,
+        sch.prompt,
+        title=sch.label or sch.id,
+        source="schedule",
+        schedule_id=sch.id,
+        start_background=start_background,
+    )
+    _mark_schedule_run(
+        agent.id,
+        sch.id,
+        run_at=run_iso,
+        task_id=task.id,
+        nadia_home=nadia_home,
+    )
+    return task

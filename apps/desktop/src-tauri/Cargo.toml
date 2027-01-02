@@ -1,6 +1,6 @@
 [package]
 name = "nadia-desktop"
-version = "1.9.0"
+version = "2.0.0"
 description = "N.A.D.I.A. Lightweight Desktop Companion (Tauri v2)"
 authors = ["N.A.D.I.A. Contributors"]
 license = "MIT"

@@ -32,7 +32,8 @@ def agents_list() -> None:
     items = list_agents()
     tbl = Table(title="Independent Persona Agents")
     tbl.add_column("ID", style="cyan")
-    tbl.add_column("Name")
+    tbl.add_column("Persona", style="green")
+    tbl.add_column("Role")
     tbl.add_column("Voice")
     tbl.add_column("Tools", justify="right")
     tbl.add_column("Writes")
@@ -40,6 +41,7 @@ def agents_list() -> None:
     for a in items:
         tbl.add_row(
             a.id,
+            a.display_name(),
             a.name,
             f"{a.voice_gender}/{a.voice_id}",
             str(len(a.allowed_tools)),
@@ -104,13 +106,22 @@ def agents_catalog(
     tbl = Table(title="Pre-Built Specialist Catalog (0 MB idle until enabled)")
     tbl.add_column("Group", style="dim")
     tbl.add_column("ID", style="cyan")
-    tbl.add_column("Name")
+    tbl.add_column("Persona", style="green")
+    tbl.add_column("Role")
     tbl.add_column("Mascot")
     tbl.add_column("Status")
-    tbl.add_column("Tagline")
+    tbl.add_column("Description")
     for s in payload["specialists"]:
         status = "installed" if s["installed"] else "available"
-        tbl.add_row(s["group"], s["id"], s["name"], s["mascot_id"], status, s["tagline"])
+        tbl.add_row(
+            s["group"],
+            s["id"],
+            s.get("persona_name") or s["name"],
+            s["name"],
+            s["mascot_id"],
+            status,
+            s["tagline"],
+        )
     _console.print(tbl)
 
 
@@ -198,6 +209,85 @@ def schedule_add(
     _console.print(f"Added schedule [cyan]{agent_id}:{sch.id}[/cyan] ({sch.schedule}).")
 
 
+@agents_app.command("tasks")
+def agents_tasks(
+    status: str = typer.Option("all", "--status", "-s"),
+    limit: int = typer.Option(20, "--limit", "-n"),
+) -> None:
+    """List background persona agent tasks."""
+    from nadia.agents.tasks import AgentTaskStore
+
+    items = AgentTaskStore().load_all()
+    if status.lower() != "all":
+        items = [t for t in items if t.status == status.lower()]
+    tbl = Table(title="Background Agent Tasks")
+    tbl.add_column("ID", style="cyan")
+    tbl.add_column("Agent")
+    tbl.add_column("Status")
+    tbl.add_column("Source")
+    tbl.add_column("Title")
+    tbl.add_column("Artifacts", justify="right")
+    for t in items[:limit]:
+        tbl.add_row(
+            t.id,
+            t.persona_name or t.agent_id,
+            t.status,
+            t.source,
+            t.title[:48],
+            str(len(t.artifacts)),
+        )
+    _console.print(tbl)
+
+
+@agents_app.command("dispatch")
+def agents_dispatch(
+    agent_id: str = typer.Argument(...),
+    prompt: str = typer.Option(..., "--prompt", "-p"),
+    title: str = typer.Option("", "--title"),
+    url: str = typer.Option("http://127.0.0.1:8080", "--url"),
+) -> None:
+    """Queue a background task for a persona agent on a running N.A.D.I.A. gateway."""
+    r = httpx.post(
+        f"{url.rstrip('/')}/nadia/ui/agents/tasks",
+        json={"agent_id": agent_id, "prompt": prompt, "title": title},
+        timeout=30.0,
+    )
+    r.raise_for_status()
+    t = r.json().get("task") or {}
+    _console.print(
+        f"Queued task [cyan]{t.get('id')}[/cyan] for "
+        f"[green]{t.get('persona_name') or agent_id}[/green] ({t.get('status')})."
+    )
+
+
+@agents_app.command("artifacts")
+def agents_artifacts(
+    agent_id: str = typer.Option("", "--agent", "-a"),
+    kind: str = typer.Option("", "--kind", "-k"),
+) -> None:
+    """List saved research reports and generated agent artifacts."""
+    from nadia.tools.artifact_tools import list_artifact_records
+
+    items = list_artifact_records(agent_id=agent_id, kind=kind, limit=50)
+    tbl = Table(title="Saved Agent Reports & Artifacts")
+    tbl.add_column("ID", style="cyan")
+    tbl.add_column("Kind")
+    tbl.add_column("Agent")
+    tbl.add_column("Title")
+    tbl.add_column("File")
+    tbl.add_column("Bytes", justify="right")
+    for r in items:
+        tbl.add_row(
+            r["id"],
+            r["kind"],
+            r.get("agent_id") or "-",
+            r["title"][:44],
+            r["filename"],
+            str(r["size_bytes"]),
+        )
+    _console.print(tbl)
+
+
 @schedule_app.command("remove")
 def schedule_remove(
     agent_id: str = typer.Argument(...), schedule_id: str = typer.Argument(...)
@@ -208,3 +298,21 @@ def schedule_remove(
     else:
         _console.print("[red]Schedule not found.[/red]")
         raise typer.Exit(code=1)
+
+
+@schedule_app.command("run")
+def schedule_run(
+    agent_id: str = typer.Argument(...),
+    schedule_id: str = typer.Argument(...),
+    url: str = typer.Option("http://127.0.0.1:8080", "--url"),
+) -> None:
+    """Trigger an existing agent schedule immediately on a running gateway."""
+    r = httpx.post(
+        f"{url.rstrip('/')}/nadia/ui/schedules/{agent_id}/{schedule_id}/run",
+        timeout=30.0,
+    )
+    r.raise_for_status()
+    t = r.json().get("task") or {}
+    _console.print(
+        f"Triggered schedule [cyan]{agent_id}:{schedule_id}[/cyan] -> task {t.get('id')}."
+    )
